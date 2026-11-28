@@ -29,6 +29,7 @@ export function toFoodPreset(meal){
 export function recentFoods(meals,limit=12){
  const seen=new Set(),result=[];
  for(const meal of [...(meals||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')))){
+  if(meal.source==='외식')continue;// 외식 한 끼는 다시 고를 일이 없어 최근·추천에서 뺀다
   const key=String(meal.name||'').trim().toLocaleLowerCase('ko');if(!key||seen.has(key))continue;
   seen.add(key);result.push(toFoodPreset(meal));if(result.length>=limit)break;
  }

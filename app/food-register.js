@@ -6,7 +6,15 @@ import {cameraSupported} from './snap-camera.js';
 // 이 파일은 app.js를 import하지 않는다.
 import {MASS} from './domain.js';
 
-export const REG_UNITS = ['팩', '개', '봉', '그릇', '인분', '컵', '조각', 'g', 'ml'];
+export const REG_UNITS = ['외식', '팩', '개', '봉', '그릇', '인분', '컵', '조각', 'g', 'ml'];
+// 2026-11-29 대표님: 외식은 한 끼를 통째로(샤브올데이 1회) 적는다. 그 식사에만 남고 '내 음식'·추천에는 안 들어간다.
+export const OUT = '외식';
+export function toOuting(reg){
+ if (!reg.name) return {error: '가게 이름을 적어 주세요.'};
+ const v = Object.fromEntries(REG_NUTS.map(([k]) => [k, reg.vals[k] == null ? null : r1(reg.vals[k])]));
+ if (REG_NUTS.every(([k]) => v[k] == null)) return {error: '칼로리나 탄단지 중 하나는 적어 주세요.'};
+ return {row: {name: reg.name, servingQty: 1, servingUnit: '회', source: OUT, ...v}};
+}
 export const REG_NUTS = [['calories', '칼로리', 'kcal'], ['carbs', '탄수화물', 'g'], ['protein', '단백질', 'g'], ['fat', '지방', 'g']];
 export const REG_MICRO = [['sugar', '당류', 'g'], ['fiber', '식이섬유', 'g'], ['sodium', '나트륨', 'mg'], ['satFat', '포화지방', 'g']];
 const KEYS = [...REG_NUTS, ...REG_MICRO].map(x => x[0]);
@@ -25,6 +33,7 @@ export function basisOptions(reg){
 }
 export function setUnit(reg, unit){
  reg.unit = unit;
+ if (unit === OUT) return reg;
  if (massU(unit)) { reg.unitGrams = ''; if (reg.basis === 'unit') reg.basis = '100'; }
  else if (!reg.basis || reg.basis === '100' && !reg.unitGrams) reg.basis = 'unit';
  reg.qty = massU(unit) ? 100 : 1;
@@ -125,9 +134,14 @@ export async function recognizeLabel(file, T){
 const basisText = reg => (basisOptions(reg).find(([k]) => k === reg.basis) || basisOptions(reg)[0])[1].replace('1회 제공량', reg.servingG ? `1회 제공량 ${reg.servingG}` : '1회 제공량');
 export function regHTML(reg, {similar = [], dbReady = true} = {}){
  const u = reg.unit, mass = massU(u), steps = ['이름·단위', '영양값', '먹은 양'];
- const head = `<div class="quick-overlay-head"><h3>새 음식 등록</h3><button type="button" class="close" data-reg-close aria-label="새 음식 등록 닫기">×</button></div><ol class="reg-steps">${steps.map((s, i) => `<li class="${reg.step === i + 1 ? 'on' : reg.step > i + 1 ? 'done' : ''}">${i + 1}. ${s}</li>`).join('')}</ol>${reg.err ? `<p class="reg-err" role="alert">${esc(reg.err)}</p>` : ''}`;
+ const head = `<div class="quick-overlay-head"><h3>새 음식 등록</h3><button type="button" class="close" data-reg-close aria-label="새 음식 등록 닫기">×</button></div>${u === OUT ? '' : `<ol class="reg-steps">${steps.map((s, i) => `<li class="${reg.step === i + 1 ? 'on' : reg.step > i + 1 ? 'done' : ''}">${i + 1}. ${s}</li>`).join('')}</ol>`}${reg.err ? `<p class="reg-err" role="alert">${esc(reg.err)}</p>` : ''}`;
  let body = '';
- if (reg.step === 1) {
+ if (u === OUT) {
+  body = `<label class="field">가게 이름<input id="reg-name" value="${esc(reg.name)}" placeholder="예: 샤브올데이" autocomplete="off"></label>
+<p class="reg-q">어떻게 먹었나요?</p><div class="chip-row" role="group" aria-label="단위">${REG_UNITS.map(x => `<button type="button" class="chip ${x === u ? 'active' : ''}" data-reg-unit="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+<div class="form-grid reg-vals">${REG_NUTS.map(([k, l, un]) => `<label class="field">${l} · ${un}<input id="reg-v-${k}" type="number" inputmode="decimal" min="0" step="any" value="${reg.vals[k] == null ? '' : esc(reg.vals[k])}"></label>`).join('')}</div>
+<button type="button" class="button" data-reg-done>1회 담기</button>`;
+ } else if (reg.step === 1) {
   body = `<label class="field">음식 이름<input id="reg-name" value="${esc(reg.name)}" placeholder="예: 우리집 수제 그래놀라" autocomplete="off"></label>
 <p class="reg-q">어떻게 먹었나요?</p><div class="chip-row" role="group" aria-label="단위">${REG_UNITS.map(x => `<button type="button" class="chip ${x === u ? 'active' : ''}" data-reg-unit="${esc(x)}">${esc(x)}</button>`).join('')}</div>
 ${mass ? '' : `<label class="field">1${esc(u)} 무게 · 선택<input id="reg-grams" type="number" inputmode="decimal" min="0" step="any" value="${esc(reg.unitGrams)}" placeholder="포장지의 총 내용량(g)"></label><p class="hint">몰라도 괜찮아요. 적어 두면 100g당 값도 1${esc(u)} 값으로 바꿔 드려요.</p>`}

@@ -35,7 +35,7 @@ import {savedLine} from './motivation.js';
 import {createBackup,recoverInterruptedRestore} from './backup.js';
 import {readSession,clearSession,rawSession} from './session.js';
 import {blankFood,batchSummary} from './meal-batch.js';
-import {newReg,readReg,setUnit,applySimilar,toPreset} from './food-register.js';
+import {newReg,readReg,setUnit,applySimilar,toPreset,toOuting,OUT} from './food-register.js';
 import {openSnapCamera} from './snap-camera.js';
 import {pastMeals} from './meal-rank.js';
 import {kvGet} from './kv-store.js';
@@ -82,6 +82,7 @@ export function quickClick(t){
    if(t.dataset.regQty){R.qty=Number(t.dataset.regQty);return go()}
    if(t.dataset.regBack!==undefined){R.step=Math.max(1,R.step-1);return go()}
    if(t.dataset.regNext!==undefined){if(R.step===1&&!R.name)return bad('음식 이름을 적어 주세요.');if(R.step===2){const r=toPreset(R);if(r.error)return bad(r.error)}R.step=Math.min(3,R.step+1);return go()}
+   if(t.dataset.regDone!==undefined&&R.unit===OUT){const r=toOuting(R);if(r.error)return bad(r.error);s.rows.push(r.row);s.reg=null;s.query='';$f.render();$f.toast(`'${r.row.name}' 1회를 이번 식사에 담았어요.`);return true}
    if(t.dataset.regDone!==undefined){const r=toPreset(R);if(r.error)return bad(r.error);if(!(Number(R.qty)>0))return bad('먹은 양을 확인해 주세요.');const foods=upsertFoodPreset($s.db.foods||[],r.preset),saved=foods[foods.length-1];$s.db=$f.save({...$s.db,foods});s.rows.push($f.quickFoodRow(saved,Math.round(Number(R.qty)*100)/100));s.reg=null;s.query='';$f.render();$f.toast(`'${saved.name}' 내 음식에 저장하고 이번 식사에 담았어요.`);return true}
   }
   if(t.dataset.qTab){s.tab=t.dataset.qTab;$f.render();return true}

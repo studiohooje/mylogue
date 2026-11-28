@@ -62,3 +62,15 @@ test('리캡 버튼: 달은 한 달 동안 차오르고 제목은 N월 리캡', 
   const h = recapFoldHTML({month: 11, todayDay: 28, endDay: 30, done: false, halos: 8, star: null}, false);
   assert.match(h, /<b>11월 리캡<\/b>[\s\S]*헤일로 8개[\s\S]*열어 보기/);
 });
+
+test('외식 한 끼: 1회로 담기고, 최근·추천 음식에는 안 뜬다', async () => {
+  const {newReg, setUnit, toOuting} = await import('../food-register.js');
+  const {recentFoods} = await import('../nutrition.js');
+  const reg = setUnit(newReg('샤브올데이'), '외식');
+  assert.match(toOuting({...reg, vals: {}}).error, /칼로리나 탄단지/);
+  reg.vals = {calories: 1200, carbs: 110, protein: 70, fat: 45};
+  const {row} = toOuting(reg);
+  assert.deepEqual([row.servingQty, row.servingUnit, row.source, row.calories], [1, '회', '외식', 1200]);
+  const meals = [{...row, date: '2026-11-22'}, {name: '바나나', servingQty: 1, servingUnit: '개', calories: 90, date: '2026-11-21'}];
+  assert.deepEqual(recentFoods(meals).map(x => x.name), ['바나나']);
+});
