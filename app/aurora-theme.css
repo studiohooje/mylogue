@@ -3207,3 +3207,7 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 @media(min-width:700px){.timeline-hero.hero-v2 .hero-slogan{font-size:20px!important}.timeline-hero.hero-v2 .hero-slogan em{font-size:46px!important}}
 /* 2026-11-28 대표님(폴드8 캡처): 521~650px에서 운동 요일 목록이 칸 높이(84px)를 넘어 아래 선을 침범 → 목록 길이만큼 늘어나게(다른 폭은 높이 그대로) */
 .home-stat-work .stat-vis.work-vis{height:auto!important}
+/* 2026-11-29 대표님: 홈 날짜는 늘 가운데 고정, '오늘로'는 날짜 오른쪽에 '어제' 칩 크기로 붙는다 */
+.home-overview .db-mini{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:0;align-items:center}
+.home-overview .db-mini .datebar{grid-column:2}
+.home-overview .db-mini .db-today{grid-column:3;justify-self:start;margin-left:4px;min-height:20px!important;height:20px;padding:0 8px;font-size:12px;line-height:20px}
