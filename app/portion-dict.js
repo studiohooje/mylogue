@@ -5,6 +5,8 @@
 
 // 음식 종류 → 단위별 g(ml). 위에서부터 처음 맞는 종류를 쓴다.
 export const PORTION_RULES = [
+  /* 2026-11-29 대표님: 원데이뉴트리션 마이백 웨이 프로틴은 스쿱(1스쿱=1회 30g, 라벨 '2스푼 30g') — 0.5·1·1.5·2스쿱, g로도 */{kind: '마이백웨이', re: /마이백\s*웨이\s*프로틴/, units: {스쿱: 30}, first: '스쿱', count: true, steps: [0.5, 1, 1.5, 2]},
+  /* 2026-11-29 대표님: 엉파 목초우 소갈비탕은 1팩 1kg — 팩으로 고르고 g로도 바꿀 수 있게 */{kind: '목초우갈비탕', re: /목초우\s*소갈비탕/, units: {팩: 1000}, first: '팩', count: true},
   /* 2026-11-28 대표님: 닭가슴살·닭다리살·닭안심은 비닐 포장 100g이 한 '팩' — '장'보다 분명 */{kind: '닭팩', re: /^(?!.*(소시지|핫도그|샐러드|볶음|밥|만두|너겟|까스|커틀릿|도시락|죽|샌드위치|버거|피자|랩|김밥|볼|칩|육포|소스|탕|찜|조림|무침|덮밥|카레|파스타|면)).*(닭가슴살|닭다리살|닭\s*안심)/, units: {팩: 100, 덩이: 100, 조각: 30, 인분: 150, 손바닥: 100}, first: '팩'},
   /* 2026-11-28 뼈 있는 닭다리는 '개'(먹는 부분 약 70g) */{kind: '닭다리', re: /닭다리(?!살)/, units: {개: 70, 조각: 30, 인분: 150}, count: true},
   {kind: '밥', re: /(^|\s)(쌀밥|흰밥|잡곡밥|현미밥|보리밥|흑미밥|오곡밥|콩밥|밥)$|공깃밥|햇반/, units: {공기: 210, 그릇: 210, 고봉: 300, 주걱: 100, 숟가락: 15, 인분: 210}},
@@ -68,7 +70,7 @@ export function readQty(text) {
 const COUNT_ORDER = ['개', '장', '알', '조각', '토막', '줄', '모', '꼬치', '자루', '쪽'];
 /* 통째로 먹는 재료(달걀·과일·고구마·옥수수)는 요리·가공품이면 개수로 보지 않는다(달걀찜 '1개 50g'처럼 틀리지 않게) */const WHOLE = new Set(['달걀', '과일', '작은귤', '고구마감자', '옥수수', '작은과일', '핫도그소시지', '어묵', '고기', '닭다리' /* 2026-11-28 닭가슴살 볶음밥 1장 같은 일 막기 */]);
 const DISH = /찜|말이|탕|국|볶음|조림|무침|전$|죽|밥|국수|덮밥|샐러드|샌드위치|파이|빵|케이크|주스|즙|잼|청$|칩|분말|가루|말린|건조|통조림|소스|드레싱|우유|라떼|음료|스무디|튀김|프라이|후라이|스크램블|오믈렛|토스트|쿠키|맛탕|스틱/;
-export function countUnitFor(name){const r = ruleFor(name);if(!r)return null;if(WHOLE.has(r.kind) && DISH.test(String(name).replace(/\(.*?\)/g, ' ')))return null;for(const u of r.first ? [r.first, ...COUNT_ORDER] : COUNT_ORDER){const g = r.units?.[u];if(g > 1)return {unit: u, grams: g, count: !!r.count, kind: r.kind}}return null}
+export function countUnitFor(name){const r = ruleFor(name);if(!r)return null;if(WHOLE.has(r.kind) && DISH.test(String(name).replace(/\(.*?\)/g, ' ')))return null;for(const u of r.first ? [r.first, ...COUNT_ORDER] : COUNT_ORDER){const g = r.units?.[u];if(g > 1)return {unit: u, grams: g, count: !!r.count, kind: r.kind, ...(r.steps ? {steps: r.steps} : {})}}return null}
 export function ruleFor(name) { const n = String(name ?? '').trim(); return PORTION_RULES.find(r => r.re.test(n)) || null; }
 // 음식 이름 + 단위 → {grams, perWhole}: g이 아닌 비율 단위(피자 조각=0.125판, 라면 1봉)는 perWhole로 돌려준다
 export function portionOf(name, unit) {

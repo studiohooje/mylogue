@@ -74,3 +74,10 @@ test('외식 한 끼: 1회로 담기고, 최근·추천 음식에는 안 뜬다'
   const meals = [{...row, date: '2026-11-22'}, {name: '바나나', servingQty: 1, servingUnit: '개', calories: 90, date: '2026-11-21'}];
   assert.deepEqual(recentFoods(meals).map(x => x.name), ['바나나']);
 });
+
+test('목초우 소갈비탕: 1팩 1kg으로 고르고 g로도', async () => {
+  const {countUnitFor} = await import('../portion-dict.js');
+  assert.deepEqual(countUnitFor('목초우 소갈비탕'), {unit: '팩', grams: 1000, count: true, kind: '목초우갈비탕'});
+  assert.deepEqual(countUnitFor('원데이뉴트리션 마이백 웨이 프로틴'), {unit: '스쿱', grams: 30, count: true, kind: '마이백웨이', steps: [0.5, 1, 1.5, 2]});
+  assert.equal(countUnitFor('갈비탕'), null);
+});
