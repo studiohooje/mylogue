@@ -3307,3 +3307,11 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .md-wm button{min-height:30px;padding:0 10px;border:0;border-radius:8px;background:none;font-size:12px;font-weight:700;color:#9fb0c8}
 .md-wm button.on{background:#ffffff1f;color:#fff}
 .md-wchart{display:block;height:auto}
+/* 2026-11-29 대표님(시안 ④): 친구 방 위쪽 막대 — ‹ 방 이름 [대화|대시보드] ⋯, 내려도 위에 붙음 */
+.md-bar2{position:sticky;top:0;z-index:7;display:flex;align-items:center;gap:10px;margin:0 -16px;padding:8px 16px;background:#101625eb;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid #ffffff12}
+.md-bar2 .mate-ib{flex:none}
+.md-bar2 h2{flex:1;min-width:0;margin:0;font-size:17px;color:#e8f1ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-bar2 .md-tabs{position:static;display:inline-grid;grid-template-columns:1fr 1fr;gap:0;margin:0;padding:3px;border-radius:12px;background:#0d1326;border:1px solid #ffffff14;-webkit-backdrop-filter:none;backdrop-filter:none}
+.md-bar2 .md-tabs button{min-height:36px;padding:0 12px;border-radius:9px;font-size:13px}
+.md-bar2 .md-tabs button.on{background:#ffffff1f;color:#fff}
+@media(min-width:1000px){.md-bar2{position:static;margin:0;padding:0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}.md-bar2 h2{font-size:22px}}
