@@ -5,7 +5,7 @@ import {TIERS, STARS, haloSky} from './recap-stars.js';
 import {dayRecords} from './halo.js';
 import {prefsOf} from './prefs.js';
 import {workoutTotals} from './domain.js';
-import {dietScore} from './diet-trends.js';
+import {dayScore} from './diet-trends.js';
 export const GOOD_SCORE = 75;
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -68,10 +68,10 @@ export function buildRecap(db, today){
   const s = db.settings || {}, kGoal = Number(s.calorieGoal) || 0, pGoal = Number(s.proteinGoal) || 0, byDay = new Map(); let foods = 0; const groups = new Set();
   for(const m of (db.meals || [])){ if(!inMonth(m) || m.planned) continue; foods++; groups.add(m.mealGroupId || `${m.date}|${m.slot}`); const d = byDay.get(m.date) || {k: 0, p: 0, c: 0, f: 0}; d.k += Number(m.calories) || 0; d.p += Number(m.protein) || 0; d.c += Number(m.carbs) || 0; d.f += Number(m.fat) || 0; byDay.set(m.date, d); }
   // 2026-11-27 대표님: 파랑·주황은 칼로리 1kcal 초과가 아니라 식단 점수(칼로리·단백질·탄수·지방 100점)로 넉넉하게 — 75점('좋아요') 이상이면 파랑. 점수를 못 내면(목표 없음) 목표 칼로리 +10%까지 파랑
-  const goodDay = x => { const sc = dietScore({calories: x.k, protein: x.p, carbs: x.c, fat: x.f}, s)?.total; return sc != null ? sc >= GOOD_SCORE : !kGoal || x.k <= kGoal * 1.1; };
-  const mealDays = byDay.size, kcalOk = [...byDay.values()].filter(d => d.k > 0 && goodDay(d)).length, pOk = pGoal ? [...byDay.values()].filter(d => d.p >= pGoal).length : 0;
+  const goodDay = (x, date) => { const sc = dayScore(db, date)?.total; /* 5.11.0 그날 고정된 기준으로 */ return sc != null ? sc >= GOOD_SCORE : !kGoal || x.k <= kGoal * 1.1; };
+  const mealDays = byDay.size, kcalOk = [...byDay.entries()].filter(([date, d]) => d.k > 0 && goodDay(d, date)).length, pOk = pGoal ? [...byDay.values()].filter(d => d.p >= pGoal).length : 0;
   const maxP = [...byDay.entries()].sort((a, b) => b[1].p - a[1].p)[0];
-  const dietDots = days.map(d => { const x = byDay.get(d); return !x ? 'none' : goodDay(x) ? 'ok' : 'over'; });
+  const dietDots = days.map(d => { const x = byDay.get(d); return !x ? 'none' : goodDay(x, d) ? 'ok' : 'over'; });
   // 마일스톤(날짜순, 그달 처음 해낸 것 · 가장 높이 간 것)
   const ms = [];
   const firstOf = (test, label, sub) => { const hadBefore = before.some(w => (w.exercises || []).some(test)); if(hadBefore) return; const w = ws.find(w => (w.exercises || []).some(test)); if(w) ms.push({date: w.date, title: label, sub}); };

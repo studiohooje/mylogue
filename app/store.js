@@ -1,5 +1,6 @@
 import {scopedKey,onStorageScopeChange} from './storage-scope.js';
 import {emptyDB,normalizeDB} from './domain.js';
+import {lockPastScores} from './score-lock.js';
 export let STORAGE_KEY=scopedKey('mylogue.v1');
 export let RESTORE_PENDING_KEY=scopedKey('mylogue.restore.pending');
 onStorageScopeChange(()=>{STORAGE_KEY=scopedKey('mylogue.v1');RESTORE_PENDING_KEY=scopedKey('mylogue.restore.pending');status={blocked:false,reason:''};loadedRaw=undefined;});
@@ -27,6 +28,7 @@ export function save(db){ /* db를 바꿔 쓰므로 let처럼 다룸 */
  if(loadedRaw!==undefined&&raw!=null&&raw!==loadedRaw){const e=Error('다른 창(탭)에서 기록이 바뀌어 최신 기록으로 다시 불러왔어요. 방금 한 것을 한 번 더 해 주세요.');e.staleTab=true;throw e}
  // 따로 보관한 기록은 다른 화면이 db를 새로 만들어도 잃지 않게 이어 붙인다
  if(old?.quarantine?.length&&!db.quarantine?.length)db={...db,quarantine:old.quarantine};
+ db=lockPastScores(db,old||db);/* 5.11.0 지난 날 식단 점수는 바뀌기 전 목표·방식으로 굳힌다 */
  const encoded=JSON.stringify(db);try{localStorage.setItem(STORAGE_KEY,encoded)}catch(error){/* 4.27.0 전수검사 DAT-03: 용량 초과가 영어 오류로만 보였다 */if(/quota|exceed/i.test(String(error?.name||'')+String(error?.message||'')))throw Error('이 기기의 저장 공간이 가득 찼어요. 지금 기록은 그대로 있어요. 설정에서 백업 파일을 저장한 뒤 다시 시도해 주세요.');throw error}loadedRaw=encoded;return db;
 }
 export function recoverValidatedDB(db){

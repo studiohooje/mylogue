@@ -81,3 +81,32 @@ test('목초우 소갈비탕: 1팩 1kg으로 고르고 g로도', async () => {
   assert.deepEqual(countUnitFor('원데이뉴트리션 마이백 웨이 프로틴'), {unit: '스쿱', grams: 30, count: true, kind: '마이백웨이', steps: [0.5, 1, 1.5, 2]});
   assert.equal(countUnitFor('갈비탕'), null);
 });
+
+test('5.11.0 식단 점수 2판: 탄지 합계·의도적 커팅·어제 만회·바닥선', async () => {
+  const {dietScore} = await import('../diet-trends.js');
+  const b = {v: 2, calorieGoal: 2000, carbsGoal: 220, proteinGoal: 150, fatGoal: 60, gain: false, bmr: 1300};
+  const day = (c, p, f) => ({carbs: c, protein: p, fat: f, calories: c*4 + p*4 + f*9});
+  assert.equal(dietScore(day(150, 150, 90), b).total, 100, '지방 넘친 만큼 탄수 줄이면 만점');
+  assert.ok(dietScore(day(220, 150, 90), b).total < 95, '탄수 안 줄이면 깎임');
+  assert.equal(dietScore(day(110, 136, 40), b).parts.calories, 40, '단백질 90% 채운 커팅(1,300kcal대)은 칼로리 만점');
+  assert.ok(dietScore(day(110, 100, 40), b).parts.calories < 40, '단백질 못 채우면 커팅 인정 안 함');
+  assert.equal(dietScore(day(150, 135, 40), b).parts.protein, 25, '단백질 90%면 만점');
+  const low = day(150, 100, 40);
+  assert.ok(dietScore(low, b, {yCal: 2600}).parts.calories > dietScore(low, b).parts.calories, '어제 넘쳤으면 오늘 덜 먹은 것 인정');
+  assert.ok(dietScore(day(400, 150, 10), b).parts.mix < 35, '지방 너무 적으면 깎임');
+  assert.ok(dietScore(day(80, 150, 100), b, {workout: true}).parts.mix < dietScore(day(80, 150, 100), b).parts.mix, '운동한 날 탄수 너무 적으면 깎임');
+});
+
+test('5.11.0 지난 날 점수 고정: 날이 지나면 그날 목표·방식으로 굳고, 고치면 그 기준으로 다시', async () => {
+  const {lockPastScores} = await import('../score-lock.js');
+  const {dayScore} = await import('../diet-trends.js');
+  const meal = (date, kcal) => ({id: date + kcal, date, name: 'x', calories: kcal, carbs: kcal/8, protein: kcal/16, fat: kcal/36});
+  const old = {settings: {calorieGoal: 2000, carbsGoal: 250, proteinGoal: 125, fatGoal: 55}, meals: [meal('2026-11-28', 2000), meal('2026-11-30', 2000)], body: []};
+  // 12월 1일에 목표를 1,500으로 바꿔 저장 → 지난 날은 바뀌기 전 목표로 굳는다
+  const next = lockPastScores({...old, settings: {...old.settings, calorieGoal: 1500}}, old, '2026-12-01');
+  assert.deepEqual([next.settings.scoreLocks['2026-11-28'].v, next.settings.scoreLocks['2026-11-30'].v, next.settings.scoreLocks['2026-11-30'].calorieGoal], [1, 2, 2000]);
+  assert.equal(dayScore(next, '2026-11-30').total, 100);
+  const edited = {...next, meals: [...next.meals, meal('2026-11-30', 800)]};
+  assert.ok(dayScore(edited, '2026-11-30').total < 100, '고치면 그날 기준으로 다시 계산');
+  assert.equal(lockPastScores(edited, edited, '2026-12-01'), edited, '이미 굳은 날은 그대로');
+});

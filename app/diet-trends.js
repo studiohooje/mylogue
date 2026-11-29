@@ -6,6 +6,7 @@
 //  · 탄수 20점·지방 15점: ±10% 안이면 만점, ±60% 벗어나면 0점
 //  탄단지 목표가 없으면 칼로리만으로 100점 환산.
 import {mealTotals} from './domain.js';
+import {scoreBasis, isGainPhase} from './score-lock.js';
 import {lineChart, hoverButton} from './band-chart.js';
 
 const esc = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -28,26 +29,64 @@ export const METRICS = [
 //  칼로리: 목표의 75%~110%면 만점(아래로 35%에서 0점), 넘치는 쪽은 그대로(+10% 만점, +60% 0점)
 //  탄수·지방: 목표의 70%~115%면 만점(아래로 30%에서 0점). 단백질은 모자라면 회복에 안 좋아 그대로.
 //  증량 중(페이즈 벌크·린벌크 또는 목표 '증량')이면 예전처럼 위아래 같은 폭.
-export const isGainPhase = (s = {}) => { const t = s.phase?.type, id = typeof t === 'object' ? t?.id : t; return ['bulk', 'leanbulk'].includes(id) || s.nutritionProfile?.goal === 'gain'; };
+export {isGainPhase} from './score-lock.js';
 export const RANGE = (s = {}) => isGainPhase(s)
- ? {calories:[0.9, 1.1], carbs:[0.85, 1.15], fat:[0.85, 1.15], protein:[0.95, 1.35]}
- : {calories:[0.75, 1.1], carbs:[0.7, 1.15], fat:[0.7, 1.15], protein:[0.95, 1.35]};
+ ? {calories:[0.9, 1.1], carbs:[0.85, 1.15], fat:[0.85, 1.15], protein:[0.9, 1.35]}
+ : {calories:[0.75, 1.1], carbs:[0.7, 1.15], fat:[0.7, 1.15], protein:[0.9, 1.35]};
 const side = (r, [lo, hi], loZero, hiZero) => r < lo ? clamp(1 - (lo - r) / (lo - loZero)) : r > hi ? clamp(1 - (r - hi) / (hiZero - hi)) : 1;
-export function dietScore(t, s = {}){
- const goal = Number(s.calorieGoal)||0;
- if(!t || !goal || !(t.calories>0)) return null;
- const gain = isGainPhase(s), R = RANGE(s);
- // 4.28.0 대표님: 목표 근처에서 조금 넘친 날(칼로리 +11%·탄수 +18%)이 91점은 짜다 → 만점 구간과 감점 폭을 넓힘. 저장값이 아니라 그때그때 계산이라 지난 날짜에도 그대로 적용된다.
- const cal = side(t.calories/goal, R.calories, gain ? 0.4 : 0.35, 1.6);
- const g = k => Number(s[`${k}Goal`])||0;
- if(!g('carbs') || !g('protein') || !g('fat')) return {total:Math.round(cal*100), parts:{calories:Math.round(cal*100)}};
- const pm = t.protein/g('protein');
+// 1판(2026-11-28까지): 칼로리 40·단백질 25·탄수 20·지방 15를 따로
+function scoreV1(t, b){
+ const goal = b.calorieGoal, gain = b.gain;
+ const cal = side(t.calories/goal, gain ? [0.9, 1.1] : [0.75, 1.1], gain ? 0.4 : 0.35, 1.6);
+ if(!b.carbsGoal || !b.proteinGoal || !b.fatGoal) return {total:Math.round(cal*100), parts:{calories:Math.round(cal*100)}};
+ const pm = t.protein/b.proteinGoal, mr = gain ? [0.85, 1.15] : [0.7, 1.15];
  const pro = clamp(1 - Math.max(0, 0.95-pm)/0.65 - Math.max(0, pm-1.35)/1.0);
- const carb = side(t.carbs/g('carbs'), R.carbs, gain ? 0.3 : 0.3, 1.7);
- const fat = side(t.fat/g('fat'), R.fat, gain ? 0.3 : 0.3, 1.7);
+ const carb = side(t.carbs/b.carbsGoal, mr, 0.3, 1.7), fat = side(t.fat/b.fatGoal, mr, 0.3, 1.7);
  const parts = {calories:Math.round(cal*40), protein:Math.round(pro*25), carbs:Math.round(carb*20), fat:Math.round(fat*15)};
  return {total:parts.calories + parts.protein + parts.carbs + parts.fat, parts};
 }
+// 2판(2026-11-29~, 대표님): 칼로리 40·단백질 25·탄지 35
+//  · 탄지: 탄수×4+지방×9 합계를 목표 합계와 비교 — 지방이 넘친 만큼 탄수를 줄였으면 안 깎는다
+//    바닥선: 지방이 그날 칼로리의 20% 미만이면, 운동한 날 탄수가 목표의 절반 미만이면 그만큼 깎는다
+//  · 단백질: 목표의 90%면 만점
+//  · 의도적 커팅(단백질 90% 이상): 칼로리·탄지 만점 하한을 기초대사량까지(목표의 60~75% 사이). 없으면 60%
+//  · 만회: 어제 목표보다 넘친 양의 절반만큼 오늘 만점 하한을 내림(60%까지, 어제 하루만)
+//  · 증량 중이면 커팅·만회 없이 위아래 같은 폭
+function scoreV2(t, b, {yCal, workout} = {}){
+ const goal = b.calorieGoal, gain = b.gain, pm = b.proteinGoal ? t.protein/b.proteinGoal : null;
+ let L = gain ? 0.9 : 0.75;
+ if(!gain){
+  if(pm != null && pm >= 0.9) L = Math.min(L, b.bmr ? Math.max(0.6, Math.min(0.75, b.bmr/goal)) : 0.6);
+  if(yCal > goal) L = Math.max(0.6, Math.min(L, 0.75 - (yCal/goal - 1)/2));
+ }
+ const gap = gain ? 0.5 : 0.4;
+ const cal = side(t.calories/goal, [L, 1.1], L - gap, 1.6);
+ if(!b.carbsGoal || !b.proteinGoal || !b.fatGoal) return {total:Math.round(cal*100), parts:{calories:Math.round(cal*100)}};
+ const pro = clamp(1 - Math.max(0, 0.9-pm)/0.6 - Math.max(0, pm-1.35)/1.0);
+ const Lm = gain ? 0.85 : Math.min(0.7, L);
+ let mix = side((t.carbs*4 + t.fat*9)/(b.carbsGoal*4 + b.fatGoal*9), [Lm, 1.15], Lm - 0.4, 1.7);
+ const fatShare = t.calories > 0 ? t.fat*9/t.calories : 1;
+ if(fatShare < 0.2) mix *= clamp(fatShare/0.2);
+ if(workout && t.carbs/b.carbsGoal < 0.5) mix *= clamp(t.carbs/b.carbsGoal/0.5);
+ const parts = {calories:Math.round(cal*40), protein:Math.round(pro*25), mix:Math.round(mix*35)};
+ return {total:parts.calories + parts.protein + parts.mix, parts};
+}
+// b: 그날 기준(scoreBasis) 또는 설정, ctx: {yCal 어제 칼로리, workout 운동한 날}
+export function dietScore(t, b = {}, ctx = {}){
+ if(b.v == null) b = {v:2, calorieGoal:Number(b.calorieGoal)||0, carbsGoal:Number(b.carbsGoal)||0, proteinGoal:Number(b.proteinGoal)||0, fatGoal:Number(b.fatGoal)||0, gain:isGainPhase(b), bmr:b.bmr||null};
+ if(!t || !b.calorieGoal || !(t.calories>0)) return null;
+ return b.v === 1 ? scoreV1(t, b) : scoreV2(t, b, ctx);
+}
+const dayMeals = (db, date) => (db.meals||[]).filter(m => m.date===date && !m.planned);
+const prevDay = date => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate()-1); return ymd(d); };
+// 그날 점수(고정된 기준 사용). 식사가 없으면 null
+export function dayScore(db, date){
+ const meals = dayMeals(db, date); if(!meals.length) return null;
+ const y = dayMeals(db, prevDay(date)), yCal = y.length ? mealTotals(y).calories : 0;
+ const workout = (db.workouts||[]).some(w => w.date===date && !w.planned);
+ return dietScore(mealTotals(meals), scoreBasis(db, date), {yCal, workout});
+}
+
 export const scoreWord = v => v==null ? '' : v>=90 ? '아주 좋아요' : v>=75 ? '좋아요' : v>=60 ? '보통' : '아쉬워요';
 
 // 날짜별 값(예정 제외). end까지 days일.
@@ -57,15 +96,16 @@ export function dietSeries(db, {days = 30, end} = {}){
   const d = new Date(e); d.setDate(e.getDate()-i); const date = ymd(d);
   const meals = (db.meals||[]).filter(m => m.date===date && !m.planned);
   if(!meals.length){ out.push({date, calories:null, carbs:null, protein:null, fat:null, score:null}); continue; }
-  const t = mealTotals(meals), sc = dietScore(t, s);
+  const t = mealTotals(meals), sc = dayScore(db, date);
   out.push({date, calories:t.calories, carbs:t.carbs, protein:t.protein, fat:t.fat, score:sc?.total ?? null, parts:sc?.parts||null});
  }
  return out;
 }
 
 const md = d => `${Number(d.slice(5,7))}/${Number(d.slice(8,10))}`;
-const PARTS = [['calories','칼로리',40],['protein','단백질',25],['carbs','탄수',20],['fat','지방',15]];
-const color = k => METRICS.find(m => m[0]===k)[3];
+const PARTS1 = [['calories','칼로리',40],['protein','단백질',25],['carbs','탄수',20],['fat','지방',15]], PARTS2 = [['calories','칼로리',40],['protein','단백질',25],['mix','탄지',35]];
+const partsOf = p => p?.mix!=null ? PARTS2 : PARTS1;
+const color = k => k==='mix' ? '#f6a984' : METRICS.find(m => m[0]===k)[3];
 
 function tile(series, k, s, big){
  const [, label, unit, c] = METRICS.find(m => m[0]===k);
@@ -74,14 +114,14 @@ function tile(series, k, s, big){
  const vals = series.map(x => x[k]), rec = vals.filter(v => v!=null), last = series.at(-1), v = last[k], n = series.length;
  const live = last.date===ymd(new Date()) && new Date().getHours()<21, done = live ? series.slice(0, -1).map(x => x[k]).filter(v => v!=null) : rec;
  const hit = lo!=null ? done.filter(x => x>=lo && x<=hi).length : null;
- const tips = series.map(x => x[k]==null ? `<span class="d">${md(x.date)}</span><b>기록 없음</b>` : `<span class="d">${md(x.date)}</span><b>${n0(x[k])}${unit}</b>${lo!=null?`<span class="s">${x[k]<lo?'범위보다 아래':x[k]>hi?'범위보다 위':'범위 안'}</span>`:''}${k==='score'&&x.parts?.protein!=null?`<span class="d">칼로리 ${x.parts.calories} · 단백질 ${x.parts.protein} · 탄수 ${x.parts.carbs} · 지방 ${x.parts.fat}</span>`:goal?`<span class="d">목표의 ${Math.round(x[k]/goal*100)}%</span>`:''}`);
+ const tips = series.map(x => x[k]==null ? `<span class="d">${md(x.date)}</span><b>기록 없음</b>` : `<span class="d">${md(x.date)}</span><b>${n0(x[k])}${unit}</b>${lo!=null?`<span class="s">${x[k]<lo?'범위보다 아래':x[k]>hi?'범위보다 위':'범위 안'}</span>`:''}${k==='score'&&x.parts?.protein!=null?`<span class="d">${partsOf(x.parts).map(([pk, pl]) => `${pl} ${x.parts[pk]}`).join(' · ')}</span>`:goal?`<span class="d">목표의 ${Math.round(x[k]/goal*100)}%</span>`:''}`);
  const wk = Math.round(n/7), dateL = n<=7 ? md(series[0].date) : `${wk}주 전`, dateR = n<=7 ? '이 날' : '이번 주';
  const chart = rec.length ? lineChart({vals, lo, hi, color:c, h:big ? (k==='score' ? 96 : 124) : 70, tips, dateL:big?dateL:'', dateR:big?dateR:'', label:`${label} ${n}일 그래프`}) : '<p class="hint df-empty">이 기간에는 기록이 없어요.</p>';
  const head = `<div class="df-tt"><span class="df-nm"><i></i>${label}</span>${goal?`<span class="df-goal">목표 ${n0(goal)}${unit}</span>`:''}</div>`;
  const value = k==='score'
   ? (v==null ? `<div class="df-tv"><b>—</b><small>${Number(s.calorieGoal) ? '이 날 기록이 없어요' : '목표 칼로리를 정하면 점수가 나와요'}</small></div>` : `<div class="df-tv"><b>${v}</b><small>점</small><span class="df-word">${last.date===ymd(new Date())&&new Date().getHours()<21?'오늘은 진행 중':scoreWord(v)}</span></div>`)
   : (()=>{/* 5.3.0 전수 검사: 오늘 숫자는 위 '하루 누적'에 있으니 여기선 기간 평균 */const base=(done&&done.length?done:rec).filter(x=>x!=null),av=base.length?base.reduce((a,b)=>a+b,0)/base.length:null;return `<div class="df-tv"><b>${av==null?'—':n0(av)}</b><small>${unit} · 평균${av!=null&&goal?` · 목표의 ${Math.round(av/goal*100)}%`:''}</small></div>`})();
- const parts = k==='score' && last.parts?.protein!=null ? `<div class="df-parts" aria-label="이 날 점수 구성">${PARTS.map(([pk]) => `<i style="width:${last.parts[pk]}%;background:${color(pk)}"></i>`).join('')}</div><div class="df-pl">${PARTS.map(([pk, pl, mx]) => `<span style="--pc:${color(pk)}">${pl} ${last.parts[pk]}/${mx}</span>`).join('')}</div>` : '';
+ const parts = k==='score' && last.parts?.protein!=null ? `<div class="df-parts" aria-label="이 날 점수 구성">${partsOf(last.parts).map(([pk]) => `<i style="width:${last.parts[pk]}%;background:${color(pk)}"></i>`).join('')}</div><div class="df-pl">${partsOf(last.parts).map(([pk, pl, mx]) => `<span style="--pc:${color(pk)}">${pl} ${last.parts[pk]}/${mx}</span>`).join('')}</div>` : '';
  const hitRow = hit!=null && done.length ? `<div class="df-hit"><span>${k==='score'?'80점 이상':'범위 안'} ${hit}/${done.length}일${live?'':''}</span><span class="df-hbar"><i style="width:${Math.round(hit/done.length*100)}%"></i></span></div>` : '';
  return `<div class="df-tile${big?' big':''}" style="--c:${c}">${head}${value}${parts}${chart}${hitRow}</div>`;
 }
@@ -98,6 +138,6 @@ export function dietFlowHTML(db, {period = 30, end} = {}){
  return `<section class="section diet-flow-sec"><div class="section-title df-head"><h3>식단 흐름</h3><div class="df-tools"><div class="df-period" role="group" aria-label="기간">${[[7,'1주'],[30,'1달'],[90,'3달']].map(([d, l]) => `<button type="button" class="${d===period?'on':''}" data-df-period="${d}" aria-pressed="${d===period}">${l}</button>`).join('')}</div>${hoverButton()}</div></div><div class="card diet-flow">
  <div class="gc-legend"><span><i class="lb"></i>목표 범위</span><span><i class="ld"></i>범위 안</span><span><i class="lr"></i>범위 밖</span><span>큰 점 = ${end && end!==ymd(new Date()) ? '보는 날' : '오늘'}</span></div>
  <div class="df-grid">${tile(series, 'score', s, true)}</div>${avgChips(series, s)}
- <details class="df-how" hidden><summary>점수는 이렇게 매겨요</summary><p>목표 칼로리에 가까울수록 최대 40점(±10% 안이면 만점), 단백질은 목표의 95%를 채우면 25점 만점(135%까지는 넘쳐도 괜찮아요), 탄수 20점·지방 15점은 목표 ±15% 안이면 만점이에요. 조금 넘치거나 모자란 날은 조금만 깎아요. 탄단지 목표가 없으면 칼로리만으로 매겨요. 예정 식사는 넣지 않아요. 띠는 점수 80~100점, 나머지는 목표 ±10%예요.</p></details>
+ <details class="df-how" hidden><summary>점수는 이렇게 매겨요</summary><p>칼로리 40점·단백질 25점·탄지 35점이에요. 탄지는 탄수와 지방을 칼로리로 합쳐서 봐요 — 지방을 많이 먹은 날 탄수를 줄였으면 깎지 않아요. 증량 중이 아니면 조금 덜 먹은 날도 깎지 않아요(목표의 75%까지 만점). 단백질을 목표의 90% 이상 채운 날은 일부러 줄인 날로 보고 기초대사량까지 만점이에요. 어제 많이 먹었으면 오늘 덜 먹은 만큼 인정해요. 지방이 너무 적거나 운동한 날 탄수가 너무 적으면 조금 깎아요. 지난 날 점수는 그날 기준으로 굳어요 — 그날 기록을 고치면 그 기준으로 다시 계산돼요.</p></details>
  </div></section>`;
 }
