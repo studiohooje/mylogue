@@ -23,6 +23,7 @@ export function planSheetHTML(st){
   <div class="pk-row top"><span class="pk-l">요일</span><div class="pk-wk">${days}</div></div>
   <div class="pk-row"><span class="pk-l">휴식</span><button type="button" class="pk-t" data-rot-restmust><span>순서의 휴식은 꼭 쉬기</span><span class="ps-sw${st.restMust ? '' : ' off'}" aria-hidden="true"></span></button></div>
   <div class="pk-row"><span class="pk-l"></span><div class="pk-t"><span>운동이 이어지면 쉬기</span><span class="ps-step"><button type="button" data-rot-maxrun="-1" aria-label="줄이기">−</button><b>${st.maxRun ? `${st.maxRun}일` : '안 함'}</b><button type="button" data-rot-maxrun="1" aria-label="늘리기">+</button></span></div></div>
+  <div class="pk-row"><span class="pk-l"></span><div class="pk-t"><span>한 주 최대 휴식</span><span class="ps-step"><button type="button" data-rot-maxrest="-1" aria-label="줄이기">−</button><b>${st.maxRest ? `${st.maxRest}일` : '안 함'}</b><button type="button" data-rot-maxrest="1" aria-label="늘리기">+</button></span></div></div>
   <div class="pk-row top"><span class="pk-l">얹기</span><div class="pk-ads">${addons}<button type="button" class="pk-p add" data-rot-adadd aria-label="얹을 운동 더하기">+</button></div></div>
   <button type="button" class="button ps-save" data-rot-save>저장</button>${st.existing ? '<button type="button" class="text-button ps-offbtn" data-rot-off>운동 미리 입력 끄기</button>' : ''}
   </div>`;

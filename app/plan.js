@@ -13,6 +13,7 @@ export const BETA_ALL_PLUS = false; // 5.0.2 대표님: 신청 없이 누구나 
 export const PRICE = {monthly: 4900};
 // 플러스 기능 목록: free = 무료에서 쓸 수 있는 정도(0이면 잠금, 숫자면 개수·횟수), ai = AI 서버가 필요한지
 export const FEATURES = [
+  {id: 'insight', name: '인사이트', free: 0, plus: Infinity, ai: false, note: '무료는 다음 운동 한 줄'},
   {id: 'better-choice', name: '더 나은 선택 제안', free: 1, plus: Infinity, ai: false, note: '무료는 한 끼에 대안 1개'},
   {id: 'what-to-eat', name: '오늘 남은 걸로 뭐 먹지', free: 0, plus: Infinity, ai: false},
   {id: 'discovery', name: '나에 대한 발견', free: 2, plus: Infinity, ai: false, note: '무료는 발견 2개'},

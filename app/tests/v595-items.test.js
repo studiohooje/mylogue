@@ -283,3 +283,49 @@ test('5.13.4 그날만 바꾸기: 휴식이면 뒤가 밀리고, 다른 묶음�
   assert.match(h, /data-dayplan="2026-12-01\|">원래대로/);
   assert.match(h, /data-dayplan-meal="2026-12-01"/);
 });
+
+test('5.13.5 AI 인사이트 근거: 어제 한 하체는 회복 중, 최근 운동 순서와 목표 체중', async () => {
+  const C = await import('../coach-ui.js');
+  const sets = n => Array.from({length: n}, () => ({weight: 60, reps: 10, completed: true}));
+  const db = {settings: {goals: {weight: 80}}, meals: [], body: [], workouts: [
+    {id: '1', date: '2026-11-26', title: '가슴·어깨·삼두', exercises: [{name: '벤치', part: '가슴', sets: sets(12)}, {name: '숄더', part: '어깨', sets: sets(12)}]},
+    {id: '2', date: '2026-11-27', title: '등·이두', exercises: [{name: '랫풀', part: '등', sets: sets(12)}, {name: '레이즈', part: '어깨', sets: sets(9)}]},
+    {id: '3', date: '2026-11-28', title: '하체·어깨', exercises: [{name: '스쿼트', part: '하체', sets: sets(5)}, {name: '프레스', part: '어깨', sets: sets(12)}]},
+    {id: '4', date: '2026-11-29', rest: true, exercises: []}]};
+  const t = C.coachFactsText(db, '2026-11-29');
+  assert.match(t, /아직 회복 중인 부위: [^\n]*하체/);
+  assert.match(t, /최근 운동\(오래된 → 최근\): 11\/26 가슴·어깨·삼두 \/ 11\/27 등·이두 \/ 11\/28 하체·어깨 \/ 11\/29 휴식/);
+});
+
+test('5.13.5 한 주 최대 휴식: 고정 휴식으로 다 차면 순서의 휴식 차례는 건너뜀', async () => {
+  const R = await import('../workout-rotation.js');
+  const S = (id, parts) => ({id, parts, items: []}), REST = {id: 'r', rest: true};
+  const base = {on: true, mode: 'mix', slots: [S('a', ['가슴']), S('b', ['등']), REST, S('c', ['하체'])], fixed: {3: 'rest', 0: 'rest'}, off: [6], restMust: true, maxRun: 0, addons: [], start: '2026-11-30', startIdx: 0};
+  const T = rot => { const f = R.forecast({settings: {schedule: {rot}}, workouts: []}, '2026-11-30', 7); return Object.keys(f).sort().map(d => f[d].off ? '불가' : R.slotTitle(f[d].slot)); };
+  assert.deepEqual(T(base), ['가슴', '등', '휴식', '휴식', '하체', '불가', '휴식']);
+  assert.deepEqual(T({...base, maxRest: 2}), ['가슴', '등', '휴식', '하체', '가슴', '불가', '휴식']);
+});
+
+test('5.13.5 인사이트 계산: 몸 구성·부위 균형·종목 성장·식단·다음 운동', async () => {
+  const I = await import('../insight-engine.js');
+  const st = (w, r, n = 4) => Array.from({length: n}, () => ({weight: w, reps: r, completed: true, unit: 'kg'}));
+  const ex = (name, part, w, r, n) => ({name, exerciseId: name, part, kind: 'strength', sets: st(w, r, n)});
+  const ib = (date, weight, sm, fat) => ({date, measure: 'inbody', weight, skeletalMuscle: sm, bodyFatMass: fat});
+  const meals = []; for(let i = 20; i <= 28; i++) meals.push({date: `2026-11-${i}`, name: '킹닭 닭다리살', calories: 1200, carbs: 60, protein: 90, fat: 50}, {date: `2026-11-${i}`, name: '밥', calories: 1100, carbs: 200, protein: 90, fat: 30});
+  const db = {settings: {calorieGoal: 2300, proteinGoal: 167, carbsGoal: 264, fatGoal: 64}, meals,
+    body: [ib('2026-07-13', 87.5, 39.4, 17.6), ib('2026-09-26', 85.1, 39.4, 15.4), ib('2026-11-27', 83.9, 39.3, 14.7)],
+    workouts: [
+      {id: 'a', date: '2026-11-22', title: '가슴', exercises: [ex('와이드 체스트 프레스', '가슴', 40, 8), ex('사이드 레터럴 레이즈 머신', '어깨', 35, 10)]},
+      {id: 'b', date: '2026-11-23', title: '등', exercises: [ex('시티드 케이블 로우', '등', 55, 10, 8)]},
+      {id: 'c', date: '2026-11-24', title: '하체', exercises: [ex('핵 프레스', '하체', 55, 15, 10)]},
+      {id: 'd', date: '2026-11-26', title: '가슴', exercises: [ex('와이드 체스트 프레스', '가슴', 30, 12), ex('사이드 레터럴 레이즈 머신', '어깨', 50, 12)]},
+      {id: 'e', date: '2026-11-28', title: '하체', exercises: [ex('핵 프레스', '하체', 45, 10, 8)]}]};
+  const L = I.insights(db, '2026-11-29'), by = Object.fromEntries(L.map(x => [x.k, x]));
+  assert.match(by.body.title, /7월부터 뺀 3\.6kg 중 <b class="ins-n">2\.9kg이 지방<\/b>, 근육은 지켰어요/);
+  assert.match(by.bal.title, /하체·등은 넉넉, <b class="ins-w">(가슴이|어깨가) 3분의 1/);
+  assert.match(by.grow.title, /레터럴 \+43%/);
+  assert.match(by.grow.title, /체스트 프레스는 <b class="ins-w">내려갔어요/);
+  assert.match(by.diet.title, /^지방이 목표보다 하루 16g 많아요 — 가장 큰 몫은 닭다리살·밥/);
+  assert.equal(L[0].k, 'next');
+  assert.doesNotMatch(L[0].title, /^하체/);
+});

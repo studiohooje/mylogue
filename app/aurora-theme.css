@@ -3418,3 +3418,20 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .dsh .dsh-a .sk-add{flex:1;margin:0}
 .dsh .dsh-re{width:auto;padding:0 12px;font-size:13px}
 .wk2-r[data-calendar]{cursor:pointer}
+/* 5.13.5 인사이트(대표님 목업 확정): 한 줄 결론 + 근거 숫자, 누르면 펼침 */
+.ins .ins-h{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.ins .ins-h h3{margin:0}
+.ins-l{border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);overflow:hidden}
+.ins-r{display:grid;grid-template-columns:64px minmax(0,1fr) 14px;gap:4px 10px;align-items:start;width:100%;padding:12px 14px;border:0;border-bottom:1px solid rgba(255,255,255,.06);background:none;color:inherit;font:inherit;text-align:left}
+.ins-r:last-child{border-bottom:0}
+.ins-k{font-size:12px;color:var(--muted,#7f8ba3);padding-top:2px;line-height:1.4;word-break:keep-all}
+.ins-t{font-size:15px;font-weight:600;color:var(--ink,#e8eef7);line-height:1.4;word-break:keep-all}
+.ins-t b{font-weight:700}
+.ins-s{grid-column:2;font-size:13px;color:#9aa6bd;line-height:1.45;word-break:keep-all;font-variant-numeric:tabular-nums}
+.ins-a{color:#5d6880;font-size:13px;padding-top:2px;text-align:center}
+.ins-r.top{background:rgba(140,228,224,.06)}
+.ins-r.top .ins-k{color:#8ce4e0}
+.ins-n{color:#8ce4e0}.ins-w{color:#f7c270}
+.ins-d{grid-column:2/4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin-top:6px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.08);font-size:13px;color:#c9d3e3;font-variant-numeric:tabular-nums}
+.ins-d span:nth-child(even){text-align:right;color:var(--ink,#e8eef7);white-space:nowrap}
+.ins .plus-lock{margin-top:8px}

@@ -29,11 +29,11 @@ const uid = () => `s${Math.random().toString(36).slice(2, 9)}`;
 export const slotTitle = s => !s ? '' : s.rest ? '휴식' : (s.parts || []).join('·') || s.title || '운동';
 
 export function slotsOf(splitKey){ const sp = SPLITS.find(x => x.k === splitKey) || SPLITS.find(x => x.k === '3r'); return sp.slots.map(p => p === 'rest' ? {id: uid(), rest: true} : {id: uid(), parts: [...p], items: []}); }
-export function defaultRot(today){ return {on: true, mode: 'mix', split: '3r', slots: slotsOf('3r'), fixed: {}, off: [], restMust: true, maxRun: 0, addons: [], start: today, startIdx: 0}; }
+export function defaultRot(today){ return {on: true, mode: 'mix', split: '3r', slots: slotsOf('3r'), fixed: {}, off: [], restMust: true, maxRun: 0, maxRest: 0, addons: [], start: today, startIdx: 0}; }
 export function rotOf(db){
   const r = db?.settings?.schedule?.rot;
   if(!r || !r.on || !Array.isArray(r.slots) || !r.slots.length) return null;
-  return {mode: ['order', 'weekday', 'mix'].includes(r.mode) ? r.mode : 'order', slots: r.slots.filter(s => s && (s.rest || (s.parts || []).length)), fixed: r.fixed && typeof r.fixed === 'object' ? r.fixed : {}, off: Array.isArray(r.off) ? r.off.map(Number) : [], restMust: r.restMust !== false, maxRun: Number(r.maxRun) || 0, addons: Array.isArray(r.addons) ? r.addons : [], start: r.start || '1970-01-01', startIdx: Number(r.startIdx) || 0, split: r.split, skips: Array.isArray(r.skips) ? r.skips.map(String) : [], days: r.days && typeof r.days === 'object' ? r.days : {}};
+  return {mode: ['order', 'weekday', 'mix'].includes(r.mode) ? r.mode : 'order', slots: r.slots.filter(s => s && (s.rest || (s.parts || []).length)), fixed: r.fixed && typeof r.fixed === 'object' ? r.fixed : {}, off: Array.isArray(r.off) ? r.off.map(Number) : [], restMust: r.restMust !== false, maxRun: Number(r.maxRun) || 0, maxRest: Number(r.maxRest) || 0, addons: Array.isArray(r.addons) ? r.addons : [], start: r.start || '1970-01-01', startIdx: Number(r.startIdx) || 0, split: r.split, skips: Array.isArray(r.skips) ? r.skips.map(String) : [], days: r.days && typeof r.days === 'object' ? r.days : {}};
 }
 // 그날 실제로 한 웨이트 부위
 export function doneParts(db, date){
@@ -74,9 +74,14 @@ export function forecast(db, today, days = 14){
   }
   if(!todayClosed) for(const x of r.skips) if(x === today) skip(); /* 같은 날 여러 번 누르면 그만큼 넘어감 */
   // 얹기: 주(월요일 시작)마다 n회, 이번 주 이미 한 횟수는 빼고 운동하는 날에 고르게
-  const weekStart = s => addDays(s, -((wdOf(s) + 6) % 7));
   const out = {};
+  const weekStart = s => addDays(s, -((wdOf(s) + 6) % 7));
   const from = todayClosed ? addDays(today, 1) : today;
+  /* 5.13.5 대표님: 한 주(월~일) 최대 휴식 — 고정 휴식·그날 휴식·기록한 휴식을 세고, 남은 고정 휴식까지 치면 넘칠 때 순서의 휴식 차례는 건너뛴다. 못 가요·불가는 세지 않음 */
+  const rests = {};
+  if(r.maxRest){ const w0 = weekStart(from); rests[w0] = (db.workouts || []).filter(w => w.rest && !w.planned && w.date >= w0 && w.date < from).length; }
+  const restAhead = d => { let n = 0; for(let x = addDays(d, 1); wdOf(x) !== 1; x = addDays(x, 1)){ if(r.days[x] === 'rest' || (!r.days[x] && r.fixed[wdOf(x)] === 'rest' && !r.off.includes(wdOf(x)))) n++; } return n; };
+  const restFull = d => r.maxRest && (rests[weekStart(d)] || 0) + restAhead(d) >= r.maxRest;
   for(let i = 0, d = from; i < days; i++, d = addDays(d, 1)){
     const wd = wdOf(d);
     const ov = r.days[d];
@@ -91,11 +96,13 @@ export function forecast(db, today, days = 14){
     else if(r.mode !== 'order' && fx){ slot = r.slots.find(s => s.id === fx) || null; }
     else if(r.mode === 'weekday') slot = null;
     else {
-      if(r.maxRun && run >= r.maxRun && !q[0]?.rest) slot = {rest: true, id: 'auto-rest', auto: true};
+      if(restFull(d)) while(q[0]?.rest){ q.shift(); fill(); }
+      if(r.maxRun && run >= r.maxRun && !q[0]?.rest && !restFull(d)) slot = {rest: true, id: 'auto-rest', auto: true};
       else { slot = q.shift(); fill(); }
     }
     if(!slot){ out[d] = {none: true}; run = 0; continue; }
     out[d] = {slot, rest: !!slot.rest}; run = slot.rest ? 0 : run + 1;
+    if(slot.rest){ const k = weekStart(d); rests[k] = (rests[k] || 0) + 1; }
   }
   for(const a of r.addons){
     const per = Math.max(0, Math.min(7, Number(a.perWeek) || 0)); if(!per) continue;

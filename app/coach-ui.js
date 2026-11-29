@@ -4,12 +4,15 @@
 // 예시 안에 넣어 '내 몸에 맞춰진다'는 느낌을 준다. 아래로 갈수록 흐려지고 '추후 공개 · 플러스' 막이 덮는다. 누를 수 있는 기능은 없다.
 // 켤 때: COACH_ENABLED와 사용자의 구독 여부(premium)를 함께 확인하고, ai-worker에 /coach 엔드포인트를 더한다.
 import {mealTotals, actualDB} from './domain.js';
-import {todayMuscleLoads} from './timeline-view.js';
+import {todayMuscleLoads, recoveryLeft} from './timeline-view.js';
+import {goalWeight} from './premium-analysis.js';
+import {rotOf, nextSlot} from './workout-rotation.js';
 import {MUSCLE_LABELS} from './exercise-ui.js';
 import {scaleRecords, inbodyRecords} from './body-series.js';
 
 export const COACH_ENABLED = false; // 예전 버튼형 틀(쓰지 않음). 5.0.4부터 플러스는 아래 liveInsight로 실제 AI
 import {scopedKey} from './storage-scope.js';
+import {insights, nextWorkout} from './insight-engine.js';
 
 // 5.0.4 대표님: AI 인사이트를 실제 AI로. 플러스 계정이 '인사이트 받기'를 눌렀을 때만 부른다(자동·실시간 없음, 하루 3번).
 // 보내는 것: 앱이 계산한 숫자 요약(coachFacts)뿐. 결과는 이 기기에 남겨 새로고침해도 다시 부르지 않는다. 기록이 그대로면 다시 부르지 않는다.
@@ -25,7 +28,9 @@ export function coachFactsText(db = {}, today){
   `오늘 먹은 양: ${Math.round(f.eaten.calories || 0)}kcal, 탄수 ${Math.round(f.eaten.carbs || 0)}g, 단백질 ${Math.round(f.eaten.protein || 0)}g, 지방 ${Math.round(f.eaten.fat || 0)}g`,
   `하루 목표: ${f.goal.kcal}kcal, 탄수 ${f.goal.carbs}g, 단백질 ${f.goal.protein}g, 지방 ${f.goal.fat}g`,
   `오늘 남은 양: ${Math.round(f.left.kcal)}kcal, 단백질 ${Math.round(f.left.protein)}g, 탄수 ${Math.round(f.left.carbs)}g, 지방 ${Math.round(f.left.fat)}g`,
-  `최근 3일 많이 쓴 부위(회복 중): ${f.tired.join(', ') || '없음'}`,
+  `아직 회복 중인 부위: ${f.tired.join(', ') || '없음'}`,
+  `최근 운동(오래된 → 최근): ${f.lastWorks.join(' / ') || '없음'}`,
+  `운동 미리 입력의 다음 차례: ${f.nextPlan || '없음'}`,
   `최근 4주 가장 자주 한 근력 종목: ${f.top ? `${f.top.name}(최근 최고 ${n(f.top.best)}${f.top.unit})` : '없음'}`,
   `이번 주(7일) 운동: ${f.days7.map(d => `${d.wd}${d.done ? '○' : d.rest ? '휴식' : '-'}`).join(' ')}`,
   `체중: 지금 ${n(f.nowW)}kg, 7일 평균 변화 ${f.trend == null ? '모름' : (f.trend > 0 ? '+' : f.trend < 0 ? '−' : '') + n(Math.abs(f.trend)) + 'kg'}, 목표 ${n(f.target)}kg`,
@@ -65,8 +70,11 @@ export function coachFacts(db={}, today){
  const goal = {kcal:Number(s.calorieGoal)||2200, protein:Number(s.proteinGoal)||140, carbs:Number(s.carbsGoal)||250, fat:Number(s.fatGoal)||65};
  const left = {kcal:Math.max(0, goal.kcal-(eaten.calories||0)), protein:Math.max(0, goal.protein-(eaten.protein||0)), carbs:Math.max(0, goal.carbs-(eaten.carbs||0)), fat:Math.max(0, goal.fat-(eaten.fat||0))};
  const proteinPct = goal.protein ? Math.round((eaten.protein||0)/goal.protein*100) : 0;
- const recent = (a.workouts||[]).filter(w => w.date>=shift(today, -3) && w.date<today && !w.rest);
- const tired = todayMuscleLoads(recent).filter(x => x.score>=3).map(x => MUSCLE_LABELS[x.muscleId]).filter(Boolean).slice(0, 3);
+ /* 5.13.5 대표님: 어제 하체를 했는데 하체를 추천 — 3일 세트 합 상위 3개만 보내서 하체가 빠졌음. 부위별 회복 시간으로 남은 부위를 모두, 최근 운동 순서·다음 차례도 함께 */
+ const REC_PART = {quads: '하체', glutes: '하체', hamstrings: '하체', adductors: '하체', calves: '하체', chest: '가슴', back: '등', lats: '등', traps: '등', erectors: '등', shoulders: '어깨', biceps: '이두', triceps: '삼두'};
+ const tired = [...new Set(Object.entries(recoveryLeft(db, today)).filter(([, v]) => v >= 0.25).sort((x, y) => y[1]-x[1]).map(([id]) => REC_PART[id] || MUSCLE_LABELS[id]).filter(Boolean))];
+ const lastWorks = (a.workouts||[]).filter(w => w.date>=shift(today, -6) && w.date<=today).sort((x, y) => x.date.localeCompare(y.date)).map(w => `${w.date.slice(5).replace('-', '/')} ${w.rest ? '휴식' : w.title || '운동'}`);
+ const nextPlan = rotOf(db) ? nextSlot(db, today)?.title || '' : '';
  // 자주 하는 근력 종목과 마지막 최고 무게 → 다음 목표
  const freq = new Map();
  for(const w of (a.workouts||[]).filter(w => w.date>=from28)) for(const e of w.exercises||[]){ if(e.kind==='cardio') continue; const best = Math.max(0, ...(e.sets||[]).filter(x => x.completed!==false).map(x => Number(x.weight)||0)); const f = freq.get(e.name) || {name:e.name, n:0, best:0, unit:(e.sets||[])[0]?.unit||'kg', date:''}; f.n++; if(w.date>=f.date){ f.best = best; f.date = w.date; } freq.set(e.name, f); }
@@ -74,9 +82,9 @@ export function coachFacts(db={}, today){
  const w7 = sc.filter(b => b.date>shift(today, -7)), w14 = sc.filter(b => b.date>shift(today, -14) && b.date<=shift(today, -7));
  const avg = list => list.length ? list.reduce((t, b) => t+Number(b.weight), 0)/list.length : null;
  const trend = avg(w7)!=null && avg(w14)!=null ? avg(w7)-avg(w14) : null;
- const target = Number(s.nutritionProfile?.targetWeight) || null, nowW = sc.at(-1)?.weight ?? null;
+const target = goalWeight(db) || Number(s.nutritionProfile?.targetWeight) || null, nowW = sc.at(-1)?.weight ?? null;
  const days7 = [6,5,4,3,2,1,0].map(k => { const d = shift(today, -k); const ws = (a.workouts||[]).filter(w => w.date===d); return {wd:WD[new Date(`${d}T12:00:00`).getDay()], done:ws.some(w => !w.rest), rest:ws.some(w => w.rest), today:k===0}; });
- return {meals14, works14, weigh14, inbody, eaten, goal, left, proteinPct, tired, top, trend, target, nowW, days7, muscleNow:ib.at(-1)?.skeletalMuscle ?? null, muscleOld:ib.filter(b => b.date<=shift(today, -21)).at(-1)?.skeletalMuscle ?? null};
+ return {meals14, works14, weigh14, inbody, eaten, goal, left, proteinPct, tired, lastWorks, nextPlan, top, trend, target, nowW, days7, muscleNow:ib.at(-1)?.skeletalMuscle ?? null, muscleOld:ib.filter(b => b.date<=shift(today, -21)).at(-1)?.skeletalMuscle ?? null};
 }
 
 export function coachHTML({enabled = COACH_ENABLED, premium = false, db = {}, today = '', name = '나'} = {}){
@@ -112,4 +120,20 @@ export function coachHTML({enabled = COACH_ENABLED, premium = false, db = {}, to
 </div>
 <div class="coach-veil"><span class="coach-spark big" aria-hidden="true">✦</span><b>마이로그 플러스</b><p>${esc(who==='내'?'내':who+'의')} 식단·운동·수치 기록을 매일 읽고, 오늘 남은 식단과 다음 운동을 ${esc(whoSub)} 몸에 맞춰 코칭해 드려요.</p><ul class="coach-perks"><li>남은 끼니 메뉴 · 탄단지 맞춤</li><li>회복 부위를 피한 운동 플랜</li><li>내 기록 기반 무게 진행</li><li>체중 목표 도달 예측</li></ul><span class="coach-soon">플러스에서 쓸 수 있어요</span></div>
 </div></section>`;
+}
+
+// 5.13.5 대표님(목업 확정): 인사이트 = 내 기록으로 계산한 여섯 줄. 한 줄 결론 + 근거 숫자, 누르면 펼침. 맨 위가 지금 가장 중요한 것.
+// 플러스가 아니면 첫 줄만 보이고 나머지는 잠금.
+export function insightListHTML({db = {}, today = '', open = '', plus = false, lock = ''} = {}){
+  const list = insights(db, today || new Date().toISOString().slice(0, 10));
+  if(!list.length) return '';
+  const row = (x, i) => { const on = open === x.k && x.detail?.length, t = x.html ? x.title : esc(x.title);
+    return `<button type="button" class="ins-r${i === 0 ? ' top' : ''}" data-ins-open="${x.k}" aria-expanded="${!!on}"><span class="ins-k">${esc(x.label)}</span><span class="ins-t">${t}</span><span class="ins-a" aria-hidden="true">${x.detail?.length ? (on ? '⌃' : '⌄') : ''}</span>${x.sub ? `<span class="ins-s">${esc(x.sub)}</span>` : ''}${on ? `<span class="ins-d">${x.detail.map(([a, b]) => `<span>${esc(a)}</span><span>${esc(b)}</span>`).join('')}</span>` : ''}</button>`; };
+  const shown = plus ? list : list.slice(0, 1);
+  return `<section class="section ins" aria-labelledby="ins-title"><div class="ins-h"><h3 id="ins-title">인사이트</h3><span class="coach-badge plus-cap">✦ 플러스</span></div><div class="ins-l">${shown.map(row).join('')}</div>${plus ? '' : lock}</section>`;
+}
+// 운동 타일 '오늘 할 만한 운동'도 같은 계산(인사이트의 다음 운동)을 펼친 채로 — 두 곳에서 다른 말을 하지 않게
+export function nextWorkoutHTML(db, today){
+  const x = nextWorkout(actualDB(db), today); if(!x) return '';
+  return `<section class="section ins"><div class="ins-l"><div class="ins-r top"><span class="ins-k">${esc(x.label)}</span><span class="ins-t">${esc(x.title)}</span><span class="ins-a"></span>${x.sub ? `<span class="ins-s">${esc(x.sub)}</span>` : ''}${x.detail?.length ? `<span class="ins-d">${x.detail.map(([a, b]) => `<span>${esc(a)}</span><span>${esc(b)}</span>`).join('')}</span>` : ''}</div></div></section>`;
 }

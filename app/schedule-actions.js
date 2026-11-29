@@ -31,6 +31,7 @@ function rotClick(d){
   else if(k === 'rotAdd'){ const s = {id: sid(), parts: [], items: []}; st.slots.push(s); st.open = s.id; st.split = 'custom'; }
   else if(k === 'rotDay'){ const wd = Number(v), opts = dayOptions(st), cur = dayValue(st, wd), nx = opts[(opts.indexOf(cur) + 1) % opts.length]; st.off = (st.off || []).filter(x => x !== wd); st.fixed = {...(st.fixed || {})}; delete st.fixed[wd]; if(nx === 'off') st.off.push(wd); else if(nx) st.fixed[wd] = nx; }
   else if(k === 'rotRestmust') st.restMust = !st.restMust;
+  else if(k === 'rotMaxrest') st.maxRest = Math.max(0, Math.min(6, (Number(st.maxRest) || 0) + Number(v)));
   else if(k === 'rotMaxrun') st.maxRun = Math.max(0, Math.min(7, (Number(st.maxRun) || 0) + Number(v)));
   else if(k === 'rotAdadd') st.addons = [...(st.addons || []), {id: sid(), title: '유산소', perWeek: 2, min: 30}];
   else if(k === 'rotAdn' || k === 'rotAdm'){ const [id, dv] = v.split(':'), a = (st.addons || []).find(x => x.id === id); if(a){ if(k === 'rotAdn') a.perWeek = Math.max(1, Math.min(7, a.perWeek + Number(dv))); else a.min = Math.max(10, Math.min(180, a.min + Number(dv))); } }
@@ -39,7 +40,7 @@ function rotClick(d){
     const slots = st.slots.filter(s => s.rest || (s.parts || []).length).map(s => s.rest ? {id: s.id, rest: true} : {id: s.id, parts: s.parts, items: s.items || []});
     if(!slots.some(s => !s.rest)){ $f.toast('운동할 부위를 한 차례 이상 골라 주세요.'); return true; }
     const fixedIds = new Set(Object.values(st.fixed || {}).filter(x => x && x !== 'rest')), cyc = slots.filter(s => !fixedIds.has(s.id));
-    const rot = {on: true, mode: 'mix', split: st.split, slots, fixed: st.fixed || {}, off: st.off || [], restMust: st.restMust !== false, maxRun: Number(st.maxRun) || 0, addons: (st.addons || []).map(({id, title, perWeek, min}) => ({id, title, perWeek, min})), start: $f.today(), startIdx: Math.max(0, cyc.findIndex(s => s.id === st.nextId))};
+    const rot = {on: true, mode: 'mix', split: st.split, slots, fixed: st.fixed || {}, off: st.off || [], restMust: st.restMust !== false, maxRun: Number(st.maxRun) || 0, maxRest: Number(st.maxRest) || 0, addons: (st.addons || []).map(({id, title, perWeek, min}) => ({id, title, perWeek, min})), start: $f.today(), startIdx: Math.max(0, cyc.findIndex(s => s.id === st.nextId))};
     $s.db = $f.save(withSched($s.db, {rot})); $s.modal = null; $s.rotEdit = null; $f.render(); $f.toast('운동 미리 입력을 저장했어요. 일정과 운동 기록 창에 차례가 보여요.'); return true;
   }
   else if(k === 'rotOff'){ const cur = $s.db.settings?.schedule?.rot; $s.db = $f.save(withSched($s.db, {rot: {...(cur || {}), on: false}})); $s.modal = null; $s.rotEdit = null; $f.render(); $f.toast('운동 미리 입력을 껐어요.'); return true; }
