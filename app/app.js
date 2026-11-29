@@ -153,7 +153,7 @@ initInstall(()=>render());
 setTimeout(()=>{try{if($s.DEMO||!cloudState.user||cloudState.approval!=='approved')return;const k=scopedKey('mylogue.approvedSeen');if(localStorage.getItem(k))return;if(localStorage.getItem(scopedKey('mylogue.cloud.last-sync'))){localStorage.setItem(k,'1');return}localStorage.setItem(k,'1');toast('계정 이용이 승인됐어요! 이제 기기 간 동기화와 앱 안 AI 정리를 쓸 수 있어요.',7000)}catch{}},1500);
 try{await recoverInterruptedRestore()}catch(e){console.error('복원 복구 필요',e)}
 $s.inbodyUnit='kg';
-$s.db=load(),$s.page='home',$s.period=30,$s.bodyMetric='overview',$s.selectedDate=today(),$s.modal=null,$s.toastTimer=void 0,$s.workDraft=[],$s.ocrDraft=null;
+$s.db=load(),$s.page=(h=>['body','food','workout','analysis','calendar','settings','mate'].includes(h)?h:'home')((()=>{try{return location.hash.slice(1)}catch{return ''}})()),/* 2026-11-29 새로고침해도 보던 화면에 */$s.period=30,$s.bodyMetric='overview',$s.selectedDate=today(),$s.modal=null,$s.toastTimer=void 0,$s.workDraft=[],$s.ocrDraft=null;
 {/* 4.18.0 내 머신 중 상위 머신 종류가 빈 것은 종목·이름으로 채운다(성장·그림을 상위 종목으로 잇기 위해) */const ms=$s.db.machines||[],fixed=ms.map(m=>{if(m.baseId)return m;const b=inferBaseId(m);return b?{...m,baseId:b}:m});if(fixed.some((m,i)=>m!==ms[i])&&!getStorageStatus().blocked)try{$s.db=saveLocal({...$s.db,machines:fixed})}catch(e){console.warn(e)}}
 {/* 4.16.0 '예정'으로 잘못 저장된 빠른 운동 기록 바로잡기 */const fixed=repairQuickPlanned($s.db);if(fixed!==$s.db&&!getStorageStatus().blocked)try{$s.db=saveLocal(fixed)}catch(e){console.warn(e)}}
 $s.mealEditId=null,$s.workEditId=null,$s.routineEditId=null,$s.workMeta={},$s.timerEnds=0,$s.timerHandle=null,$s.analysisExercise='',$s.codexDraft=null,$s.progressPhotos=[];
@@ -351,7 +351,9 @@ function syncHistory(prevPage,prevModal){
  if(!prevModal&&$s.modal)history.pushState({p:$s.page,m:1},'');
 }
 if(typeof window!=='undefined'&&typeof window.addEventListener==='function'&&typeof history!=='undefined'&&history.replaceState){
+ /* 2026-11-29 대표님: 새로고침하면 홈으로 가 버림 → 주소의 화면(#mate·#calendar…)에 그대로 */try{const hp=location.hash.slice(1);if($s.PAGES.includes(hp))$s.page=hp}catch{}
  try{history.scrollRestoration='manual';history.replaceState({p:$s.page},'',location.hash&&$s.PAGES.includes(location.hash.slice(1))?location.hash:`#${$s.page}`)}catch{}
+ /* 2026-11-29 앱으로 돌아올 때(폰에서 다른 앱 갔다 오기)도 메이트 요약 올리기 */document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$s.DEMO)mateShareSoon(2000)});
  window.addEventListener('popstate',e=>{
   if($s.ignorePop){$s.ignorePop=false;return}
   const st=e.state||{};
@@ -768,7 +770,7 @@ globalThis.addEventListener?.('scroll',closeMachinePop,true);globalThis.addEvent
 const ESC_CLOSE='[data-auth="close"],[data-coach-sheet-close],[data-mate-camclose],[data-mate-capcancel],[data-mate-close],[data-mate-foodclose],[data-mate-pickclose],[data-ph-done],[data-reg-close],[data-snap-close],#q-close-picker,#close';
 document.addEventListener?.('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||e.isComposing)return;if(closeMachinePop()){e.preventDefault();return}if($s.wmenu){$s.wmenu=null;render();e.preventDefault();return}const b=[...document.querySelectorAll(ESC_CLOSE)].filter(x=>x.getClientRects().length&&!x.disabled).pop();if(!b)return;e.preventDefault();b.click()});
 if(cloudState.user&&cloudState.approval!=='approved')maybeOnboard(false);
-render();refreshProgressPhotos().catch(console.error);if(cloudState.approval==='approved'){refreshCatalog().catch(console.error);queueAutoSync();mateShareSoon(15000);refreshApplicants().catch(console.error);refreshPopularity().catch(console.warn);if(aiLinkedNow())refreshAIDrafts().catch(console.error)}/* 4.26.0 예전 휴식 알약 잔재 제거(4.24.0에서 함수는 지웠는데 호출이 남아 저장된 초안에 타이머 값이 있으면 시작 때 멈췄다) */
+render();refreshProgressPhotos().catch(console.error);if(cloudState.approval==='approved'){refreshCatalog().catch(console.error);queueAutoSync();mateShareSoon(3000);refreshApplicants().catch(console.error);refreshPopularity().catch(console.warn);if(aiLinkedNow())refreshAIDrafts().catch(console.error)}/* 4.26.0 예전 휴식 알약 잔재 제거(4.24.0에서 함수는 지웠는데 호출이 남아 저장된 초안에 타이머 값이 있으면 시작 때 멈췄다) */
 globalThis.window?.addEventListener('pagehide',persistDraft);document.addEventListener?.('visibilitychange',()=>{persistDraft()});
 // Native APK assets ship with the app. A PWA cache can keep an old UI after APK upgrades.
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!window.Capacitor?.isNativePlatform?.())navigator.serviceWorker.register('./sw.js').catch(console.error);

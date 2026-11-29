@@ -56,10 +56,10 @@ const saveOrder = ids => { $s.db = $f.save({...$s.db, settings: {...$s.db.settin
 let lastShareSync = 0;
 /* 2026-11-29 대표님: 친구가 식단을 잘 적는데 대시보드가 비어 있음 → 요약을 메이트 탭을 열 때만 올렸다. 기록을 저장할 때마다(잠깐 모아서) 올린다. 내용이 같으면 서버에 다시 쓰지 않는다 */
 let shareTimer = null;
-export function mateShareSoon(delay = 8000){
+export function mateShareSoon(delay = 8000, tries = 6){
   clearTimeout(shareTimer);
   shareTimer = setTimeout(async () => {
-    if(!ready()) return;
+    if(!ready()){ if(tries > 0) mateShareSoon(5000, tries - 1); return; } /* 로그인·승인 확인이 늦게 끝나도 다시 시도 */
     try{ const s = st(); if(!s.rooms) s.rooms = (await listRooms()).map(withCoachScope); lastShareSync = Date.now(); await syncMyShares(s.rooms, $s.db, $f.today()); }catch(e){ console.warn('메이트 요약 올리기', e); }
   }, delay);
 }
@@ -70,6 +70,8 @@ async function loadRooms(force = false){
   s.loading = 'rooms'; $f.render();
   try{
     s.rooms = (await listRooms()).map(withCoachScope); s.err = '';
+    /* 2026-11-29 새로고침해도 보던 방에 그대로(이 탭에서 마지막으로 연 방) */
+    if(s.view === 'rooms' && !s.roomId){ let id = ''; try{ id = sessionStorage.getItem('mylogue.mateRoom') || ''; }catch{} if(id && s.rooms.some(r => r.id === id) && $s.page === 'mate'){ s.roomId = id; s.view = 'room'; s.loading = ''; $f.render(); loadRoom(id); return; } }
     if(Date.now() - lastShareSync > 60_000){ lastShareSync = Date.now(); syncMyShares(s.rooms, $s.db, $f.today()).catch(e => console.warn(e)); }
   }catch(e){ s.err = e.message || '방을 불러오지 못했어요.'; s.rooms = s.rooms || []; }
   s.loading = ''; $f.render();
@@ -347,7 +349,7 @@ function go(view){
     s.view = 'cam'; s.mode = 'food'; /* 2026-11-28 대표님: 방 안 카메라도 늘 음식으로 시작 */ $f.render(); startCam(); return;
   }
   if(view === 'invite'){ s.view = 'invite'; s.invite = null; $f.render(); const r = roomById(s.roomId); createMateInvite(r).then(code => { s.invite = {code}; $f.render(); }).catch(e => { s.err = e.message || '초대 링크를 만들지 못했어요.'; s.view = 'settings'; $f.render(); }); return; }
-  if(view === 'rooms'){ if(s.view === 'join') clearPendingInvite(); s.view = 'rooms'; s.join = null; s.confirmLeave = false; $f.render(); loadRooms(true); return; }
+  if(view === 'rooms'){ try{ sessionStorage.removeItem('mylogue.mateRoom'); }catch{} if(s.view === 'join') clearPendingInvite(); s.view = 'rooms'; s.join = null; s.confirmLeave = false; $f.render(); loadRooms(true); return; }
   if(view === 'room'){ s.view = 'room'; s.confirmLeave = false; $f.render(); fillPhotos(); scrollFeedEnd(); return; }
   s.view = view; $f.render();
 }
@@ -425,7 +427,7 @@ export async function mateClick(t){
   if(d.mateDn){ dashPrefs().n = d.mateDn === '30' ? 30 : 7; saveDash(); $f.render(); return true; }
   if(d.mateWmode){ dashPrefs().wmode = d.mateWmode === 'abs' ? 'abs' : 'change'; saveDash(); $f.render(); return true; }
   if(d.mateDtab){ dashPrefs().cmp = d.mateDtab; saveDash(); $f.render(); return true; }
-  if(d.mateOpen){ s.roomId = d.mateOpen; s.view = 'room'; s.mate = null; $f.render(); loadRoom(d.mateOpen); return true; }
+  if(d.mateOpen){ try{ sessionStorage.setItem('mylogue.mateRoom', d.mateOpen); }catch{} s.roomId = d.mateOpen; s.view = 'room'; s.mate = null; $f.render(); loadRoom(d.mateOpen); return true; }
   if(d.mateCamclose !== undefined && s.quick){ stopCam(); s.quick = false; s.camErr = ''; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
   if(d.mateCamclose !== undefined){ stopCam(); s.view = 'room'; s.camErr = ''; $f.render(); fillPhotos(); return true; }
   if(d.mateCapmode && s.cap){ s.cap.mode = d.mateCapmode; setMode(d.mateCapmode); $f.render(); return true; }
