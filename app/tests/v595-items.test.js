@@ -156,3 +156,13 @@ test('5.12.0 메이트 대시보드: 30일 요약·식단 5단계 색·운동 �
   const h = mateDashHTML([{uid: 'u', name: '김문현', color: '#fff', share: {body: {locked: true}, meal: mealSummary(db, '2026-11-29'), work: w}}], {today: '2026-11-29'});
   assert.match(h, /체중 비공개/); assert.match(h, /김문현/);
 });
+
+test('5.12.3 한 끼에 예정·먹은 것이 섞이면 예정인 음식 표시와 먹었어요가 보인다', async () => {
+  const {mealGroups, renderHomeTimeline} = await import('../timeline-view.js');
+  const m = (name, planned) => ({id: name, date: '2026-11-29', name, mealGroupId: 'g1', servingQty: 1, servingUnit: '회', calories: 100, carbs: 10, protein: 5, fat: 3, loggedAt: '2026-11-29T10:37:00.000Z', ...(planned ? {planned: true} : {})});
+  const g = mealGroups([m('밥', false), m('곰탕', true)])[0];
+  assert.deepEqual([g.planned, g.part], [false, true]);
+  const h = renderHomeTimeline({meals: [m('밥', false), m('곰탕', true)], body: [], workouts: [], settings: {}}, '2026-11-29');
+  assert.match(h, /class="pl"[\s\S]*곰탕[\s\S]*예정/);
+  assert.match(h, /data-plan-confirm="meal:g1"/);
+});

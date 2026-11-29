@@ -3294,3 +3294,6 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .md-strips{display:grid;gap:6px}
 .md-lb{line-height:12px}
 .md-mb span,.md-kb{height:5px}
+/* 2026-11-29 섞인 끼니: 예정인 음식에만 작은 '예정' */
+.plan-badge.sm{margin-left:6px;padding:1px 6px;font-size:11px;vertical-align:1px}
+.tl3-foods li.pl .nm,.tl3-foods li.pl .q{opacity:.6}
