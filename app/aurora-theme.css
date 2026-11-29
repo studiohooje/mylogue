@@ -2587,7 +2587,7 @@ html.coach-theme .quick-choice:hover{border-color:#ff946666}
 .home-stat-work .wl-cat,.home-stat-work .wl-pop{display:none}
 .home-stat-work .wv-week{position:relative}
 @media(max-width:650px){
- .home-stat-work .wl-row.done{grid-template-columns:12px auto!important;cursor:pointer;position:relative}
+ .home-stat-work .wl-row.done{grid-template-columns:14px auto!important;cursor:pointer;position:relative}
  .home-stat-work .wl-row.done em{width:auto!important;height:auto!important;border-radius:4px!important;background:#8ce4e022!important;font-size:10px!important;line-height:12px!important;padding:0 3px;color:#8ce4e0;overflow:visible!important;white-space:nowrap}
  .home-stat-work .wl-row.today.done em{background:#8ce4e0!important;color:#0d1326;box-shadow:none!important}
  .home-stat-work .wl-row.done .wl-txt{display:none}
@@ -2596,7 +2596,7 @@ html.coach-theme .quick-choice:hover{border-color:#ff946666}
  .home-stat-work .wl-row.done.open .wl-pop{display:block}
  @media(hover:hover){.home-stat-work .wl-row.done:hover .wl-pop{display:block}}
 }
-@media(max-width:380px){.home-stat-work .wl-row.done{gap:3px!important}.home-stat-work .wl-row.done em{padding:0 2px;letter-spacing:-.4px}.home-stat-work .wv-fig .mini-atlas{gap:1px}}
+@media(max-width:380px){.home-stat-work .wl-row.wl-row{gap:3px!important}.home-stat-work .wl-row.done em{padding:0 2px;letter-spacing:-.4px}.home-stat-work .wv-fig .mini-atlas{gap:1px}}
 .timeline-hero.hero-past h2{font-size:clamp(22px,5.6vw,30px);line-height:1.3;margin:0 0 10px}.timeline-hero.hero-past{overflow:hidden}
 /* 5.4.7 대표님: 운동 화면 '이번 주' 카드 줄간격 — 목표 바꾸기를 글줄 왼쪽에 맞추고 간격 일정하게, 아래 안내 상자는 카드에서 띄움 */
 .wh-text{gap:8px}
@@ -2791,7 +2791,7 @@ html.coach-theme .quick-choice:hover{border-color:#ff946666}
 .home-stat-work .wl-row em .wl-txt{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:11px!important;color:#cfe3f1!important;background:none!important;padding:0!important;line-height:13px!important}
 .home-stat-work .wl-row.today em .wl-txt{color:#8ce4e0!important;font-weight:700!important}
 .home-stat-work .wl-cat,.home-stat-work .wl-more,.home-stat-work .wl-pop,.home-stat-work .wl-row.rest em svg,.home-stat-work .wl-row .sr{display:none!important}
-.home-stat-work .wl-rest{font-size:11px!important;color:#7f98ad!important;line-height:13px!important}
+.home-stat-work .wl-rest{display:block!important;font-size:11px!important;color:#7f98ad!important;line-height:13px!important}
 .home-stat-work strong{margin-bottom:4px!important}.home-stat-work .stat-vis{margin-top:4px!important}
 @media(max-width:520px){.home-stat-work .wv-fig{display:none!important}.home-stat-work .wv-week{flex:1 1 100%!important;max-width:100%!important;width:100%!important}.home-stat-work .work-vis{display:block!important}}
 .tl3-step .tl-right{display:flex!important;align-items:center!important;gap:10px!important}

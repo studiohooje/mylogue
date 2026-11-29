@@ -32,7 +32,9 @@ export async function openCamera(video, {facing = 'environment'} = {}){
 export function closeCamera(){ if(stream){ for(const t of stream.getTracks()) t.stop(); stream = null; } }
 
 // 비디오 한 장면 → 워터마크 → Blob
-export async function capture(video, {at = new Date(), stamp = true, maxEdge = MAX_EDGE} = {}){
+export const SHOT_DELAY = 150; // 2026-11-29 대표님: 누르는 순간 폰이 흔들려 번짐 → 누르고 잠깐 뒤 장면 한 장(여러 장 고르기는 원치 않음)
+export async function capture(video, {at = new Date(), stamp = true, maxEdge = MAX_EDGE, delay = SHOT_DELAY} = {}){
+  if(delay > 0) await new Promise(r => setTimeout(r, delay));
   const vw = video.videoWidth, vh = video.videoHeight;
   if(!vw || !vh) throw Error('카메라가 아직 준비되지 않았어요. 잠시 뒤 다시 눌러 주세요.');
   /* 5.4.3 화면에 보이는 그대로: 미리보기 칸(보이는 창)의 위치를 영상 픽셀로 거꾸로 계산(object-fit: cover + CSS 확대 + 가운데 정렬 모두 반영) */
