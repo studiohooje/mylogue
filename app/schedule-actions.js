@@ -19,8 +19,8 @@ function rotClick(d){
   const k = Object.keys(d).find(x => x.startsWith('rot') && x !== 'rotItems'); if(!k) return false;
   readItems();
   const v = d[k], slot = id => st.slots.find(s => s.id === id);
-  if(k === 'rotMode'){ st.mode = v; if(v === 'order') st.fixed = Object.fromEntries(Object.entries(st.fixed || {}).filter(([, x]) => x === 'rest')); }
-  else if(k === 'rotSplit'){ st.split = v; if(v !== 'custom'){ st.slots = slotsOf(v); st.nextId = st.slots[0].id; st.fixed = {}; st.open = ''; } }
+  if(k === 'rotSplitopen') st.splitOpen = !st.splitOpen;
+  else if(k === 'rotSplit'){ st.split = v; st.splitOpen = false; if(v !== 'custom'){ st.slots = slotsOf(v); st.nextId = st.slots[0].id; st.fixed = {}; st.open = ''; } }
   else if(k === 'rotOpen') st.open = st.open === v ? '' : v;
   else if(k === 'rotPart'){ const [id, p] = v.split(':'), s = slot(id); if(s){ const ps = new Set(s.rest ? [] : s.parts || []); ps.has(p) ? ps.delete(p) : ps.add(p); s.parts = [...ps]; s.rest = false; st.split = 'custom'; } }
   else if(k === 'rotRest'){ const s = slot(v); if(s){ s.rest = !s.rest; if(s.rest) s.parts = []; st.split = 'custom'; } }
@@ -37,8 +37,8 @@ function rotClick(d){
   else if(k === 'rotSave'){
     const slots = st.slots.filter(s => s.rest || (s.parts || []).length).map(s => s.rest ? {id: s.id, rest: true} : {id: s.id, parts: s.parts, items: s.items || []});
     if(!slots.some(s => !s.rest)){ $f.toast('운동할 부위를 한 차례 이상 골라 주세요.'); return true; }
-    const fixedIds = new Set(Object.values(st.fixed || {}).filter(x => x && x !== 'rest')), cyc = slots.filter(s => st.mode !== 'mix' || !fixedIds.has(s.id));
-    const rot = {on: true, mode: st.mode, split: st.split, slots, fixed: st.fixed || {}, off: st.off || [], restMust: st.restMust !== false, maxRun: Number(st.maxRun) || 0, addons: (st.addons || []).map(({id, title, perWeek, min}) => ({id, title, perWeek, min})), start: $f.today(), startIdx: Math.max(0, cyc.findIndex(s => s.id === st.nextId))};
+    const fixedIds = new Set(Object.values(st.fixed || {}).filter(x => x && x !== 'rest')), cyc = slots.filter(s => !fixedIds.has(s.id));
+    const rot = {on: true, mode: 'mix', split: st.split, slots, fixed: st.fixed || {}, off: st.off || [], restMust: st.restMust !== false, maxRun: Number(st.maxRun) || 0, addons: (st.addons || []).map(({id, title, perWeek, min}) => ({id, title, perWeek, min})), start: $f.today(), startIdx: Math.max(0, cyc.findIndex(s => s.id === st.nextId))};
     $s.db = $f.save(withSched($s.db, {rot})); $s.modal = null; $s.rotEdit = null; $f.render(); $f.toast('운동 미리 입력을 저장했어요. 일정과 운동 기록 창에 차례가 보여요.'); return true;
   }
   else if(k === 'rotOff'){ const cur = $s.db.settings?.schedule?.rot; $s.db = $f.save(withSched($s.db, {rot: {...(cur || {}), on: false}})); $s.modal = null; $s.rotEdit = null; $f.render(); $f.toast('운동 미리 입력을 껐어요.'); return true; }

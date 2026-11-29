@@ -22,7 +22,7 @@ const uid = () => `s${Math.random().toString(36).slice(2, 9)}`;
 export const slotTitle = s => !s ? '' : s.rest ? '휴식' : (s.parts || []).join('·') || s.title || '운동';
 
 export function slotsOf(splitKey){ const sp = SPLITS.find(x => x.k === splitKey) || SPLITS[3]; return sp.slots.map(p => p === 'rest' ? {id: uid(), rest: true} : {id: uid(), parts: [...p], items: []}); }
-export function defaultRot(today){ return {on: true, mode: 'order', split: '3r', slots: slotsOf('3r'), fixed: {}, off: [], restMust: true, maxRun: 0, addons: [], start: today, startIdx: 0}; }
+export function defaultRot(today){ return {on: true, mode: 'mix', split: '3r', slots: slotsOf('3r'), fixed: {}, off: [], restMust: true, maxRun: 0, addons: [], start: today, startIdx: 0}; }
 export function rotOf(db){
   const r = db?.settings?.schedule?.rot;
   if(!r || !r.on || !Array.isArray(r.slots) || !r.slots.length) return null;
@@ -60,7 +60,7 @@ export function forecast(db, today, days = 14){
     const dp = doneParts(db, d);
     if(!dp.any) for(const x of r.skips) if(x === d) skip();
     if(dp.any){ run++; if(dp.parts.length) take(dp.parts); }
-    else { run = 0; if(r.mode !== 'weekday' && q[0]?.rest && !(r.mode === 'order' && r.fixed[wdOf(d)] === 'rest')){ q.shift(); fill(); } }
+    else { run = 0; if(r.mode !== 'weekday' && q[0]?.rest && r.fixed[wdOf(d)] !== 'rest'){ q.shift(); fill(); } }
     if(d > today) break;
   }
   if(!todayDone.any) for(const x of r.skips) if(x === today) skip(); /* 같은 날 여러 번 누르면 그만큼 넘어감 */

@@ -89,7 +89,7 @@ async function loadRoom(id){
 }
 function scrollFeedEnd(){ globalThis.requestAnimationFrame?.(() => { const f = document.querySelector('.mate-feed'); if(f) f.lastElementChild?.scrollIntoView?.({block: 'end'}); }); }
 // 사진은 받아서 blob 주소로(로그인 토큰이 필요). 한 번 받은 사진은 이 실행 동안 다시 받지 않는다.
-function fillPhotos(){
+export function fillPhotos(){
   globalThis.requestAnimationFrame?.(() => {
     for(const img of document.querySelectorAll('img[data-mate-key]')){
       if(img.dataset.loaded) continue; img.dataset.loaded = '1';

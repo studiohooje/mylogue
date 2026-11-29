@@ -180,7 +180,7 @@ export function schedMenuHTML(db, today) {
   const pm = (db.meals || []).filter(m => m.planned && m.date >= today), n = new Set(pm.map(m => `${m.date}|${m.mealGroupId || m.slot}`)).size;
   const r = rotOf(db), nx = r ? nextSlot(db, today) : null;
   const it = (ic, c, k, t, sub) => `<button type="button" class="sc-mi" data-sched-menu="${k}"><span class="ic" style="background:${c}22;color:${c}">${ic}</span><span class="t"><b>${t}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
-  return `<div class="sc-menu">${it('🍽', '#8fc9f2', 'meal', '식단 미리 입력', n ? `다가오는 예정 ${n}끼` : '')}${it('🏋', '#8ce4e0', 'work', '운동 미리 입력', r ? `${({order: '순서대로', weekday: '요일 고정', mix: '섞기'})[r.mode]}${nx ? ` · 다음 ${nx.title}` : ''}` : '')}${it('📅', '#f2a98a', 'event', '일정 넣기', '약속 · 약 · 인바디 · D-day')}</div>`;
+  return `<div class="sc-menu">${it('🍽', '#8fc9f2', 'meal', '식단 미리 입력', n ? `다가오는 예정 ${n}끼` : '')}${it('🏋', '#8ce4e0', 'work', '운동 미리 입력', nx ? `다음 ${nx.title}` : '')}${it('📅', '#f2a98a', 'event', '일정 넣기', '약속 · 약 · 인바디 · D-day')}</div>`;
 }
 const mondayOf = d => addDays(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7));
 export function weekViewHTML(db, start, today) {

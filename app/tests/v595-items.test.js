@@ -1,6 +1,7 @@
 // 2026-11-28 5.9.5: 생고기 덩이·닭다리 개, 크기 묶기(피자 R·L), 코치로그 센터 장부·꺼 둔 동작·당겨 끝낸 시각
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {countUnitFor} from '../portion-dict.js';
 import {setFoodRows, searchFoodDB, sizeOf} from '../food-db.js';
 import * as D from '../coach2-data.js';
@@ -228,4 +229,28 @@ test('5.13.2 같은 날 두 번 건너뛰면 두 차례 넘어감', async () => 
   const rot = {on: true, mode: 'order', slots: [S('a', ['가슴']), S('b', ['등']), S('c', ['하체'])], fixed: {}, off: [], start: '2026-11-30', startIdx: 0, skips: ['2026-11-30', '2026-11-30']};
   const f = R.forecast({settings: {schedule: {rot}}, workouts: []}, '2026-11-30', 1);
   assert.equal(R.slotTitle(f['2026-11-30'].slot), '하체');
+});
+
+test('5.13.3 메이트 화면을 다시 그릴 때마다 사진을 다시 채움', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const mu = readFileSync(new URL('../mate-ui.js', import.meta.url), 'utf8');
+  assert.match(app, /function render\(\)\{[^\n]*if\(\$s\.page==='mate'\)fillPhotos\(\)\}/);
+  assert.match(mu, /export function fillPhotos\(\)/);
+});
+
+test('5.13.3 방식 하나: 순서대로 돌면서 요일마다 휴식·불가·묶음 고정', async () => {
+  const R = await import('../workout-rotation.js'), P = await import('../plan-sheet.js');
+  const S = (id, parts) => ({id, parts, items: []});
+  const slots = [S('a', ['가슴', '삼두']), S('b', ['등', '이두']), S('c', ['하체'])];
+  // 월(30)부터, 수=휴식, 금=하체 고정, 토=불가, 일=휴식 → 하체는 순서에서 빠지고 금요일에만
+  const rot = {on: true, mode: 'mix', slots, fixed: {3: 'rest', 5: 'c', 0: 'rest'}, off: [6], restMust: true, maxRun: 0, addons: [], start: '2026-11-30', startIdx: 0};
+  const f = R.forecast({settings: {schedule: {rot}}, workouts: []}, '2026-11-30', 7);
+  assert.deepEqual(Object.keys(f).sort().map(d => f[d].off ? '불가' : R.slotTitle(f[d].slot)), ['가슴·삼두', '등·이두', '휴식', '가슴·삼두', '하체', '불가', '휴식']);
+  assert.equal(R.defaultRot('2026-11-30').mode, 'mix');
+  const st = {...rot, split: '3', open: '', nextId: 'a'};
+  assert.deepEqual(P.dayOptions(st), ['', 'rest', 'off', 'a', 'b', 'c']);
+  const h = P.planSheetHTML(st);
+  assert.doesNotMatch(h, /data-rot-mode/);
+  assert.match(h, /data-rot-splitopen/);
+  assert.match(h, /data-rot-day="5"><b>금<\/b>하체/);
 });
