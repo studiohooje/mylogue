@@ -37,6 +37,7 @@ export function mealSummary(db, today){
   return {
     date: today, kcal: r0(sum(t, 'calories')), goal: num(s.calorieGoal),
     macros: {carbs: r0(sum(t, 'carbs')), protein: r0(sum(t, 'protein')), fat: r0(sum(t, 'fat'))},
+    /* 2026-11-29 대표님: 먹을 예정인 양도 흐리게 */plan: (pl => ({kcal: r0(sum(pl, 'calories')), carbs: r0(sum(pl, 'carbs')), protein: r0(sum(pl, 'protein')), fat: r0(sum(pl, 'fat'))}))((db.meals || []).filter(m => m.planned === true && m.date === today)),
     goals: {carbs: num(s.carbsGoal), protein: num(s.proteinGoal), fat: num(s.fatGoal)},
     meals: t.sort((a, b) => String(a.loggedAt).localeCompare(String(b.loggedAt))).slice(0, 20).map(m => ({slot: String(m.slot || '식사').slice(0, 10), name: String(m.name).slice(0, 40), kcal: num(m.calories) != null ? r0(num(m.calories)) : null, at: hm(m.loggedAt)})),
     days,

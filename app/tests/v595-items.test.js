@@ -166,3 +166,13 @@ test('5.12.3 한 끼에 예정·먹은 것이 섞이면 예정인 음식 표시�
   assert.match(h, /class="pl"[\s\S]*곰탕[\s\S]*예정/);
   assert.match(h, /data-plan-confirm="meal:g1"/);
 });
+
+test('5.12.4 메이트 식단 막대: 먹은 양 진하게 + 오늘 예정 양 흐리게', async () => {
+  const {mealSummary} = await import('../mate-share.js');
+  const {mateDashHTML} = await import('../mate-dash.js');
+  const db = {settings: {calorieGoal: 2000, carbsGoal: 200, proteinGoal: 100, fatGoal: 50}, meals: [{date: '2026-11-29', name: 'a', calories: 1000, carbs: 100, protein: 50, fat: 25}, {date: '2026-11-29', name: 'b', planned: true, calories: 500, carbs: 50, protein: 25, fat: 10}]};
+  const m = mealSummary(db, '2026-11-29');
+  assert.deepEqual([m.kcal, m.plan.kcal], [1000, 500]);
+  const h = mateDashHTML([{uid: 'u', name: 'a', color: '#fff', share: {meal: m, body: {empty: true}, work: {empty: true}}}], {today: '2026-11-29'});
+  assert.match(h, /class="pl" style="left:50%;width:25%/);
+});

@@ -25,8 +25,10 @@ export function normalizeShare(sh = {}, today){
 const chg = (w, n) => { const a = w.slice(-n).filter(v => v != null); if(a.length < 2) return ''; const d = r1(a[a.length - 1] - a[0]); return `<em class="${d < 0 ? 'dn' : d > 0 ? 'up' : ''}">${d < 0 ? '▼' : d > 0 ? '▲' : ''}${Math.abs(d)}</em>`; };
 const ini = n => /^[가-힣]{3}$/.test(n) ? n[1] : String(n || '·').slice(0, 1).toUpperCase();
 const off = t => `<p class="md-off">${t}</p>`;
-const mbars = m => `<span class="md-mb">${[['carbs', '#f5c84b'], ['protein', '#6fd6a0'], ['fat', '#ff7d8c']].map(([k, c]) => `<span><b style="width:${m.goals?.[k] ? Math.min(100, (m.macros?.[k] || 0) / m.goals[k] * 100) : 0}%;background:${c}"></b></span>`).join('')}</span>`;
-const kbar = m => `<span class="md-kb"><b style="width:${m.goal ? Math.min(100, (m.kcal || 0) / m.goal * 100) : 0}%"></b></span>`;
+// 먹은 양은 진하게, 먹을 예정인 양은 이어서 흐리게(목표 넘으면 막대 끝까지)
+const seg = (eat, plan, goal, c) => { const a = goal ? Math.min(100, eat / goal * 100) : 0, b = goal ? Math.min(100 - a, (plan || 0) / goal * 100) : 0; return `<b style="width:${a}%;background:${c}"></b>${b > 0 ? `<b class="pl" style="left:${a}%;width:${b}%;background:${c}"></b>` : ''}`; };
+const mbars = m => `<span class="md-mb">${[['carbs', '#f5c84b'], ['protein', '#6fd6a0'], ['fat', '#ff7d8c']].map(([k, c]) => `<span>${seg(m.macros?.[k] || 0, m.plan?.[k], m.goals?.[k], c)}</span>`).join('')}</span>`;
+const kbar = m => `<span class="md-kb">${seg(m.kcal || 0, m.plan?.kcal, m.goal, '#59cfe6')}</span>`;
 const strip = (arr, f) => `<span class="md-dt">${arr.map(f).join('')}</span>`;
 
 function card(p, n, today, headOnly = false){

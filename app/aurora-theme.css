@@ -3297,3 +3297,7 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 /* 2026-11-29 섞인 끼니: 예정인 음식에만 작은 '예정' */
 .plan-badge.sm{margin-left:6px;padding:1px 6px;font-size:11px;vertical-align:1px}
 .tl3-foods li.pl .nm,.tl3-foods li.pl .q{opacity:.6}
+/* 2026-11-29 대표님: 대시보드 막대의 먹을 예정인 양은 흐리게 */
+.md-mb span b.pl,.md-kb b.pl{opacity:.38;border-radius:0 3px 3px 0}
+/* 2026-11-29 대표님: 아래로 내려도 대화|대시보드 선택이 위에 보이게 */
+.md-tabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:6;background:#0d1326f2;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
