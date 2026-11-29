@@ -3315,3 +3315,4 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .md-bar2 .md-tabs button{min-height:36px;padding:0 12px;border-radius:9px;font-size:13px}
 .md-bar2 .md-tabs button.on{background:#ffffff1f;color:#fff}
 @media(min-width:1000px){.md-bar2{position:static;margin:0;padding:0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}.md-bar2 h2{font-size:22px}}
+@media(min-width:1000px){.md-bar2 .md-tabs{display:none}}
