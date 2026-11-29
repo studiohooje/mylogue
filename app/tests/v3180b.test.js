@@ -91,10 +91,11 @@ test('4.18.0 의도적 휴식일에만 회복 펄스, 아무것도 안 적은 �
  const svg = anatomySvg([], [], {side:'front', mode:'load', loads:[], recover:['quads']});
  assert.match(svg, /class="muscle recover"/);
  const y = '2026-11-20';
- const squat = cleanWorkout({date:y, exercises:[{name:'스쿼트', sets:[{weight:60, reps:8}]}]});
+ const squat = cleanWorkout({date:y, exercises:[{name:'스쿼트', sets:[1,2,3,4].map(()=>({weight:60, reps:8}))}]});
  assert.doesNotMatch(renderHomeTimeline({meals:[], body:[], settings:{}, workouts:[squat]}, D), /muscle recover/);
  const rest = cleanWorkout({date:D, rest:true, title:'의도적 휴식', exercises:[]});
- assert.match(renderHomeTimeline({meals:[], body:[], settings:{}, workouts:[squat, rest]}, D), /muscle recover/);
+ // 5.11.2 어제 1세트뿐이면 '거의 회복'(옅은 색) 단계
+ assert.match(renderHomeTimeline({meals:[], body:[], settings:{}, workouts:[squat, rest]}, D), /fill="#235b57"|muscle recover/);
  const bench = cleanWorkout({date:D, exercises:[{name:'벤치프레스', sets:[{weight:40, reps:8}]}]});
  assert.doesNotMatch(renderHomeTimeline({meals:[], body:[], settings:{}, workouts:[squat, bench]}, D), /muscle recover/);
 });

@@ -110,3 +110,16 @@ test('5.11.0 지난 날 점수 고정: 날이 지나면 그날 목표·방식으
   assert.ok(dayScore(edited, '2026-11-30').total < 100, '고치면 그날 기준으로 다시 계산');
   assert.equal(lockPastScores(edited, edited, '2026-12-01'), edited, '이미 굳은 날은 그대로');
 });
+
+test('5.11.2 휴식일 회복: 부위별 회복 시간·지난 시간·양으로 진하게/옅게', async () => {
+  const {recoveryLeft} = await import('../timeline-view.js');
+  const ex = (p, n, s = []) => ({name: 'x', kind: 'strength', primaryMuscleIds: p, secondaryMuscleIds: s, sets: Array.from({length: n}, () => ({weight: 40, reps: 10, completed: true}))});
+  const W = (date, exs) => ({id: date + Math.random(), date, exercises: exs, loggedAt: new Date(`${date}T19:00:00`).toISOString()});
+  const now = new Date('2026-11-29T14:00:00');
+  const lv = ws => { const r = recoveryLeft({workouts: ws}, '2026-11-29', now); return m => (r[m] || 0) >= 0.5 ? 'strong' : (r[m] || 0) >= 0.1 ? 'light' : 'none'; };
+  const a = lv([W('2026-11-26', [ex(['chest'], 15)]), W('2026-11-27', [ex(['back'], 15)]), W('2026-11-28', [ex(['quads'], 10), ex(['shoulders'], 13)])]);
+  assert.deepEqual(['quads', 'shoulders', 'back', 'chest'].map(a), ['strong', 'strong', 'light', 'none']);
+  assert.equal(lv([W('2026-11-28', [ex(['quads'], 2)])])('quads'), 'light', '어제 2세트만이면 옅게');
+  assert.equal(lv([W('2026-11-28', [ex(['biceps'], 8)])])('biceps'), 'light', '팔은 하루면 거의 회복');
+  assert.equal(lv([W('2026-11-25', [ex(['quads'], 12)])])('quads'), 'none', '나흘 전 하체는 회복');
+});

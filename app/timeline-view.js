@@ -82,6 +82,17 @@ export function todayMuscleLoads(workouts=[]){
  const max=Math.max(0,...m.values());
  return [...m.entries()].map(([muscleId,v])=>({muscleId,sets:v,score:max&&v>=max*0.6?6:max&&v>=max*0.3?3:1})).sort((a,b)=>b.sets-a.sets);
 }
+/* 2026-11-29 대표님: 휴식일 회복 부위 = 부위별 회복 시간(하체 3일·가슴/등 2일·어깨 1.5일·팔 1일) × 마지막으로 한 뒤 지난 시간 × 그때 양(평소 대비 세트).
+   화면엔 글자·계산법 없이 색 두 단계(많이 남음 진하게, 거의 회복 옅게)만. 대표님: "우리만 알고 있자" */
+const REC_HOURS={quads:72,glutes:72,hamstrings:72,adductors:72,chest:48,back:48,traps:48,erectors:48,shoulders:36};
+export function recoveryLeft(db,date,now=null){
+ const ws=(db.workouts||[]).filter(w=>!w.rest&&!w.planned&&w.date<date),t0=now||new Date(date===localISO(new Date()).slice(0,10)?Date.now():new Date(`${date}T12:00:00`).getTime());
+ const per=new Map();for(const w of ws)if((t0-new Date(`${w.date}T12:00:00`))/864e5<=60)for(const x of todayMuscleLoads([w]))(per.get(x.muscleId)||per.set(x.muscleId,[]).get(x.muscleId)).push(x.sets);
+ const r={};
+ for(const w of ws){const end=w.loggedAt&&String(localISO(w.loggedAt)).startsWith(w.date)?new Date(w.loggedAt):new Date(`${w.date}T19:00:00`),h=(t0-end)/36e5;if(h<0||h>120)continue;
+  for(const x of todayMuscleLoads([w])){const T=REC_HOURS[x.muscleId]||24,a=per.get(x.muscleId)||[],ref=a.length>=3?Math.max(4,a.reduce((p,c)=>p+c,0)/a.length):8,ratio=Math.min(1.5,x.sets/ref),f=Math.min(1.25,Math.max(0.5,0.5+0.5*ratio));r[x.muscleId]=(r[x.muscleId]||0)+ratio*Math.max(0,1-h/(T*f))}}
+ return r;
+}
 /* 5.4.6 대표님: 그날 한 부위(제목의 부위 우선) + 운동 종류. 짧게는 2개까지 '…' */
 // 2026-11-28 대표님: 제목을 '가슴 삼두'처럼 띄어 쓰면 '가슴·삼두'와 다르게 보였다 → 낱말이 모두 부위 이름이면 띄어쓰기도 나눔
 const PART_WORDS=new Set(['가슴','등','하체','어깨','팔','이두','삼두','복근','코어','전신','상체','엉덩이','둔근','허벅지','종아리','광배','후면','전면','측면','승모','유산소']);
@@ -97,13 +108,12 @@ function workoutStatHTML(workouts,sets,db={},date=''){
  const real=workouts.filter(w=>!w.rest),loads=todayMuscleLoads(real),top=loads.filter(x=>x.score>=6).slice(0,3).map(x=>MUSCLE_LABELS[x.muscleId]).filter(Boolean),rest=workouts.some(w=>w.rest);
  // 어제까지 최근 3일 부하가 남은 부위: 파랑·초록으로 가볍게 깜빡임(글자 없이)
  // 4.18.0 대표님: 의도적 휴식일에만. 운동한 날·아무것도 안 적은 날엔 파란색 자체가 없어야 한다
- const prev=[1,2,3].map(n=>{const d=new Date(`${date}T12:00:00`);d.setDate(d.getDate()-n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`});
- const recover=date&&rest&&!real.length?todayMuscleLoads((db.workouts||[]).filter(w=>prev.includes(w.date)&&!w.rest&&!w.planned)).filter(x=>x.score>=3).map(x=>x.muscleId):[];
+ const rl=date&&rest&&!real.length?recoveryLeft(db,date):{},recover=Object.keys(rl).filter(k=>rl[k]>=0.5),recoverLight=Object.keys(rl).filter(k=>rl[k]>=0.1&&rl[k]<0.5);
  // 최근 7일: 요일은 고정, 그 오른쪽에 그날 한 운동 요약(웨이트(하체) + 필라테스), 휴식은 달, 없으면 빈칸
  const base=date||new Date().toISOString().slice(0,10),ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
  const days=[6,5,4,3,2,1,0].map(n=>{const d=new Date(`${base}T12:00:00`);d.setDate(d.getDate()-n);const k=ymd(d),ws=(db.workouts||[]).filter(w=>w.date===k&&!w.planned),real=ws.filter(w=>!w.rest);return {k,wd:'일월화수목금토'[d.getDay()],today:n===0,done:real.length>0,rest:!real.length&&ws.some(w=>w.rest),label:daySummary(real),dp:dayParts(real)}});
  const week=`<span class="week-list">${days.map(x=>`<span class="wl-row${x.today?' today':''}${(t=>t?' '+t:'')(dayTone(x.k))}${x.done?' done':x.rest?' rest':''}${x.done&&$wlOpen[x.k]?' open':''}"${x.done?` data-wl-more="${x.k}"`:''}${x.label?` title="${esc(`${x.wd} · ${x.dp.items.join('·')||x.label}`)}"`:x.rest?` title="${x.wd} · 의도적 휴식"`:''}><b>${x.wd}</b><em>${x.done?(it=>{const open=!!$wlOpen[x.k],more=it.length>2,cat=(x.dp.cats[0]||'운동').replace('필라테스','필라')+(x.dp.cats.length>1?'+':'');/* 5.4.6 대표님: 좁은 칸(접은 화면)은 '웨이트'처럼 종류만, 누르거나 마우스를 올리면 부위 */return `<span class="wl-txt">${esc(it.join('·'))}${more?`<i class="wl-more" data-wl-more="${x.k}" role="button" tabindex="0" aria-label="${x.wd}요일 부위 ${open?'접기':'모두 보기'}">${open?'‹':'…'}</i>`:''}</span><span class="wl-cat">${esc(cat)}</span><span class="wl-pop" role="tooltip">${esc(it.join('·'))}</span>`})(x.dp.items.length?x.dp.items:[String(x.label||'운동')]):x.rest?`${REST_ICON}<span class="sr">휴식</span><span class="wl-rest">휴식</span>`:''}</em></span>`).join('')}</span>`;
- const fig=`<div class="mini-atlas${loads.length?'':' resting'}" aria-hidden="true">${anatomySvg([],[],{side:'front',mode:'load',loads,recover,key:'home-f'})}${anatomySvg([],[],{side:'back',mode:'load',loads,recover,key:'home-b'})}</div>`;
- /* 2026-11-28 대표님: 폰(좁은 화면)엔 근육 그림이 숨겨져 있었다 → '세트' 오른쪽에 작게(발끝=세트 글자 밑선). 넓은 화면은 아래 큰 그림 그대로 */const mini=`<span class="wv-mini${loads.length?'':' resting'}" aria-hidden="true">${anatomySvg([],[],{side:'front',mode:'load',loads,recover,key:'home-mf'})}${anatomySvg([],[],{side:'back',mode:'load',loads,recover,key:'home-mb'})}</span>`;
+ const fig=`<div class="mini-atlas${loads.length?'':' resting'}" aria-hidden="true">${anatomySvg([],[],{side:'front',mode:'load',loads,recover,recoverLight,key:'home-f'})}${anatomySvg([],[],{side:'back',mode:'load',loads,recover,recoverLight,key:'home-b'})}</div>`;
+ /* 2026-11-28 대표님: 폰(좁은 화면)엔 근육 그림이 숨겨져 있었다 → '세트' 오른쪽에 작게(발끝=세트 글자 밑선). 넓은 화면은 아래 큰 그림 그대로 */const mini=`<span class="wv-mini${loads.length?'':' resting'}" aria-hidden="true">${anatomySvg([],[],{side:'front',mode:'load',loads,recover,recoverLight,key:'home-mf'})}${anatomySvg([],[],{side:'back',mode:'load',loads,recover,recoverLight,key:'home-mb'})}</span>`;
  return `<button type="button" class="home-stat home-stat-work" data-page="workout" aria-label="운동 ${sets}세트${top.length?`, 많이 쓴 부위 ${top.join(', ')}`:''}${rest?', 의도적 휴식':''}, 최근 7일 중 ${days.filter(x=>x.done).length}일 운동"><span class="stat-head"><small>운동</small>${rest?`<em>${REST_ICON}휴식</em>`:(t=>t?`<em class="wk-today">${esc(t).replace(/^웨이트 /,'<b>웨이트</b> ')}</em>`:top.length?`<em>${esc(top.join('·'))}</em>`:'')(dayParts(real.filter(w=>!w.planned)).head)}</span><strong>${sets}<span>세트</span>${mini}</strong><div class="stat-vis work-vis"><span class="wv-half wv-fig">${fig}</span><span class="wv-half wv-week">${week}</span></div></button>`;
 }
