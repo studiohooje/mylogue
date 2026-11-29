@@ -7,7 +7,8 @@ import {dayTone} from './kr-holidays.js';
 import {mealTotals} from './domain.js';
 import {daySummary, mealGroups} from './timeline-view.js';
 import {setsByPart} from './workout-name.js';
-import {rotOf, rotPlanFor, nextSlot, forecast, slotTitle} from './workout-rotation.js';
+import {rotOf, rotPlanFor, nextSlot, forecast, slotTitle, actsOf, actPlan} from './workout-rotation.js';
+import {PG_ICON} from './page-more.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -82,7 +83,13 @@ export function planFor(db, date) {
   const ev = eventsOn(db, date).find(e => e.kind === 'workout');
   if (ev) return {title: ev.title, parts: ev.parts || [], from: 'event'};
   /* 2026-11-29 운동 미리 입력(로테이션)이 켜져 있으면 그것이 요일 계획을 대신한다 */
-  if (rotOf(db)) { const today = ymd(new Date()); return date >= today ? rotPlanFor(db, date, today) : null; }
+  if (rotOf(db) || actsOf(db).length) {
+    const today = ymd(new Date()); if (date < today) return null;
+    const span = Math.max(14, Math.round((new Date(`${date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 864e5) + 1), acts = actPlan(db, today, span)[date] || [], p = rotOf(db) ? rotPlanFor(db, date, today) : null;
+    /* 5.13.7 종류마다 휴식이 따로 — 웨이트가 쉬어도 다른 운동이 있으면 휴식이 아니다. 모든 종류가 쉬어야 '휴식' */
+    if (p) return {...p, addons: acts};
+    return acts.length ? {title: acts.map(a => a.title).join('·'), parts: [], rest: true, actOnly: true, from: 'act', addons: acts} : {title: '휴식', parts: [], rest: true, from: 'act', addons: []};
+  }
   const wp = weekPlanFor(db, date);
   if (!wp) return null;
   if (eventsOn(db, date).some(e => e.kind === 'closed') && !wp.rest) return {title: wp.title, parts: wp.parts || [], from: 'week', closed: true};
@@ -125,7 +132,7 @@ function cellLines(db, date, today) {
   /* 2026-11-29 리모델링: 한 것은 채운 칸(w·r), 예정은 점선 칸(p·pr·x·c·pm) */
   if (real.length) lines.push(['w', daySummary(real).replace(/웨이트\(([^)]*)\)/g, '$1').replace(/ \+ /g, ' '), '', '', `${real.reduce((a, w) => a + (w.exercises || []).length, 0)}종목`]);
   else if ((db.workouts || []).some(w => w.date === date && w.rest) || (db.settings?.restDates || []).includes(date)) lines.push(['r', '휴식', '', '', '의도적 휴식']);
-  else if (date >= today) { const p = planFor(db, date); if (p) { lines.push([p.off ? 'x' : p.rest ? 'pr' : 'p', p.off ? '불가' : p.closed ? `${p.title}·휴관` : p.title, '', '', p.off || p.rest ? '' : p.items?.length ? `루틴 ${p.items.length}종목` : p.from === 'rot' ? '부위만' : '']); for (const a of p.addons || []) lines.push(['c', `+${a.title || '유산소'}`, '', '', a.min ? `${a.min}분` : '']); } }
+  else if (date >= today) { const p = planFor(db, date); if (p) { if (!(p.rest && (p.addons || []).length)) lines.push([p.off ? 'x' : p.rest ? 'pr' : 'p', p.off ? '불가' : p.closed ? `${p.title}·휴관` : p.title, '', '', p.off || p.rest ? '' : p.items?.length ? `루틴 ${p.items.length}종목` : p.from === 'rot' ? '부위만' : '']); for (const a of p.addons || []) lines.push(['c', a.title || a.kind || '유산소', ACT_COLOR[a.kind] || ACT_COLOR['유산소'], '', a.min ? `${a.min}분` : '']); } }
   if (date >= today) { const pm = (db.meals || []).filter(m => m.date === date && m.planned); if (pm.length) { const g = mealGroups(pm); lines.push(['pm', `${g.length > 1 ? `식사 예정 ${g.length}` : '식사 예정'}`, '', '', `${Math.round(mealTotals(pm).calories).toLocaleString('ko-KR')}kcal`]); } }
   for (const e of eventsOn(db, date)) if (e.kind !== 'workout') lines.push(['e', e.kind === 'meal' && e.alcohol ? `${e.title}🍺` : e.kind === 'period' ? '생리' : e.title, e.color, !e.time, e.time || '', e.id]);
   return lines;
@@ -135,11 +142,12 @@ export function monthCalendarHTML(db, selected, today, month) {
   let cells = [...WD].map((x, i) => `<i${i === 0 ? ' class="sun"' : i === 6 ? ' class="sat"' : ''}>${x}</i>`).join('') + '<span></span>'.repeat(first);
   for (let n = 1; n <= count; n++) {
     const date = `${y}-${pad(m + 1)}-${pad(n)}`, d = dots(db, date), ls = cellLines(db, date, today);
-    cells += `<button type="button" class="c${(t => t ? ' ' + t : '')(dayTone(date))}${d.full ? ' full' : ''}${date === today ? ' today' : ''}${date === selected ? ' sel' : ''}${date > today ? ' fut' : ''}" data-calendar="${date}" aria-label="${date}"><b>${n}</b>${ls.slice(0, 3).map(([k, t, c, allDay]) => `<span class="e ${k}${k === 'e' && allDay ? ' bar' : ''}"${k === 'e' ? ` style="--c:${c}"` : ''}>${calLabel(t)}</span>`).join('')}${ls.length > 3 ? `<span class="more">+${ls.length - 3}</span>` : ''}<span class="dots" aria-hidden="true"><s class="${d.b ? 'b' : ''}"></s><s class="${d.m ? 'm' : ''}"></s><s class="${d.w ? 'w' : ''}"></s></span></button>`;
+    cells += `<button type="button" class="c${(t => t ? ' ' + t : '')(dayTone(date))}${d.full ? ' full' : ''}${date === today ? ' today' : ''}${date === selected ? ' sel' : ''}${date > today ? ' fut' : ''}" data-calendar="${date}" aria-label="${date}"><span class="cd"><b>${n}</b><span class="dots" aria-hidden="true"><s class="${d.b ? 'b' : ''}"></s><s class="${d.m ? 'm' : ''}"></s><s class="${d.w ? 'w' : ''}"></s></span></span>${/* 5.13.7 대표님: 한 칸은 날짜 포함 최대 5줄 — 넘치면 +n, 누르면 그날 창에서 다 */(ls.length > 4 ? ls.slice(0, 3) : ls).map(([k, t, c, allDay]) => `<span class="e ${k}${k === 'e' && allDay ? ' bar' : ''}"${(k === 'e' || k === 'c') && c ? ` style="--c:${c}"` : ''}>${calLabel(t)}</span>`).join('')}${ls.length > 4 ? `<span class="more">+${ls.length - 3}</span>` : ''}</button>`;
   }
   return `<section class="section mc-sec"><div class="section-title mc-head"><span class="mc-arw"><button type="button" data-month="-1" aria-label="이전 달">‹</button><b>${y}년 ${m + 1}월</b><button type="button" data-month="1" aria-label="다음 달">›</button></span>${month && month.slice(0, 7) !== today.slice(0, 7) ? '<button type="button" class="text-button mc-today" data-sched-today>오늘</button>' : ''}</div><div class="card mc"><div class="mc-cal">${cells}</div></div></section>`;
 }
 
+export const ACT_COLOR = {'유산소': '#f7a35c', '필라테스': '#c39bf2', '요가': '#7fd6a0', '스트레칭': '#8fc9f2', '기타': '#d4a6dc'};
 const ICON = {b: ['⚖', '#f2a98a'], w: ['🏋', '#8ce4e0'], m: ['🍴', '#8fc9f2']};
 const row = (ic, title, sub, right = '', cls = '', attr = '') => `<div class="sk-row ${cls}" ${attr}><span class="sk-ic" style="background:${ic[1]}22;color:${ic[1]}">${ic[0]}</span><span class="t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right}</div>`;
 export function dayViewHTML(db, date, today, o = {}) {
@@ -180,8 +188,9 @@ export function weekPlanHTML(db, today) {
 export function schedMenuHTML(db, today) {
   const pm = (db.meals || []).filter(m => m.planned && m.date >= today), n = new Set(pm.map(m => `${m.date}|${m.mealGroupId || m.slot}`)).size;
   const r = rotOf(db), nx = r ? nextSlot(db, today) : null;
-  const it = (ic, c, k, t, sub) => `<button type="button" class="sc-mi" data-sched-menu="${k}"><span class="ic" style="background:${c}22;color:${c}">${ic}</span><span class="t"><b>${t}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
-  return `<div class="sc-menu">${it('🍽', '#8fc9f2', 'meal', '식단 미리 입력', n ? `다가오는 예정 ${n}끼` : '')}${it('🏋', '#8ce4e0', 'work', '운동 미리 입력', nx ? `다음 ${nx.title}` : '')}${it('📅', '#f2a98a', 'event', '일정 넣기', '약속 · 약 · 인바디 · D-day')}</div>`;
+  /* 5.13.6 대표님: 상자 말고 다른 화면 '더 보기'와 같은 타일(그라데이션 아이콘 조각) */
+  const it = (ic, i, k, t, sub) => `<button type="button" class="set-tile" data-sched-menu="${k}" style="--i:${i}"><b class="set-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${PG_ICON[ic]}</svg></b><span class="set-txt"><strong>${t}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+  return `<div class="set-grid pg-tiles sc-menu">${it('bowl', 0, 'meal', '식단 미리 입력', n ? `다가오는 예정 ${n}끼` : '')}${it('gym', 1, 'work', '운동 계획', nx ? `다음 ${nx.title}` : '')}${it('cal', 2, 'event', '일정 넣기', '약속 · 약 · 인바디 · D-day')}</div>`;
 }
 const mondayOf = d => addDays(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7));
 export function weekViewHTML(db, start, today) {
@@ -189,7 +198,7 @@ export function weekViewHTML(db, start, today) {
   let rows = '';
   for (let i = 0; i < 14; i++) {
     const d = addDays(s0, i), dt = new Date(`${d}T12:00:00`), wd = dt.getDay(), ls = cellLines(db, d, today), tone = dayTone(d);
-    rows += `<div class="wk2-r${d === today ? ' t' : ''}${d > today ? ' f' : ''}${tone ? ' ' + tone : ''}" data-calendar="${d}" role="button" tabindex="0"><span class="dt"><small>${WD[wd]}</small><b>${dt.getDate()}</b></span><span class="ln">${ls.length ? ls.map(([k, t, c, , sub, id]) => `<span class="it"${id ? ` data-sched-ev="${esc(id)}" role="button" tabindex="0"` : ''}><span class="k2 ${k}"${k === 'e' ? ` style="--c:${c}"` : ''}>${esc(t)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}</span>`).join('') : '<span class="it"><em>—</em></span>'}</span></div>`;
+    rows += `<div class="wk2-r${d === today ? ' t' : ''}${d > today ? ' f' : ''}${tone ? ' ' + tone : ''}" data-calendar="${d}" role="button" tabindex="0"><span class="dt"><small>${WD[wd]}</small><b>${dt.getDate()}</b></span><span class="ln">${ls.length ? (ls.length > 4 ? ls.slice(0, 3) : ls).map(([k, t, c, , sub, id]) => `<span class="it"${id ? ` data-sched-ev="${esc(id)}" role="button" tabindex="0"` : ''}><span class="k2 ${k}"${(k === 'e' || k === 'c') && c ? ` style="--c:${c}"` : ''}>${esc(t)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}</span>`).join('') + (ls.length > 4 ? `<span class="it"><em>+${ls.length - 3}</em></span>` : '') : '<span class="it"><em>—</em></span>'}</span></div>`;
   }
   return `<section class="section sc-cal"><div class="section-title mc-head"><span class="mc-arw"><button type="button" data-sched-wk="-1" aria-label="이전 주">‹</button><b>${md(s0)} – ${md(e0)}</b><button type="button" data-sched-wk="1" aria-label="다음 주">›</button></span>${today < s0 || today > e0 ? '<button type="button" class="text-button mc-today" data-sched-today>오늘</button>' : ''}</div>${legend}<div class="wk2">${rows}</div></section>`;
 }

@@ -86,7 +86,7 @@ export function partBalance(db, today){
 // 4. 종목 성장: 가장 많이 오른 것, 다음 운동 부위에서 내려간 것(60% 넘게 떨어지면 다른 기구로 보고 뺌)
 export function exGrowth(db, today, focus = []){
   const g = growthRows(db, today); if(!g.length) return null;
-  const up = g.filter(x => x.pct >= 0.05).sort((a, b) => b.pct - a.pct), down = g.filter(x => x.pct <= -0.1 && x.pct > -0.6).sort((a, b) => (focus.includes(b.part) - focus.includes(a.part)) || a.pct - b.pct);
+  const up = g.filter(x => x.pct >= 0.05 && x.pct <= 1)  /* 두 배 넘게 오르면 첫날 가볍게·다른 기구로 보고 뺌 */.sort((a, b) => b.pct - a.pct), down = g.filter(x => x.pct <= -0.1 && x.pct > -0.6).sort((a, b) => (focus.includes(b.part) - focus.includes(a.part)) || a.pct - b.pct);
   if(!up.length && !down.length) return {k: 'grow', label: '종목 성장', title: '무게가 그대로예요', sub: `${g.length}종목 · 최근 4주`};
   const u = up[0], d = down[0], wk = Math.max(1, Math.round(Math.max(...g.map(x => x.days)) / 7));
   const title = [u ? `${shortName(u.name)} +${Math.round(u.pct * 100)}%` : '', d ? `${shortName(d.name)}${josa(shortName(d.name), '은', '는')} <b class="ins-w">내려갔어요</b>` : ''].filter(Boolean).join(', ');

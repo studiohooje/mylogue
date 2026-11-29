@@ -151,7 +151,7 @@ export function quickClick(t){
   if(t.dataset.qPlanstart!==undefined){const p=planFor($s.db,s.date);s.targets=planTargets(p);s.planUsed=p?.title||'';s.planAsked=true;$f.render();return true}
   if(t.dataset.qPlanno!==undefined){s.planAsked=true;$f.render();return true}
   if(t.dataset.qPlanskip!==undefined){/* 2026-11-29 대표님: 이번 차례 건너뛰기 — 그날 차례를 지우고 다음 차례로 */const sc=$s.db.settings?.schedule||{},rot=sc.rot;if(!rot)return true;const skips=[...(rot.skips||[]),s.date].slice(-90);$s.db=$f.save({...$s.db,settings:{...$s.db.settings,schedule:{...sc,rot:{...rot,skips}}}});s.planAsked=false;$f.render();$f.toast('이번 차례를 건너뛰었어요. 다음 차례가 이어져요.');return true}
-  if(t.dataset.qPlanaddon){s.targets=['러닝·유산소'];s.planUsed=t.dataset.qPlanaddon;s.planAsked=true;$f.render();return true}
+  if(t.dataset.qPlanaddon){/* 5.13.7 종류에 맞는 운동 칸으로 */const n=t.dataset.qPlanaddon;s.targets=[/필라테스/.test(n)?'필라테스':/요가/.test(n)?'요가':/스트레칭|기타/.test(n)?'기타':'러닝·유산소'];s.planUsed=t.dataset.qPlanaddon;s.planAsked=true;$f.render();return true}
   if(t.dataset.qPreset!==undefined){s.planDraft=null;$f.render();return true}
   if(t.dataset.qOrdmv&&s.planDraft){const [i,d]=t.dataset.qOrdmv.split(':').map(Number),a=[...s.planDraft.items],k=i+d;if(k>=0&&k<a.length){[a[i],a[k]]=[a[k],a[i]];s.planDraft={...s.planDraft,items:a,same:false}}$f.render();return true}
   if(t.dataset.qOrddel&&s.planDraft){const a=s.planDraft.items.filter((_,i)=>i!==Number(t.dataset.qOrddel));s.planDraft={...s.planDraft,items:a,same:false};$f.render();return true}

@@ -4,7 +4,9 @@
 // 데이터: settings.schedule.rot. 이 파일은 app.js를 import하지 않는다(순수 함수).
 import {setsByPart, chosenParts} from './workout-name.js';
 
-export const PARTS = ['가슴', '등', '어깨', '이두', '삼두', '하체', '복근', '전신'];
+export const PARTS = ['가슴', '등', '어깨', '이두', '삼두', '하체', '복근', '전신', '유산소', '필라테스', '요가', '스트레칭'];
+/* 5.13.6 대표님: 유산소만·필라테스 같은 날도 차례로. 웨이트 부위가 없는 날만 이 이름으로 센다 */
+const ACT = e => /필라테스/.test(`${e.name} ${e.part}`) || Array.isArray(e.moves) ? '필라테스' : /요가/.test(e.name) ? '요가' : /스트레칭/.test(e.name) ? '스트레칭' : '유산소';
 /* 5.13.4 대표님: 변형 분할(3분할+휴식을 조금 바꿔 두 번 등)도 고를 수 있게 선택지를 늘림. k는 저장값이라 바꾸지 않는다 */
 export const SPLITS = [
   {k: 'full', name: '전신', slots: [['전신'], 'rest']},
@@ -39,9 +41,13 @@ export function rotOf(db){
 export function doneParts(db, date){
   const ws = (db.workouts || []).filter(w => w.date === date && !w.planned && w.status !== 'planned' && !w.rest);
   const ps = new Set(); for(const w of ws){ for(const [p] of setsByPart(w.exercises || [])) ps.add(p); for(const p of chosenParts(w.targets || [])) ps.add(p); }
+  if(!ps.size) for(const w of ws) for(const e of w.exercises || []) if(e.kind === 'cardio' || /필라테스|요가|스트레칭/.test(`${e.name} ${e.part}`)) ps.add(ACT(e));
   return {any: ws.length > 0, parts: [...ps], cardio: ws.some(w => (w.exercises || []).some(e => e.kind === 'cardio') || (w.targets || []).some(t => String(t).startsWith('러닝')))};
 }
 const overlap = (a = [], b = []) => a.filter(x => b.includes(x)).length;
+const MINOR = new Set(['복근', '유산소', '필라테스', '요가', '스트레칭']);
+/* 유산소·복근 같은 건 그것만으로 된 차례가 순서에 있을 때만 센다 */
+export const mainParts = (dp, r) => { const own = new Set((r?.slots || []).filter(s => !s.rest && (s.parts || []).length && s.parts.every(p => MINOR.has(p))).flatMap(s => s.parts)); return (dp.parts || []).filter(p => !MINOR.has(p) || own.has(p)); };
 
 // 오늘까지의 기록으로 줄(queue)을 진행하고, 오늘(아직 안 했으면)부터 days일 앞까지 예정을 만든다
 export function forecast(db, today, days = 14){
@@ -61,14 +67,15 @@ export function forecast(db, today, days = 14){
   let run = 0;
   const todayDone = doneParts(db, today);
   /* 5.13.4 대표님: 오늘 의도적 휴식을 기록했으면 오늘은 끝난 날 — 차례를 오늘에 두지 않고 내일로 */
-  const todayClosed = todayDone.any || (db.workouts || []).some(w => w.date === today && w.rest && !w.planned);
+  const todayClosed = mainParts(todayDone, r).length > 0 || (db.workouts || []).some(w => w.date === today && w.rest && !w.planned);
   const histEnd = todayClosed ? today : addDays(today, -1);
   /* 2026-11-29 대표님: '이번 차례 건너뛰기' — 그날 차례(휴식이 아닌 맨 앞)를 지우고 다음으로 */
   const skip = () => { if(r.mode === 'weekday') return; const i = q.findIndex(s => !s.rest); if(i >= 0){ q.splice(i, 1); fill(); } };
   for(let d = r.start; d <= histEnd; d = addDays(d, 1)){
-    const dp = doneParts(db, d);
-    if(!dp.any) for(const x of r.skips) if(x === d) skip();
-    if(dp.any){ run++; if(dp.parts.length) take(dp.parts); }
+    const dp = doneParts(db, d), mp = mainParts(dp, r);
+    /* 5.13.7 대표님: 계획에 없던 유산소·복근 홈트만 한 날은 웨이트 순서를 건드리지 않는다(웨이트는 쉰 날로) */
+    if(!mp.length) for(const x of r.skips) if(x === d) skip();
+    if(mp.length){ run++; take(mp); }
     else { run = 0; if(r.mode !== 'weekday' && q[0]?.rest && r.fixed[wdOf(d)] !== 'rest'){ q.shift(); fill(); } }
     if(d > today) break;
   }
@@ -104,17 +111,7 @@ export function forecast(db, today, days = 14){
     out[d] = {slot, rest: !!slot.rest}; run = slot.rest ? 0 : run + 1;
     if(slot.rest){ const k = weekStart(d); rests[k] = (rests[k] || 0) + 1; }
   }
-  for(const a of r.addons){
-    const per = Math.max(0, Math.min(7, Number(a.perWeek) || 0)); if(!per) continue;
-    const weeks = {};
-    for(const d of Object.keys(out)) (weeks[weekStart(d)] ||= []).push(d);
-    for(const [ws, ds] of Object.entries(weeks)){
-      let done = 0; for(let d = ws; d < from; d = addDays(d, 1)) if(doneParts(db, d).cardio) done++;
-      const cand = ds.filter(d => out[d].slot && !out[d].rest), left = Math.max(0, per - done);
-      if(!left || !cand.length) continue;
-      const step = cand.length / left; for(let k = 0; k < left && k < cand.length; k++){ const d = cand[Math.floor(k * step)]; (out[d].addons ||= []).push(a); }
-    }
-  }
+  /* 5.13.7 얹기는 '운동 종류'(actPlan)로 옮김 */
   return out;
 }
 // 그날 예정(일정·운동 창에서 씀): {title, parts, rest, off, items, addons, from:'rot'}
@@ -127,3 +124,30 @@ export function rotPlanFor(db, date, today){
 }
 // 다음 차례(설정 화면 요약용)
 export function nextSlot(db, today){ const f = forecast(db, today, 14); const d = Object.keys(f).sort().find(k => f[k].slot && !f[k].rest); return d ? {date: d, title: slotTitle(f[d].slot)} : null; }
+
+// 5.13.7 대표님(목업 확정): 운동 종류 여러 개 — 웨이트(위 로테이션) 말고 유산소·필라테스·요가·스트레칭·기타를 따로 계획.
+// 종류: {id, kind, title, mode:'week'(주 n회)|'days'(요일 정하기), perWeek, days:[요일], rest:[쉬는 요일], min, items}
+// 휴식은 종류마다 따로. 그날 하는 종류가 하나라도 있으면 그 운동이 보이고, 모두 쉬는 날이어야 '휴식'.
+export const ACT_KINDS = ['유산소', '필라테스', '요가', '스트레칭', '기타'];
+export function actsOf(db){
+  const sc = db?.settings?.schedule || {};
+  if(Array.isArray(sc.acts)) return sc.acts.filter(a => a && ACT_KINDS.includes(a.kind));
+  const r = sc.rot; /* 예전 '같은 날 얹기'는 유산소 종류로 읽는다 */
+  return r?.on && Array.isArray(r.addons) ? r.addons.map(a => ({id: a.id, kind: '유산소', title: a.title || '유산소', mode: 'week', perWeek: Number(a.perWeek) || 0, days: [], rest: [], min: Number(a.min) || 0, items: []})) : [];
+}
+const actDone = (db, d, a) => a.kind !== '기타' && (db.workouts || []).some(w => w.date === d && !w.rest && !w.planned && w.status !== 'planned' && (w.exercises || []).some(e => (e.kind === 'cardio' || /필라테스|요가|스트레칭/.test(`${e.name} ${e.part}`)) && ACT(e) === a.kind));
+export function actPlan(db, today, days = 14){
+  const acts = actsOf(db), out = {}; if(!acts.length) return out;
+  const end = addDays(today, days - 1), ws = s => addDays(s, -((wdOf(s) + 6) % 7)), put = (d, a) => (out[d] ||= []).push(a);
+  for(const a of acts){
+    if(a.mode === 'days'){ for(let d = today; d <= end; d = addDays(d, 1)) if((a.days || []).map(Number).includes(wdOf(d)) && !(d === today && actDone(db, d, a))) put(d, a); continue; }
+    const per = Math.max(0, Math.min(7, Number(a.perWeek) || 0)); if(!per) continue;
+    for(let w0 = ws(today); w0 <= end; w0 = addDays(w0, 7)){
+      let done = 0; for(let d = w0; d <= today && d < addDays(w0, 7); d = addDays(d, 1)) if(actDone(db, d, a)) done++;
+      const cand = []; for(let i = 0; i < 7; i++){ const d = addDays(w0, i); if(d < today || d > end || (d === today && actDone(db, d, a)) || (a.rest || []).map(Number).includes(wdOf(d))) continue; cand.push(d); }
+      const left = Math.max(0, per - done); if(!left || !cand.length) continue;
+      const step = cand.length / left; for(let k = 0; k < left && k < cand.length; k++) put(cand[Math.floor(k * step)], a);
+    }
+  }
+  return out;
+}

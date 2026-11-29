@@ -50,7 +50,7 @@ import {workoutBurn,BURN_NOTE} from './exercise-burn.js';
 import {personaCardsHTML} from './personas.js';
 import {demoPersona} from './landing.js';
 import {quickMealHTML,quickWorkoutHTML,planBarHTML} from './quick-entry.js';
-import {planSheetHTML} from './plan-sheet.js';
+import {planSheetHTML,workListHTML,actSheetHTML} from './plan-sheet.js';
 export function modalHTML(){if(!$s.modal)return '';const wrap=(title,content,kind='',o={})=>`<div class="modal-backdrop ${kind}" id="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-label="${$s.esc(title)}"><div class="sheet-head"><h2>${$s.esc(title)}</h2>${o.kindSwitch?'<button type="button" class="text-button sh-kind" data-body-kind="">종류 바꾸기</button>':''}<button class="close" id="close" aria-label="닫기">×</button></div>${content}</div></div>`;/* 5.0.3 설정 묶음 팝업 */if($s.modal==='settings-sec'){const sec=settingsSectionHTML($s.setSec);if(sec)return wrap(sec.title,sec.html,'set-sheet')}if($s.modal==='page-sec'){/* 5.0.4 페이지 더 보기 타일 */const sec=pageSectionHTML($s.pgSec);if(sec)return wrap(sec.title,sec.html,'set-sheet')}
  if($s.modal==='install')return wrap('마이로그 앱 설치',installModalBody());
  if($s.modal==='onboarding')return wrap($s.onb&&$s.onb.step>=5?'나에게 맞춘 마이로그':'나에게 맞추기',onboardingHTML($s.onb||newOnboarding($s.db)));
@@ -76,7 +76,7 @@ export function modalHTML(){if(!$s.modal)return '';const wrap=(title,content,kin
  /* 5.13.4 일정에서 날짜 누르기: 그날 예정 고르고 고치기 */if($s.modal==='sched-day'&&$s.schedDay){const dt=new Date(`${$s.schedDay}T12:00:00`);return wrap(`${dt.getMonth()+1}월 ${dt.getDate()}일 (${'일월화수목금토'[dt.getDay()]})`,daySheetHTML($s.db,$s.schedDay,$f.today()),'sched-sheet')}/* 2026-11-27 일정 1단계: 일정 넣기·고치기, 요일별 운동 계획 */if($s.modal==='sched-add'&&$s.schedAdd)return wrap($s.schedAdd.kind?($s.schedAdd.id?'일정 고치기':kindOf($s.schedAdd.kind).name):'일정 넣기',addSheetHTML($s.db,$s.schedAdd),'sched-sheet');
  if($s.modal==='ib-all')return wrap('인바디 전체 기록',inbodyAllHTML($s.db,{...($s.ibAll||{}),today:$f.today()}),'ib-all-modal');
  if($s.modal==='sched-week'&&$s.schedWeek)return wrap('요일별 운동 계획',weekSheetHTML($s.schedWeek),'sched-sheet');
- if($s.modal==='sched-rot'&&$s.rotEdit)return wrap('운동 미리 입력',planSheetHTML($s.rotEdit),'sched-sheet rot-sheet');
+ if($s.modal==='sched-rot'&&$s.rotEdit)return wrap('웨이트',planSheetHTML($s.rotEdit),'sched-sheet rot-sheet');/* 5.13.7 운동 계획 목록·종류 편집 */if($s.modal==='sched-work')return wrap('운동 계획',workListHTML($s.db,$f.today()),'sched-sheet rot-sheet');if($s.modal==='sched-act'&&$s.actEdit)return wrap($s.actEdit.title||$s.actEdit.kind,actSheetHTML($s.actEdit),'sched-sheet rot-sheet');
  if($s.modal==='machine')return wrap('머신 프로필',machineFormHTML($s.machineEdit||{},$s.workDraft[$s.machineIndex]?.exerciseId||''));
  if($s.modal==='custom-exercise')return wrap('나만의 종목',exerciseFormHTML($s.customEdit||{}));
  if($s.modal==='catalog-request')return wrap('공용 도감 등록 요청',$f.catalogRequestHTML());

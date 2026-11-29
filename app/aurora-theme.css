@@ -3435,3 +3435,28 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .ins-d{grid-column:2/4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin-top:6px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.08);font-size:13px;color:#c9d3e3;font-variant-numeric:tabular-nums}
 .ins-d span:nth-child(even){text-align:right;color:var(--ink,#e8eef7);white-space:nowrap}
 .ins .plus-lock{margin-top:8px}
+/* 5.13.6 대표님: 헤일로 점은 날짜 바로 오른쪽(아래에 있으면 헷갈림) */
+.mc-cal .c .cd{display:flex;align-items:center;gap:5px}
+.mc-cal .c .cd .dots{margin:0;padding:0}
+/* 5.13.6 PC에서 일정 창이 아래로 밀려 내용이 안 보이던 것: 넓은 화면에서는 가운데에 */
+@media (min-width:1000px){.modal-backdrop.sched-sheet{align-items:center}.modal-backdrop.sched-sheet .sheet{border-radius:22px;border-bottom:1px solid #5a7da0;max-height:88dvh}}
+/* 5.13.6 대표님: 상자(텍스트박스) 말고 화면 통일 — 일정 메뉴는 '더 보기' 타일, 인사이트는 구분선만 */
+.sc-menu.set-grid{border:0;background:none;border-radius:0;overflow:visible}
+.ins-l{border:0;border-radius:0;background:none;border-top:1px solid #ffffff14}
+.ins-r{padding:12px 0}
+.ins-r.top{background:none}
+.ins-d{grid-column:2/4}
+/* 5.13.7 달력 한 칸 최대 5줄: 칸 글자는 한 줄(넘치면 …), 운동 종류는 종류 색 */
+.mc-cal .e{display:block;-webkit-line-clamp:unset;white-space:nowrap;text-overflow:ellipsis;flex:none}
+.mc-cal .e.c,.k2.c{border:1px dashed var(--c,#f5c84b);color:var(--c,#f5c84b)}
+/* 5.13.7 운동 계획 목록(상자 없이 한 줄씩, 그라데이션 아이콘) */
+.wl-l{border-top:1px solid #ffffff14}
+.wl-it{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 0;border:0;border-bottom:1px solid #ffffff14;background:none;color:inherit;font:inherit;text-align:left}
+.wl-it .set-ic{width:40px;height:40px;flex:none}.wl-it .set-ic svg{width:22px;height:22px}
+.wl-it .set-txt{display:grid;gap:2px;flex:1;min-width:0}.wl-it .set-txt strong{font-size:15px;color:#e8eef7}.wl-it .set-txt small{font-size:13px;color:#8f9bb3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-it .pg-chev{color:#6f7f98}
+.pk-back{align-self:flex-start;margin:0 0 4px;padding:0;min-height:36px;font-size:14px}
+.pk-in{flex:1;min-width:0;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #ffffff1f;background:#ffffff08;color:#e8eef7;font:inherit;font-size:16px}
+.pk-d.c{background:rgba(247,163,92,.14);color:#f7c08f}
+.wl-it{--mg:linear-gradient(90deg,#8ce4e0 0%,#9fd2ee 22%,#b8aaf2 50%,#d4a6dc 74%,#f2a98a 100%)}
+.mc-cal .c .e{flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none}

@@ -203,9 +203,8 @@ test('5.13.0 운동 미리 입력: 순서대로 돌고, 쉬거나 안 하면 밀
   f = R.forecast(db([W('2026-11-23', ['등'])]), '2026-11-24', 3);
   assert.equal(R.slotTitle(f['2026-11-24'].slot), '가슴·삼두');
   assert.equal(R.slotTitle(f['2026-11-25'].slot), '휴식');
-  // 얹기: 한 주에 2번, 운동하는 날에만
-  const all = Object.values(R.forecast(db([]), '2026-11-30', 7)), add = all.filter(x => x.addons?.length);
-  assert.equal(add.length, 2); assert.ok(add.every(x => !x.rest));
+  // 예전 얹기(주 2회)는 유산소 종류로 읽어 한 주에 2번
+  assert.equal(Object.keys(R.actPlan(db([]), '2026-11-30', 7)).length, 2);
   // 요일 고정
   const fx = {...rot, mode: 'weekday', fixed: {1: 'a', 3: 'c', 5: 'rest'}};
   const g = R.forecast({settings: {schedule: {rot: fx}}, workouts: []}, '2026-11-30', 7);
@@ -252,7 +251,7 @@ test('5.13.3 방식 하나: 순서대로 돌면서 요일마다 휴식·불가·
   const h = P.planSheetHTML(st);
   assert.doesNotMatch(h, /data-rot-mode/);
   assert.match(h, /data-rot-splitopen/);
-  assert.match(h, /data-rot-day="5"><b>금<\/b>하체/);
+  assert.match(h, /data-rot-day="5" aria-expanded="false"><b>금<\/b>하체/);
 });
 
 test('5.13.4 오늘 의도적 휴식이면 차례는 내일로, 변형 분할·이어 붙이기', async () => {
@@ -328,4 +327,43 @@ test('5.13.5 인사이트 계산: 몸 구성·부위 균형·종목 성장·식�
   assert.match(by.diet.title, /^지방이 목표보다 하루 16g 많아요 — 가장 큰 몫은 닭다리살·밥/);
   assert.equal(L[0].k, 'next');
   assert.doesNotMatch(L[0].title, /^하체/);
+});
+
+test('5.13.6 종목 성장: 두 배 넘게 오른 건 빼고 본다', async () => {
+  const I = await import('../insight-engine.js');
+  const ex = (name, w) => ({name, exerciseId: name, part: '어깨', kind: 'strength', sets: [{weight: w, reps: 10, completed: true}]});
+  const db = {workouts: [{id: 1, date: '2026-11-20', exercises: [ex('케이블 푸시다운', 15), ex('사이드 레터럴 레이즈 머신', 35)]}, {id: 2, date: '2026-11-27', exercises: [ex('케이블 푸시다운', 50), ex('사이드 레터럴 레이즈 머신', 50)]}]};
+  assert.match(I.exGrowth(db, '2026-11-29').title, /^사이드 레터럴 \+43%/);
+});
+
+test('5.13.6 유산소·필라테스 차례, 요일은 눌러서 고르기', async () => {
+  const R = await import('../workout-rotation.js'), P = await import('../plan-sheet.js');
+  const S = (id, parts) => ({id, parts, items: []});
+  const rot = {on: true, mode: 'mix', slots: [S('a', ['가슴']), S('b', ['유산소']), S('c', ['필라테스'])], fixed: {}, off: [], restMust: true, maxRun: 0, addons: [], start: '2026-11-30', startIdx: 0};
+  const run = {id: 'w', date: '2026-11-30', exercises: [{name: '러닝머신', kind: 'cardio', sets: []}], targets: []};
+  const f = R.forecast({settings: {schedule: {rot}}, workouts: [run]}, '2026-11-30', 2);
+  assert.deepEqual(Object.keys(f).sort().map(d => R.slotTitle(f[d].slot)), ['가슴', '필라테스']);
+  assert.ok(R.PARTS.includes('유산소') && R.PARTS.includes('필라테스'));
+  const h = P.planSheetHTML({...rot, split: 'custom', open: '', nextId: 'a', dayPick: 3});
+  assert.match(h, /data-rot-dayset="3:"[^>]*>순서대로/);
+  assert.match(h, /data-rot-dayset="3:b">유산소/);
+  assert.match(h, /data-rot-dayset="3:off">못 가요/);
+});
+
+test('5.13.7 계획에 없던 유산소·복근 홈트는 웨이트 순서를 안 건드림, 운동 종류 따로', async () => {
+  const R = await import('../workout-rotation.js'), SP = await import('../schedule-plan.js');
+  const S = (id, parts) => ({id, parts, items: []}), REST = {id: 'r', rest: true};
+  const rot = {on: true, mode: 'mix', slots: [S('a', ['가슴']), REST, S('b', ['하체', '복근'])], fixed: {}, off: [], restMust: true, maxRun: 0, start: '2026-11-23', startIdx: 0};
+  const W = (date, ex) => ({id: date, date, exercises: ex, targets: []});
+  const chest = {name: '벤치', part: '가슴', kind: 'strength', sets: [{weight: 60, reps: 10, completed: true}]};
+  const abs = {name: '크런치', part: '복근', kind: 'strength', sets: [{weight: 0, reps: 20, completed: true}]};
+  const run = {name: '러닝머신', kind: 'cardio', sets: []};
+  // 월 가슴, 화 러닝만(웨이트는 쉰 날 → 순서의 휴식 씀), 수 복근만 → 목은 하체·복근
+  const f = R.forecast({settings: {schedule: {rot}}, workouts: [W('2026-11-23', [chest]), W('2026-11-24', [run]), W('2026-11-25', [abs])]}, '2026-11-26', 1);
+  assert.equal(R.slotTitle(f['2026-11-26'].slot), '하체·복근');
+  // 종류 따로: 웨이트가 쉬는 날이라도 유산소가 있으면 휴식이 아니다
+  const acts = [{id: 'x', kind: '유산소', title: '유산소', mode: 'days', days: [3], min: 30}];
+  const db = {settings: {schedule: {rot: {...rot, start: '2026-11-30', fixed: {3: 'rest'}}, acts}}, workouts: [], meals: []};
+  const ap = R.actPlan(db, '2026-11-30', 7);
+  assert.deepEqual(Object.keys(ap), ['2026-12-02']);
 });

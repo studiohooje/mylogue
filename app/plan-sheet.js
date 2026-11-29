@@ -1,6 +1,7 @@
 // 2026-11-29 대표님(목업 확정): '운동 미리 입력' 창 — 짜는 방식·분할·순서(차례마다 부위·종목)·요일·휴식·같은 날 얹기.
 // 상태 st = 편집 중인 rot 복사본 + {open: 펼친 차례 id, nextId: 다음 차례 id}. 저장은 schedule-actions에서.
-import {SPLITS, PARTS, slotsOf, slotTitle} from './workout-rotation.js';
+import {SPLITS, PARTS, slotsOf, slotTitle, rotOf, nextSlot, actsOf, ACT_KINDS} from './workout-rotation.js';
+import {PG_ICON} from './page-more.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const WD = '일월화수목금토', ORDER = [1, 2, 3, 4, 5, 6, 0];
 // 2026-11-29 대표님: 짜는 방식 세 개를 없앰 — 늘 순서대로 돌리고, 요일 칸만 순서→휴식→불가→각 묶음으로 고정
@@ -15,17 +16,42 @@ export function planSheetHTML(st){
   const ed = os ? `<div class="pk-sub ps-ed"><div class="ps-chips">${PARTS.map(p => `<button type="button" class="${!os.rest && (os.parts || []).includes(p) ? 'on' : ''}" data-rot-part="${os.id}:${p}">${p}</button>`).join('')}<button type="button" class="r${os.rest ? ' on' : ''}" data-rot-rest="${os.id}">휴식</button></div>
       ${os.rest ? '' : `<label class="ps-items"><span>종목 (선택)</span><input data-rot-items="${os.id}" value="${esc((os.items || []).join(', '))}" placeholder="예: 벤치프레스, 펙덱 플라이" autocomplete="off"></label>`}
       <div class="ps-ed-a"><button type="button" data-rot-mv="${os.id}:-1" ${oi ? '' : 'disabled'} aria-label="앞으로">←</button><button type="button" data-rot-mv="${os.id}:1" ${oi < st.slots.length - 1 ? '' : 'disabled'} aria-label="뒤로">→</button><button type="button" class="${st.nextId === os.id ? 'on' : ''}" data-rot-next="${os.id}">${st.nextId === os.id ? '✓ 다음 차례' : '다음 차례로'}</button><button type="button" class="del" data-rot-del="${os.id}" ${st.slots.length > 1 ? '' : 'disabled'}>지우기</button></div></div>` : '';
-  const days = ORDER.map(wd => { const v = dayValue(st, wd); return `<button type="button" class="pk-d${v === 'off' ? ' x' : v === 'rest' ? ' r' : v ? ' f' : ''}" data-rot-day="${wd}"><b>${WD[wd]}</b>${esc(dayLabel(st, v))}</button>`; }).join('');
-  const addons = (st.addons || []).map(a => `<div class="ps-ad"><span class="tg">${esc(a.title || '유산소')}</span><span class="ps-step"><button type="button" data-rot-adn="${a.id}:-1" aria-label="줄이기">−</button><b>주 ${a.perWeek}회</b><button type="button" data-rot-adn="${a.id}:1" aria-label="늘리기">+</button></span><span class="ps-step"><button type="button" data-rot-adm="${a.id}:-10" aria-label="줄이기">−</button><b>${a.min}분</b><button type="button" data-rot-adm="${a.id}:10" aria-label="늘리기">+</button></span><button type="button" class="x" data-rot-addel="${a.id}" aria-label="빼기">✕</button></div>`).join('');
-  return `<div class="ps pk">
+  const days = ORDER.map(wd => { const v = dayValue(st, wd); return `<button type="button" class="pk-d${v === 'off' ? ' x' : v === 'rest' ? ' r' : v ? ' f' : ''}${st.dayPick === wd ? ' on' : ''}" data-rot-day="${wd}" aria-expanded="${st.dayPick === wd}"><b>${WD[wd]}</b>${esc(dayLabel(st, v))}</button>`; }).join('');
+  /* 5.13.6 대표님: 누를 때마다 바뀌면 묶음이 많을 때 여러 번 눌러야 함 → 누르면 고르는 칸이 열림 */
+  const pickRow = st.dayPick != null && st.dayPick !== '' ? `<div class="pk-sub"><div class="ps-chips">${dayOptions(st).map(v => `<button type="button" class="${dayValue(st, Number(st.dayPick)) === v ? 'on' : ''}${v === 'rest' ? ' r' : ''}" data-rot-dayset="${st.dayPick}:${v}">${esc(v === '' ? '순서대로' : v === 'off' ? '못 가요' : dayLabel(st, v))}</button>`).join('')}</div></div>` : '';
+  return `<div class="ps pk">${BACK}
   ${splitRow}
   <div class="pk-row top"><span class="pk-l">순서</span><div class="pk-q">${chips}<button type="button" class="pk-p add" data-rot-add aria-label="차례 더하기">+</button></div></div>${ed}
-  <div class="pk-row top"><span class="pk-l">요일</span><div class="pk-wk">${days}</div></div>
+  <div class="pk-row top"><span class="pk-l">요일</span><div class="pk-wk">${days}</div></div>${pickRow}
   <div class="pk-row"><span class="pk-l">휴식</span><button type="button" class="pk-t" data-rot-restmust><span>순서의 휴식은 꼭 쉬기</span><span class="ps-sw${st.restMust ? '' : ' off'}" aria-hidden="true"></span></button></div>
   <div class="pk-row"><span class="pk-l"></span><div class="pk-t"><span>운동이 이어지면 쉬기</span><span class="ps-step"><button type="button" data-rot-maxrun="-1" aria-label="줄이기">−</button><b>${st.maxRun ? `${st.maxRun}일` : '안 함'}</b><button type="button" data-rot-maxrun="1" aria-label="늘리기">+</button></span></div></div>
   <div class="pk-row"><span class="pk-l"></span><div class="pk-t"><span>한 주 최대 휴식</span><span class="ps-step"><button type="button" data-rot-maxrest="-1" aria-label="줄이기">−</button><b>${st.maxRest ? `${st.maxRest}일` : '안 함'}</b><button type="button" data-rot-maxrest="1" aria-label="늘리기">+</button></span></div></div>
-  <div class="pk-row top"><span class="pk-l">얹기</span><div class="pk-ads">${addons}<button type="button" class="pk-p add" data-rot-adadd aria-label="얹을 운동 더하기">+</button></div></div>
-  <button type="button" class="button ps-save" data-rot-save>저장</button>${st.existing ? '<button type="button" class="text-button ps-offbtn" data-rot-off>운동 미리 입력 끄기</button>' : ''}
+  <button type="button" class="button ps-save" data-rot-save>저장</button>${st.existing ? '<button type="button" class="text-button ps-offbtn" data-rot-off>이 운동 지우기</button>' : ''}
   </div>`;
 }
 export const newSlots = slotsOf;
+
+// 5.13.7 대표님(목업 확정): '운동 계획' = 운동 종류 목록(웨이트·유산소·필라테스…). 누르면 그 종류 편집, 뒤로 오면 다른 종류 추가.
+const BACK = '<button type="button" class="text-button pk-back" data-work-back>‹ 운동 계획</button>';
+const WDN = d => [...d].map(Number).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(x => WD[x]).join('·');
+const ACT_ICON = {'유산소': 'heart', '필라테스': 'compass', '요가': 'spark', '스트레칭': 'sliders', '기타': 'list'};
+export function workListHTML(db, today){
+  const r = rotOf(db), nx = r ? nextSlot(db, today) : null, acts = actsOf(db);
+  const row = (key, ic, i, t, sub) => `<button type="button" class="wl-it" data-work-open="${esc(key)}"><b class="set-ic" style="--i:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${PG_ICON[ic] || PG_ICON.list}</svg></b><span class="set-txt"><strong>${esc(t)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="pg-chev" aria-hidden="true">›</span></button>`;
+  const rests = r ? Object.entries(r.fixed || {}).filter(([, v]) => v === 'rest').map(([k]) => k) : [];
+  const rows = [r ? row('weight', 'gym', 0, '웨이트', [SPLITS.find(x => x.k === r.split)?.name || '직접', nx ? `다음 ${nx.title}` : '', rests.length ? `쉬는 날 ${WDN(rests)}` : ''].filter(Boolean).join(' · ')) : '',
+    ...acts.map((a, i) => row(a.id, ACT_ICON[a.kind], i + 1, a.title || a.kind, [a.mode === 'days' ? WDN(a.days || []) || '요일 없음' : `주 ${a.perWeek}회`, a.min ? `${a.min}분` : '', a.mode !== 'days' && (a.rest || []).length ? `쉬는 날 ${WDN(a.rest)}` : ''].filter(Boolean).join(' · ')))].join('');
+  return `<div class="ps pk wl">${rows ? `<div class="wl-l">${rows}</div>` : ''}<div class="pk-row top"><span class="pk-l">추가</span><div class="ps-chips">${r ? '' : '<button type="button" data-work-add="웨이트">+ 웨이트</button>'}${ACT_KINDS.map(k => `<button type="button" data-work-add="${k}">+ ${k}</button>`).join('')}</div></div></div>`;
+}
+export function actSheetHTML(st){
+  const seg = (name, opts, cur) => `<div class="ps-seg" role="group">${opts.map(([k, l]) => `<button type="button" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}" data-act-${name}="${k}">${l}</button>`).join('')}</div>`;
+  const step = (name, v, unit) => `<span class="ps-step"><button type="button" data-act-${name}="-1" aria-label="줄이기">−</button><b>${v}${unit}</b><button type="button" data-act-${name}="1" aria-label="늘리기">+</button></span>`;
+  const wk = (name, on, onTxt) => `<div class="pk-wk">${ORDER.map(wd => { const y = (on || []).map(Number).includes(wd); return `<button type="button" class="pk-d${y ? (name === 'rest' ? ' r' : ' c') : ''}" data-act-${name}="${wd}" aria-pressed="${y}"><b>${WD[wd]}</b>${y ? onTxt : '—'}</button>`; }).join('')}</div>`;
+  return `<div class="ps pk">${BACK}
+  ${st.kind === '기타' ? `<div class="pk-row"><span class="pk-l">이름</span><input class="pk-in" data-act-title value="${esc(st.title || '')}" placeholder="예: 수영" maxlength="20" autocomplete="off"></div>` : ''}
+  <div class="pk-row"><span class="pk-l">방식</span>${seg('mode', [['week', '주 몇 회'], ['days', '요일 정하기']], st.mode)}</div>
+  ${st.mode === 'days' ? `<div class="pk-row top"><span class="pk-l">요일</span>${wk('day', st.days, '함')}</div>` : `<div class="pk-row"><span class="pk-l">횟수</span><div class="pk-t"><span>한 주에</span>${step('per', `${st.perWeek}`, '회')}</div></div><div class="pk-row top"><span class="pk-l">휴식</span>${wk('rest', st.rest, '휴식')}</div>`}
+  <div class="pk-row"><span class="pk-l">시간</span><div class="pk-t"><span>한 번에</span>${step('min', st.min || 0, '분')}</div></div>
+  <button type="button" class="button ps-save" data-act-save>저장</button>${st.existing ? '<button type="button" class="text-button ps-offbtn" data-act-del>이 운동 지우기</button>' : ''}
+  </div>`;
+}

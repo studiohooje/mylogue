@@ -1,7 +1,7 @@
 // 2026-11-27 일정 1단계: 일정 넣기·고치기·지우기, 요일별 운동 계획 고치기
 import {$s, $f} from './app-state.js';
 import {cleanEvent, schedOf, withSched, kindOf, addDays, suggestWeekPlan, weekTitle} from './schedule-plan.js';
-import {defaultRot, slotsOf, forecast, SPLITS} from './workout-rotation.js';
+import {defaultRot, slotsOf, forecast, SPLITS, actsOf} from './workout-rotation.js';
 import {dayOptions, dayValue} from './plan-sheet.js';
 import {emptyQuickMeal} from './quick-entry.js';
 const mondayOf = d => addDays(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7));
@@ -13,6 +13,27 @@ function openRot(){
   if(cur?.on && cur.slots?.length){ const f = forecast($s.db, today, 14), first = Object.keys(f).sort().find(k => f[k].slot && !f[k].slot.auto); $s.rotEdit = {...JSON.parse(JSON.stringify(cur)), existing: true, nextId: first ? f[first].slot.id : cur.slots[0].id, open: ''}; }
   else { const r = defaultRot(today); $s.rotEdit = {...r, nextId: r.slots[0].id, open: ''}; }
   $s.modal = 'sched-rot'; $f.render();
+}
+/* 5.13.7 운동 종류(유산소·필라테스…) 편집 */
+function actClick(d){
+  const st = $s.actEdit; if(!st) return false;
+  const k = Object.keys(d).find(x => x.startsWith('act') && x !== 'actTitle'); if(!k) return false;
+  const t = document.querySelector('[data-act-title]'); if(t) st.title = t.value.trim().slice(0, 20);
+  const v = d[k], tog = (arr, x) => arr.map(Number).includes(x) ? arr.map(Number).filter(y => y !== x) : [...arr.map(Number), x];
+  if(k === 'actMode') st.mode = v === 'days' ? 'days' : 'week';
+  else if(k === 'actPer') st.perWeek = Math.max(1, Math.min(7, (Number(st.perWeek) || 0) + Number(v)));
+  else if(k === 'actMin') st.min = Math.max(0, Math.min(240, (Number(st.min) || 0) + Number(v) * 10));
+  else if(k === 'actRest') st.rest = tog(st.rest || [], Number(v));
+  else if(k === 'actDay') st.days = tog(st.days || [], Number(v));
+  else if(k === 'actSave' || k === 'actDel'){
+    if(k === 'actSave' && st.mode === 'days' && !(st.days || []).length){ $f.toast('하는 요일을 하나 이상 골라 주세요.'); return true; }
+    const list = actsOf($s.db).filter(a => a.id !== st.id), a = {id: st.id, kind: st.kind, title: st.title || st.kind, mode: st.mode, perWeek: Number(st.perWeek) || 0, days: st.days || [], rest: st.rest || [], min: Number(st.min) || 0, items: st.items || []};
+    const rot = $s.db.settings?.schedule?.rot;
+    $s.db = $f.save(withSched($s.db, {acts: k === 'actSave' ? [...list, a] : list, ...(rot?.addons?.length ? {rot: {...rot, addons: []}} : {})}));
+    $s.actEdit = null; $s.modal = 'sched-work'; $f.render(); $f.toast(k === 'actSave' ? `${a.title}을 저장했어요.` : `${a.title}을 지웠어요.`); return true;
+  }
+  else return false;
+  $f.render(); return true;
 }
 function rotClick(d){
   const st = $s.rotEdit; if(!st) return false;
@@ -29,7 +50,8 @@ function rotClick(d){
   else if(k === 'rotNext') st.nextId = v;
   else if(k === 'rotDel'){ if(st.slots.length > 1){ st.slots = st.slots.filter(s => s.id !== v); for(const w of Object.keys(st.fixed || {})) if(st.fixed[w] === v) delete st.fixed[w]; if(st.nextId === v) st.nextId = st.slots[0].id; st.split = 'custom'; } }
   else if(k === 'rotAdd'){ const s = {id: sid(), parts: [], items: []}; st.slots.push(s); st.open = s.id; st.split = 'custom'; }
-  else if(k === 'rotDay'){ const wd = Number(v), opts = dayOptions(st), cur = dayValue(st, wd), nx = opts[(opts.indexOf(cur) + 1) % opts.length]; st.off = (st.off || []).filter(x => x !== wd); st.fixed = {...(st.fixed || {})}; delete st.fixed[wd]; if(nx === 'off') st.off.push(wd); else if(nx) st.fixed[wd] = nx; }
+  else if(k === 'rotDay'){ const wd = Number(v); st.dayPick = st.dayPick === wd ? null : wd; }
+  else if(k === 'rotDayset'){ const [w, nx] = v.split(':'), wd = Number(w); st.off = (st.off || []).filter(x => x !== wd); st.fixed = {...(st.fixed || {})}; delete st.fixed[wd]; if(nx === 'off') st.off.push(wd); else if(nx) st.fixed[wd] = nx; st.dayPick = null; }
   else if(k === 'rotRestmust') st.restMust = !st.restMust;
   else if(k === 'rotMaxrest') st.maxRest = Math.max(0, Math.min(6, (Number(st.maxRest) || 0) + Number(v)));
   else if(k === 'rotMaxrun') st.maxRun = Math.max(0, Math.min(7, (Number(st.maxRun) || 0) + Number(v)));
@@ -41,9 +63,9 @@ function rotClick(d){
     if(!slots.some(s => !s.rest)){ $f.toast('운동할 부위를 한 차례 이상 골라 주세요.'); return true; }
     const fixedIds = new Set(Object.values(st.fixed || {}).filter(x => x && x !== 'rest')), cyc = slots.filter(s => !fixedIds.has(s.id));
     const rot = {on: true, mode: 'mix', split: st.split, slots, fixed: st.fixed || {}, off: st.off || [], restMust: st.restMust !== false, maxRun: Number(st.maxRun) || 0, maxRest: Number(st.maxRest) || 0, addons: (st.addons || []).map(({id, title, perWeek, min}) => ({id, title, perWeek, min})), start: $f.today(), startIdx: Math.max(0, cyc.findIndex(s => s.id === st.nextId))};
-    $s.db = $f.save(withSched($s.db, {rot})); $s.modal = null; $s.rotEdit = null; $f.render(); $f.toast('운동 미리 입력을 저장했어요. 일정과 운동 기록 창에 차례가 보여요.'); return true;
+    const sc0 = $s.db.settings?.schedule || {}; $s.db = $f.save(withSched($s.db, {rot: {...rot, addons: []}, ...(Array.isArray(sc0.acts) ? {} : {acts: actsOf($s.db)})})); $s.modal = 'sched-work'; $s.rotEdit = null; $f.render(); $f.toast('웨이트 계획을 저장했어요.'); return true;
   }
-  else if(k === 'rotOff'){ const cur = $s.db.settings?.schedule?.rot; $s.db = $f.save(withSched($s.db, {rot: {...(cur || {}), on: false}})); $s.modal = null; $s.rotEdit = null; $f.render(); $f.toast('운동 미리 입력을 껐어요.'); return true; }
+  else if(k === 'rotOff'){ const cur = $s.db.settings?.schedule?.rot; const sc0 = $s.db.settings?.schedule || {}; $s.db = $f.save(withSched($s.db, {rot: {...(cur || {}), on: false}, ...(Array.isArray(sc0.acts) ? {} : {acts: actsOf($s.db)})})); $s.modal = 'sched-work'; $s.rotEdit = null; $f.render(); $f.toast('웨이트 계획을 지웠어요.'); return true; }
   $f.render(); return true;
 }
 
@@ -56,7 +78,10 @@ export function schedClick(t){
   if(d.dayplan !== undefined){ const [date, v] = d.dayplan.split('|'), cur = $s.db.settings?.schedule?.rot; if(!cur) return true; const t = $f.today(), days = Object.fromEntries(Object.entries(cur.days || {}).filter(([k]) => k >= t && k !== date)); if(v) days[date] = v; $s.db = $f.save(withSched($s.db, {rot: {...cur, days}})); $f.render(); return true; }
   if(d.dayplanMeal){ $s.modal = 'quick-meal'; $s.quickMeal = emptyQuickMeal(d.dayplanMeal, '18:00'); $f.render(); return true; }
   if(d.schedMenu === 'meal'){ $s.modal = 'quick-meal'; $s.quickMeal = emptyQuickMeal(addDays($f.today(), 1), '18:00'); $f.render(); return true; }
-  if(d.schedMenu === 'work'){ openRot(); return true; }
+  if(d.schedMenu === 'work' || d.workBack !== undefined){ readItems(); $s.rotEdit = null; $s.actEdit = null; $s.modal = 'sched-work'; $f.render(); return true; }
+  if(d.workOpen){ if(d.workOpen === 'weight'){ openRot(); return true; } const a = actsOf($s.db).find(x => x.id === d.workOpen); if(!a) return true; $s.actEdit = {...JSON.parse(JSON.stringify(a)), existing: true}; $s.modal = 'sched-act'; $f.render(); return true; }
+  if(d.workAdd){ if(d.workAdd === '웨이트'){ openRot(); return true; } const k = d.workAdd; $s.actEdit = {id: sid(), kind: k, title: k === '기타' ? '' : k, mode: 'week', perWeek: k === '유산소' ? 3 : 2, days: [], rest: [], min: k === '유산소' ? 30 : 50, items: []}; $s.modal = 'sched-act'; $f.render(); return true; }
+  if($s.modal === 'sched-act' && actClick(d)) return true;
   if(d.schedMenu === 'event'){ const t = $f.today(); $s.schedAdd = {date: $s.selectedDate > t ? $s.selectedDate : t}; $s.modal = 'sched-add'; $f.render(); return true; }
   if($s.modal === 'sched-rot' && rotClick(d)) return true;
   if(d.schedAdd !== undefined){ $s.schedAdd = {date: d.schedAdd || $s.selectedDate}; $s.modal = 'sched-add'; $f.render(); return true; }
