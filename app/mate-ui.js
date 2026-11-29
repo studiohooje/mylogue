@@ -12,7 +12,8 @@ import {brandIcon} from './brand-icons.js';
 import {qrMatrix} from './qr.js';
 import {scopedKey} from './storage-scope.js';
 import {cleanBody} from './domain.js';
-import {MATE_KINDS, MATE_KIND_LABEL} from './mate-share.js';
+import {MATE_KINDS, MATE_KIND_LABEL, sharesFor} from './mate-share.js';
+import {mateDashHTML} from './mate-dash.js';
 import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported} from './mate-camera.js';
 // 5.0.4 카메라 미리보기 도장: 저장되는 사진(drawStamp)과 같은 모양
 const stampHTML = () => { const t = stampParts(); return `<div class="mate-stamp" id="mate-stamp" aria-label="찍은 시각 ${esc(stampText())}"><i aria-hidden="true"></i><p><b>${t.time}</b><span>${t.date} · <em>mylogue</em></span></p></div>`; };
@@ -70,7 +71,7 @@ async function loadRoom(id){
     const fresh = await getRoom(id); if(!fresh){ s.err = '방을 찾지 못했어요. 나갔거나 지워졌을 수 있어요.'; s.view = 'rooms'; s.rooms = null; await loadRooms(true); return; }
     s.rooms = [withCoachScope(fresh), ...(s.rooms || []).filter(r => r.id !== id)];
     const [posts, props] = await Promise.all([listPosts(id), fresh.type === 'friends' ? listProposals(id) : Promise.resolve([])]);
-    s.posts[id] = posts; s.props[id] = props; s.err = '';
+    s.posts[id] = posts; s.props[id] = props; s.err = ''; loadDash(s.rooms[0]);
     sweepExpired(id).catch(() => {});
   }catch(e){ s.err = e.message || '방을 불러오지 못했어요.'; }
   s.loading = ''; $f.render(); scrollFeedEnd(); fillPhotos();
@@ -152,14 +153,41 @@ function coachPinsHTML(r){
   return out.length ? `<div class="cl-pins">${out.join('')}</div>` : '';
 }
 function coachScopeSub(r){ const l = linkOfRoom(r); if(!l) return '코치방'; const on = [['body', '수치'], ['meal', '식단'], ['work', '운동']].filter(([k]) => l.scope?.[KIND_KEY[k]]).map(([, n]) => n); return `코치방 · 보낸 수업${on.length ? ` · ${on.join('·')}` : ''} 공유`; }
+const DASH_KEY = 'mylogue.mateDash';
+function dashPrefs(){ const s = st(); if(!s.dash){ let v = {}; try{ v = JSON.parse(localStorage.getItem(scopedKey(DASH_KEY)) || '{}'); }catch{} s.dash = {tab: v.tab || {}, open: v.open || {}, n: v.n === 30 ? 30 : 7, cmp: ['body', 'meal', 'work'].includes(v.cmp) ? v.cmp : 'body'}; } return s.dash; }
+function saveDash(){ try{ localStorage.setItem(scopedKey(DASH_KEY), JSON.stringify(st().dash)); }catch{} }
+// 대시보드 멤버: 나(지금 기록으로 바로) + 메이트(방에 올라온 요약). 공개 안 한 종류는 잠김
+function dashMembers(r){
+  const s = st(), my = me(), all = s.all?.[r.id] || {}, today = $f.today();
+  const lockAll = sh => Object.fromEntries(MATE_KINDS.map(k => [k, r.scope[k] ? (sh?.[k] || {empty: true}) : {locked: true}]));
+  const ids = [my, ...r.memberIds.filter(u => u !== my)].filter(u => r.memberIds.includes(u));
+  return ids.map((uid, i) => ({uid, name: r.memberNames?.[uid] || '메이트', color: colorOf(uid), share: uid === my ? lockAll(sharesFor($s.db, today, r.scope)) : (all[uid] ? lockAll(all[uid]) : null)})).filter(m => m.share);
+}
+const dashLoaded = new Map();
+async function loadDash(r, force = false){
+  if(!r || r.type !== 'friends' || (!force && Date.now() - (dashLoaded.get(r.id) || 0) < 60_000)) return;
+  dashLoaded.set(r.id, Date.now());
+  const s = st(), my = me(), out = {...(s.all?.[r.id] || {})};
+  await Promise.all(r.memberIds.filter(u => u !== my).map(u => readShares(r, u).then(x => { out[u] = x; }).catch(() => { out[u] = {body: {locked: true}, meal: {locked: true}, work: {locked: true}}; })));
+  (s.all ||= {})[r.id] = out; if(s.roomId === r.id && s.view === 'room') $f.render();
+}
 function roomView(){
   const s = st(), r = roomById(s.roomId); if(!r) return roomsView();
   const posts = s.posts[r.id] || [], props = (s.props[r.id] || []).filter(p => p.status === 'open');
   let lastDay = '', feed = '';
   let prev = null; for(const p of posts){ const at = p.takenAt || p.createdAt, d = dayOf(at); let cont = !!prev && prev.uid === p.uid && at - (prev.takenAt || prev.createdAt) < 10 * 60_000; if(d !== lastDay){ feed += `<div class="mate-day"><span>${esc(d)}</span></div>`; lastDay = d; cont = false; } feed += postHTML(p, r, cont); prev = p; }
   const sub = r.type === 'coach' ? coachScopeSub(r) : r.type === 'mine' ? '내 방 · 나만 봐요' : `${r.memberIds.length}명 · ${MATE_KINDS.filter(k => r.scope[k]).map(k => MATE_KIND_LABEL[k]).join('·') || '기록 비공개'}${MATE_KINDS.some(k => r.scope[k]) ? ' 공개' : ''}`;
-  return `${head(r.name, sub, {back: 'rooms', right: `<button type="button" class="mate-ib" data-mate-go="settings" aria-label="방 설정">⋯</button>`})}
-  ${props.map(p => proposalHTML(p, r)).join('')}${r.type === 'coach' ? coachPinsHTML(r) : ''}
+  const top = head(r.name, sub, {back: 'rooms', right: `<button type="button" class="mate-ib" data-mate-go="settings" aria-label="방 설정">⋯</button>`});
+  const chat = chatHTML(r, props, posts, feed);
+  if(r.type !== 'friends') return top + chat;
+  /* 2026-11-29 대표님: 방 안을 대화|대시보드로. 넓은 화면(1000px 이상)은 좌우 나란히, 좁으면 탭(마지막에 보던 것) */
+  const ds = dashPrefs(), tab = ds.tab[r.id] || 'chat';
+  return `${top}<div class="md-tabs" role="tablist" aria-label="방 화면">${[['chat', '대화'], ['dash', '대시보드']].map(([k, l]) => `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-tab="${k}">${l}</button>`).join('')}</div>
+  <div class="md-split t-${tab}"><div class="md-chat">${chat}</div><div class="md-dash">${mateDashHTML(dashMembers(r), {today: $f.today(), n: ds.n, tab: ds.cmp, open: ds.open[r.id] || ''})}</div></div>`;
+}
+function chatHTML(r, props, posts, feed){
+  const s = st();
+  return `${props.map(p => proposalHTML(p, r)).join('')}${r.type === 'coach' ? coachPinsHTML(r) : ''}
   <div class="mate-feed" aria-live="polite">${s.loading === 'room' && !posts.length ? '<p class="hint">불러오는 중…</p>' : feed || `<div class="mate-empty"><b>첫 사진을 찍어 보세요</b><p class="hint">체중계 숫자, 먹은 것 포장지, 운동한 순간을 찍어 남겨요. 찍은 시각이 사진에 새겨져요.</p></div>`}</div>
   <form class="mate-compose" data-mate-form="say"><button type="button" class="mate-shoot" data-mate-go="cam" aria-label="사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button><input id="mate-say" maxlength="500" placeholder="메시지 보내기" aria-label="메시지" autocomplete="off" enterkeyhint="send"><button type="submit" class="mate-send" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
 }
@@ -382,6 +410,10 @@ export async function mateClick(t){
   if(d.matePicker !== undefined){ openMatePicker(); return true; }
   if(d.mateLogin !== undefined){ openAuth('pick', {reason: '메이트는 로그인하고 이용 승인을 받으면 쓸 수 있어요.'}); return true; }
   if(d.mateGo){ if(d.mateGo === 'create' && roomsFull()){ $f.toast(FULL_WHY); return true; } if(s.view === 'cam') stopCam(); go(d.mateGo); return true; }
+  if(d.mateTab){ const r = roomById(s.roomId), ds = dashPrefs(); if(r){ ds.tab[r.id] = d.mateTab === 'dash' ? 'dash' : 'chat'; saveDash(); $f.render(); if(d.mateTab === 'dash') loadDash(r); else { fillPhotos(); scrollFeedEnd(); } } return true; }
+  if(d.mateDopen){ const r = roomById(s.roomId), ds = dashPrefs(); if(r){ ds.open[r.id] = ds.open[r.id] === d.mateDopen ? '' : d.mateDopen; saveDash(); $f.render(); } return true; }
+  if(d.mateDn){ dashPrefs().n = d.mateDn === '30' ? 30 : 7; saveDash(); $f.render(); return true; }
+  if(d.mateDtab){ dashPrefs().cmp = d.mateDtab; saveDash(); $f.render(); return true; }
   if(d.mateOpen){ s.roomId = d.mateOpen; s.view = 'room'; s.mate = null; $f.render(); loadRoom(d.mateOpen); return true; }
   if(d.mateCamclose !== undefined && s.quick){ stopCam(); s.quick = false; s.camErr = ''; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
   if(d.mateCamclose !== undefined){ stopCam(); s.view = 'room'; s.camErr = ''; $f.render(); fillPhotos(); return true; }

@@ -123,3 +123,36 @@ test('5.11.2 휴식일 회복: 부위별 회복 시간·지난 시간·양으로
   assert.equal(lv([W('2026-11-28', [ex(['biceps'], 8)])])('biceps'), 'light', '팔은 하루면 거의 회복');
   assert.equal(lv([W('2026-11-25', [ex(['quads'], 12)])])('quads'), 'none', '나흘 전 하체는 회복');
 });
+
+test('5.12.0 의도적 휴식은 연속 3일까지, 장기 휴식은 헤일로·연속에서 운동을 뺀다', async () => {
+  const R = await import('../rest-rules.js');
+  const rest = d => ({id: 'r' + d, date: d, rest: true, exercises: []});
+  const db = {workouts: [rest('2026-11-26'), rest('2026-11-27'), rest('2026-11-28')], settings: {}};
+  assert.equal(R.canRest(db, '2026-11-29'), false, '4일째는 막힘');
+  assert.equal(R.canRest(db, '2026-11-30'), true, '하루 띄우면 됨');
+  assert.equal(R.canRest({workouts: [rest('2026-11-26'), rest('2026-11-28')]}, '2026-11-27'), true, '사이에 끼워 3일은 됨');
+  assert.equal(R.canRest({workouts: [rest('2026-11-25'), rest('2026-11-26'), rest('2026-11-28')]}, '2026-11-27'), false, '끼워서 4일이면 막힘');
+  assert.equal(R.keepAllowedRests({workouts: []}, ['01', '02', '03', '04'].map(d => rest(`2026-12-${d}`))).length, 3, '되짚기도 3일까지만');
+  const lr = R.startLongRest(db, {from: '2026-11-29', reason: '부상'}, 'x');
+  assert.deepEqual(R.tracksOn(lr, '2026-12-05', ['body', 'meal', 'workout']), ['body', 'meal'], '끝 날짜 없으면 계속');
+  const ended = R.endLongRest(lr, '2026-12-06');
+  assert.equal(ended.settings.longRests[0].to, '2026-12-05');
+  assert.deepEqual(R.tracksOn(ended, '2026-12-06', ['workout']), ['workout']);
+  assert.equal(R.endLongRest(lr, '2026-11-29').settings.longRests.length, 0, '시작한 날 끝내면 지움');
+});
+
+test('5.12.0 메이트 대시보드: 30일 요약·식단 5단계 색·운동 칸(지난 날 기록 없음은 가장 낮은 색)', async () => {
+  const {workSummary, mealSummary, bodySummary} = await import('../mate-share.js');
+  const {scoreTone, workTone, mateDashHTML} = await import('../mate-dash.js');
+  const db = {settings: {calorieGoal: 2000, carbsGoal: 250, proteinGoal: 125, fatGoal: 55, longRests: [{id: 'a', from: '2026-11-20', to: '2026-11-21', reason: '부상'}]},
+    body: [{date: '2026-11-29', weight: 80}], meals: [{date: '2026-11-29', name: 'x', calories: 2000, carbs: 250, protein: 125, fat: 55}],
+    workouts: [{date: '2026-11-28', exercises: [{name: '벤치', kind: 'strength', primaryMuscleIds: ['chest'], sets: [{weight: 40, reps: 10}]}]}, {date: '2026-11-27', rest: true, exercises: []}]};
+  const w = workSummary(db, '2026-11-29');
+  assert.deepEqual([w.d30[29], w.d30[28], w.d30[27], w.d30[20], w.d30[26]], ['', 'w', 'r', 'l', '']);
+  assert.equal(mealSummary(db, '2026-11-29').d30[29], 100);
+  assert.equal(bodySummary(db, '2026-11-29').w30[29], 80);
+  assert.deepEqual([95, 85, 75, 65, 50, null].map(scoreTone), ['s5', 's4', 's3', 's2', 's1', '']);
+  assert.deepEqual([workTone('', false), workTone('', true), workTone('r'), workTone('l')], ['s1', '', 'rs', 'lr']);
+  const h = mateDashHTML([{uid: 'u', name: '김문현', color: '#fff', share: {body: {locked: true}, meal: mealSummary(db, '2026-11-29'), work: w}}], {today: '2026-11-29'});
+  assert.match(h, /체중 비공개/); assert.match(h, /김문현/);
+});

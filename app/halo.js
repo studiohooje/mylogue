@@ -8,6 +8,7 @@
 // 계산은 모두 기기 안에서만 한다.
 
 import {prefsOf} from './prefs.js';
+import {tracksOn} from './rest-rules.js';
 
 export const HALO_COLORS = {body:'#f2b49b', meal:'#8ce4e0', workout:'#b8aaf2'};
 const KINDS = ['body','meal','workout'];
@@ -216,7 +217,7 @@ export function mountHalo(hero, db, date, now=new Date()){
   if(typeof ResizeObserver==='function') observer = new ResizeObserver(entries=>{ for(const e of entries){ const w=Math.round(e.contentRect.width); if(w!==lastWidth){ lastWidth=w; remountSoon(60); } } });
  }
  if(observer && observed!==hero){ observer.disconnect(); hero.querySelectorAll('.timeline-date,h2,.hero-msg').forEach(el=>observer.observe(el)); observed=hero; lastWidth=0; }
- const recs = dayRecords(db, date), rh = rhythmFor(db, date), nh = nowHour(date, now), pf = prefsOf(db);
+ const recs = dayRecords(db, date), rh = rhythmFor(db, date), nh = nowHour(date, now), pf0 = prefsOf(db), pf = {...pf0, tracks: tracksOn(db, date, pf0.tracks)};
  hero.style.paddingBottom = '';
  svg.innerHTML = '';
  if(!pf.halo){ hero.dataset.halo='off'; return {hidden:true, overlap:0}; }

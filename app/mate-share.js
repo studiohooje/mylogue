@@ -1,6 +1,8 @@
 // 5.0.0 로그메이트: 메이트에게 보여 줄 '읽기 전용 요약'을 내 기록에서 만든다.
 // 원본 기록(users/{uid})은 계속 나만 본다. 방에서 공개한 종류(수치·식단·운동)만 이 요약으로 방에 올린다.
 // 이 파일은 app.js를 import하지 않는다(순수 함수, 시험 가능).
+import {dayScore} from './diet-trends.js';
+import {longRestOn} from './rest-rules.js';
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (s, n) => { const d = new Date(`${s}T12:00:00`); d.setDate(d.getDate() + n); return ymd(d); };
@@ -8,6 +10,7 @@ const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(
 const r0 = v => Math.round(v), r1 = v => Math.round(v * 10) / 10;
 const hm = s => { const m = String(s || '').match(/T(\d{2}):(\d{2})/); return m ? `${m[1]}:${m[2]}` : ''; };
 const real = x => x && x.planned !== true;
+const last30 = today => Array.from({length: 30}, (_, i) => addDays(today, i - 29));
 
 export const MATE_KINDS = ['body', 'meal', 'work'];
 export const MATE_KIND_LABEL = {body: '수치', meal: '식단', work: '운동'};
@@ -20,6 +23,7 @@ export function bodySummary(db, today){
   return {
     kg: r1(num(last.weight)), date: last.date, fat: num(last.bodyFatPct) != null ? r1(num(last.bodyFatPct)) : null,
     trend: days.slice(-14).map(b => r1(num(b.weight))),
+    /* 2026-11-29 대시보드: 30일 날짜별 체중(없는 날 null) */w30: last30(today).map(d => byDay.has(d) ? r1(num(byDay.get(d).weight)) : null),
     list: days.slice(-10).reverse().map(b => ({date: b.date, kg: r1(num(b.weight)), fat: num(b.bodyFatPct) != null ? r1(num(b.bodyFatPct)) : null, muscle: num(b.skeletalMuscle) != null ? r1(num(b.skeletalMuscle)) : null})),
   };
 }
@@ -36,6 +40,7 @@ export function mealSummary(db, today){
     goals: {carbs: num(s.carbsGoal), protein: num(s.proteinGoal), fat: num(s.fatGoal)},
     meals: t.sort((a, b) => String(a.loggedAt).localeCompare(String(b.loggedAt))).slice(0, 20).map(m => ({slot: String(m.slot || '식사').slice(0, 10), name: String(m.name).slice(0, 40), kcal: num(m.calories) != null ? r0(num(m.calories)) : null, at: hm(m.loggedAt)})),
     days,
+    /* 2026-11-29 대시보드: 30일 식단 점수(그날 방식·목표로 고정된 점수) */d30: last30(today).map(d => { const n = on(d).length; return n ? (dayScore(db, d)?.total ?? null) : null; }),
   };
 }
 
@@ -48,7 +53,12 @@ export function workSummary(db, today){
   const days = Array.from({length: 7}, (_, i) => addDays(today, i - 6)).map(d => { const p = partsOf(on(d)); return {d: DAYS[new Date(`${d}T12:00:00`).getDay()], date: d, parts: p.slice(0, 3).join('·'), rest: !p.length}; });
   const sessions = ws.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6).map(w => ({date: w.date, title: String(w.title || '운동').slice(0, 30), items: (w.exercises || []).slice(0, 12).map(e => ({name: String(e.name || '').slice(0, 40), sets: e.kind === 'cardio' ? null : doneSets(e), min: e.kind === 'cardio' ? num(e.durationMin) : null}))}));
   const muscles = [...new Set(t.flatMap(w => (w.exercises || []).flatMap(e => e.primaryMuscleIds || [])))].slice(0, 12);
-  return {date: today, sets: t.reduce((a, w) => a + (w.exercises || []).reduce((b, e) => b + (e.kind === 'cardio' ? 0 : doneSets(e)), 0), 0), rest: !t.length, days, sessions, muscles};
+  /* 2026-11-29 대시보드: 30일 운동 상태(w 했다, r 의도적 휴식, l 장기 휴식, '' 기록 없음), 최근 7일 많이 쓴 근육 */
+  const all = (db.workouts || []).filter(real);
+  const d30 = last30(today).map(d => { const x = all.filter(w => w.date === d); return x.some(w => !w.rest) ? 'w' : x.some(w => w.rest) ? 'r' : longRestOn(db, d) ? 'l' : ''; });
+  const mc = new Map(), wk = new Set(last30(today).slice(-7)); for(const w of ws) if(wk.has(w.date)) for(const e of w.exercises || []){ const n = doneSets(e); if(!n || e.kind === 'cardio') continue; for(const m of e.primaryMuscleIds || []) mc.set(m, (mc.get(m) || 0) + n); for(const m of e.secondaryMuscleIds || []) mc.set(m, (mc.get(m) || 0) + n / 2); }
+  const mx = Math.max(0, ...mc.values()), m7 = [...mc].map(([m, v]) => [m, v >= mx * 0.6 ? 6 : v >= mx * 0.3 ? 3 : 1]);
+  return {date: today, sets: t.reduce((a, w) => a + (w.exercises || []).reduce((b, e) => b + (e.kind === 'cardio' ? 0 : doneSets(e)), 0), 0), rest: !t.length, days, sessions, muscles, d30, m7, lr: !!longRestOn(db, today)};
 }
 
 const MAKERS = {body: bodySummary, meal: mealSummary, work: workSummary};

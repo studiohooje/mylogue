@@ -3,6 +3,7 @@
 // 원칙: 칭찬과 설명, 재촉·꾸짖음·끊김 말 없음. 같은 말이 연달아 나오지 않게 날마다 돌린다.
 import {phaseStatus, phaseAdvice, progressLine} from './phase.js';
 import {todayLine} from './motivation.js';
+import {longRestOn} from './rest-rules.js';
 
 const DAY = 86400000;
 const toD = s => new Date(String(s).slice(0, 10) + 'T12:00:00');
@@ -12,9 +13,9 @@ const r1 = n => Math.round(n * 10) / 10;
 const pick = (list, seed) => list[Math.abs(seed) % list.length];
 const seedOf = s => [...String(s)].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7);
 
-function streak(dates, today) {
-  let n = 0, d = dates.has(today) ? today : addDays(today, -1);
-  while (dates.has(d)) { n++; d = addDays(d, -1); }
+function streak(dates, today, skip = () => false) {
+  let n = 0, d = dates.has(today) || skip(today) ? today : addDays(today, -1);
+  while (dates.has(d) || skip(d)) { if (dates.has(d)) n++; d = addDays(d, -1); }
   return n;
 }
 export function voiceCandidates(db, today, now = new Date()) {
@@ -22,7 +23,7 @@ export function voiceCandidates(db, today, now = new Date()) {
   const ph = phaseStatus(db, today), adv = ph ? phaseAdvice(db, today) : [];
   if (ph && adv.length) add('phase', adv[0].text.split(/(?<=[.요])\s/)[0], adv[0].text.split(/(?<=[.요])\s/).slice(1).join(' ') || progressLine(ph), {modal: 'phase', label: '페이즈 보기'}, 5);
   const wDates = new Set((db.workouts || []).filter(w => !w.planned && !w.rest).map(w => w.date));
-  const ws = streak(wDates, today);
+  const ws = streak(wDates, today, d => !!longRestOn(db, d)); /* 2026-11-29 장기 휴식 기간은 운동 연속을 끊지 않음 */
   if (ws >= 2) add('streak', pick([`운동 ${ws}일째 이어지고 있어요.`, `${ws}일 연속으로 움직였어요.`], seedOf(today)), ws >= 4 ? '몸이 무거우면 오늘은 가볍게 쉬어 가도 흐름은 그대로예요.' : '오늘도 하면 좋고, 쉬어도 괜찮아요.', null, 4);
   const recDates = new Set([...(db.meals || []).filter(m => !m.planned).map(m => m.date), ...(db.body || []).map(b => b.date), ...wDates]);
   const rs = streak(recDates, today);

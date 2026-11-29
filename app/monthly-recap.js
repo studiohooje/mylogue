@@ -6,6 +6,7 @@ import {dayRecords} from './halo.js';
 import {prefsOf} from './prefs.js';
 import {workoutTotals} from './domain.js';
 import {dayScore} from './diet-trends.js';
+import {tracksOn} from './rest-rules.js';
 export const GOOD_SCORE = 75;
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -39,7 +40,7 @@ export function buildRecap(db, today){
   const tracks = prefsOf(db).tracks || ['workout', 'meal', 'body'];
   // 헤일로: 고른 기록을 모두 채운 날
   let halos = 0, streak = 0, best = 0; const streakDays = {};
-  for(const d of days){ const kinds = new Set(dayRecords(db, d).map(r => r.kind)); if(tracks.every(k => kinds.has(k))){ halos++; streak++; best = Math.max(best, streak); if([7, 15, 21].includes(streak) && !streakDays[streak]) streakDays[streak] = d; } else streak = 0; }
+  for(const d of days){ const kinds = new Set(dayRecords(db, d).map(r => r.kind)); if(tracksOn(db, d, tracks).every(k => kinds.has(k))){ halos++; streak++; best = Math.max(best, streak); if([7, 15, 21].includes(streak) && !streakDays[streak]) streakDays[streak] = d; } else streak = 0; }
   // 운동
   const ws = (db.workouts || []).filter(w => inMonth(w) && real(w)).sort((a, b) => a.date.localeCompare(b.date));
   const before = (db.workouts || []).filter(w => real(w) && String(w.date) < `${ym}-01`);
