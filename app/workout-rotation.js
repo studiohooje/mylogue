@@ -26,7 +26,7 @@ export function defaultRot(today){ return {on: true, mode: 'order', split: '3r',
 export function rotOf(db){
   const r = db?.settings?.schedule?.rot;
   if(!r || !r.on || !Array.isArray(r.slots) || !r.slots.length) return null;
-  return {mode: ['order', 'weekday', 'mix'].includes(r.mode) ? r.mode : 'order', slots: r.slots.filter(s => s && (s.rest || (s.parts || []).length)), fixed: r.fixed && typeof r.fixed === 'object' ? r.fixed : {}, off: Array.isArray(r.off) ? r.off.map(Number) : [], restMust: r.restMust !== false, maxRun: Number(r.maxRun) || 0, addons: Array.isArray(r.addons) ? r.addons : [], start: r.start || '1970-01-01', startIdx: Number(r.startIdx) || 0, split: r.split};
+  return {mode: ['order', 'weekday', 'mix'].includes(r.mode) ? r.mode : 'order', slots: r.slots.filter(s => s && (s.rest || (s.parts || []).length)), fixed: r.fixed && typeof r.fixed === 'object' ? r.fixed : {}, off: Array.isArray(r.off) ? r.off.map(Number) : [], restMust: r.restMust !== false, maxRun: Number(r.maxRun) || 0, addons: Array.isArray(r.addons) ? r.addons : [], start: r.start || '1970-01-01', startIdx: Number(r.startIdx) || 0, split: r.split, skips: Array.isArray(r.skips) ? r.skips.map(String) : []};
 }
 // 그날 실제로 한 웨이트 부위
 export function doneParts(db, date){
@@ -54,12 +54,16 @@ export function forecast(db, today, days = 14){
   let run = 0;
   const todayDone = doneParts(db, today);
   const histEnd = todayDone.any ? today : addDays(today, -1);
+  /* 2026-11-29 대표님: '이번 차례 건너뛰기' — 그날 차례(휴식이 아닌 맨 앞)를 지우고 다음으로 */
+  const skip = () => { if(r.mode === 'weekday') return; const i = q.findIndex(s => !s.rest); if(i >= 0){ q.splice(i, 1); fill(); } };
   for(let d = r.start; d <= histEnd; d = addDays(d, 1)){
     const dp = doneParts(db, d);
+    if(!dp.any) for(const x of r.skips) if(x === d) skip();
     if(dp.any){ run++; if(dp.parts.length) take(dp.parts); }
-    else { run = 0; if(r.mode !== 'weekday' && q[0]?.rest){ q.shift(); fill(); } }
+    else { run = 0; if(r.mode !== 'weekday' && q[0]?.rest && !(r.mode === 'order' && r.fixed[wdOf(d)] === 'rest')){ q.shift(); fill(); } }
     if(d > today) break;
   }
+  if(!todayDone.any) for(const x of r.skips) if(x === today) skip(); /* 같은 날 여러 번 누르면 그만큼 넘어감 */
   // 얹기: 주(월요일 시작)마다 n회, 이번 주 이미 한 횟수는 빼고 운동하는 날에 고르게
   const weekStart = s => addDays(s, -((wdOf(s) + 6) % 7));
   const out = {};
@@ -69,7 +73,8 @@ export function forecast(db, today, days = 14){
     if(r.off.includes(wd)){ out[d] = {off: true}; run = 0; continue; }
     let slot = null;
     const fx = r.fixed[wd];
-    if(r.mode !== 'order' && fx){ slot = fx === 'rest' ? {rest: true, id: 'rest'} : r.slots.find(s => s.id === fx) || null; }
+    if(fx === 'rest'){ slot = {rest: true, id: 'rest', fixed: true}; }
+    else if(r.mode !== 'order' && fx){ slot = r.slots.find(s => s.id === fx) || null; }
     else if(r.mode === 'weekday') slot = null;
     else {
       if(r.maxRun && run >= r.maxRun && !q[0]?.rest) slot = {rest: true, id: 'auto-rest', auto: true};

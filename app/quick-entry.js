@@ -254,7 +254,7 @@ function planStartHTML(db,s){
  const main=p.rest?'':`<button type="button" class="pv-pl"${keys.length?` data-q-planlist="${esc(keys.join('|'))}" data-q-planname="${esc(p.title)}"`:' data-q-planstart'}><span class="ic" aria-hidden="true">🏋</span><span class="t"><b>${p.parts?.length?'웨이트 · ':''}${esc(p.title)}</b><small>${keys.length?`루틴 ${keys.length}종목 · ${esc((p.items||[]).slice(0,2).join(', '))}${p.items.length>2?' 외':''}`:p.from==='rot'?'부위만':p.from==='week'?'요일 계획':'계획'}${p.closed?' · 센터 휴관이에요':''}</small></span><span class="go">시작</span></button>`;
  const adds=(p.addons||[]).map(a=>`<button type="button" class="pv-pl c" data-q-planaddon="${esc(a.title||'유산소')}"><span class="ic" aria-hidden="true">🏃</span><span class="t"><b>${esc(a.title||'유산소')}</b><small>주 ${a.perWeek}회${a.min?` · ${a.min}분`:''}</small></span><span class="go">시작</span></button>`).join('');
  if(!main&&!adds)return '';
- return `<div class="pv-plan"><div class="pv-plh"><b>예정된 운동</b><button type="button" class="text-button" data-q-planno>다른 운동</button></div>${main}${adds}</div>`;
+ return `<div class="pv-plan"><div class="pv-plh"><b>예정된 운동</b><button type="button" class="text-button" data-q-planno>다른 운동</button></div>${main}${adds}${p.from==='rot'&&!p.rest?`<button type="button" class="text-button pv-skip" data-q-planskip>이번 ${esc(p.title)} 건너뛰기</button>`:''}</div>`;
 }
 export function planTargets(p){if(!p)return [];if(p.parts?.length)return ['웨이트',...p.parts.map(x=>`웨이트:${x}`)];const c=WORK_CATS.find(x=>x!=='전체'&&String(p.title).includes(x.split('·')[0]));return c?[c]:[]}
 // 2026-11-28 지난 기록에서 이 종목의 머신: 같은 헬스장에서 마지막에 쓴 것, 없으면 다른 헬스장의 일반 머신(gm:)만

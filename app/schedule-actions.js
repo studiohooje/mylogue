@@ -19,7 +19,7 @@ function rotClick(d){
   const k = Object.keys(d).find(x => x.startsWith('rot') && x !== 'rotItems'); if(!k) return false;
   readItems();
   const v = d[k], slot = id => st.slots.find(s => s.id === id);
-  if(k === 'rotMode'){ st.mode = v; if(v === 'order') st.fixed = {}; }
+  if(k === 'rotMode'){ st.mode = v; if(v === 'order') st.fixed = Object.fromEntries(Object.entries(st.fixed || {}).filter(([, x]) => x === 'rest')); }
   else if(k === 'rotSplit'){ st.split = v; if(v !== 'custom'){ st.slots = slotsOf(v); st.nextId = st.slots[0].id; st.fixed = {}; st.open = ''; } }
   else if(k === 'rotOpen') st.open = st.open === v ? '' : v;
   else if(k === 'rotPart'){ const [id, p] = v.split(':'), s = slot(id); if(s){ const ps = new Set(s.rest ? [] : s.parts || []); ps.has(p) ? ps.delete(p) : ps.add(p); s.parts = [...ps]; s.rest = false; st.split = 'custom'; } }

@@ -6,7 +6,7 @@ const WD = '일월화수목금토', ORDER = [1, 2, 3, 4, 5, 6, 0];
 // 요일 칸 값: order는 순서/불가, weekday는 차례·휴식·불가·없음, mix는 순서·차례·휴식·불가
 export function dayOptions(st){
   const slots = st.slots.filter(s => !s.rest).map(s => s.id);
-  return st.mode === 'order' ? ['', 'off'] : st.mode === 'weekday' ? [...slots, 'rest', 'off', ''] : ['', ...slots, 'rest', 'off'];
+  return st.mode === 'order' ? ['', 'rest', 'off'] : st.mode === 'weekday' ? [...slots, 'rest', 'off', ''] : ['', ...slots, 'rest', 'off'];
 }
 export function dayValue(st, wd){ return (st.off || []).includes(wd) ? 'off' : st.fixed?.[wd] || ''; }
 const dayLabel = (st, v) => v === 'off' ? '불가' : v === 'rest' ? '휴식' : v ? slotTitle(st.slots.find(s => s.id === v)) || '—' : st.mode === 'weekday' ? '—' : '순서';

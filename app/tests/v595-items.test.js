@@ -210,3 +210,22 @@ test('5.13.0 운동 미리 입력: 순서대로 돌고, 쉬거나 안 하면 밀
   const g = R.forecast({settings: {schedule: {rot: fx}}, workouts: []}, '2026-11-30', 7);
   assert.deepEqual([R.slotTitle(g['2026-11-30'].slot), g['2026-12-01'].none, R.slotTitle(g['2026-12-02'].slot), g['2026-12-04'].rest], ['가슴·삼두', true, '하체', true]);
 });
+
+test('5.13.2 이번 차례 건너뛰기, 순서대로에서도 휴식 요일 고정', async () => {
+  const R = await import('../workout-rotation.js');
+  const S = (id, parts) => ({id, parts, items: []});
+  const base = {on: true, mode: 'order', slots: [S('a', ['가슴', '삼두']), S('b', ['등', '이두']), S('c', ['하체']), S('d', ['어깨', '가슴', '삼두'])], fixed: {0: 'rest', 3: 'rest'}, off: [], restMust: true, maxRun: 0, addons: [], start: '2026-11-30', startIdx: 2};
+  const T = f => Object.keys(f).sort().map(d => f[d].rest ? '휴식' : R.slotTitle(f[d].slot));
+  // 11/30(월) 하체 함 → 12/1(화) 어깨·가슴·삼두 차례, 수요일은 고정 휴식. 화요일 차례를 건너뛰면 그날은 가슴·삼두
+  const db = rot => ({settings: {schedule: {rot}}, workouts: [{id: 'w', date: '2026-11-30', targets: ['웨이트', '웨이트:하체'], exercises: []}]});
+  assert.deepEqual(T(R.forecast(db(base), '2026-12-01', 3)), ['어깨·가슴·삼두', '휴식', '가슴·삼두']);
+  assert.deepEqual(T(R.forecast(db({...base, skips: ['2026-12-01']}), '2026-12-01', 3)), ['가슴·삼두', '휴식', '등·이두']);
+});
+
+test('5.13.2 같은 날 두 번 건너뛰면 두 차례 넘어감', async () => {
+  const R = await import('../workout-rotation.js');
+  const S = (id, parts) => ({id, parts, items: []});
+  const rot = {on: true, mode: 'order', slots: [S('a', ['가슴']), S('b', ['등']), S('c', ['하체'])], fixed: {}, off: [], start: '2026-11-30', startIdx: 0, skips: ['2026-11-30', '2026-11-30']};
+  const f = R.forecast({settings: {schedule: {rot}}, workouts: []}, '2026-11-30', 1);
+  assert.equal(R.slotTitle(f['2026-11-30'].slot), '하체');
+});
