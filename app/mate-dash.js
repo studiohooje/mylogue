@@ -38,7 +38,7 @@ function card(p, n, today, headOnly = false){
   <span class="md-ch"><span class="md-av" style="background:${p.color}">${esc(ini(p.name))}</span><b>${esc(p.name)}</b><span class="md-sts" aria-label="오늘 기록">${stamps.map(v => `<i class="${v ? 'on' : ''}"></i>`).join('')}</span></span>
   ${headOnly ? '' : `${x.lock.body ? off('체중 비공개') : kg == null ? off('체중 기록 없음') : `<span class="md-kg"><strong>${kg}<small>kg</small></strong>${chg(x.w30, n)}</span>`}
   ${x.lock.meal ? off('식단 비공개') : `<span class="md-food"><span class="md-kc"><b>${(x.meal.kcal || 0).toLocaleString()}</b>${x.meal.goal ? ` / ${x.meal.goal.toLocaleString()}` : ''}kcal</span>${kbar(x.meal)}${mbars(x.meal)}</span>`}
-  <span class="md-strips">${x.lock.meal ? '' : `<span class="md-lb">식단${strip(ts, v => `<s class="${scoreTone(v)}"></s>`)}</span>`}${x.lock.work ? off('운동 비공개') : `<span class="md-lb">운동${strip(tw, (v, i) => `<s class="${workTone(v, i === 6)}"></s>`)}</span>`}</span>`}
+  <span class="md-strips">${x.lock.meal ? '' : `<span class="md-lb">식단${strip(ts, v => `<s class="${scoreTone(v)}"></s>`)}</span>`}${x.lock.work ? off('운동 비공개') : `<span class="md-lb">운동${strip(tw, (v, i) => `<s class="${workTone(v, i === 6)}"></s>`)}</span>${(n0 => n0?.t ? `<span class="md-nx">내일 <span class="k2 ${n0.k === 'r' ? 'pr' : n0.k}">${esc(n0.t)}</span></span>` : '')((x.work.next || [])[0])}`}</span>`}
   </button>`;
 }
 function detail(p, today){
@@ -68,11 +68,17 @@ function weightChart(ps, n, days, mode = 'change'){
   <div class="md-leg">${ps.map(p => `<span><i style="background:${p.color}"></i>${esc(p.name)} <b>${p.x.body.kg ?? '–'}kg</b> ${chg(p.x.w30, n)}</span>`).join('')}</div>`;
 }
 const head = (days, n) => `<div class="md-tr"><span></span><span class="md-cells" style="grid-template-columns:repeat(${n},1fr)">${days.slice(-n).map((d, i) => `<span class="md-hd">${n === 7 ? WD[new Date(`${d}T12:00:00`).getDay()] : (i % 5 === 4 || i === n - 1) ? Number(d.slice(8)) : ''}</span>`).join('')}</span></div>`;
+// 운동 모아 보기: 지난 n일 + 앞으로 4일 예정(점선, 차례 첫 글자) — 예정을 올린 사람이 있을 때만
+function workTable(ps, n, days){
+  const fut = ps.some(p => (p.x.work.next || []).some(x => x.t)), m = n + (fut ? 4 : 0), nd = fut ? (ps.find(p => p.x.work.next?.length)?.x.work.next || []).map(x => x.date) : [];
+  const hd = `<div class="md-tr"><span></span><span class="md-cells" style="grid-template-columns:repeat(${m},1fr)">${days.slice(-n).map((d, i) => `<span class="md-hd">${n === 7 ? WD[new Date(`${d}T12:00:00`).getDay()] : (i % 5 === 4 || i === n - 1) ? Number(d.slice(8)) : ''}</span>`).join('')}${nd.map(d => `<span class="md-hd nx">${Number(d.slice(8))}</span>`).join('')}</span></div>`;
+  return `<div class="md-tbl">${hd}${ps.map(p => `<div class="md-tr"><span>${esc(p.name)}</span><span class="md-cells" style="grid-template-columns:repeat(${m},1fr)">${p.x.k30.slice(-n).map((v, i, a) => `<s class="${workTone(v, i === a.length - 1)}"></s>`).join('')}${fut ? (p.x.work.next || Array(4).fill({})).map(x => `<s class="nx ${x.k || ''}">${x.k === 'p' && n === 7 ? esc(String(x.t).slice(0, 1)) : ''}</s>`).join('') : ''}</span></div>`).join('')}</div>`;
+}
 function compare(ps, tab, n, days, wmode){
   const by = k => ps.filter(p => !p.x.lock[k]);
   const body = tab === 'body' ? (by('body').length ? weightChart(by('body'), n, days, wmode) : off('이 방은 체중을 공유하지 않아요'))
     : tab === 'meal' ? (by('meal').length ? `<div class="md-tbl">${head(days, n)}${by('meal').map(p => `<div class="md-tr"><span>${esc(p.name)}</span><span class="md-cells" style="grid-template-columns:repeat(${n},1fr)">${p.x.s30.slice(-n).map(v => `<s class="${scoreTone(v)}">${n === 7 && v != null ? v : ''}</s>`).join('')}</span></div>`).join('')}</div>` : off('이 방은 식단을 공유하지 않아요'))
-    : (by('work').length ? `<div class="md-tbl">${head(days, n)}${by('work').map(p => `<div class="md-tr"><span>${esc(p.name)}</span><span class="md-cells" style="grid-template-columns:repeat(${n},1fr)">${p.x.k30.slice(-n).map((v, i, a) => `<s class="${workTone(v, i === a.length - 1)}"></s>`).join('')}</span></div>`).join('')}</div>` : off('이 방은 운동을 공유하지 않아요'));
+    : (by('work').length ? workTable(by('work'), n, days) : off('이 방은 운동을 공유하지 않아요'));
   return `<div class="md-sec"><div class="md-stabs" role="tablist">${[['body', '체중'], ['meal', '식단'], ['work', '운동']].map(([k, l]) => `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-dtab="${k}">${l}</button>`).join('')}${tab === 'body' ? `<span class="md-wm" role="group" aria-label="체중 보기">${[['change', '변화'], ['abs', '체중']].map(([k, l]) => `<button type="button" class="${(wmode || 'change') === k ? 'on' : ''}" aria-pressed="${(wmode || 'change') === k}" data-mate-wmode="${k}">${l}</button>`).join('')}</span>` : ''}</div>${body}</div>`;
 }
 // members: [{uid, name, color, share}] / opts: {today, n:7|30, tab, open}

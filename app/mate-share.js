@@ -3,6 +3,7 @@
 // 이 파일은 app.js를 import하지 않는다(순수 함수, 시험 가능).
 import {dayScore} from './diet-trends.js';
 import {longRestOn} from './rest-rules.js';
+import {forecast, slotTitle} from './workout-rotation.js';
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (s, n) => { const d = new Date(`${s}T12:00:00`); d.setDate(d.getDate() + n); return ymd(d); };
@@ -59,7 +60,8 @@ export function workSummary(db, today){
   const d30 = last30(today).map(d => { const x = all.filter(w => w.date === d); return x.some(w => !w.rest) ? 'w' : x.some(w => w.rest) ? 'r' : longRestOn(db, d) ? 'l' : ''; });
   const mc = new Map(), wk = new Set(last30(today).slice(-7)); for(const w of ws) if(wk.has(w.date)) for(const e of w.exercises || []){ const n = doneSets(e); if(!n || e.kind === 'cardio') continue; for(const m of e.primaryMuscleIds || []) mc.set(m, (mc.get(m) || 0) + n); for(const m of e.secondaryMuscleIds || []) mc.set(m, (mc.get(m) || 0) + n / 2); }
   const mx = Math.max(0, ...mc.values()), m7 = [...mc].map(([m, v]) => [m, v >= mx * 0.6 ? 6 : v >= mx * 0.3 ? 3 : 1]);
-  return {date: today, sets: t.reduce((a, w) => a + (w.exercises || []).reduce((b, e) => b + (e.kind === 'cardio' ? 0 : doneSets(e)), 0), 0), rest: !t.length, days, sessions, muscles, d30, m7, lr: !!longRestOn(db, today)};
+  return {date: today, sets: t.reduce((a, w) => a + (w.exercises || []).reduce((b, e) => b + (e.kind === 'cardio' ? 0 : doneSets(e)), 0), 0), rest: !t.length, days, sessions, muscles, d30, m7, lr: !!longRestOn(db, today),
+    /* 2026-11-29 운동 미리 입력: 앞으로 4일 차례(메이트 대시보드) */next: (f => Array.from({length: 4}, (_, i) => addDays(today, i + 1)).map(d => { const x = f[d]; return x ? {date: d, t: x.off ? '불가' : slotTitle(x.slot), k: x.off ? 'x' : x.rest ? 'r' : 'p'} : {date: d, t: '', k: ''}; }))(forecast(db, today, 6))};
 }
 
 const MAKERS = {body: bodySummary, meal: mealSummary, work: workSummary};

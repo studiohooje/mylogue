@@ -186,3 +186,27 @@ test('5.12.5 체중 그래프: 변화(기본)·체중 전환, kg 눈금과 날�
   assert.match(a, /aria-label="7일 체중"/); assert.match(a, />80</); assert.match(a, /aria-pressed="true" data-mate-wmode="abs"/);
   assert.match(mateDashHTML(m, {today: '2026-11-29', n: 30}), />11\/29</);
 });
+
+test('5.13.0 운동 미리 입력: 순서대로 돌고, 쉬거나 안 하면 밀리고, 다른 부위를 하면 한 것을 따라간다', async () => {
+  const R = await import('../workout-rotation.js');
+  const S = (id, parts) => ({id, parts, items: []}), REST = {id: 'r', rest: true};
+  const rot = {on: true, mode: 'order', slots: [S('a', ['가슴', '삼두']), S('b', ['등', '이두']), REST, S('c', ['하체'])], fixed: {}, off: [6], restMust: true, maxRun: 0, addons: [{id: 'x', title: '유산소', perWeek: 2}], start: '2026-11-23', startIdx: 0};
+  const W = (date, parts) => ({id: date, date, targets: ['웨이트', ...parts.map(p => `웨이트:${p}`)], exercises: []});
+  const db = w => ({settings: {schedule: {rot}}, workouts: w});
+  // 월(23) 가슴 함, 화(24) 아무것도 안 함 → 수(25)는 등·이두 차례
+  let f = R.forecast(db([W('2026-11-23', ['가슴', '삼두'])]), '2026-11-25', 7);
+  assert.equal(R.slotTitle(f['2026-11-25'].slot), '등·이두');
+  assert.equal(R.slotTitle(f['2026-11-26'].slot), '휴식');
+  assert.equal(f['2026-11-28'].off, true, '토요일은 불가');
+  // 차례가 가슴인데 등을 했으면: 등은 한 것, 내일은 가슴
+  f = R.forecast(db([W('2026-11-23', ['등'])]), '2026-11-24', 3);
+  assert.equal(R.slotTitle(f['2026-11-24'].slot), '가슴·삼두');
+  assert.equal(R.slotTitle(f['2026-11-25'].slot), '휴식');
+  // 얹기: 한 주에 2번, 운동하는 날에만
+  const all = Object.values(R.forecast(db([]), '2026-11-30', 7)), add = all.filter(x => x.addons?.length);
+  assert.equal(add.length, 2); assert.ok(add.every(x => !x.rest));
+  // 요일 고정
+  const fx = {...rot, mode: 'weekday', fixed: {1: 'a', 3: 'c', 5: 'rest'}};
+  const g = R.forecast({settings: {schedule: {rot: fx}}, workouts: []}, '2026-11-30', 7);
+  assert.deepEqual([R.slotTitle(g['2026-11-30'].slot), g['2026-12-01'].none, R.slotTitle(g['2026-12-02'].slot), g['2026-12-04'].rest], ['가슴·삼두', true, '하체', true]);
+});

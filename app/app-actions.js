@@ -150,10 +150,11 @@ export function quickClick(t){
   if(t.dataset.qPdone!==undefined&&s.planDraft){s.planDraft={...s.planDraft,editing:false};$f.render();return true}
   if(t.dataset.qPlanstart!==undefined){const p=planFor($s.db,s.date);s.targets=planTargets(p);s.planUsed=p?.title||'';s.planAsked=true;$f.render();return true}
   if(t.dataset.qPlanno!==undefined){s.planAsked=true;$f.render();return true}
+  if(t.dataset.qPlanaddon){s.targets=['러닝·유산소'];s.planUsed=t.dataset.qPlanaddon;s.planAsked=true;$f.render();return true}
   if(t.dataset.qPreset!==undefined){s.planDraft=null;$f.render();return true}
   if(t.dataset.qOrdmv&&s.planDraft){const [i,d]=t.dataset.qOrdmv.split(':').map(Number),a=[...s.planDraft.items],k=i+d;if(k>=0&&k<a.length){[a[i],a[k]]=[a[k],a[i]];s.planDraft={...s.planDraft,items:a,same:false}}$f.render();return true}
   if(t.dataset.qOrddel&&s.planDraft){const a=s.planDraft.items.filter((_,i)=>i!==Number(t.dataset.qOrddel));s.planDraft={...s.planDraft,items:a,same:false};$f.render();return true}
-  if(t.dataset.qPlanlist){const ids=t.dataset.qPlanlist.split('|').filter(Boolean);if(!ids.length)return true;s.queue=ids.slice(1);s.planKeys=ids;s.planPraised=false;if(s.planDraft)s.planDraft={...s.planDraft,editing:false};t={dataset:{qEx:ids[0]},id:'',planStart:true}}
+  if(t.dataset.qPlanlist){const ids=t.dataset.qPlanlist.split('|').filter(Boolean);if(!ids.length)return true;if(t.dataset.qPlanname){const p=planFor($s.db,s.date);s.targets=planTargets(p);s.planUsed=t.dataset.qPlanname;s.planAsked=true}s.queue=ids.slice(1);s.planKeys=ids;s.planPraised=false;if(s.planDraft)s.planDraft={...s.planDraft,editing:false};t={dataset:{qEx:ids[0]},id:'',planStart:true}}
   if(t.id==='q-longrest'){s.lr=s.lr?null:{reason:'부상',to:''};$f.render();return true}
   if(t.dataset.qLrReason&&s.lr){s.lr={...s.lr,reason:t.dataset.qLrReason,to:document.getElementById('q-lr-to')?.value||s.lr.to};$f.render();return true}
   if(t.id==='q-longrest-save'&&s.lr){const to=document.getElementById('q-lr-to')?.value||null;$s.db=$f.save(startLongRest($s.db,{from:s.date,to,reason:s.lr.reason}));s.lr=null;$s.sheetDirty=false;$s.modal=null;$f.render();$f.toast('장기 휴식을 시작했어요. 이 기간엔 운동 칸이 헤일로와 연속에서 빠져요.');return true}

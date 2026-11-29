@@ -1,11 +1,60 @@
 // 2026-11-27 일정 1단계: 일정 넣기·고치기·지우기, 요일별 운동 계획 고치기
 import {$s, $f} from './app-state.js';
 import {cleanEvent, schedOf, withSched, kindOf, addDays, suggestWeekPlan, weekTitle} from './schedule-plan.js';
+import {defaultRot, slotsOf, forecast, SPLITS} from './workout-rotation.js';
+import {dayOptions, dayValue} from './plan-sheet.js';
+import {emptyQuickMeal} from './quick-entry.js';
+const mondayOf = d => addDays(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7));
+const sid = () => `s${Math.random().toString(36).slice(2, 9)}`;
+function readItems(){ const st = $s.rotEdit; if(!st) return; document.querySelectorAll('[data-rot-items]').forEach(el => { const s = st.slots.find(x => x.id === el.dataset.rotItems); if(s) s.items = el.value.split(/[,\n]/).map(x => x.trim()).filter(Boolean).slice(0, 15); }); }
+/* 2026-11-29 운동 미리 입력 창 열기: 저장된 것이 있으면 복사해서, 없으면 3분할+휴식으로 */
+function openRot(){
+  const cur = $s.db.settings?.schedule?.rot, today = $f.today();
+  if(cur?.on && cur.slots?.length){ const f = forecast($s.db, today, 14), first = Object.keys(f).sort().find(k => f[k].slot && !f[k].slot.auto); $s.rotEdit = {...JSON.parse(JSON.stringify(cur)), existing: true, nextId: first ? f[first].slot.id : cur.slots[0].id, open: ''}; }
+  else { const r = defaultRot(today); $s.rotEdit = {...r, nextId: r.slots[0].id, open: ''}; }
+  $s.modal = 'sched-rot'; $f.render();
+}
+function rotClick(d){
+  const st = $s.rotEdit; if(!st) return false;
+  const k = Object.keys(d).find(x => x.startsWith('rot') && x !== 'rotItems'); if(!k) return false;
+  readItems();
+  const v = d[k], slot = id => st.slots.find(s => s.id === id);
+  if(k === 'rotMode'){ st.mode = v; if(v === 'order') st.fixed = {}; }
+  else if(k === 'rotSplit'){ st.split = v; if(v !== 'custom'){ st.slots = slotsOf(v); st.nextId = st.slots[0].id; st.fixed = {}; st.open = ''; } }
+  else if(k === 'rotOpen') st.open = st.open === v ? '' : v;
+  else if(k === 'rotPart'){ const [id, p] = v.split(':'), s = slot(id); if(s){ const ps = new Set(s.rest ? [] : s.parts || []); ps.has(p) ? ps.delete(p) : ps.add(p); s.parts = [...ps]; s.rest = false; st.split = 'custom'; } }
+  else if(k === 'rotRest'){ const s = slot(v); if(s){ s.rest = !s.rest; if(s.rest) s.parts = []; st.split = 'custom'; } }
+  else if(k === 'rotMv'){ const [id, dir] = v.split(':'), i = st.slots.findIndex(s => s.id === id), j = i + Number(dir); if(i >= 0 && j >= 0 && j < st.slots.length){ [st.slots[i], st.slots[j]] = [st.slots[j], st.slots[i]]; st.split = 'custom'; } }
+  else if(k === 'rotNext') st.nextId = v;
+  else if(k === 'rotDel'){ if(st.slots.length > 1){ st.slots = st.slots.filter(s => s.id !== v); for(const w of Object.keys(st.fixed || {})) if(st.fixed[w] === v) delete st.fixed[w]; if(st.nextId === v) st.nextId = st.slots[0].id; st.split = 'custom'; } }
+  else if(k === 'rotAdd'){ const s = {id: sid(), parts: [], items: []}; st.slots.push(s); st.open = s.id; st.split = 'custom'; }
+  else if(k === 'rotDay'){ const wd = Number(v), opts = dayOptions(st), cur = dayValue(st, wd), nx = opts[(opts.indexOf(cur) + 1) % opts.length]; st.off = (st.off || []).filter(x => x !== wd); st.fixed = {...(st.fixed || {})}; delete st.fixed[wd]; if(nx === 'off') st.off.push(wd); else if(nx) st.fixed[wd] = nx; }
+  else if(k === 'rotRestmust') st.restMust = !st.restMust;
+  else if(k === 'rotMaxrun') st.maxRun = Math.max(0, Math.min(7, (Number(st.maxRun) || 0) + Number(v)));
+  else if(k === 'rotAdadd') st.addons = [...(st.addons || []), {id: sid(), title: '유산소', perWeek: 2, min: 30}];
+  else if(k === 'rotAdn' || k === 'rotAdm'){ const [id, dv] = v.split(':'), a = (st.addons || []).find(x => x.id === id); if(a){ if(k === 'rotAdn') a.perWeek = Math.max(1, Math.min(7, a.perWeek + Number(dv))); else a.min = Math.max(10, Math.min(180, a.min + Number(dv))); } }
+  else if(k === 'rotAddel') st.addons = (st.addons || []).filter(a => a.id !== v);
+  else if(k === 'rotSave'){
+    const slots = st.slots.filter(s => s.rest || (s.parts || []).length).map(s => s.rest ? {id: s.id, rest: true} : {id: s.id, parts: s.parts, items: s.items || []});
+    if(!slots.some(s => !s.rest)){ $f.toast('운동할 부위를 한 차례 이상 골라 주세요.'); return true; }
+    const fixedIds = new Set(Object.values(st.fixed || {}).filter(x => x && x !== 'rest')), cyc = slots.filter(s => st.mode !== 'mix' || !fixedIds.has(s.id));
+    const rot = {on: true, mode: st.mode, split: st.split, slots, fixed: st.fixed || {}, off: st.off || [], restMust: st.restMust !== false, maxRun: Number(st.maxRun) || 0, addons: (st.addons || []).map(({id, title, perWeek, min}) => ({id, title, perWeek, min})), start: $f.today(), startIdx: Math.max(0, cyc.findIndex(s => s.id === st.nextId))};
+    $s.db = $f.save(withSched($s.db, {rot})); $s.modal = null; $s.rotEdit = null; $f.render(); $f.toast('운동 미리 입력을 저장했어요. 일정과 운동 기록 창에 차례가 보여요.'); return true;
+  }
+  else if(k === 'rotOff'){ const cur = $s.db.settings?.schedule?.rot; $s.db = $f.save(withSched($s.db, {rot: {...(cur || {}), on: false}})); $s.modal = null; $s.rotEdit = null; $f.render(); $f.toast('운동 미리 입력을 껐어요.'); return true; }
+  $f.render(); return true;
+}
 
 function readForm(){ const f = document.getElementById('sched-form'), st = $s.schedAdd; if(!f || !st) return; for(const k of ['title', 'time', 'note']){ const el = f.querySelector(`[name="${k}"]`); if(el) st[k] = el.value; } }
 export function schedClick(t){
   const d = t.dataset || {};
-  if(d.schedToday !== undefined){ $s.selectedDate = $f.today(); $f.render(); return true; }
+  if(d.schedToday !== undefined){ $s.selectedDate = $f.today(); $s.schedWk = ''; $f.render(); return true; }
+  if(d.schedView){ $s.schedView = d.schedView === 'w' ? 'w' : 'm'; try{ localStorage.setItem('mylogue.schedView', $s.schedView); }catch{} $f.render(); return true; }
+  if(d.schedWk){ $s.schedWk = addDays(mondayOf($s.schedWk || $s.selectedDate), Number(d.schedWk) * 7); $f.render(); return true; }
+  if(d.schedMenu === 'meal'){ $s.modal = 'quick-meal'; $s.quickMeal = emptyQuickMeal(addDays($f.today(), 1), '18:00'); $f.render(); return true; }
+  if(d.schedMenu === 'work'){ openRot(); return true; }
+  if(d.schedMenu === 'event'){ const t = $f.today(); $s.schedAdd = {date: $s.selectedDate > t ? $s.selectedDate : t}; $s.modal = 'sched-add'; $f.render(); return true; }
+  if($s.modal === 'sched-rot' && rotClick(d)) return true;
   if(d.schedAdd !== undefined){ $s.schedAdd = {date: d.schedAdd || $s.selectedDate}; $s.modal = 'sched-add'; $f.render(); return true; }
   if(d.schedGlp !== undefined){ $s.schedAdd = {date: $f.today(), kind: 'med', title: 'GLP-1 주사', repeat: 'week', color: kindOf('med').color}; $s.modal = 'sched-add'; $f.render(); return true; }
   if(d.schedEv){ const e = schedOf($s.db).events.find(x => x.id === d.schedEv); if(!e) return true; $s.schedAdd = {...e}; $s.modal = 'sched-add'; $f.render(); return true; }
