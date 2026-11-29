@@ -5,12 +5,19 @@
 import {setsByPart, chosenParts} from './workout-name.js';
 
 export const PARTS = ['가슴', '등', '어깨', '이두', '삼두', '하체', '복근', '전신'];
+/* 5.13.4 대표님: 변형 분할(3분할+휴식을 조금 바꿔 두 번 등)도 고를 수 있게 선택지를 늘림. k는 저장값이라 바꾸지 않는다 */
 export const SPLITS = [
   {k: 'full', name: '전신', slots: [['전신'], 'rest']},
   {k: '2', name: '2분할', slots: [['가슴', '등', '어깨', '이두', '삼두'], ['하체', '복근']]},
+  {k: '2r', name: '2분할+휴식', slots: [['가슴', '등', '어깨', '이두', '삼두'], ['하체', '복근'], 'rest']},
+  {k: 'ppl', name: '밀기·당기기·하체', slots: [['가슴', '어깨', '삼두'], ['등', '이두'], ['하체', '복근']]},
+  {k: 'pplr', name: '밀기·당기기·하체+휴식', slots: [['가슴', '어깨', '삼두'], ['등', '이두'], ['하체', '복근'], 'rest']},
   {k: '3', name: '3분할', slots: [['가슴', '삼두'], ['등', '이두'], ['하체', '어깨']]},
   {k: '3r', name: '3분할+휴식', slots: [['가슴', '삼두'], ['등', '이두'], ['하체', '어깨'], 'rest']},
+  {k: '3x2', name: '3분할 두 번(변형)', slots: [['가슴', '삼두'], ['등', '이두'], ['하체'], ['어깨', '가슴', '삼두'], ['등', '이두'], ['하체', '어깨']]},
+  {k: '3x2r', name: '3분할+휴식 두 번(변형)', slots: [['가슴', '삼두'], ['등', '이두'], ['하체'], 'rest', ['어깨', '가슴', '삼두'], ['등', '이두'], ['하체', '어깨'], 'rest']},
   {k: '4', name: '4분할', slots: [['가슴'], ['등'], ['하체'], ['어깨', '이두', '삼두']]},
+  {k: '4r', name: '4분할+휴식', slots: [['가슴'], ['등'], ['하체'], ['어깨', '이두', '삼두'], 'rest']},
   {k: '5', name: '5분할', slots: [['가슴'], ['등'], ['하체'], ['어깨'], ['이두', '삼두']]},
   {k: '6', name: '6분할', slots: [['가슴'], ['등'], ['하체'], ['어깨'], ['이두', '삼두'], ['복근']]},
 ];
@@ -21,12 +28,12 @@ const wdOf = s => new Date(`${s}T12:00:00`).getDay();
 const uid = () => `s${Math.random().toString(36).slice(2, 9)}`;
 export const slotTitle = s => !s ? '' : s.rest ? '휴식' : (s.parts || []).join('·') || s.title || '운동';
 
-export function slotsOf(splitKey){ const sp = SPLITS.find(x => x.k === splitKey) || SPLITS[3]; return sp.slots.map(p => p === 'rest' ? {id: uid(), rest: true} : {id: uid(), parts: [...p], items: []}); }
+export function slotsOf(splitKey){ const sp = SPLITS.find(x => x.k === splitKey) || SPLITS.find(x => x.k === '3r'); return sp.slots.map(p => p === 'rest' ? {id: uid(), rest: true} : {id: uid(), parts: [...p], items: []}); }
 export function defaultRot(today){ return {on: true, mode: 'mix', split: '3r', slots: slotsOf('3r'), fixed: {}, off: [], restMust: true, maxRun: 0, addons: [], start: today, startIdx: 0}; }
 export function rotOf(db){
   const r = db?.settings?.schedule?.rot;
   if(!r || !r.on || !Array.isArray(r.slots) || !r.slots.length) return null;
-  return {mode: ['order', 'weekday', 'mix'].includes(r.mode) ? r.mode : 'order', slots: r.slots.filter(s => s && (s.rest || (s.parts || []).length)), fixed: r.fixed && typeof r.fixed === 'object' ? r.fixed : {}, off: Array.isArray(r.off) ? r.off.map(Number) : [], restMust: r.restMust !== false, maxRun: Number(r.maxRun) || 0, addons: Array.isArray(r.addons) ? r.addons : [], start: r.start || '1970-01-01', startIdx: Number(r.startIdx) || 0, split: r.split, skips: Array.isArray(r.skips) ? r.skips.map(String) : []};
+  return {mode: ['order', 'weekday', 'mix'].includes(r.mode) ? r.mode : 'order', slots: r.slots.filter(s => s && (s.rest || (s.parts || []).length)), fixed: r.fixed && typeof r.fixed === 'object' ? r.fixed : {}, off: Array.isArray(r.off) ? r.off.map(Number) : [], restMust: r.restMust !== false, maxRun: Number(r.maxRun) || 0, addons: Array.isArray(r.addons) ? r.addons : [], start: r.start || '1970-01-01', startIdx: Number(r.startIdx) || 0, split: r.split, skips: Array.isArray(r.skips) ? r.skips.map(String) : [], days: r.days && typeof r.days === 'object' ? r.days : {}};
 }
 // 그날 실제로 한 웨이트 부위
 export function doneParts(db, date){
@@ -53,7 +60,9 @@ export function forecast(db, today, days = 14){
   };
   let run = 0;
   const todayDone = doneParts(db, today);
-  const histEnd = todayDone.any ? today : addDays(today, -1);
+  /* 5.13.4 대표님: 오늘 의도적 휴식을 기록했으면 오늘은 끝난 날 — 차례를 오늘에 두지 않고 내일로 */
+  const todayClosed = todayDone.any || (db.workouts || []).some(w => w.date === today && w.rest && !w.planned);
+  const histEnd = todayClosed ? today : addDays(today, -1);
   /* 2026-11-29 대표님: '이번 차례 건너뛰기' — 그날 차례(휴식이 아닌 맨 앞)를 지우고 다음으로 */
   const skip = () => { if(r.mode === 'weekday') return; const i = q.findIndex(s => !s.rest); if(i >= 0){ q.splice(i, 1); fill(); } };
   for(let d = r.start; d <= histEnd; d = addDays(d, 1)){
@@ -63,17 +72,22 @@ export function forecast(db, today, days = 14){
     else { run = 0; if(r.mode !== 'weekday' && q[0]?.rest && r.fixed[wdOf(d)] !== 'rest'){ q.shift(); fill(); } }
     if(d > today) break;
   }
-  if(!todayDone.any) for(const x of r.skips) if(x === today) skip(); /* 같은 날 여러 번 누르면 그만큼 넘어감 */
+  if(!todayClosed) for(const x of r.skips) if(x === today) skip(); /* 같은 날 여러 번 누르면 그만큼 넘어감 */
   // 얹기: 주(월요일 시작)마다 n회, 이번 주 이미 한 횟수는 빼고 운동하는 날에 고르게
   const weekStart = s => addDays(s, -((wdOf(s) + 6) % 7));
   const out = {};
-  const from = todayDone.any ? addDays(today, 1) : today;
+  const from = todayClosed ? addDays(today, 1) : today;
   for(let i = 0, d = from; i < days; i++, d = addDays(d, 1)){
     const wd = wdOf(d);
-    if(r.off.includes(wd)){ out[d] = {off: true}; run = 0; continue; }
+    const ov = r.days[d];
+    if(r.off.includes(wd) && !ov){ out[d] = {off: true}; run = 0; continue; }
     let slot = null;
     const fx = r.fixed[wd];
-    if(fx === 'rest'){ slot = {rest: true, id: 'rest', fixed: true}; }
+    /* 5.13.4 대표님: 일정에서 그날만 바꾸기 — 휴식·못 감이면 차례가 그대로 남아 뒤 날이 하루씩 밀리고, 다른 묶음이면 그 묶음을 당겨 온다 */
+    if(ov === 'off'){ out[d] = {off: true, ov: true}; run = 0; continue; }
+    if(ov === 'rest'){ slot = {rest: true, id: 'rest', ov: true}; if(q[0]?.rest){ q.shift(); fill(); } }
+    else if(ov && r.slots.some(s => s.id === ov)){ const i = q.findIndex(s => s.id === ov); slot = i >= 0 ? q.splice(i, 1)[0] : r.slots.find(s => s.id === ov); fill(); slot = {...slot, ov: true}; }
+    else if(fx === 'rest'){ slot = {rest: true, id: 'rest', fixed: true}; }
     else if(r.mode !== 'order' && fx){ slot = r.slots.find(s => s.id === fx) || null; }
     else if(r.mode === 'weekday') slot = null;
     else {

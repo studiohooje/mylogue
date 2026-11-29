@@ -3412,3 +3412,9 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .pk .ps-ad{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0;background:none;border:0}
 .pk .ps-ad .ps-step button{width:32px;height:32px}
 .pk .ps-ad .x{margin-left:auto}
+/* 5.13.4 일정 날짜 창 */
+.dsh .dsh-sk{margin:12px 0 0;padding:4px 12px}
+.dsh .dsh-a{display:flex;gap:8px;margin-top:12px}
+.dsh .dsh-a .sk-add{flex:1;margin:0}
+.dsh .dsh-re{width:auto;padding:0 12px;font-size:13px}
+.wk2-r[data-calendar]{cursor:pointer}

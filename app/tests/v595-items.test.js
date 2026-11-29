@@ -254,3 +254,32 @@ test('5.13.3 방식 하나: 순서대로 돌면서 요일마다 휴식·불가·
   assert.match(h, /data-rot-splitopen/);
   assert.match(h, /data-rot-day="5"><b>금<\/b>하체/);
 });
+
+test('5.13.4 오늘 의도적 휴식이면 차례는 내일로, 변형 분할·이어 붙이기', async () => {
+  const R = await import('../workout-rotation.js'), P = await import('../plan-sheet.js');
+  const S = (id, parts) => ({id, parts, items: []});
+  const rot = {on: true, mode: 'mix', slots: [S('a', ['가슴', '삼두']), S('b', ['등', '이두']), S('c', ['하체'])], fixed: {}, off: [], restMust: true, maxRun: 0, addons: [], start: '2026-11-29', startIdx: 0};
+  const rest = {id: 'r1', date: '2026-11-29', rest: true, exercises: [], targets: []};
+  const f = R.forecast({settings: {schedule: {rot}}, workouts: [rest]}, '2026-11-29', 2);
+  assert.equal(f['2026-11-29'], undefined);
+  assert.equal(R.slotTitle(f['2026-11-30'].slot), '가슴·삼두');
+  const g = R.forecast({settings: {schedule: {rot}}, workouts: []}, '2026-11-29', 2);
+  assert.equal(R.slotTitle(g['2026-11-29'].slot), '가슴·삼두');
+  assert.deepEqual(R.slotsOf('3x2r').map(R.slotTitle), ['가슴·삼두', '등·이두', '하체', '휴식', '어깨·가슴·삼두', '등·이두', '하체·어깨', '휴식']);
+  assert.match(P.planSheetHTML({...rot, split: '3', splitOpen: true, open: '', nextId: 'a'}), /data-rot-dup/);
+});
+
+test('5.13.4 그날만 바꾸기: 휴식이면 뒤가 밀리고, 다른 묶음이면 당겨 옴, 날짜 창', async () => {
+  const R = await import('../workout-rotation.js'), SP = await import('../schedule-plan.js');
+  const S = (id, parts) => ({id, parts, items: []});
+  const base = {on: true, mode: 'mix', slots: [S('a', ['가슴', '삼두']), S('b', ['등', '이두']), S('c', ['하체'])], fixed: {}, off: [], restMust: true, maxRun: 0, addons: [], start: '2026-11-30', startIdx: 0};
+  const T = days => { const f = R.forecast({settings: {schedule: {rot: {...base, days}}}, workouts: []}, '2026-11-30', 4); return Object.keys(f).sort().map(d => f[d].off ? '못 가요' : R.slotTitle(f[d].slot)); };
+  assert.deepEqual(T({}), ['가슴·삼두', '등·이두', '하체', '가슴·삼두']);
+  assert.deepEqual(T({'2026-11-30': 'rest'}), ['휴식', '가슴·삼두', '등·이두', '하체']);
+  assert.deepEqual(T({'2026-12-01': 'off'}), ['가슴·삼두', '못 가요', '등·이두', '하체']);
+  assert.deepEqual(T({'2026-11-30': 'c'}), ['하체', '가슴·삼두', '등·이두', '가슴·삼두']);
+  const h = SP.daySheetHTML({settings: {schedule: {rot: {...base, days: {'2026-12-01': 'rest'}}}}, workouts: [], meals: [], body: []}, '2026-12-01', '2026-11-30');
+  assert.match(h, /class="pk-p r nx on" aria-pressed="true" data-dayplan="2026-12-01\|rest"/);
+  assert.match(h, /data-dayplan="2026-12-01\|">원래대로/);
+  assert.match(h, /data-dayplan-meal="2026-12-01"/);
+});

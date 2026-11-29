@@ -21,6 +21,7 @@ function rotClick(d){
   const v = d[k], slot = id => st.slots.find(s => s.id === id);
   if(k === 'rotSplitopen') st.splitOpen = !st.splitOpen;
   else if(k === 'rotSplit'){ st.split = v; st.splitOpen = false; if(v !== 'custom'){ st.slots = slotsOf(v); st.nextId = st.slots[0].id; st.fixed = {}; st.open = ''; } }
+  else if(k === 'rotDup'){ /* 붙인 뒤 차례를 눌러 조금씩 바꾸면 변형 분할 */ st.slots = [...st.slots, ...st.slots.map(x => ({...x, id: sid(), parts: [...(x.parts || [])], items: [...(x.items || [])]}))]; st.split = 'custom'; st.splitOpen = false; }
   else if(k === 'rotOpen') st.open = st.open === v ? '' : v;
   else if(k === 'rotPart'){ const [id, p] = v.split(':'), s = slot(id); if(s){ const ps = new Set(s.rest ? [] : s.parts || []); ps.has(p) ? ps.delete(p) : ps.add(p); s.parts = [...ps]; s.rest = false; st.split = 'custom'; } }
   else if(k === 'rotRest'){ const s = slot(v); if(s){ s.rest = !s.rest; if(s.rest) s.parts = []; st.split = 'custom'; } }
@@ -51,6 +52,8 @@ export function schedClick(t){
   if(d.schedToday !== undefined){ $s.selectedDate = $f.today(); $s.schedWk = ''; $f.render(); return true; }
   if(d.schedView){ $s.schedView = d.schedView === 'w' ? 'w' : 'm'; try{ localStorage.setItem('mylogue.schedView', $s.schedView); }catch{} $f.render(); return true; }
   if(d.schedWk){ $s.schedWk = addDays(mondayOf($s.schedWk || $s.selectedDate), Number(d.schedWk) * 7); $f.render(); return true; }
+  if(d.dayplan !== undefined){ const [date, v] = d.dayplan.split('|'), cur = $s.db.settings?.schedule?.rot; if(!cur) return true; const t = $f.today(), days = Object.fromEntries(Object.entries(cur.days || {}).filter(([k]) => k >= t && k !== date)); if(v) days[date] = v; $s.db = $f.save(withSched($s.db, {rot: {...cur, days}})); $f.render(); return true; }
+  if(d.dayplanMeal){ $s.modal = 'quick-meal'; $s.quickMeal = emptyQuickMeal(d.dayplanMeal, '18:00'); $f.render(); return true; }
   if(d.schedMenu === 'meal'){ $s.modal = 'quick-meal'; $s.quickMeal = emptyQuickMeal(addDays($f.today(), 1), '18:00'); $f.render(); return true; }
   if(d.schedMenu === 'work'){ openRot(); return true; }
   if(d.schedMenu === 'event'){ const t = $f.today(); $s.schedAdd = {date: $s.selectedDate > t ? $s.selectedDate : t}; $s.modal = 'sched-add'; $f.render(); return true; }
