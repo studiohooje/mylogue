@@ -13,7 +13,7 @@ import {qrMatrix} from './qr.js';
 import {scopedKey} from './storage-scope.js';
 import {cleanBody} from './domain.js';
 import {MATE_KINDS, MATE_KIND_LABEL, sharesFor} from './mate-share.js';
-import {mateDashHTML} from './mate-dash.js';
+import {mateDashHTML, COLORS as DASH_COLORS} from './mate-dash.js';
 import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported} from './mate-camera.js';
 // 5.0.4 카메라 미리보기 도장: 저장되는 사진(drawStamp)과 같은 모양
 const stampHTML = () => { const t = stampParts(); return `<div class="mate-stamp" id="mate-stamp" aria-label="찍은 시각 ${esc(stampText())}"><i aria-hidden="true"></i><p><b>${t.time}</b><span>${t.date} · <em>mylogue</em></span></p></div>`; };
@@ -161,7 +161,7 @@ function dashMembers(r){
   const s = st(), my = me(), all = s.all?.[r.id] || {}, today = $f.today();
   const lockAll = sh => Object.fromEntries(MATE_KINDS.map(k => [k, r.scope[k] ? (sh?.[k] || {empty: true}) : {locked: true}]));
   const ids = [my, ...r.memberIds.filter(u => u !== my)].filter(u => r.memberIds.includes(u));
-  return ids.map((uid, i) => ({uid, name: r.memberNames?.[uid] || '메이트', color: colorOf(uid), share: uid === my ? lockAll(sharesFor($s.db, today, r.scope)) : (all[uid] ? lockAll(all[uid]) : null)})).filter(m => m.share);
+  return ids.map((uid, i) => ({uid, name: r.memberNames?.[uid] || '메이트', color: DASH_COLORS[i % DASH_COLORS.length], share: uid === my ? lockAll(sharesFor($s.db, today, r.scope)) : (all[uid] ? lockAll(all[uid]) : null)})).filter(m => m.share);
 }
 const dashLoaded = new Map();
 async function loadDash(r, force = false){
