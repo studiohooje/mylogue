@@ -18,7 +18,7 @@ import {yearRecap,yearRecapHTML,lastWeek,lastWeekHTML,nextGoals,nextGoalsHTML,re
 import {exArtHTML,setMachineResolver} from './exercise-art-ui.js';
 import {coachFactsText,saveInsight,insightUnchanged} from './coach-ui.js';
 import {openAuth,authSheetHTML,authClick,authSubmit,finishKakaoFromHash} from './auth-ui.js';
-import {matePageHTML,mateOverlayHTML,mateClick,mateSubmit,mateBootHash,mateAfterLogin,openMatePicker,openMateJoin} from './mate-ui.js';
+import {matePageHTML,mateOverlayHTML,mateClick,mateSubmit,mateBootHash,mateAfterLogin,openMatePicker,openMateJoin,mateShareSoon} from './mate-ui.js';
 import {missingBases,missingBaseMessage,setBaseContext} from './exercise-base.js';
 import {knowledgeOf,firstTimes} from './exercise-knowledge.js';
 import {analyze as analyzeCoach} from './coach-engine.js';
@@ -232,7 +232,7 @@ async function healthAutoOnOpen(){const p=healthPlugin();if(!p||!$s.db.settings?
 function freshDB(){if(isStale()){$s.db=load();const r=readLive();if(r)$s.quickWorkout=liveActive(r,$s.db)?r:null}return $s.db}
 function refreshFromOtherTab(){if(!isStale())return;$s.db=load();const r=readLive();$s.quickWorkout=r&&liveActive(r,$s.db)?r:($s.quickWorkout&&!liveActive($s.quickWorkout,$s.db)?null:$s.quickWorkout);render()}
 if(typeof addEventListener==='function'){addEventListener('storage',e=>{try{if(!e.key||/mylogue\.v1|mylogue\.live/.test(e.key))refreshFromOtherTab()}catch{}});addEventListener('focus',()=>{try{refreshFromOtherTab()}catch{}})}
-function save(next){const result=saveLocal(next);queueAutoSync();return result}
+function save(next){const result=saveLocal(next);queueAutoSync();if(!$s.DEMO)mateShareSoon();return result}
 // 4.2.0 날짜 바: 홈·식단·운동이 같은 '보는 날'(selectedDate)을 쓴다. 점은 그 화면의 기록이 있는 날.
 function dateBar(kind,mini=true){/* 5.0.4 대표님: 날짜 선택은 모든 페이지에서 같은 작은 모양 */const src=kind==='food'?$s.db.meals:kind==='workout'?$s.db.workouts:[...$s.db.meals,...$s.db.workouts,...$s.db.body];return dateBarHTML($s.selectedDate,today(),{open:$s.dbOpen,month:$s.dbMonth,marked:new Set((src||[]).filter(x=>!x.planned).map(x=>x.date)),mini})}
 // 4.0.0 코치 모드(마스터 계정만)
@@ -768,7 +768,7 @@ globalThis.addEventListener?.('scroll',closeMachinePop,true);globalThis.addEvent
 const ESC_CLOSE='[data-auth="close"],[data-coach-sheet-close],[data-mate-camclose],[data-mate-capcancel],[data-mate-close],[data-mate-foodclose],[data-mate-pickclose],[data-ph-done],[data-reg-close],[data-snap-close],#q-close-picker,#close';
 document.addEventListener?.('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||e.isComposing)return;if(closeMachinePop()){e.preventDefault();return}if($s.wmenu){$s.wmenu=null;render();e.preventDefault();return}const b=[...document.querySelectorAll(ESC_CLOSE)].filter(x=>x.getClientRects().length&&!x.disabled).pop();if(!b)return;e.preventDefault();b.click()});
 if(cloudState.user&&cloudState.approval!=='approved')maybeOnboard(false);
-render();refreshProgressPhotos().catch(console.error);if(cloudState.approval==='approved'){refreshCatalog().catch(console.error);queueAutoSync();refreshApplicants().catch(console.error);refreshPopularity().catch(console.warn);if(aiLinkedNow())refreshAIDrafts().catch(console.error)}/* 4.26.0 예전 휴식 알약 잔재 제거(4.24.0에서 함수는 지웠는데 호출이 남아 저장된 초안에 타이머 값이 있으면 시작 때 멈췄다) */
+render();refreshProgressPhotos().catch(console.error);if(cloudState.approval==='approved'){refreshCatalog().catch(console.error);queueAutoSync();mateShareSoon(15000);refreshApplicants().catch(console.error);refreshPopularity().catch(console.warn);if(aiLinkedNow())refreshAIDrafts().catch(console.error)}/* 4.26.0 예전 휴식 알약 잔재 제거(4.24.0에서 함수는 지웠는데 호출이 남아 저장된 초안에 타이머 값이 있으면 시작 때 멈췄다) */
 globalThis.window?.addEventListener('pagehide',persistDraft);document.addEventListener?.('visibilitychange',()=>{persistDraft()});
 // Native APK assets ship with the app. A PWA cache can keep an old UI after APK upgrades.
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!window.Capacitor?.isNativePlatform?.())navigator.serviceWorker.register('./sw.js').catch(console.error);

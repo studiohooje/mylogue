@@ -53,27 +53,35 @@ function detail(p, today){
    ${x.lock.work || !s0 ? '' : `<h4>최근 운동 <small>${esc(s0.date.slice(5).replace('-', '/'))} · ${esc(s0.title)}</small></h4><div class="md-two"><div class="md-ml">${s0.items.map(i => `<div><span>${esc(i.name)}</span><em>${i.sets != null ? `${i.sets}세트` : i.min ? `${i.min}분` : ''}</em></div>`).join('')}</div>${loads.length ? `<div class="md-fig">${anatomySvg([], [], {side: 'front', mode: 'load', loads, key: `md-${p.uid}-f`})}${anatomySvg([], [], {side: 'back', mode: 'load', loads, key: `md-${p.uid}-b`})}</div>` : ''}</div>`}
   </div>`;
 }
-function weightChart(ps, n){
-  const W = 520, H = 150, ser = ps.map(p => { const a = p.x.w30.slice(-n), b0 = a.find(v => v != null); return b0 == null ? [] : a.map(v => v == null ? null : v - b0); });
-  const all = ser.flat().filter(v => v != null), mn = Math.min(...all, -0.5), mx = Math.max(...all, 0.5), y = v => 8 + (mx - v) / (mx - mn) * (H - 16), xx = i => i / (n - 1) * W;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" role="img" aria-label="${n}일 체중 변화"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#ffffff22" stroke-dasharray="4 4"/>${ser.map((s, k) => s.length ? `<polyline fill="none" stroke="${ps[k].color}" stroke-width="2.2" stroke-linejoin="round" points="${s.map((v, i) => v == null ? '' : `${xx(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(' ')}"/>` : '').join('')}</svg>
+// 2026-11-29 대표님(시안 D 확정): 부드러운 곡선 + kg 눈금·날짜(요일) + 점, '변화|체중' 눌러 바꾸기(마지막 고른 것 기억)
+const smooth = pts => pts.length < 2 ? '' : pts.slice(1).reduce((d, [x1, y1], i) => { const [x0, y0] = pts[i], cx = ((x0 + x1) / 2).toFixed(1); return `${d} C${cx},${y0.toFixed(1)} ${cx},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`; }, `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`);
+function weightChart(ps, n, days, mode = 'change'){
+  const abs = mode === 'abs', ser = ps.map(p => { const a = p.x.w30.slice(-n), b0 = a.find(v => v != null); return b0 == null ? [] : a.map(v => v == null ? null : abs ? v : v - b0); });
+  const all = ser.flat().filter(v => v != null); if(!all.length) return off('아직 체중 기록이 없어요');
+  const st = abs ? 5 : (Math.max(...all, 1) - Math.min(...all, -1) > 4 ? 2 : 1), lo = Math.floor(Math.min(...all, abs ? Infinity : -1) / st) * st, hi = Math.ceil(Math.max(...all, abs ? -Infinity : 1) / st) * st || st;
+  const W = 340, H = 220, L = 40, R = 8, T = 20, B = 40, y = v => T + (hi - v) / ((hi - lo) || 1) * (H - T - B), x = i => L + i / (n - 1) * (W - L - R), ticks = [];
+  for(let t = lo; t <= hi; t += st) ticks.push(t);
+  const ds = days.slice(-n), lab = (d, i) => n === 7 ? `<text x="${x(i)}" y="${H - B + 17}" font-size="11" fill="#9fb0c8" text-anchor="middle">${Number(d.slice(8))}</text><text x="${x(i)}" y="${H - B + 31}" font-size="10" fill="#6f7f98" text-anchor="middle">${WD[new Date(`${d}T12:00:00`).getDay()]}</text>` : (i % 5 === 4 || i === n - 1) ? `<text x="${x(i)}" y="${H - B + 17}" font-size="11" fill="#9fb0c8" text-anchor="${i === n - 1 ? 'end' : 'middle'}">${Number(d.slice(5, 7))}/${Number(d.slice(8))}</text>` : '';
+  const lines = ser.map((s, k) => { const pts = s.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean); if(!pts.length) return ''; const d = smooth(pts), c = ps[k].color, lp = pts[pts.length - 1];
+    return `${d ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="7" opacity=".28" filter="url(#md-glw)"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.4"/>` : ''}${n === 7 ? pts.map(q => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.8" fill="#141c2b" stroke="${c}" stroke-width="1.6"/>`).join('') : `<circle cx="${lp[0].toFixed(1)}" cy="${lp[1].toFixed(1)}" r="3.2" fill="${c}"/>`}`; }).join('');
+  return `<svg class="md-wchart" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${n}일 ${abs ? '체중' : '체중 변화'}"><defs><filter id="md-glw" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="3"/></filter></defs><text x="${L - 6}" y="10" font-size="10" fill="#6f7f98" text-anchor="end">kg</text>${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="${!abs && t === 0 ? '#ffffff40' : '#ffffff12'}"${!abs && t === 0 ? ' stroke-dasharray="3 4"' : ''}/><text x="${L - 6}" y="${(y(t) + 4).toFixed(1)}" font-size="11" fill="${!abs && t === 0 ? '#cfe3f1' : '#7f8eab'}" text-anchor="end">${abs ? t : `${t > 0 ? '+' : t < 0 ? '−' : ''}${Math.abs(t)}`}</text>`).join('')}<line x1="${L}" x2="${L}" y1="${T - 6}" y2="${H - B}" stroke="#ffffff1a"/>${lines}${ds.map(lab).join('')}</svg>
   <div class="md-leg">${ps.map(p => `<span><i style="background:${p.color}"></i>${esc(p.name)} <b>${p.x.body.kg ?? '–'}kg</b> ${chg(p.x.w30, n)}</span>`).join('')}</div>`;
 }
 const head = (days, n) => `<div class="md-tr"><span></span><span class="md-cells" style="grid-template-columns:repeat(${n},1fr)">${days.slice(-n).map((d, i) => `<span class="md-hd">${n === 7 ? WD[new Date(`${d}T12:00:00`).getDay()] : (i % 5 === 4 || i === n - 1) ? Number(d.slice(8)) : ''}</span>`).join('')}</span></div>`;
-function compare(ps, tab, n, days){
+function compare(ps, tab, n, days, wmode){
   const by = k => ps.filter(p => !p.x.lock[k]);
-  const body = tab === 'body' ? (by('body').length ? weightChart(by('body'), n) : off('이 방은 체중을 공유하지 않아요'))
+  const body = tab === 'body' ? (by('body').length ? weightChart(by('body'), n, days, wmode) : off('이 방은 체중을 공유하지 않아요'))
     : tab === 'meal' ? (by('meal').length ? `<div class="md-tbl">${head(days, n)}${by('meal').map(p => `<div class="md-tr"><span>${esc(p.name)}</span><span class="md-cells" style="grid-template-columns:repeat(${n},1fr)">${p.x.s30.slice(-n).map(v => `<s class="${scoreTone(v)}">${n === 7 && v != null ? v : ''}</s>`).join('')}</span></div>`).join('')}</div>` : off('이 방은 식단을 공유하지 않아요'))
     : (by('work').length ? `<div class="md-tbl">${head(days, n)}${by('work').map(p => `<div class="md-tr"><span>${esc(p.name)}</span><span class="md-cells" style="grid-template-columns:repeat(${n},1fr)">${p.x.k30.slice(-n).map((v, i, a) => `<s class="${workTone(v, i === a.length - 1)}"></s>`).join('')}</span></div>`).join('')}</div>` : off('이 방은 운동을 공유하지 않아요'));
-  return `<div class="md-sec"><div class="md-stabs" role="tablist">${[['body', '체중'], ['meal', '식단'], ['work', '운동']].map(([k, l]) => `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-dtab="${k}">${l}</button>`).join('')}</div>${body}</div>`;
+  return `<div class="md-sec"><div class="md-stabs" role="tablist">${[['body', '체중'], ['meal', '식단'], ['work', '운동']].map(([k, l]) => `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-dtab="${k}">${l}</button>`).join('')}${tab === 'body' ? `<span class="md-wm" role="group" aria-label="체중 보기">${[['change', '변화'], ['abs', '체중']].map(([k, l]) => `<button type="button" class="${(wmode || 'change') === k ? 'on' : ''}" aria-pressed="${(wmode || 'change') === k}" data-mate-wmode="${k}">${l}</button>`).join('')}</span>` : ''}</div>${body}</div>`;
 }
 // members: [{uid, name, color, share}] / opts: {today, n:7|30, tab, open}
-export function mateDashHTML(members, {today, n = 7, tab = 'body', open = ''} = {}){
+export function mateDashHTML(members, {today, n = 7, tab = 'body', open = '', wmode = 'change'} = {}){
   const ps = members.map(m => ({...m, x: normalizeShare(m.share || {}, today), open: m.uid === open}));
   const days = ps[0]?.x.days || [];
   const cards = ps.map(p => p.open ? `<div class="md-open">${card(p, n, today, true)}${detail(p, today)}</div>` : card(p, n, today)).join('');
   return `<div class="md">
    <div class="md-bar"><span class="md-pers" role="group" aria-label="기간">${[7, 30].map(k => `<button type="button" class="${n === k ? 'on' : ''}" aria-pressed="${n === k}" data-mate-dn="${k}">${k}일</button>`).join('')}</span></div>
    <div class="md-grid">${cards || '<p class="hint">불러오는 중…</p>'}</div>
-   ${ps.length ? compare(ps, tab, n, days) : ''}</div>`;
+   ${ps.length ? compare(ps, tab, n, days, wmode) : ''}</div>`;
 }

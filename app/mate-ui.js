@@ -54,6 +54,15 @@ const saveOrder = ids => { $s.db = $f.save({...$s.db, settings: {...$s.db.settin
 
 // ---------- 불러오기 ----------
 let lastShareSync = 0;
+/* 2026-11-29 대표님: 친구가 식단을 잘 적는데 대시보드가 비어 있음 → 요약을 메이트 탭을 열 때만 올렸다. 기록을 저장할 때마다(잠깐 모아서) 올린다. 내용이 같으면 서버에 다시 쓰지 않는다 */
+let shareTimer = null;
+export function mateShareSoon(delay = 8000){
+  clearTimeout(shareTimer);
+  shareTimer = setTimeout(async () => {
+    if(!ready()) return;
+    try{ const s = st(); if(!s.rooms) s.rooms = (await listRooms()).map(withCoachScope); lastShareSync = Date.now(); await syncMyShares(s.rooms, $s.db, $f.today()); }catch(e){ console.warn('메이트 요약 올리기', e); }
+  }, delay);
+}
 const withCoachScope = r => { if(r?.type !== 'coach') return r; const l = $s.coach?.linkById?.(r.linkId), sc = l?.status === 'active' ? l.scope || {} : {}; return {...r, scope: {body: !!sc.body, meal: !!sc.diet, work: !!sc.workouts}}; };
 async function loadRooms(force = false){
   const s = st(); if(!ready()) return;
@@ -154,7 +163,7 @@ function coachPinsHTML(r){
 }
 function coachScopeSub(r){ const l = linkOfRoom(r); if(!l) return '코치방'; const on = [['body', '수치'], ['meal', '식단'], ['work', '운동']].filter(([k]) => l.scope?.[KIND_KEY[k]]).map(([, n]) => n); return `코치방 · 보낸 수업${on.length ? ` · ${on.join('·')}` : ''} 공유`; }
 const DASH_KEY = 'mylogue.mateDash';
-function dashPrefs(){ const s = st(); if(!s.dash){ let v = {}; try{ v = JSON.parse(localStorage.getItem(scopedKey(DASH_KEY)) || '{}'); }catch{} s.dash = {tab: v.tab || {}, open: v.open || {}, n: v.n === 30 ? 30 : 7, cmp: ['body', 'meal', 'work'].includes(v.cmp) ? v.cmp : 'body'}; } return s.dash; }
+function dashPrefs(){ const s = st(); if(!s.dash){ let v = {}; try{ v = JSON.parse(localStorage.getItem(scopedKey(DASH_KEY)) || '{}'); }catch{} s.dash = {tab: v.tab || {}, open: v.open || {}, n: v.n === 30 ? 30 : 7, cmp: ['body', 'meal', 'work'].includes(v.cmp) ? v.cmp : 'body', wmode: v.wmode === 'abs' ? 'abs' : 'change'}; } return s.dash; }
 function saveDash(){ try{ localStorage.setItem(scopedKey(DASH_KEY), JSON.stringify(st().dash)); }catch{} }
 // 대시보드 멤버: 나(지금 기록으로 바로) + 메이트(방에 올라온 요약). 공개 안 한 종류는 잠김
 function dashMembers(r){
@@ -183,7 +192,7 @@ function roomView(){
   /* 2026-11-29 대표님: 방 안을 대화|대시보드로. 넓은 화면(1000px 이상)은 좌우 나란히, 좁으면 탭(마지막에 보던 것) */
   const ds = dashPrefs(), tab = ds.tab[r.id] || 'chat';
   return `${top}<div class="md-tabs" role="tablist" aria-label="방 화면">${[['chat', '대화'], ['dash', '대시보드']].map(([k, l]) => `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-tab="${k}">${l}</button>`).join('')}</div>
-  <div class="md-split t-${tab}"><div class="md-chat">${chat}</div><div class="md-dash">${mateDashHTML(dashMembers(r), {today: $f.today(), n: ds.n, tab: ds.cmp, open: ds.open[r.id] || ''})}</div></div>`;
+  <div class="md-split t-${tab}"><div class="md-chat">${chat}</div><div class="md-dash">${mateDashHTML(dashMembers(r), {today: $f.today(), n: ds.n, tab: ds.cmp, open: ds.open[r.id] || '', wmode: ds.wmode})}</div></div>`;
 }
 function chatHTML(r, props, posts, feed){
   const s = st();
@@ -413,6 +422,7 @@ export async function mateClick(t){
   if(d.mateTab){ const r = roomById(s.roomId), ds = dashPrefs(); if(r){ ds.tab[r.id] = d.mateTab === 'dash' ? 'dash' : 'chat'; saveDash(); $f.render(); if(d.mateTab === 'dash') loadDash(r); else { fillPhotos(); scrollFeedEnd(); } } return true; }
   if(d.mateDopen){ const r = roomById(s.roomId), ds = dashPrefs(); if(r){ ds.open[r.id] = ds.open[r.id] === d.mateDopen ? '' : d.mateDopen; saveDash(); $f.render(); } return true; }
   if(d.mateDn){ dashPrefs().n = d.mateDn === '30' ? 30 : 7; saveDash(); $f.render(); return true; }
+  if(d.mateWmode){ dashPrefs().wmode = d.mateWmode === 'abs' ? 'abs' : 'change'; saveDash(); $f.render(); return true; }
   if(d.mateDtab){ dashPrefs().cmp = d.mateDtab; saveDash(); $f.render(); return true; }
   if(d.mateOpen){ s.roomId = d.mateOpen; s.view = 'room'; s.mate = null; $f.render(); loadRoom(d.mateOpen); return true; }
   if(d.mateCamclose !== undefined && s.quick){ stopCam(); s.quick = false; s.camErr = ''; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
