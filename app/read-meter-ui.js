@@ -8,5 +8,5 @@ export function readMeterHTML(st = null, mine = {c: {}}){
   const list = st?.loading ? '<p class="hint">불러오는 중…</p>' : st?.err ? `<p class="hint">${h(st.err)}</p>`
     : rows.length ? `<ul class="audit-list">${rows.map(r => `<li><b>${h(r.email)} · ${h(r.label)}</b> <span class="tnum">${n(r.total)}건</span><small>${parts(r.c)}</small></li>`).join('')}</ul><p class="hint">모두 합쳐 ${n(sum)}건 · 하루 무료 50,000건</p>`
     : st ? '<p class="hint">오늘 올라온 숫자가 아직 없어요.</p>' : '';
-  return `<section class="section card read-meter"><h3>서버 읽기(오늘)</h3><p class="hint">이 기기 ${n(meterTotal(mine.c))}건${Object.keys(mine.c || {}).length ? ` · ${parts(mine.c)}` : ''}</p>${list}<button type="button" class="secondary" data-rmeter>${st ? '다시 보기' : '모든 기기 보기'}</button></section>`;
+  return `<section class="section card read-meter"><h3>서버 읽기(오늘)</h3><p class="hint">이 기기 ${n(meterTotal(mine.c))}건${Object.keys(mine.c || {}).length ? ` · ${parts(mine.c)}` : ''}</p>${list}<button type="button" class="secondary" data-alog-meter>${st ? '다시 보기' : '모든 기기 보기'}</button></section>`;
 }

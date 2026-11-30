@@ -512,7 +512,7 @@ $s.root.addEventListener('click',async event=>{
   if(target.dataset.trashRestore){const item=takeFromTrash($s.TRASH(),target.dataset.trashRestore);if(!item){toast('이미 되살렸거나 보관 기간이 지났어요.');render();return}const r=restoreInto($s.db,item);$s.db=save(r.db);render();toast(r.count?`${r.count}개를 되살렸어요.`:'이미 기록에 있어요.');return}
   if(target.id==='trash-empty'){if(!confirm('휴지통을 비울까요? 비우면 되살릴 수 없어요.'))return;emptyTrash($s.TRASH());render();toast('휴지통을 비웠어요.');return}
   if($s.page==='adminlog'&&Object.keys(target.dataset).some(k=>k.startsWith('alog'))){const r=document.getElementById('alog-reason');if(r)$s.alog.reason=r.value;const ds=target.dataset;
-   if(ds.rmeter!==undefined){rmeterLoad();return}if(ds.alogRefresh!==undefined){$s.alog.users=[];alogLoadUsers();return}
+   if(ds.alogMeter!==undefined){rmeterLoad();return}if(ds.alogRefresh!==undefined){$s.alog.users=[];alogLoadUsers();return}
    if(ds.alogOpen){alogOpen(ds.alogOpen);return}
    if(ds.alogBack!==undefined){$s.alog={...emptyAdminLog(),users:$s.alog.users,viewed:$s.alog.viewed,reason:$s.alog.reason};render();return}
    if(ds.alogDate){$s.alog.date=ds.alogDate;$s.alog.edit=null;$s.alog.add=null;render();return}

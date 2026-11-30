@@ -4,6 +4,9 @@
 
 버전 형식은 `메이저.기능.수정`이다. 배포마다 `docs/worklog/<버전>.md`(내부 작업로그)와 `docs/patch-notes/<버전>.md`(사용자용 패치노트)를 남긴다.
 
+## 5.13.28 — 2026-11-30
+- 관리 화면 '모든 기기 보기' 버튼이 눌리지 않던 것(관리 화면 클릭은 data-alog-* 만 받음) → data-alog-meter
+
 ## 5.13.27 — 2026-11-30
 - 서버 읽기 계수기(read-meter.js·read-meter-ui.js): 모든 Firestore 읽기에 기능 태그를 붙여 기기별 하루 수를 세고 users/{uid}/readMeter/{day}_{기기}에 10분마다·화면 떠날 때 올림. 관리자 기록 화면에 '서버 읽기(오늘)'. firestore.rules에 readMeter 규칙, 계정 삭제 때 함께 지움
 
