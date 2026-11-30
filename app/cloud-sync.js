@@ -293,6 +293,8 @@ export function syncMetadata() {
 export const SYNC_CHUNK=400;
 export const chunk=(list,n)=>{const out=[];for(let i=0;i<list.length;i+=n)out.push(list.slice(i,i+n));return out};
 // 5.13.14 서버 기록 합치기: 전체로 읽었으면 그대로, 바뀐 것만 읽었으면 지난 기준(baseline) 위에 덮는다(안 읽힌 건 그대로 = 지워진 게 아님)
+/* 5.13.26 대표님: 충돌이 남은 기기는 앱을 열 때마다 기록 전체(수백 건)를 다시 읽었다 → 자동 동기화는 충돌 뒤 30분에 한 번만(직접 누르면 바로) */
+export function conflictHold(now=Date.now()){if(!cloudState.user)return false;const at=Number(localStorage.getItem(scopedKey('mylogue.cloud.conflicts-at')))||0;if(!at||now-at>=30*60e3)return false;if(!cloudState.conflicts.length)try{cloudState.conflicts=JSON.parse(localStorage.getItem(scopedKey('mylogue.cloud.conflicts'))||'[]')}catch{}return cloudState.conflicts.length>0}
 export function remoteFrom(full,baseline,rows,cursor=0){
   const remote=full?{}:Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,{revision:v.revision,payload:v.payload}]));
   let maxSeen=cursor;
@@ -325,6 +327,7 @@ export async function synchronize(db, save, choices={}) {await fsReady();
   cloudState.conflicts=plan.conflicts;
   if(plan.conflicts.length){
     localStorage.setItem(scopedKey('mylogue.cloud.conflicts'),JSON.stringify(plan.conflicts));
+    localStorage.setItem(scopedKey('mylogue.cloud.conflicts-at'),String(Date.now()));
     return {conflicts:plan.conflicts};
   }
   const next=recordsToDB(plan.merged,db);
@@ -351,7 +354,7 @@ export async function synchronize(db, save, choices={}) {await fsReady();
   localStorage.setItem(scopedKey('mylogue.cloud.baseline'),JSON.stringify(mergedBaseline));
   localStorage.setItem(scopedKey('mylogue.cloud.last-sync'),new Date().toISOString());
   if(maxSeen)localStorage.setItem(cursorKey,String(maxSeen));if(full)localStorage.setItem(fullKey,String(Date.now()));
-  cloudState.conflicts=[];
+  cloudState.conflicts=[];try{localStorage.removeItem(scopedKey('mylogue.cloud.conflicts-at'))}catch{}
   return {db:next,conflicts:[]};
 }
 // 4.15.0 관리로그(베타 동안 관리자 전체 열람·수정 — 대표님 결정 2026-11-23, 정식 서비스 때 '허락받은 동안만'으로 전환 예정)
