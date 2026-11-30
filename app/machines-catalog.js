@@ -134,7 +134,7 @@ const ALSO = {
  '케이블 플라이':['cable-crossover'], '로우 투 하이 케이블 플라이':['cable-crossover'], '케이블 체스트 프레스':['cable-crossover'],
  '케이블 크런치':CABLE, '케이블 킥백':CABLE, '케이블 힙 어브덕션':CABLE, '케이블 리어 델트 플라이':['cable-crossover','rear-delt'], '케이블 프론트 레이즈':CABLE,
  '케이블 컬':CABLE, '로프 푸시다운':['cable-pushdown','cable-station'], '원암 케이블 푸시다운':['cable-pushdown','cable-station'], '케이블 푸시다운':['cable-station'],
- '케이블 트라이셉스 익스텐션':CABLE, '케이블 우드찹':CABLE, '팔로프 프레스':CABLE, '페이스 풀':CABLE, '케이블 레터럴 레이즈':['cable-crossover'],
+ /* 5.13.29 대표님: 케이블로 암 풀다운하려는데 풀오버 머신만 나왔다 */'스트레이트 암 풀다운':[...CABLE,'lat-pulldown'], '프론트 로우':['row-machine','row-iso'], '케이블 트라이셉스 익스텐션':CABLE, '케이블 우드찹':CABLE, '팔로프 프레스':CABLE, '페이스 풀':CABLE, '케이블 레터럴 레이즈':['cable-crossover'],
  '스미스 벤치프레스':['smith'], '스미스 인클라인 프레스':['smith'], '스미스 런지':['smith'], '스미스 숄더 프레스':['smith'],
  // 5.0.5 세분화 종목
  '로우 로우 머신':['low-row'], /* 2026-11-27 겸용 기구: 어시스트 딥스·풀업 한 대, 힙 어덕션·어브덕션 콤보 */'어시스트 풀업':['pullup-assist','dip-assist'], '힙 어덕션':['hip-adduction','hip-abduction'], '와이드 그립 머신 로우':['row-iso','row-machine'], '내로우 그립 머신 로우':['row-iso','row-machine'], '풀오버 머신':['pullover'], '펜듈럼 스쿼트':['v-squat'], '리버스 핵 스쿼트':['hack-squat'], '아이소래터럴 인클라인 체스트 프레스':['incline-press-iso'], '아이소래터럴 디클라인 체스트 프레스':['decline-press'], '머신 바이셉스 컬':['biceps-curl','preacher-curl'],

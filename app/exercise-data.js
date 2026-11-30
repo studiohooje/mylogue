@@ -31,6 +31,7 @@ export const MORE_EXERCISES = [
  ['T바 로우','등','원판',['back'],['biceps','erectors','traps'],{aliases:['티바 로우','랜드마인 로우']}],
  ['체스트 서포티드 T바 로우','등','머신',['back'],['biceps','traps']],
  ['시티드 로우 머신','등','머신',['back'],['biceps','traps'],{aliases:['로우 머신','미드 로우']}],
+  /* 5.13.29 대표님: 프론트 로우(뉴텍 M-Torture 등 원판식·가슴 받침·한 팔도 되는 로우)는 T바 로우와 거리가 멀다 → 따로 기준 운동 */['프론트 로우','등','머신',['back'],['biceps','traps'],{aliases:['프론트로우','Front Row','M-Torture Front Row','엠토처 프론트 로우']}],
  ['아이소래터럴 로우','등','머신',['back'],['biceps','traps'],{aliases:['해머 로우']}],
  ['와이드 그립 머신 로우','등','머신',['back','traps'],['shoulders','biceps'],{aliases:['와이드 머신 로우','와이드 리니어 로우','Wide Grip Machine Row']}], // 2026-11-27 대표님: 가온핏 리니어 로우 손잡이 넓게
  ['내로우 그립 머신 로우','등','머신',['back'],['biceps','traps'],{aliases:['내로우 머신 로우','좁은 그립 머신 로우','클로즈 그립 머신 로우','Narrow Grip Machine Row']}],

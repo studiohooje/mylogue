@@ -189,3 +189,12 @@ export function repairQuickPlanned(db,nowIso=new Date().toISOString()){
  });
  return changed?{...db,workouts}:db;
 }
+
+/* 5.13.29 대표님: 프론트 로우(뉴텍 M-Torture 등)는 T바 로우가 아니다 → 따로 기준 운동. 예전에 T바 로우 등으로 저장된 프론트 로우 머신 기록을 옮긴다.
+   여러 번 돌려도 같은 결과(이미 옮긴 건 건드리지 않음). 바뀐 게 없으면 같은 db를 돌려준다 */
+export const FRONT_ROW_ID='exercise:프론트 로우';
+const isFrontRow=e=>e&&e.kind!=='cardio'&&e.exerciseId!==FRONT_ROW_ID&&(/(^|:)front-row$/.test(String(e.machineId||''))||String(e.name||'').replace(/\s/g,'')==='프론트로우');
+export function moveFrontRow(db){
+ let n=0;const workouts=(db?.workouts||[]).map(w=>{if(!(w.exercises||[]).some(isFrontRow))return w;return {...w,exercises:w.exercises.map(e=>{if(!isFrontRow(e))return e;n++;return {...e,exerciseId:FRONT_ROW_ID,name:'프론트 로우',...(e.part!=null?{part:'등'}:{}),...(e.primaryMuscleIds?{primaryMuscleIds:['back']}:{}),...(e.secondaryMuscleIds?{secondaryMuscleIds:['biceps','traps']}:{})}}),updatedAt:new Date().toISOString()}});
+ return n?{...db,workouts}:db;
+}

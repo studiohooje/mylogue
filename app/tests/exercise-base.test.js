@@ -10,7 +10,7 @@ test('맞춤법·수식어: 벤트오버는 후면, 덤벨 래터럴은 측면, 
  assert.equal(resolveExercise('덤벨 래터럴')?.name, '사이드 레터럴 레이즈');
  assert.equal(resolveExercise('케이블 바이셉스 컬')?.name, '케이블 컬');
  assert.equal(resolveExercise('뉴텍 레그프레스')?.name, '레그 프레스');
- assert.equal(resolveExercise('프론트 로우')?.name, '체스트 서포티드 T바 로우');
+ assert.equal(resolveExercise('프론트 로우')?.name, '프론트 로우'); // 5.13.29 대표님: 프론트 로우는 따로 기준 운동
  assert.notEqual(artFile('벤트오버 래터럴'), artFile('사이드 레터럴 레이즈'));
 });
 

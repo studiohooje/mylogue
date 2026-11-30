@@ -551,3 +551,34 @@ test('5.13.25 끝낼 때 시작 때 고른 부위를 실제 세트 부위로 덮
   assert.deepEqual(finalTargets({targets: ['웨이트', '웨이트:어깨', '웨이트:하체', '러닝'], exercises: [{name: '벤치 프레스', part: '가슴', sets: S(5)}, {name: '케이블 푸시다운', part: '삼두', sets: S(3)}]}), ['웨이트', '웨이트:가슴', '웨이트:삼두', '러닝']);
   assert.deepEqual(finalTargets({targets: ['웨이트', '웨이트:등'], exercises: []}), ['웨이트', '웨이트:등']);
 });
+
+test('5.13.29 스트레이트 암 풀다운은 케이블(듀얼·단일 스테이션)·랫풀다운 기구로도 고를 수 있다', async () => {
+  const {genericMachinesFor} = await import('../machines-catalog.js');
+  const ids = genericMachinesFor('exercise:스트레이트 암 풀다운').map(m => m.id);
+  for(const id of ['gm:cable-crossover', 'gm:cable-station', 'gm:lat-pulldown', 'gm:pullover']) assert.ok(ids.includes(id), id);
+});
+
+test('5.13.29 프론트 로우는 따로 기준 운동, 헬스장 프론트 로우 머신이 그 종목에서 골라진다', async () => {
+  const {EXERCISE_CATALOG, resolveExercise} = await import('../catalog.js');
+  assert.ok(EXERCISE_CATALOG.some(x => x.id === 'exercise:프론트 로우'));
+  assert.equal(resolveExercise('프론트로우')?.id, 'exercise:프론트 로우');
+  const M = await import('../machines-catalog.js');
+  const shared = {gymMachines: [{id: 'gx:1', modelId: 'bm:newtech-wellness:m-torture:front-row', gymName: 'G', name: '프론트 로우'}]};
+  assert.equal(M.brandMachinesAt(shared, 'G', 'exercise:프론트 로우').length, 1);
+  assert.equal(M.brandMachinesAt(shared, 'G', 'exercise:체스트 서포티드 T바 로우').length, 0);
+});
+
+test('5.13.29 예전 프론트 로우 머신 기록을 프론트 로우 종목으로 옮긴다(한 번만, 다른 기록은 그대로)', async () => {
+  const {moveFrontRow, FRONT_ROW_ID} = await import('../domain.js');
+  const S = [{weight: 40, reps: 10, completed: true}];
+  const db = {workouts: [
+    {id: 'a', date: '2026-11-23', exercises: [{name: '프론트 로우', exerciseId: 'exercise:체스트 서포티드 T바 로우', machineId: 'bm:newtech-wellness:m-torture:front-row', part: '등', sets: S}, {name: '랫풀다운', exerciseId: 'exercise:랫풀다운', sets: S}]},
+    {id: 'b', date: '2026-11-25', exercises: [{name: '체스트 서포티드 T바 로우', exerciseId: 'exercise:체스트 서포티드 T바 로우', machineId: 'gx:kakao:1:bm:newtech-wellness:m-torture:front-row', sets: S}]},
+    {id: 'c', date: '2026-11-26', exercises: [{name: '체스트 서포티드 T바 로우', exerciseId: 'exercise:체스트 서포티드 T바 로우', machineId: 'gm:t-bar-row', sets: S}]}]};
+  const m = moveFrontRow(db);
+  assert.equal(m.workouts[0].exercises[0].exerciseId, FRONT_ROW_ID);
+  assert.equal(m.workouts[0].exercises[1].exerciseId, 'exercise:랫풀다운');
+  assert.equal(m.workouts[1].exercises[0].name, '프론트 로우');
+  assert.equal(m.workouts[2], db.workouts[2], '진짜 T바 로우는 그대로');
+  assert.equal(moveFrontRow(m), m, '두 번째는 바뀌는 것 없음');
+});
