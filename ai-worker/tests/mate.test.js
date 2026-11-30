@@ -106,3 +106,14 @@ test('메이트 사진: 서버에서 EXIF·XMP를 지우고 그림은 그대로'
  assert.equal(w[12 + 8] & 0x0C, 0, 'VP8X의 EXIF·XMP 표시 끔'); assert.equal(webp[12 + 8] & 0x0C, 0x0C);
  assert.equal(w[4] | (w[5] << 8), w.length - 8, 'RIFF 크기 다시 계산');
 });
+
+test('5.13.21 승인 확인은 10분 동안 기억(사진마다 Firebase를 읽지 않게)', async () => {
+  const {accountOf} = await import('../src/routes.js');
+  let n = 0; const fetchImpl = async () => { n++; return {ok: true, status: 200, json: async () => ({fields: {status: {stringValue: 'approved'}}})}; };
+  const u = {uid: 'u-cache', email: 'x@y.z', emailVerified: true};
+  await accountOf(u, 't', {projectId: 'p', fetchImpl, now: 0});
+  await accountOf(u, 't', {projectId: 'p', fetchImpl, now: 5 * 60_000});
+  assert.equal(n, 1);
+  await accountOf(u, 't', {projectId: 'p', fetchImpl, now: 11 * 60_000});
+  assert.equal(n, 2);
+});

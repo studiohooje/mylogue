@@ -3473,3 +3473,10 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 :is(.md-dt,.md-cells) s.sc{background:#ffffff1a;color:#9aa6bd}
 .day-ask{display:grid;gap:8px;padding:12px 0;border-top:1px solid #ffffff14;border-bottom:1px solid #ffffff14}
 .day-ask b{font-size:15px;color:#e8eef7}
+/* 5.13.21 대표님(시안 A): 대화 | 대시보드 = 제목 줄 아래 반씩, 고른 쪽 그라데이션 밑줄 */
+.md-bar2{flex-wrap:wrap;padding-bottom:0}
+.md-bar2 .md-tabs.md-ut{order:9;flex:0 0 calc(100% + 32px);display:grid;grid-template-columns:1fr 1fr;gap:0;margin:8px -16px 0;padding:0;border:0;border-top:1px solid #ffffff14;border-radius:0;background:none}
+.md-bar2 .md-tabs.md-ut button{position:relative;min-height:46px;padding:0;border-radius:0;background:none;font-size:16px;font-weight:600;color:#7f8ba3}
+.md-bar2 .md-tabs.md-ut button.on{background:none;color:#f4f8ff;font-weight:700}
+.md-bar2 .md-tabs.md-ut button.on::after{content:"";position:absolute;left:24%;right:24%;bottom:0;height:3px;border-radius:3px;background:linear-gradient(90deg,#8ce4e0,#9fd2ee 35%,#b8aaf2 70%,#d4a6dc)}
+@media(min-width:1000px){.md-bar2{padding-bottom:0}}

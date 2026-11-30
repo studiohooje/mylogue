@@ -9,7 +9,8 @@ const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')
 const addDays = (s, n) => { const d = new Date(`${s}T12:00:00`); d.setDate(d.getDate() + n); return ymd(d); };
 const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) ? null : Number(v);
 const r0 = v => Math.round(v), r1 = v => Math.round(v * 10) / 10;
-const hm = s => { const m = String(s || '').match(/T(\d{2}):(\d{2})/); return m ? `${m[1]}:${m[2]}` : ''; };
+/* 5.13.21 대표님: 김민규 식사가 00:17처럼 9시간 이르게 — 저장된 시각(UTC, …Z)에서 글자만 잘라 썼다 → 이 기기 시각(한국 시각)으로 */
+const hm = s => { const t = String(s || ''); if(!/T\d{2}:\d{2}/.test(t)) return ''; const d = new Date(t); if(isNaN(d)) { const m = t.match(/T(\d{2}):(\d{2})/); return `${m[1]}:${m[2]}`; } return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const real = x => x && x.planned !== true;
 const last30 = today => Array.from({length: 30}, (_, i) => addDays(today, i - 29));
 

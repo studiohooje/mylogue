@@ -275,6 +275,7 @@ export function clearAccountLocal(uid,store=globalThis.localStorage,idb=globalTh
   const tail=`.user.${encodeURIComponent(uid)}`;let n=0;
   try{const keys=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(k&&k.endsWith(tail))keys.push(k)}for(const k of keys){store.removeItem(k);n++}}catch{}
   try{idb?.deleteDatabase?.(`mylogue.photos${tail}`)}catch{}
+  /* 5.13.21 계정을 지우거나 이 기기에서 계정 기록을 지울 때 메이트 기억(요약·글·사진)도 */try{const keys=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(k&&k.startsWith('mylogue.mate.')&&k.includes(uid))keys.push(k)}for(const k of keys)store.removeItem(k)}catch{}try{globalThis.caches?.delete?.('mate-photos-v1')}catch{}
   // 4.27.0 재검사 N-3: 동기화 직전 사본(IndexedDB)도 함께 지운다
   try{Promise.resolve(kvDel(`mylogue.cloud.before-sync${tail}`)).catch(()=>{})}catch{}
   return n;

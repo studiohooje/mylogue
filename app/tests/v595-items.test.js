@@ -488,3 +488,12 @@ test('5.13.19 하루가 끝났고 목표 60% 이상이면 자동으로 하루 �
   assert.deepEqual(D.keepDay({dayStates: {}}, '2026-11-20'), {});
   assert.deepEqual(D.keepDay({dayStates: {'2026-11-20': 'complete'}}, '2026-11-20'), {'2026-11-20': 'complete'});
 });
+
+test('5.13.21 메이트 식사 시각은 한국 시각(저장된 UTC를 그대로 자르지 않음)', async () => {
+  const S = await import('../mate-share.js');
+  const db = {settings: {calorieGoal: 2000}, meals: [{id: 'a', date: '2026-11-30', name: '플라이밀', calories: 173, carbs: 10, protein: 10, fat: 5, loggedAt: '2026-11-30T00:17:00.000Z'}], workouts: [], body: []};
+  const m = S.mealSummary(db, '2026-11-30');
+  const want = (d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)(new Date('2026-11-30T00:17:00.000Z'));
+  assert.equal(m.meals[0].at, want);
+  if(new Date().getTimezoneOffset() === -540) assert.equal(m.meals[0].at, '09:17');
+});

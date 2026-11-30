@@ -130,7 +130,7 @@ export async function deleteMyMatePosts(){
 export async function deletePost(roomId, post){
   const c = await firestoreContext();
   await c.fs.deleteDoc(c.fs.doc(c.db, 'rooms', roomId, 'posts', post.id)); forgetPost(roomId, post.id);
-  if(post.photoKey) try{ await workerCall('mate/delete', {key: post.photoKey}); }catch{}
+  if(post.photoKey){ try{ await workerCall('mate/delete', {key: post.photoKey}); }catch{} forgetPhoto(post.photoKey); }
 }
 
 // 사진: AI 서버(R2). 보기는 로그인 토큰이 필요해서 받아서 blob 주소로 만든다.
@@ -149,10 +149,19 @@ export async function uploadPhoto(roomId, blob){
   return (await r.json()).key;
 }
 const photoCache = new Map();
+/* 5.13.21 사진은 바뀌지 않으니 한 번 받으면 기기(Cache Storage)에 두고 다시 받지 않는다 — 사진 서버·Firebase 확인 횟수를 줄임. 이름이 'mylogue-'로 시작하면 서비스워커가 지우므로 다른 이름 */
+const PHOTO_STORE = 'mate-photos-v1', storeReq = key => new Request(`${location.origin}/__mate-photo/${encodeURIComponent(key)}`);
+async function cachedPhoto(key){
+  try{ const c = await caches.open(PHOTO_STORE), hit = await c.match(storeReq(key)); if(hit) return await hit.blob(); }catch{}
+  const b = await (await workerCall('mate/photo', {key})).blob();
+  try{ const c = await caches.open(PHOTO_STORE); await c.put(storeReq(key), new Response(b, {headers: {'content-type': b.type || 'image/jpeg'}})); }catch{}
+  return b;
+}
 export function photoURL(key){
-  if(!photoCache.has(key)) photoCache.set(key, workerCall('mate/photo', {key}).then(r => r.blob()).then(b => URL.createObjectURL(b)).catch(e => { photoCache.delete(key); throw e; }));
+  if(!photoCache.has(key)) photoCache.set(key, cachedPhoto(key).then(b => URL.createObjectURL(b)).catch(e => { photoCache.delete(key); throw e; }));
   return photoCache.get(key);
 }
+export async function forgetPhoto(key){ try{ await (await caches.open(PHOTO_STORE)).delete(storeReq(key)); }catch{} }
 export async function photoBlob(key){ const u = await photoURL(key); return (await fetch(u)).blob(); }
 
 // 메이트에게 보여 줄 요약: 공개한 종류만 올리고, 비공개로 바뀐 종류는 내 요약을 지운다. 내용이 같으면 다시 쓰지 않는다.

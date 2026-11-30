@@ -10,9 +10,20 @@ import {assertEnabled, assertBodySize, readJsonLimited, rateLimit, rejectDuplica
 export const dailyLimit = env => safeNum(env.DAILY_LIMIT, 30);
 export const monthlyCapWon = env => safeNum(env.MONTHLY_COST_WON, 700);
 
-export async function accountOf(user, token, {projectId, fetchImpl = fetch, plusAll = false}) {
+/* 5.13.21 대표님: 사진 한 장 볼 때마다 Firebase에서 승인 여부를 읽어 하루 한도를 씀 → 결과를 이 서버에 잠깐 기억(승인 10분, 미승인 1분, 오류는 기억 안 함) */
+const acctCaches = new WeakMap(); /* 연결(fetch)마다 따로 — 실제 서버는 하나, 시험은 시험마다 */
+export async function accountOf(user, token, {projectId, fetchImpl = fetch, plusAll = false, now = Date.now()}) {
   const admin = ADMIN_UIDS.includes(user.uid) || (user.emailVerified && ADMIN_EMAILS.includes(user.email));
   if (admin) return {approved: true, plus: true, admin: true};
+  let acctCache = acctCaches.get(fetchImpl); if (!acctCache) { acctCache = new Map(); acctCaches.set(fetchImpl, acctCache); }
+  const ck = `${user.uid}|${plusAll ? 1 : 0}`, hit = acctCache.get(ck);
+  if (hit && hit.until > now) return hit.acct;
+  const acct = await readAccount(user, token, {projectId, fetchImpl, plusAll});
+  acctCache.set(ck, {acct, until: now + (acct.approved ? 10 * 60_000 : 60_000)});
+  if (acctCache.size > 5000) acctCache.clear();
+  return acct;
+}
+async function readAccount(user, token, {projectId, fetchImpl, plusAll}) {
   const r = await fetchImpl(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${encodeURIComponent(user.uid)}`, {headers: {authorization: `Bearer ${token}`}});
   if (r.status === 404 || r.status === 403) return {approved: false, plus: false, admin: false};
   if (!r.ok) throw new HttpError(503, '계정 확인 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.');
