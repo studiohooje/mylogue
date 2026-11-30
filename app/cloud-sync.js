@@ -291,6 +291,17 @@ export function syncMetadata() {
 // 4.27.0 DAT-04: 한 번에 보낼 기록 수(트랜잭션 쓰기 한도 500 아래로)
 export const SYNC_CHUNK=400;
 export const chunk=(list,n)=>{const out=[];for(let i=0;i<list.length;i+=n)out.push(list.slice(i,i+n));return out};
+// 5.13.14 서버 기록 합치기: 전체로 읽었으면 그대로, 바뀐 것만 읽었으면 지난 기준(baseline) 위에 덮는다(안 읽힌 건 그대로 = 지워진 게 아님)
+export function remoteFrom(full,baseline,rows,cursor=0){
+  const remote=full?{}:Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,{revision:v.revision,payload:v.payload}]));
+  let maxSeen=cursor;
+  for(const r of rows){
+    if(!validRecordKey(r.id)||!Number.isInteger(r.revision)||r.revision<1||!(typeof r.payload==='string'||r.payload===null))throw Error('서버 기록 형식을 확인해 주세요.');
+    remote[r.id]={revision:r.revision,payload:r.payload};
+    if(r.t>maxSeen)maxSeen=r.t;
+  }
+  return {remote,maxSeen};
+}
 export async function synchronize(db, save, choices={}) {await fsReady();
   const user=auth?.currentUser;
   if(!user||user.uid!==storageAccount())throw Error('먼저 로그인해 주세요.');
@@ -302,12 +313,13 @@ export async function synchronize(db, save, choices={}) {await fsReady();
     if(localStorage.getItem(STORAGE_KEY)!==originalRaw||localStorage.getItem(scopedKey('mylogue.cloud.baseline'))!==originalBaseline||localStorage.getItem(RESTORE_PENDING_KEY))throw Error('다른 탭에서 기록이 변경됐습니다. 페이지를 새로 열고 다시 동기화해 주세요.');
   };
   const collection=fsSDK.collection(firestore,'users',scope,'records');
-  const snapshot=await fsSDK.getDocsFromServer(collection), remote={};
-  snapshot.forEach(doc=>{
-    const value=doc.data();
-    if(!validRecordKey(doc.id)||!Number.isInteger(value.revision)||value.revision<1||!(typeof value.payload==='string'||value.payload===null))throw Error('서버 기록 형식을 확인해 주세요.');
-    remote[doc.id]={revision:value.revision,payload:value.payload};
-  });
+  /* 5.13.14 대표님: 사용자 두 명인데 하루 무료 읽기(5만)를 다 씀 — 저장할 때마다 기록 전체(수백 건)를 읽었다.
+     이제는 지난번 이후 바뀐 기록만 읽는다(서버 updatedAt 기준, 10분 겹쳐 읽기). 기준(baseline)이 없거나 7일이 지나면 한 번 전체. */
+  const cursorKey=scopedKey('mylogue.cloud.cursor'),fullKey=scopedKey('mylogue.cloud.full-at'),cursor=Number(localStorage.getItem(cursorKey))||0,fullAt=Number(localStorage.getItem(fullKey))||0;
+  const full=!Object.keys(baseline).length||!cursor||Date.now()-fullAt>7*864e5;
+  const snapshot=await fsSDK.getDocsFromServer(full?collection:fsSDK.query(collection,fsSDK.where('updatedAt','>',fsSDK.Timestamp.fromMillis(cursor-10*60e3))));
+  const rows=[];snapshot.forEach(doc=>{const value=doc.data();rows.push({id:doc.id,revision:value.revision,payload:value.payload,t:value.updatedAt?.toMillis?.()})});
+  const {remote,maxSeen}=remoteFrom(full,baseline,rows,cursor);
   const plan=planSync(current,remote,baseline,choices,{fresh:isFreshDevice(db,baseline),hold:quarantineKeys(db)});
   cloudState.conflicts=plan.conflicts;
   if(plan.conflicts.length){
@@ -337,6 +349,7 @@ export async function synchronize(db, save, choices={}) {await fsReady();
   for(const w of plan.writes)mergedBaseline[w.key]={payload:w.payload,revision:w.expectedRevision+1};
   localStorage.setItem(scopedKey('mylogue.cloud.baseline'),JSON.stringify(mergedBaseline));
   localStorage.setItem(scopedKey('mylogue.cloud.last-sync'),new Date().toISOString());
+  if(maxSeen)localStorage.setItem(cursorKey,String(maxSeen));if(full)localStorage.setItem(fullKey,String(Date.now()));
   cloudState.conflicts=[];
   return {db:next,conflicts:[]};
 }

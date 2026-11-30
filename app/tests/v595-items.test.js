@@ -407,7 +407,24 @@ test('5.13.12 생활 패턴·리셋 시각, 식단 하루 상태(진행 중·확
   assert.equal(T.dayStatus(db(), '2026-11-29', new Date('2026-11-29T21:00:00')).k, 'open');
   assert.equal(T.dayStatus(db(), '2026-11-29', new Date('2026-11-30T03:00:00')).k, 'open', '리셋(4시) 전엔 아직 그날');
   assert.equal(T.dayStatus(db(), '2026-11-29', new Date('2026-11-30T09:00:00')).k, 'check');
-  assert.equal(T.dayStatus(db({'2026-11-29': 'fasting'}), '2026-11-29', new Date('2026-11-30T09:00:00')).k, 'fasting');
+  assert.equal(T.dayStatus(db({'2026-11-29': 'fasting'}), '2026-11-29', new Date('2026-11-30T09:00:00')).k, 'pfast', '먹은 기록이 있으면 부분 단식');
+  assert.equal(T.STATUS_WORD.pfast, '부분 단식'); assert.equal(T.STATUS_WORD.fasting, '의도적 단식');
   assert.equal(T.dayStatus(db({'2026-11-29': 'complete'}), '2026-11-29', new Date('2026-11-30T09:00:00')).k, 'done');
   assert.equal(M.scoreTone('o'), 'so'); assert.equal(M.scoreTone('f'), 'sf'); assert.equal(M.scoreTone(40), 's1');
+});
+
+test('5.13.14 바뀐 것만 읽은 서버 기록은 지난 기준 위에 덮고, 안 읽힌 건 그대로(지워진 게 아님)', async () => {
+  const {remoteFrom} = await import('../cloud-sync.js');
+  const {planSync} = await import('../cloud-model.js');
+  const base = {'meals~a': {revision: 1, payload: '{"id":"a"}'}, 'meals~b': {revision: 2, payload: '{"id":"b"}'}};
+  const {remote, maxSeen} = remoteFrom(false, base, [{id: 'meals~b', revision: 3, payload: '{"id":"b","x":1}', t: 500}, {id: 'meals~c', revision: 1, payload: null, t: 700}], 100);
+  assert.deepEqual(Object.keys(remote).sort(), ['meals~a', 'meals~b', 'meals~c']);
+  assert.equal(remote['meals~a'].payload, '{"id":"a"}'); assert.equal(remote['meals~b'].revision, 3); assert.equal(maxSeen, 700);
+  // 이 기기가 그대로면 a는 유지(지우지 않음), b는 서버 값
+  const local = {'meals~a': '{"id":"a"}', 'meals~b': '{"id":"b"}'};
+  const plan = planSync(local, remote, base, {}, {});
+  assert.equal(plan.merged['meals~a'], '{"id":"a"}'); assert.equal(plan.merged['meals~b'], '{"id":"b","x":1}');
+  assert.equal(plan.writes.length, 0);
+  // 전체로 읽으면 기준은 무시
+  assert.deepEqual(Object.keys(remoteFrom(true, base, [], 0).remote), []);
 });

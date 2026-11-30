@@ -92,7 +92,7 @@ export function dayScore(db, date){
 // k: none(식사 없음) · open(진행 중) · fasting(단식) · partial(일부만) · check(끝났는데 목표 60% 미만, 상태 안 고름 → 물어봄) · done(점수)
 export function dayStatus(db, date, now = new Date()){
  const st = db.dayStates?.[date], meals = dayMeals(db, date);
- if(st === 'fasting') return {k: 'fasting'};
+ if(st === 'fasting') return {k: meals.length ? 'pfast' : 'fasting'}; /* 5.13.12 공식 이름: 의도적 단식(안 먹음)·부분 단식(일부러 덜 먹음) */
  if(!meals.length) return {k: 'none'};
  if(st === 'partial') return {k: 'partial'};
  const sc = dayScore(db, date), rh = resetHour(prefsOf(db)), end = new Date(`${date}T00:00:00`); end.setDate(end.getDate() + 1); end.setHours(rh, 0, 0, 0);
@@ -103,7 +103,7 @@ export function dayStatus(db, date, now = new Date()){
  return {k: 'done', score: sc};
 }
 export const finalScore = (db, date, now) => { const x = dayStatus(db, date, now); return x.k === 'done' ? x.score?.total ?? null : null; };
-export const STATUS_WORD = {open: '진행 중', fasting: '단식', partial: '일부만 기록', check: '확인 필요'};
+export const STATUS_WORD = {open: '진행 중', fasting: '의도적 단식', pfast: '부분 단식', partial: '일부만 기록', check: '확인 필요'};
 export const scoreWord = v => v==null ? '' : v>=90 ? '아주 좋아요' : v>=75 ? '좋아요' : v>=60 ? '보통' : '아쉬워요';
 
 // 날짜별 값(예정 제외). end까지 days일.

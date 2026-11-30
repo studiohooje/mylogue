@@ -69,7 +69,7 @@ export function buildRecap(db, today){
   const s = db.settings || {}, kGoal = Number(s.calorieGoal) || 0, pGoal = Number(s.proteinGoal) || 0, byDay = new Map(); let foods = 0; const groups = new Set();
   for(const m of (db.meals || [])){ if(!inMonth(m) || m.planned) continue; foods++; groups.add(m.mealGroupId || `${m.date}|${m.slot}`); const d = byDay.get(m.date) || {k: 0, p: 0, c: 0, f: 0}; d.k += Number(m.calories) || 0; d.p += Number(m.protein) || 0; d.c += Number(m.carbs) || 0; d.f += Number(m.fat) || 0; byDay.set(m.date, d); }
   // 2026-11-27 대표님: 파랑·주황은 칼로리 1kcal 초과가 아니라 식단 점수(칼로리·단백질·탄수·지방 100점)로 넉넉하게 — 75점('좋아요') 이상이면 파랑. 점수를 못 내면(목표 없음) 목표 칼로리 +10%까지 파랑
-  const goodDay = (x, date) => { const st = dayStatus(db, date); if(st.k === 'fasting' || st.k === 'partial') return null; /* 5.13.12 단식·일부만은 좋은 날도 나쁜 날도 아님 */ const sc = st.score?.total; /* 5.11.0 그날 고정된 기준으로 */ return sc != null ? sc >= GOOD_SCORE : !kGoal || x.k <= kGoal * 1.1; };
+  const goodDay = (x, date) => { const st = dayStatus(db, date); if(st.k === 'fasting' || st.k === 'pfast' || st.k === 'partial') return null; /* 5.13.12 단식·일부만은 좋은 날도 나쁜 날도 아님 */ const sc = st.score?.total; /* 5.11.0 그날 고정된 기준으로 */ return sc != null ? sc >= GOOD_SCORE : !kGoal || x.k <= kGoal * 1.1; };
   const mealDays = byDay.size, kcalOk = [...byDay.entries()].filter(([date, d]) => d.k > 0 && goodDay(d, date)).length, pOk = pGoal ? [...byDay.values()].filter(d => d.p >= pGoal).length : 0;
   const maxP = [...byDay.entries()].sort((a, b) => b[1].p - a[1].p)[0];
   const dietDots = days.map(d => { const x = byDay.get(d), g = x ? goodDay(x, d) : null; return !x || g === null ? 'none' : g ? 'ok' : 'over'; });

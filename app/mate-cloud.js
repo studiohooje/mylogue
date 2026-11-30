@@ -78,11 +78,28 @@ export async function leaveRoom(room){
 export async function handOver(room, to){ const c = await firestoreContext(); await c.fs.updateDoc(c.fs.doc(c.db, 'rooms', room.id), {ownerUid: to, updatedAt: c.fs.serverTimestamp()}); }
 
 // 글(사진·말)
+/* 5.13.14 방을 열 때마다 최근 글 80개를 다시 읽던 것: 기기에 기억해 두고 새 글만 받는다. 남이 지운 글은 30분마다 한 번 전체로 맞춤 */
+const postCache = new Map();
 export async function listPosts(roomId, n = 80){
-  const c = await firestoreContext(), fs = c.fs;
-  const snap = await fs.getDocs(fs.query(fs.collection(c.db, 'rooms', roomId, 'posts'), fs.orderBy('createdAt', 'desc'), fs.limit(n)));
-  return snap.docs.map(d => { const x = d.data(); return {id: d.id, ...x, takenAt: ms(x.takenAt), createdAt: ms(x.createdAt) || Date.now()}; }).reverse();
+  const c = await firestoreContext(), fs = c.fs, key = `mylogue.mate.posts.${c.user.uid}.${roomId}`, col = fs.collection(c.db, 'rooms', roomId, 'posts');
+  const conv = d => { const x = d.data(); return {id: d.id, ...x, takenAt: ms(x.takenAt), createdAt: ms(x.createdAt) || Date.now()}; };
+  let cache = postCache.get(key); if(!cache) try{ cache = JSON.parse(globalThis.localStorage?.getItem(key) || 'null'); }catch{}
+  const fresh = cache && Array.isArray(cache.posts) && Date.now() - cache.full < 30 * 60e3;
+  let posts;
+  if(fresh){
+    const newest = Math.max(0, ...cache.posts.map(p => p.createdAt || 0));
+    const snap = await fs.getDocs(fs.query(col, fs.where('createdAt', '>', fs.Timestamp.fromMillis(newest)), fs.orderBy('createdAt', 'desc'), fs.limit(n)));
+    const add = snap.docs.map(conv), ids = new Set(add.map(p => p.id));
+    posts = [...cache.posts.filter(p => !ids.has(p.id)), ...add.reverse()].slice(-n);
+    cache = {full: cache.full, posts};
+  } else {
+    const snap = await fs.getDocs(fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(n)));
+    posts = snap.docs.map(conv).reverse(); cache = {full: Date.now(), posts};
+  }
+  postCache.set(key, cache); try{ globalThis.localStorage?.setItem(key, JSON.stringify(cache)); }catch{}
+  return posts;
 }
+export function forgetPost(roomId, id){ for(const [k, v] of postCache) if(k.endsWith(`.${roomId}`)){ v.posts = v.posts.filter(p => p.id !== id); try{ globalThis.localStorage?.setItem(k, JSON.stringify(v)); }catch{} } }
 // 보관 기간이 지난 글 정리: 방을 열 때 한 번(이 실행 동안 방마다 한 번). 지울 게 없으면 읽기 1번만 든다.
 const swept = new Set();
 /* 5.13.8 대표님: 자동 삭제 없앰(비용상 이유가 거의 없음 — 사진 평균 26KB). expireAt은 규칙이 요구해서 계속 붙이지만 아무도 지우지 않는다 */
@@ -112,7 +129,7 @@ export async function deleteMyMatePosts(){
 }
 export async function deletePost(roomId, post){
   const c = await firestoreContext();
-  await c.fs.deleteDoc(c.fs.doc(c.db, 'rooms', roomId, 'posts', post.id));
+  await c.fs.deleteDoc(c.fs.doc(c.db, 'rooms', roomId, 'posts', post.id)); forgetPost(roomId, post.id);
   if(post.photoKey) try{ await workerCall('mate/delete', {key: post.photoKey}); }catch{}
 }
 
@@ -139,9 +156,14 @@ export function photoURL(key){
 export async function photoBlob(key){ const u = await photoURL(key); return (await fetch(u)).blob(); }
 
 // 메이트에게 보여 줄 요약: 공개한 종류만 올리고, 비공개로 바뀐 종류는 내 요약을 지운다. 내용이 같으면 다시 쓰지 않는다.
+/* 5.13.14 마지막으로 올린 요약을 기기에 기억(앱을 열 때마다 같은 요약을 다시 쓰지 않게) */
+const LS_KEY = uid => `mylogue.mate.lastShare.${uid}`;
 const lastShare = new Map();
+let lastShareUid = '';
+const loadLast = uid => { if(lastShareUid === uid) return; lastShareUid = uid; lastShare.clear(); try{ for(const [k, v] of Object.entries(JSON.parse(globalThis.localStorage?.getItem(LS_KEY(uid)) || '{}'))) lastShare.set(k, v); }catch{} };
+const saveLast = uid => { try{ globalThis.localStorage?.setItem(LS_KEY(uid), JSON.stringify(Object.fromEntries(lastShare))); }catch{} };
 export async function syncMyShares(rooms, db, today){
-  const c = await firestoreContext(), fs = c.fs, uid = c.user.uid;
+  const c = await firestoreContext(), fs = c.fs, uid = c.user.uid; loadLast(uid);
   for(const room of rooms){
     if(room.type === 'mine') continue;
     const data = sharesFor(db, today, room.scope);
@@ -157,6 +179,7 @@ export async function syncMyShares(rooms, db, today){
       }
     }
   }
+  saveLast(uid);
 }
 export async function readShares(room, uid){
   const c = await firestoreContext(), fs = c.fs, out = {};
