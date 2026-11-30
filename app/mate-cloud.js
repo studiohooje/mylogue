@@ -14,7 +14,7 @@ export const mateRoomCount = rooms => (rooms || []).filter(r => r && r.type !== 
 export const mateRoomsFull = (rooms, plus) => !plus && Array.isArray(rooms) && mateRoomCount(rooms) >= MATE_ROOMS_FREE;
 // 방 정원: 내가 방장이면 내 플러스 여부로 정해지고, 아니면 앱에선 알 수 없어(서버 규칙이 방장 기준으로 막는다) null.
 export const mateRoomCap = (room, uid, plus) => room?.ownerUid === uid ? (plus ? MATE_MAX_PLUS : MATE_MAX) : (room?.memberIds?.length > MATE_MAX ? MATE_MAX_PLUS : null);
-// 대표님(2026-11-25): 방의 대화·사진은 90일만 보관(지나면 자동 삭제). '내 기록에 남기기'로 옮긴 숫자는 기록으로 영구히 남는다.
+// 대표님(2026-11-25): 방의 대화·사진은 90일만 보관(지나면 자동 삭제) → 5.13.8 자동 삭제 없앰(영구 보관). '내 기록에 남기기'로 옮긴 숫자는 기록으로 영구히 남는다.
 export const MATE_KEEP_DAYS = 90;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz0123456789';
@@ -81,12 +81,13 @@ export async function handOver(room, to){ const c = await firestoreContext(); aw
 export async function listPosts(roomId, n = 80){
   const c = await firestoreContext(), fs = c.fs;
   const snap = await fs.getDocs(fs.query(fs.collection(c.db, 'rooms', roomId, 'posts'), fs.orderBy('createdAt', 'desc'), fs.limit(n)));
-  const since = Date.now() - MATE_KEEP_DAYS * 864e5;
-  return snap.docs.map(d => { const x = d.data(); return {id: d.id, ...x, takenAt: ms(x.takenAt), createdAt: ms(x.createdAt) || Date.now()}; }).filter(p => p.createdAt >= since).reverse();
+  return snap.docs.map(d => { const x = d.data(); return {id: d.id, ...x, takenAt: ms(x.takenAt), createdAt: ms(x.createdAt) || Date.now()}; }).reverse();
 }
 // 보관 기간이 지난 글 정리: 방을 열 때 한 번(이 실행 동안 방마다 한 번). 지울 게 없으면 읽기 1번만 든다.
 const swept = new Set();
+/* 5.13.8 대표님: 자동 삭제 없앰(비용상 이유가 거의 없음 — 사진 평균 26KB). expireAt은 규칙이 요구해서 계속 붙이지만 아무도 지우지 않는다 */
 export async function sweepExpired(roomId){
+  return 0;
   if(swept.has(roomId)) return 0; swept.add(roomId);
   const c = await firestoreContext(), fs = c.fs;
   const snap = await fs.getDocs(fs.query(fs.collection(c.db, 'rooms', roomId, 'posts'), fs.where('expireAt', '<', fs.Timestamp.now()), fs.limit(30)));
@@ -98,6 +99,16 @@ export async function addPost(roomId, {kind = 'photo', text = '', photoKey = '',
   const c = await firestoreContext(), fs = c.fs, id = randomId(20);
   await fs.setDoc(fs.doc(c.db, 'rooms', roomId, 'posts', id), {uid: c.user.uid, name: myMateName(c.user), kind, text: String(text).slice(0, 500), photoKey, photoKind, takenAt: fs.Timestamp.fromMillis(Math.min(takenAt, Date.now())), rec: String(rec).slice(0, 80), createdAt: fs.serverTimestamp(), expireAt: fs.Timestamp.fromMillis(Date.now() + MATE_KEEP_DAYS * 864e5)});
   return id;
+}
+/* 5.13.8 자동 삭제를 없앤 대신: 계정을 지우면 내가 메이트 방에 올린 사진·글도 모두 지운다(사진 파일까지) */
+export async function deleteMyMatePosts(){
+  const c = await firestoreContext(), fs = c.fs, uid = c.user.uid; let n = 0;
+  for(const room of await listRooms()){
+    if(room.type === 'mine') continue;
+    const snap = await fs.getDocs(fs.query(fs.collection(c.db, 'rooms', room.id, 'posts'), fs.where('uid', '==', uid), fs.limit(500)));
+    for(const d of snap.docs){ try{ await deletePost(room.id, {id: d.id, ...d.data()}); n++; }catch{} }
+  }
+  return n;
 }
 export async function deletePost(roomId, post){
   const c = await firestoreContext();

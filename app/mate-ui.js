@@ -87,12 +87,18 @@ async function loadRoom(id){
   }catch(e){ s.err = e.message || '방을 불러오지 못했어요.'; }
   s.loading = ''; $f.render(); scrollFeedEnd(); fillPhotos();
 }
-function scrollFeedEnd(){ globalThis.requestAnimationFrame?.(() => { const f = document.querySelector('.mate-feed'); if(f) f.lastElementChild?.scrollIntoView?.({block: 'end'}); }); }
+/* 5.13.8 대표님: 방을 열면 무조건 맨 아래(가장 최근). 사진이 늦게 떠서 화면이 길어져도 6초 동안은 다시 맨 아래로 — 직접 손가락·휠로 움직이면 멈춤 */
+let stickTill = 0;
+const feedEnd = () => { const f = document.querySelector('.mate-feed'); if(f) f.lastElementChild?.scrollIntoView?.({block: 'end'}); };
+globalThis.addEventListener?.('wheel', () => { stickTill = 0; }, {passive: true});
+globalThis.addEventListener?.('touchmove', () => { stickTill = 0; }, {passive: true});
+function scrollFeedEnd(){ stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(feedEnd); }
 // 사진은 받아서 blob 주소로(로그인 토큰이 필요). 한 번 받은 사진은 이 실행 동안 다시 받지 않는다.
 export function fillPhotos(){
   globalThis.requestAnimationFrame?.(() => {
     for(const img of document.querySelectorAll('img[data-mate-key]')){
       if(img.dataset.loaded) continue; img.dataset.loaded = '1';
+      img.addEventListener('load', () => { if(Date.now() < stickTill) feedEnd(); }, {once: true});
       photoURL(img.dataset.mateKey).then(u => { img.src = u; img.classList.add('on'); }).catch(() => { img.alt = '사진을 불러오지 못했어요'; img.closest('.mate-photo')?.classList.add('fail'); });
     }
   });
@@ -221,8 +227,7 @@ function postSheet(){
   <div class="mate-modes mate-capmodes" role="group" aria-label="사진 종류">${MODES.map(([k, l]) => `<button type="button" class="${c.mode === k ? 'on' : ''}" data-mate-capmode="${k}" aria-pressed="${c.mode === k}">${l}</button>`).join('')}</div>
   ${picks || '<p class="hint">먼저 방을 만들어 주세요.</p>'}
   ${rec ? `<div class="mate-card">${rec}</div>` : ''}
-  <div class="mate-capacts"><button type="button" class="button secondary" data-mate-retake ${s.busy ? 'disabled' : ''}>다시 찍기</button><button type="button" class="button" data-mate-upload ${c.to.length && !s.busy ? '' : 'disabled'}>${s.busy ? '올리는 중…' : c.to.length ? `${c.to.length}개 방에 올리기` : '방을 골라 주세요'}</button></div>
-  <p class="hint">방의 사진은 ${MATE_KEEP_DAYS}일 뒤 자동으로 지워져요.</p></div></div>`;
+  <div class="mate-capacts"><button type="button" class="button secondary" data-mate-retake ${s.busy ? 'disabled' : ''}>다시 찍기</button><button type="button" class="button" data-mate-upload ${c.to.length && !s.busy ? '' : 'disabled'}>${s.busy ? '올리는 중…' : c.to.length ? `${c.to.length}개 방에 올리기` : '방을 골라 주세요'}</button></div></div></div>`;
 }
 function bars(m){
   const row = (l, c, v, g) => `<div class="mate-br"><span style="color:${c}">${l}</span><i><em style="width:${g ? Math.min(100, Math.round(v / g * 100)) : 0}%;background:${c}"></em></i></div>`;
@@ -264,7 +269,7 @@ function settingsView(){
     <label class="check-row disabled"><input type="checkbox" checked disabled> 코치님이 보낸 수업(항상)</label>${[['diet', '식단'], ['body', '수치'], ['workouts', '내가 따로 한 운동']].map(([k, t]) => `<label class="check-row${mine ? '' : ' disabled'}"><input type="checkbox" ${mine ? `data-mc-scope="${esc(l?.id || '')}:${k}"` : 'disabled'} ${l?.scope?.[k] ? 'checked' : ''}> ${t}</label>`).join('')}
     <p class="hint">${mine ? '여기서 한 번만 정하면 돼요. 코치 연동 공유 범위와 같은 설정이에요. 끄면 코치님은 바로 못 봐요.' : '회원이 켠 것만 보여요. 공유를 강요해선 안 됩니다.'}</p></div>
     ${l?.pt?.total ? `<div class="mate-card"><b>수강권 · 회차 장부</b>${passCardHTML(passOf({pt: {...l.pt, agreedAt: l.ptAgreedAt || l.pt.agreedAt}}), {who: mine ? 'member' : 'view', linkId: l.id})}<details class="cl-ledger-fold"><summary>회차 장부 보기 <small>코치님과 같은 장부</small></summary>${ledgerHTML(passOf({pt: l.pt}))}</details></div>` : ''}
-    <p class="mate-foot">대화·사진은 ${MATE_KEEP_DAYS}일 보관 · 연동을 끊으면 이 방도 더는 쓸 수 없어요</p>`; }
+    <p class="mate-foot">연동을 끊으면 이 방도 더는 쓸 수 없어요</p>`; }
   const owner = r.ownerUid === me(), pending = (s.props[r.id] || []).some(p => p.status === 'open');
   return `${head('방 설정', r.name, {back: 'room'})}
   ${r.type === 'friends' ? `<div class="mate-card"><b>메이트 ${r.memberIds.length}명 <small class="hint">(${(cap => cap ? `최대 ${cap}명` : `최대 ${MATE_MAX}명 · 방장이 플러스면 ${MATE_MAX_PLUS}명`)(mateRoomCap(r, me(), isPlus()))})</small></b>${r.memberIds.map(m => `<div class="mate-row" style="justify-content:space-between"><span><span class="mate-av sm" style="--c:${colorOf(m)}">${esc((r.memberNames[m] || '메')[0])}</span>${esc(r.memberNames[m] || '메이트')}${m === r.ownerUid ? ' <span class="mate-tag on">방장</span>' : ''}${m === me() ? ' <small class="hint">나</small>' : ''}</span>${owner && m !== me() ? `<button type="button" class="button secondary" data-mate-hand="${esc(m)}">방장 넘기기</button>` : ''}</div>`).join('')}</div>
@@ -272,8 +277,7 @@ function settingsView(){
   <div class="mate-card"><b>메이트끼리 볼 수 있는 기록</b><p class="hint">세 가지를 따로 정해요. 바꿀 때마다 메이트 모두 동의해야 해요. 한 명이라도 거절하면 그대로예요.</p>
   ${MATE_KINDS.map(k => `<button type="button" class="mate-sw ${r.scope[k] ? 'on' : ''}" data-mate-scope="${k}" ${pending ? 'disabled' : ''} aria-pressed="${r.scope[k]}"><span>${MATE_KIND_LABEL[k]}<small class="hint">${r.scope[k] ? '공개 중' : '비공개'}</small></span><span class="tog"></span></button>`).join('')}
   ${pending ? '<p class="hint warn">변경 요청이 진행 중이에요. 끝나면 다시 바꿀 수 있어요.</p>' : ''}</div>` : '<p class="hint">내 방은 나만 봐요.</p>'}
-  ${s.confirmLeave ? `<div class="mate-card"><b>정말 나갈까요?</b><p class="hint">${r.memberIds.length <= 1 ? '혼자 있는 방이라 나가면 방이 지워져요.' : '내가 올린 사진·글은 보관 기간이 끝날 때까지 남아요. 메이트에게 보이던 내 기록 요약은 바로 지워져요.'}</p><div class="mate-row"><button type="button" class="button" data-mate-leave="yes">나가기</button><button type="button" class="button secondary" data-mate-leave="no">그만두기</button></div></div>` : `<button type="button" class="button secondary" data-mate-leave="ask">방 나가기</button>`}
-  <p class="mate-foot">방의 대화·사진은 ${MATE_KEEP_DAYS}일 뒤 자동으로 지워져요. 기록에 남긴 숫자는 그대로예요.</p>`;
+  ${s.confirmLeave ? `<div class="mate-card"><b>정말 나갈까요?</b><p class="hint">${r.memberIds.length <= 1 ? '혼자 있는 방이라 나가면 방이 지워져요.' : '내가 올린 사진·글은 방에 남아요. 메이트에게 보이던 내 기록 요약은 바로 지워져요.'}</p><div class="mate-row"><button type="button" class="button" data-mate-leave="yes">나가기</button><button type="button" class="button secondary" data-mate-leave="no">그만두기</button></div></div>` : `<button type="button" class="button secondary" data-mate-leave="ask">방 나가기</button>`}`;
 }
 function qrSVG(text){ try{ const m = qrMatrix(text), n = m.length, q = 2; let d = ''; m.forEach((row, y) => row.forEach((on, x) => { if(on) d += `M${x + q} ${y + q}h1v1h-1z`; })); return `<svg viewBox="0 0 ${n + q * 2} ${n + q * 2}" class="mate-qr" role="img" aria-label="초대 QR 코드"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#101625"/></svg>`; }catch{ return ''; } }
 function inviteView(){
@@ -290,7 +294,7 @@ function joinView(){
   const inv = j.inv;
   return `${head('초대받았어요', '', {back: 'rooms'})}<div class="mate-card"><b class="mate-big">${esc(inv.inviterName)} 님이 '${esc(inv.roomName)}'에 초대했어요</b><p class="hint">메이트 ${inv.memberCount}명 · 사진으로 체중·식사·운동을 같이 남기는 방이에요.</p>
   <b>이 방에서는 메이트끼리 이 기록을 서로 볼 수 있어요</b><div class="mate-list">${MATE_KINDS.map(k => `<div class="mate-li"><b>${MATE_KIND_LABEL[k]}</b><span>${inv.scope[k] ? '서로 볼 수 있어요(보기만)' : '보지 않아요'}</span></div>`).join('')}</div>
-  <p class="hint">나중에 바꾸려면 메이트 모두 동의해야 해요. 방의 대화·사진은 ${MATE_KEEP_DAYS}일 동안 보관돼요.</p>
+  <p class="hint">나중에 바꾸려면 메이트 모두 동의해야 해요.</p>
   ${roomsFull() ? `<p class="hint">${FULL_WHY}</p>` : ''}<button type="button" class="button" data-mate-joinok ${s.busy || roomsFull() ? 'disabled' : ''}>${s.busy ? '들어가는 중…' : '동의하고 들어가기'}</button><button type="button" class="button secondary" data-mate-go="rooms">들어가지 않기</button></div>`;
 }
 function createView(){
@@ -313,7 +317,7 @@ function pickerSheet(){
   const pk = st().picker; if(!pk) return '';
   const rows = (pk.items || []).map(x => `<button type="button" class="mate-pickph" data-mate-pickph="${esc(x.roomId)}|${esc(x.id)}"><img alt="${esc(x.when)}에 찍은 사진" data-mate-key="${esc(x.photoKey)}"><span>${esc(x.when)}<small>${esc(x.room)}</small></span></button>`).join('');
   return `<div class="mate-ov" data-mate-ovclose><div class="mate-sheet" role="dialog" aria-label="메이트로그에서 가져오기"><div class="mate-sh"><b>메이트로그에서 가져오기</b><button type="button" class="mate-ib" data-mate-pickclose aria-label="닫기">✕</button></div>
-  <p class="hint">최근 ${MATE_KEEP_DAYS}일 안에 내가 메이트 방에 올린 사진이에요. 고르면 '몇 명이서 먹었나요?'로 이어져요.</p>
+  <p class="hint">내가 메이트 방에 올린 사진이에요. 고르면 '몇 명이서 먹었나요?'로 이어져요.</p>
   ${pk.loading ? '<p class="hint">불러오는 중…</p>' : rows ? `<div class="mate-pickgrid">${rows}</div>` : '<p class="hint">아직 올린 사진이 없어요. 메이트 탭에서 먹은 것을 찍어 올려 보세요.</p>'}</div></div>`;
 }
 

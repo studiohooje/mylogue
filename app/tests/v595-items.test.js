@@ -367,3 +367,17 @@ test('5.13.7 계획에 없던 유산소·복근 홈트는 웨이트 순서를 �
   const ap = R.actPlan(db, '2026-11-30', 7);
   assert.deepEqual(Object.keys(ap), ['2026-12-02']);
 });
+
+test('5.13.8 메이트 방: 사진이 늦게 떠도 맨 아래로(직접 움직이면 멈춤)', () => {
+  const mu = readFileSync(new URL('../mate-ui.js', import.meta.url), 'utf8');
+  assert.match(mu, /img\.addEventListener\('load', \(\) => \{ if\(Date\.now\(\) < stickTill\) feedEnd\(\); \}/);
+  assert.match(mu, /addEventListener\?\.\('touchmove', \(\) => \{ stickTill = 0; \}/);
+});
+
+test('5.13.8 메이트 자동 삭제 없앰, 계정 삭제 때 메이트 사진·글 지움, 약관 문구', () => {
+  const mc = readFileSync(new URL('../mate-cloud.js', import.meta.url), 'utf8'), cs = readFileSync(new URL('../cloud-sync.js', import.meta.url), 'utf8');
+  assert.match(mc, /export async function sweepExpired\(roomId\)\{\n  return 0;/);
+  assert.match(mc, /export async function deleteMyMatePosts\(\)/);
+  assert.match(cs, /m\.deleteMyMatePosts\(\)/);
+  for(const f of ['../privacy.html', '../terms.html', '../help.js', '../landing.js', '../story.html']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /90일 뒤 (지워|사라)|90일 보관/);
+});

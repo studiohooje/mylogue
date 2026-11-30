@@ -260,6 +260,7 @@ export async function deleteAccount({onStep=()=>{}}={}){await fsReady();
     let snap;try{snap=await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users',uid,sub))}catch(e){if(String(e?.code||'').includes('permission'))throw Error('서버가 아직 앱 안 삭제를 받을 준비가 안 됐어요. studiohooje@gmail.com으로 삭제를 요청해 주시면 바로 지워 드릴게요.');throw e}
     for(let i=0;i<snap.docs.length;i+=400){const b=fsSDK.writeBatch(firestore);snap.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
   }
+  /* 5.13.8 메이트 방에 올린 사진·글(자동 삭제가 없어져서) */onStep('메이트 사진 삭제');try{const m=await import('./mate-cloud.js');await m.deleteMyMatePosts()}catch(e){console.warn('메이트 사진 삭제 실패',e?.code||e)}
   onStep('계정 정보 삭제');
   await fsSDK.deleteDoc(profileRef(uid));
   onStep('이 기기 기록 삭제');
