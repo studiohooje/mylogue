@@ -140,7 +140,7 @@ function postHTML(p, r, cont = false){
   const nameBtn = mine || cont ? '' : `<div class="mate-who"><button type="button" class="mate-name" data-mate-who="${esc(p.uid)}">${esc(name)}</button></div>`;
   const bub = p.kind === 'text' ? `<div class="mate-bub mate-txt">${esc(p.text)}</div>`
     : `<div class="mate-bub mate-pic"><div class="mate-photo"><img alt="${esc(name)}님이 ${esc(hmOf(p.takenAt))}에 찍은 사진" data-mate-key="${esc(p.photoKey)}"></div>${p.rec ? `<div class="mate-rec">✓ ${esc(p.rec)}</div>` : ''}</div>`;
-  const acts = mine ? `<div class="mate-acts">${p.kind !== 'text' && p.photoKind !== 'scale' ? `<button type="button" data-mate-tofood="${esc(p.id)}">식단으로 가져오기</button>` : ''}<button type="button" data-mate-del="${esc(p.id)}">지우기</button></div>` : '';
+  const acts = mine ? `<div class="mate-acts">${p.kind !== 'text' && p.photoKind !== 'scale' ? `<button type="button" data-mate-tofood="${esc(p.id)}">식단으로 가져오기</button>` : ''}${/* 5.13.22 대표님: 내 사진만 저장 */p.photoKey ? `<button type="button" data-mate-save="${esc(p.id)}">저장</button>` : ''}<button type="button" data-mate-del="${esc(p.id)}">지우기</button></div>` : '';
   return `<div class="mate-msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}">${who}<div class="mate-col">${nameBtn}<div class="mate-line">${bub}<time>${esc(hmOf(p.takenAt || p.createdAt))}</time></div>${acts}</div></div>`;
 }
 function proposalHTML(p, r){
@@ -401,6 +401,17 @@ async function uploadCap(){
     if(done.length){ if(!c.quick) saveLast([...c.to]); URL.revokeObjectURL(c.url); s.cap = null; const names = done.map(id => roomById(id)?.name).filter(Boolean).join(' · '); $f.toast(`${names}에 올렸어요${rec ? ` · ${rec}` : ''}${c.quick ? '' : '. 다음에도 이 방들이 먼저 골라져요'}`); if(!done.includes(s.roomId)) s.roomId = done[0]; loadRoom(s.roomId); }
     else { $f.toast(fail[0] || '올리지 못했어요.'); $f.render(); }
 }
+/* 5.13.22 대표님: 메이트에 올린 내 사진 저장 — 기기에 이미 받아 둔 사진을 씀(서버 요청 없음). 아이폰은 공유 창(사진에 저장), 안 되면 파일로 받기 */
+async function savePhoto(p){
+  try{
+    const b = await photoBlob(p.photoKey), d = new Date(p.takenAt || p.createdAt || Date.now()), pad = n => String(n).padStart(2, '0');
+    const ext = /webp/.test(b.type) ? 'webp' : 'jpg', name = `mylogue-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+    const file = new File([b], name, {type: b.type || 'image/jpeg'});
+    if(navigator.canShare?.({files: [file]})){ try{ await navigator.share({files: [file]}); return; }catch(e){ if(e?.name === 'AbortError') return; } }
+    const u = URL.createObjectURL(file), a = Object.assign(document.createElement('a'), {href: u, download: name}); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    $f.toast('사진을 저장했어요.');
+  }catch(e){ $f.toast(e.message || '사진을 저장하지 못했어요.'); }
+}
 // 5.4.3 대표님: 홈 '바로 찍기' — 카메라 바로 → 맨 위 방에 올리고 그 방으로
 async function quickShoot(){
   const s = st();
@@ -466,6 +477,7 @@ export async function mateClick(t){
     if(s.confirmDel !== p.id){ s.confirmDel = p.id; $f.toast('한 번 더 누르면 지워요(방에서만 지워지고, 기록에 남긴 숫자는 그대로).'); return true; }
     s.confirmDel = ''; deletePost(r.id, p).then(() => { s.posts[r.id] = (s.posts[r.id] || []).filter(x => x.id !== p.id); $f.toast('지웠어요.'); $f.render(); fillPhotos(); }).catch(e => $f.toast(e.message)); return true;
   }
+  if(d.mateSave){ const r = roomById(s.roomId), p = (s.posts[r?.id] || []).find(x => x.id === d.mateSave && x.uid === me()); if(p?.photoKey) await savePhoto(p); return true; }
   if(d.mateTofood){ const r = roomById(s.roomId), p = (s.posts[r?.id] || []).find(x => x.id === d.mateTofood); if(p) openFood(p, r?.name); return true; }
   if(d.matePickph){ const [rid, pid] = d.matePickph.split('|'), p = (s.posts[rid] || []).find(x => x.id === pid); s.picker = null; if(p) openFood(p, roomById(rid)?.name); return true; }
   if(d.matePickclose !== undefined){ s.picker = null; $f.render(); return true; }

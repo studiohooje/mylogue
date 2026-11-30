@@ -497,3 +497,9 @@ test('5.13.21 메이트 식사 시각은 한국 시각(저장된 UTC를 그대�
   assert.equal(m.meals[0].at, want);
   if(new Date().getTimezoneOffset() === -540) assert.equal(m.meals[0].at, '09:17');
 });
+
+test('5.13.22 메이트: 내 사진에만 저장 버튼', () => {
+  const src = readFileSync(new URL('../mate-ui.js', import.meta.url), 'utf8');
+  assert.match(src, /const acts = mine \?[^\n]*data-mate-save=/);
+  assert.match(src, /x\.id === d\.mateSave && x\.uid === me\(\)/);
+});
