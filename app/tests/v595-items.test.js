@@ -451,3 +451,8 @@ test('5.13.16 단위를 바꾸면 숫자도 그 단위로(kg↔lb↔단계)', as
   assert.equal(convertLoad(45, 'kg', 'level', {spec: {levelFirst: 2.3, levelStep: 2.3}}), 20);
   assert.equal(convertLoad('', 'kg', 'level'), '');
 });
+
+test('5.13.17 종목 목록: 고른 부위 겹침 개수보다 이 헬스장에서 자주 한 순', () => {
+  const src = readFileSync(new URL('../quick-entry.js', import.meta.url), 'utf8');
+  assert.match(src, /\(tMatch\(b\)>0\)-\(tMatch\(a\)>0\)\|\|fb\.gym-fa\.gym/);
+});
