@@ -566,6 +566,9 @@ test('5.13.29 프론트 로우는 따로 기준 운동, 헬스장 프론트 로�
   const shared = {gymMachines: [{id: 'gx:1', modelId: 'bm:newtech-wellness:m-torture:front-row', gymName: 'G', name: '프론트 로우'}]};
   assert.equal(M.brandMachinesAt(shared, 'G', 'exercise:프론트 로우').length, 1);
   assert.equal(M.brandMachinesAt(shared, 'G', 'exercise:체스트 서포티드 T바 로우').length, 0);
+  const gym = {gymMachines: [...shared.gymMachines, {id: 'gx:2', modelId: 'bm:newtech-wellness:m-torture:seated-row', gymName: 'G'}]};
+  assert.deepEqual(M.brandMachinesAt(gym, 'G', 'exercise:프론트 로우').map(m => m.id), ['bm:newtech-wellness:m-torture:front-row'], '프론트 로우엔 프론트 로우 머신만');
+  assert.ok(!M.brandMachinesAt(gym, 'G', 'exercise:시티드 로우 머신').some(m => /front-row/.test(m.id)), '시티드 로우엔 안 섞임');
 });
 
 test('5.13.29 예전 프론트 로우 머신 기록을 프론트 로우 종목으로 옮긴다(한 번만, 다른 기록은 그대로)', async () => {
