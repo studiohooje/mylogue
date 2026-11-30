@@ -513,3 +513,41 @@ test('5.13.24 오늘도 목표 60% 이상이면 점수를 바로(live), 적으�
   assert.ok(T.dayStatus(db(2213), '2026-11-30', now).score.total > 0);
   assert.equal(T.dayStatus(db(500), '2026-11-30', now).k, 'open');
 });
+
+test('5.13.25 가슴·삼두를 했는데 시작 때 고른 부위(어깨·하체)나 곁들인 몇 세트 때문에 다른 차례를 지우지 않는다', async () => {
+  const R = await import('../workout-rotation.js');
+  const S = (id, parts) => ({id, parts, items: []});
+  const rot = {on: true, mode: 'mix', slots: [S('a', ['가슴', '삼두']), S('b', ['등', '이두']), S('c', ['하체']), S('d', ['어깨', '가슴', '삼두']), S('e', ['등', '이두']), S('f', ['하체', '어깨'])], fixed: {0: 'rest', 3: 'rest'}, off: [], restMust: true, maxRun: 4, addons: [], start: '2026-11-29', startIdx: 0};
+  const E = (name, part, n) => ({name, part, sets: Array.from({length: n}, () => ({weight: 20, reps: 10, completed: true}))});
+  const w = {id: 'w', date: '2026-11-30', title: '가슴·삼두', targets: ['웨이트', '웨이트:어깨', '웨이트:가슴', '웨이트:팔', '웨이트:하체'], exercises: [E('페이스 풀', '등', 4), E('벤치 프레스', '가슴', 34), E('케이블 푸시다운', '삼두', 10)]};
+  const f = R.forecast({settings: {schedule: {rot}}, workouts: [w]}, '2026-12-01', 4);
+  const T = d => f[d].rest ? '휴식' : R.slotTitle(f[d].slot);
+  assert.equal(T('2026-12-01'), '등·이두');
+  assert.equal(T('2026-12-02'), '휴식');
+  assert.equal(T('2026-12-03'), '하체');
+  assert.equal(T('2026-12-04'), '어깨·가슴·삼두');
+});
+
+test('5.13.25 큰 부위로 차례를 맞추고, 팔만·유산소만 한 날은 보너스(차례·연속 일수 안 흔듦), 어깨를 많이 한 날은 어깨·가슴', async () => {
+  const R = await import('../workout-rotation.js');
+  const S = (id, parts) => ({id, parts, items: []});
+  const rot = {on: true, mode: 'mix', slots: [S('a', ['가슴', '삼두']), S('b', ['등', '이두']), S('c', ['하체']), S('d', ['어깨', '가슴', '삼두']), S('e', ['등', '이두']), S('f', ['하체', '어깨'])], fixed: {0: 'rest', 3: 'rest'}, off: [], restMust: true, maxRun: 2, addons: [], start: '2026-11-29', startIdx: 0};
+  const E = (name, part, n, kind) => ({name, part, kind, sets: Array.from({length: n}, () => ({weight: 20, reps: 10, completed: true}))});
+  const W = (date, ex) => ({id: date, date, targets: ['웨이트'], exercises: ex});
+  const T = (ws, from, n) => { const f = R.forecast({settings: {schedule: {rot}}, workouts: ws}, from, n); return Object.keys(f).sort().map(d => f[d].rest ? '휴식' : R.slotTitle(f[d].slot)); };
+  const mon = W('2026-11-30', [E('벤치 프레스', '가슴', 20), E('케이블 푸시다운', '삼두', 8)]), tue = W('2026-12-01', [E('랫 풀다운', '등', 20), E('바벨 컬', '이두', 8)]);
+  // 수요일(고정 휴식)에 팔만, 또는 유산소만 → 목요일은 그대로 하체(연속 2일 제한에도 안 걸림)
+  assert.deepEqual(T([mon, tue], '2026-12-03', 2), ['하체', '어깨·가슴·삼두']);
+  assert.deepEqual(T([mon, tue, W('2026-12-02', [E('바벨 컬', '이두', 12), E('케이블 푸시다운', '삼두', 12)])], '2026-12-03', 2), ['하체', '어깨·가슴·삼두']);
+  assert.deepEqual(T([mon, tue, W('2026-12-02', [E('러닝머신', '', 1, 'cardio')])], '2026-12-03', 2), ['하체', '어깨·가슴·삼두']);
+  // 월요일에 어깨를 가슴만큼 했으면 어깨·가슴·삼두 차례를 한 것 → 남은 가슴·삼두는 뒤에
+  const monS = W('2026-11-30', [E('숄더 프레스', '어깨', 15), E('벤치 프레스', '가슴', 15), E('케이블 푸시다운', '삼두', 6)]);
+  assert.deepEqual(T([monS], '2026-12-01', 4), ['가슴·삼두', '휴식', '등·이두', '하체']);
+});
+
+test('5.13.25 끝낼 때 시작 때 고른 부위를 실제 세트 부위로 덮어씀', async () => {
+  const {finalTargets} = await import('../workout-name.js');
+  const S = n => Array.from({length: n}, () => ({weight: 20, reps: 10, completed: true}));
+  assert.deepEqual(finalTargets({targets: ['웨이트', '웨이트:어깨', '웨이트:하체', '러닝'], exercises: [{name: '벤치 프레스', part: '가슴', sets: S(5)}, {name: '케이블 푸시다운', part: '삼두', sets: S(3)}]}), ['웨이트', '웨이트:가슴', '웨이트:삼두', '러닝']);
+  assert.deepEqual(finalTargets({targets: ['웨이트', '웨이트:등'], exercises: []}), ['웨이트', '웨이트:등']);
+});

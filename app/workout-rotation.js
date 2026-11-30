@@ -40,14 +40,20 @@ export function rotOf(db){
 // 그날 실제로 한 웨이트 부위
 export function doneParts(db, date){
   const ws = (db.workouts || []).filter(w => w.date === date && !w.planned && w.status !== 'planned' && !w.rest);
-  const ps = new Set(); for(const w of ws){ for(const [p] of setsByPart(w.exercises || [])) ps.add(p); for(const p of chosenParts(w.targets || [])) ps.add(p); }
+  /* 5.13.25 대표님: 시작할 때 고른 부위(어깨·가슴·팔·하체)까지 '한 부위'로 세서 가슴·삼두 날이 어깨·가슴·삼두 차례를 지웠다 → 실제 세트를 한 부위만, 세트가 없을 때만 고른 부위 */
+  const ps = new Set(); for(const w of ws){ const done = setsByPart(w.exercises || []), tot = done.reduce((a, [, n]) => a + n, 0); for(const [p, n] of done) if(n >= tot * 0.2 || p === done[0][0]) ps.add(p); /* 곁들인 몇 세트(페이스 풀 4세트)는 차례를 바꾸지 않음 */ if(!done.length) for(const p of chosenParts(w.targets || [])) for(const x of p === '팔' ? ['이두', '삼두'] : [p]) ps.add(x); }
   if(!ps.size) for(const w of ws) for(const e of w.exercises || []) if(e.kind === 'cardio' || /필라테스|요가|스트레칭/.test(`${e.name} ${e.part}`)) ps.add(ACT(e));
   return {any: ws.length > 0, parts: [...ps], cardio: ws.some(w => (w.exercises || []).some(e => e.kind === 'cardio') || (w.targets || []).some(t => String(t).startsWith('러닝')))};
 }
 const overlap = (a = [], b = []) => a.filter(x => b.includes(x)).length;
-const MINOR = new Set(['복근', '유산소', '필라테스', '요가', '스트레칭']);
-/* 유산소·복근 같은 건 그것만으로 된 차례가 순서에 있을 때만 센다 */
-export const mainParts = (dp, r) => { const own = new Set((r?.slots || []).filter(s => !s.rest && (s.parts || []).length && s.parts.every(p => MINOR.has(p))).flatMap(s => s.parts)); return (dp.parts || []).filter(p => !MINOR.has(p) || own.has(p)); };
+/* 5.13.25 대표님: 차례는 큰 부위(가슴·등·하체·전신)로 정하고, 어깨는 그날 많이 했을 때만 메인. 이두·삼두·복근·유산소·필라테스 등은 보조 —
+   그것만 한 날은 '보너스 운동'(기록은 그대로, 차례·연속 일수는 쉰 날처럼). 단, 그것만으로 된 차례가 순서에 있으면(5분할 팔 날 등) 그 차례로 센다 */
+const BIG = new Set(['가슴', '등', '하체', '전신']);
+const isMain = p => BIG.has(p) || p === '어깨';
+export const slotMain = s => { const p = s?.parts || []; const m = p.filter(isMain); return m.length ? m : p; };
+export const mainParts = (dp, r) => { const ps = dp.parts || [], m = ps.filter(isMain); if(m.length) return m; const own = new Set((r?.slots || []).filter(s => !s.rest && !(s.parts || []).some(isMain)).flatMap(s => s.parts || [])); return ps.filter(p => own.has(p)); };
+/* 메인이 맞는 차례를 고르고, 그 차례의 메인 중 안 한 게 있으면 감점(가슴 날이 어깨·가슴 차례를 지우지 않게) */
+const fit = (s, parts) => { const sm = slotMain(s); if(sm.includes('전신') || parts.includes('전신')) return parts.length ? 1 : -1; const hit = overlap(sm, parts); return hit ? hit * 4 - sm.filter(x => !parts.includes(x)).length : -1; };
 
 // 오늘까지의 기록으로 줄(queue)을 진행하고, 오늘(아직 안 했으면)부터 days일 앞까지 예정을 만든다
 export function forecast(db, today, days = 14){
@@ -58,7 +64,7 @@ export function forecast(db, today, days = 14){
   { const c = cycle(); const i0 = Math.min(r.startIdx, Math.max(0, c.length - 1)); q = [...c.slice(i0), ...c.slice(0, i0)]; fill(); }
   const take = (parts) => { // 실제로 한 부위를 따라 줄에서 지운다
     if(r.mode === 'weekday') return;
-    let best = -1, bs = 0; for(let i = 0; i < Math.min(q.length, n + 1); i++){ const s = q[i]; if(s.rest) continue; const o = overlap(s.parts, parts); if(o > bs){ bs = o; best = i; } }
+    let best = -1, bs = -Infinity; for(let i = 0; i < Math.min(q.length, n + 1); i++){ const s = q[i]; if(s.rest) continue; const o = fit(s, parts); if(o >= 0 && o > bs){ bs = o; best = i; } }
     if(best < 0) return;
     if(q[0]?.rest && best > 0 && r.restMust) { q.splice(best, 1); fill(); return; }
     if(!r.restMust) { while(q[0]?.rest && best > 0){ q.shift(); best--; } }

@@ -130,7 +130,7 @@ function dots(db, date) {
 function cellLines(db, date, today) {
   const lines = [], real = realWorkouts(db, date);
   /* 2026-11-29 리모델링: 한 것은 채운 칸(w·r), 예정은 점선 칸(p·pr·x·c·pm) */
-  if (real.length) lines.push(['w', daySummary(real).replace(/웨이트\(([^)]*)\)/g, '$1').replace(/ \+ /g, ' '), '', '', `${real.reduce((a, w) => a + (w.exercises || []).length, 0)}종목`]);
+  if (real.length) lines.push(['w', (real.map(w => w.title).filter(Boolean).join(' ') || daySummary(real)).replace(/웨이트\(([^)]*)\)/g, '$1').replace(/ \+ /g, ' '), '', '', `${real.reduce((a, w) => a + (w.exercises || []).length, 0)}종목`]);
   else if ((db.workouts || []).some(w => w.date === date && w.rest) || (db.settings?.restDates || []).includes(date)) lines.push(['r', '휴식', '', '', '의도적 휴식']);
   else if (date >= today) { const p = planFor(db, date); if (p) { if (!(p.rest && (p.addons || []).length)) lines.push([p.off ? 'x' : p.rest ? 'pr' : 'p', p.off ? '불가' : p.closed ? `${p.title}·휴관` : p.title, '', '', p.off || p.rest ? '' : p.items?.length ? `루틴 ${p.items.length}종목` : p.from === 'rot' ? '부위만' : '']); for (const a of p.addons || []) lines.push(['c', a.title || a.kind || '유산소', ACT_COLOR[a.kind] || ACT_COLOR['유산소'], '', a.min ? `${a.min}분` : '']); } }
   if (date >= today) { const pm = (db.meals || []).filter(m => m.date === date && m.planned); if (pm.length) { const g = mealGroups(pm); lines.push(['pm', `${g.length > 1 ? `식사 예정 ${g.length}` : '식사 예정'}`, '', '', `${Math.round(mealTotals(pm).calories).toLocaleString('ko-KR')}kcal`]); } }

@@ -8,7 +8,7 @@ import {openSnapCamera} from './snap-camera.js';
 import {aiRequest} from './ai-client.js';
 import {clearLive,liveActive} from './live-session.js';
 import {checkWorkout,applyFix} from './workout-check.js';
-import {nameSuggestion,titleOptions} from './workout-name.js';
+import {nameSuggestion,titleOptions,finalTargets} from './workout-name.js';
 import {aiReviewPrompt,parseAiReview,sessionTimes} from './session-summary.js';
 import {quickWorkoutRecord,lastSession,findMachine,countRow,mealToRow} from './quick-entry.js';
 import {prefillFor,withUnitMemory} from './set-prefill.js';
@@ -19,7 +19,7 @@ import {importClick} from './import-actions.js';
 const cur=()=>($s.db.workouts||[]).find(w=>w.id===$s.quickWorkout?.workoutId);
 const put=w=>{$s.db=$f.save({...$s.db,workouts:$s.db.workouts.map(x=>x.id===w.id?w:x)})};
 function openSummary(){const s=$s.quickWorkout;if(!cur()){$f.toast('아직 저장된 세트가 없어요. 세트를 하나 이상 저장하면 끝낼 수 있어요.');return}s.ask=null;$s.sumSt={};$s.modal='workout-summary';$f.render();document.querySelector?.('.sheet')?.scrollTo?.({top:0})}
-function finish(){const s=$s.quickWorkout,w=cur();if(!w){$s.modal=null;$f.render();return}try{const cr=s?.coachRoutine;if(cr?.id&&!String(cr.id).startsWith('class-')){const names=new Set((w.exercises||[]).map(e=>e.name));$s.coach?.reportRoutine?.(cr.id,{date:w.date,done:(cr.names||[]).filter(n=>names.has(n)).length,total:(cr.names||[]).length})}}catch{}const st=$s.sumSt||{},typed=String(document.getElementById('ss-name-input')?.value??'').trim().slice(0,40),title=typed||st.title||titleOptions($s.db,w).first;put({...w,title,finishedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});try{if(s?.rest)cancelRestNotice()}catch{}clearLive();$s.quickWorkout=null;$s.sumSt=null;$s.airSt=null;$s.modal=null;$s.selectedDate=w.date;$f.render();$f.toast('오늘 운동을 기록했어요. 잘했어요!')}
+function finish(){const s=$s.quickWorkout,w=cur();if(!w){$s.modal=null;$f.render();return}try{const cr=s?.coachRoutine;if(cr?.id&&!String(cr.id).startsWith('class-')){const names=new Set((w.exercises||[]).map(e=>e.name));$s.coach?.reportRoutine?.(cr.id,{date:w.date,done:(cr.names||[]).filter(n=>names.has(n)).length,total:(cr.names||[]).length})}}catch{}const st=$s.sumSt||{},typed=String(document.getElementById('ss-name-input')?.value??'').trim().slice(0,40),title=typed||st.title||titleOptions($s.db,w).first;put({...w,title,targets:finalTargets(w),finishedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});try{if(s?.rest)cancelRestNotice()}catch{}clearLive();$s.quickWorkout=null;$s.sumSt=null;$s.airSt=null;$s.modal=null;$s.selectedDate=w.date;$f.render();$f.toast('오늘 운동을 기록했어요. 잘했어요!')}
 const pendingOf=s=>{const w=document.getElementById('q-set-weight'),r=document.getElementById('q-set-reps');return {n:(s.sets||[]).filter(x=>x.exerciseId===s.exerciseId&&x.machineId===s.machineId).length+1,weight:w?.value??s.weight,reps:r?.value??s.reps,unit:s.unit}};
 const hasPending=s=>!!(s?.editing&&s.editIndex<0&&s.touched);
 export function liveClick(t){if(coachLiveClick(t))return true;

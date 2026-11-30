@@ -12,6 +12,8 @@ export function partOfExercise(e={}){const x=(e.exerciseId&&EXERCISE_CATALOG.fin
 // 부위별 세트 수(웜업·안 한 세트 제외), 많은 순
 export function setsByPart(exercises=[]){const m=new Map();for(const e of exercises){if(e.kind==='cardio')continue;const p=partOfExercise(e);if(!p)continue;const n=(e.sets||[]).filter(s=>s.completed!==false&&!isWarm(s)).length;if(n)m.set(p,(m.get(p)||0)+n)}return [...m.entries()].sort((a,b)=>b[1]-a[1])}
 // 고른 부위: targets ['웨이트','웨이트:가슴',…] → ['가슴',…], '전신'은 따로
+/* 5.13.25 대표님: 시작할 때 고른 부위는 시작용 — 끝낼 때 실제로 세트를 한 부위로 덮어쓴다(세트가 없으면 그대로) */
+export function finalTargets(w={}){const by=setsByPart(w.exercises||[]),t=w.targets||[];if(!by.length)return t;const rest=t.filter(x=>!x.startsWith('웨이트:')&&x!=='웨이트');return ['웨이트',...by.map(([p])=>`웨이트:${p}`),...rest]}
 export function chosenParts(targets=[]){return (targets||[]).filter(t=>t.startsWith('웨이트:')).map(t=>t.slice(4))}
 const join=a=>a.join('·');
 // 이름 제안: {title, kind:'order'|'free'|'swap'|'thin'|'whole'|'same', line, options:[{label,title}], chosen}
