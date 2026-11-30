@@ -18,12 +18,14 @@ export const PREF_DEFAULTS = Object.freeze({
  cue:'voice',                      // 안내 방식: voice(소리+음성) | sound | vibrate | silent
  keepAwake:true,                   // 계획→안내 중 화면 켜 두기
  aiLinked:false,                   // 3.8.0 AI 도구를 연결한 적 있음 → 종 알림 표시(계정에 동기화)
+ life:'',                          // 5.13.12 생활 패턴: regular | irregular | ''(모름)
+ wake:null, sleepAt:null,          // 규칙적이면 보통 일어나는·자는 시각(정각, 0~23)
  onboarded:false,                  // 시작 문답을 마쳤거나 건너뛰었는지
  hintShown:false                   // 첫 주 '바꾸는 방법' 말풍선을 보여 줬는지
 });
 
 export const SPORTS = [['weight','웨이트(헬스)'],['run','야외 러닝'],['cardio','러닝머신·실내 유산소'],['cycle','사이클·스피닝'],['swim','수영'],['pilates','필라테스'],['yoga','요가'],['ballet','발레·바레'],['crossfit','크로스핏'],['hyrox','하이록스'],['hike','등산·트레킹'],['climb','클라이밍'],['home','맨몸·홈트'],['combat','복싱·격투기'],['ball','구기(축구·테니스·골프 등)']];
-const ALLOWED = {sports:SPORTS.map(x=>x[0]), tracks:['workout','meal','body'], level:['new','mid','pro'], workoutMode:['set','after','guide'], mealMode:['exact','simple','photo','off'], place:['gym','home','multi'], mealLabel:['number','slot'], cue:['voice','sound','vibrate','silent']};
+const ALLOWED = {sports:SPORTS.map(x=>x[0]), tracks:['workout','meal','body'], level:['new','mid','pro'], workoutMode:['set','after','guide'], mealMode:['exact','simple','photo','off'], place:['gym','home','multi'], life:['regular','irregular',''], mealLabel:['number','slot'], cue:['voice','sound','vibrate','silent']};
 
 export function prefsOf(db){
  const raw = (db && db.settings && db.settings.preferences) || {};
@@ -37,6 +39,8 @@ export function prefsOf(db){
  if(!p.tracks.includes('meal')) p.mealMode = 'off';
  p.restSec = Math.min(600, Math.max(15, Number(p.restSec)||PREF_DEFAULTS.restSec));
  p.halo = p.halo !== false;
+ const hr = v => v === null || v === undefined || v === '' ? null : (n => Number.isInteger(n) && n >= 0 && n <= 23 ? n : null)(Number(v));
+ p.life = ALLOWED.life.includes(p.life) ? p.life : ''; p.wake = hr(p.wake); p.sleepAt = hr(p.sleepAt);
  p.glp1 = p.glp1 === true || (Array.isArray(db?.settings?.nutritionProfile?.diets) && db.settings.nutritionProfile.diets.includes('glp1'));
  return p;
 }
@@ -68,7 +72,12 @@ export const QUESTIONS = [
  {key:'glp1', q:'GLP-1 계열 약(위고비·마운자로 등)을 쓰고 있나요?', s:'쓰고 있다면 적게 먹어도 단백질은 먼저 채우도록 목표와 화면을 맞춰요. 언제든 설정에서 바꿀 수 있어요.', o:[
   ['no','아','아니요','일반 기준으로 제안해요'], ['yes','네','네, 쓰고 있어요','단백질을 체중 기준으로 먼저 정하고, 식단 화면에 단백질을 먼저 보여 줘요']]},
  {key:'place', q:'주로 어디서 운동해요?', s:'운동 장소는 설정의 ‘내 운동 장소’에서 이름이나 지도로 찾아 추가해요.', o:[
-  ['gym','헬','헬스장','헬스장 머신 위주로 보여 줘요'], ['home','집','집에서','홈트 장소를 미리 만들어 둘게요'], ['multi','여','여러 곳','장소를 여러 개 등록해요']]}
+  ['gym','헬','헬스장','헬스장 머신 위주로 보여 줘요'], ['home','집','집에서','홈트 장소를 미리 만들어 둘게요'], ['multi','여','여러 곳','장소를 여러 개 등록해요']]},
+ /* 5.13.12 대표님: 생활 패턴 — 필수(규칙적/불규칙), 규칙적이면 선택 심화(일어나는·자는 시각). 하루가 바뀌는 시각(리셋)을 자는 시간 한가운데 정각으로 */
+ {key:'life', q:'평소 생활은 어떤 편이에요?', s:'하루가 바뀌는 시각을 맞추는 데 써요.', o:[
+  ['regular','규','규칙적인 편','대체로 비슷한 시각에 일어나고 자요'], ['irregular','불','불규칙한 편','교대 근무 등으로 날마다 달라요']]},
+ {key:'wake', optional:true, chips:true, q:'보통 몇 시쯤 일어나요?', s:'나중에 입력해도 돼요. 설정 › 나의 기록 방식 › 생활 패턴에서 언제든 바꿀 수 있어요.', o:[4,5,6,7,8,9,10,11,12].map(x=>[String(x),'',`${x}시`])},
+ {key:'sleepAt', optional:true, chips:true, q:'보통 몇 시쯤 자요?', s:'나중에 입력해도 돼요. 설정 › 나의 기록 방식 › 생활 패턴에서 언제든 바꿀 수 있어요.', o:[21,22,23,0,1,2,3,4].map(x=>[String(x),'',x===0?'밤 12시':x<12?`새벽 ${x}시`:`${x-12===0?12:x-12}시`.replace(/^(\d+)시$/,'밤 $1시')])}
 ];
 
 const LABELS = {
@@ -94,14 +103,14 @@ export function onboardingHTML(state){
  }
  const Q = QUESTIONS[step], cur = answers[Q.key];
  const on = v => Q.multi ? (cur||[]).includes(v) : cur===v;
- return `<div class="onb"><div class="onb-top"><div class="onb-dots" aria-label="${step+1} / ${QUESTIONS.length}">${QUESTIONS.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><button type="button" class="text-button" id="onb-skip">건너뛰기</button></div><p class="onb-q">${Q.q}</p>${Q.s?`<p class="onb-s">${Q.s}</p>`:''}${Q.chips?`<div class="onb-chips" role="group">${Q.o.map(([v,,t])=>`<button type="button" class="onb-chip ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}">${t}</button>`).join('')}</div>`:`<div class="onb-opts" role="${Q.multi?'group':'radiogroup'}">${Q.o.map(([v,ic,t,d])=>`<button type="button" class="onb-opt ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}"><span class="onb-ic" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`}<div class="onb-btns">${step?'<button type="button" class="button secondary" id="onb-prev">이전</button>':''}<button type="button" class="button" id="onb-next">${step===QUESTIONS.length-1?'완료':'다음'}</button></div></div>`;
+ return `<div class="onb"><div class="onb-top"><div class="onb-dots" aria-label="${step+1} / ${QUESTIONS.length}">${QUESTIONS.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><button type="button" class="text-button" id="onb-skip">건너뛰기</button></div><p class="onb-q">${Q.q}</p>${Q.s?`<p class="onb-s">${Q.s}</p>`:''}${Q.chips?`<div class="onb-chips" role="group">${Q.o.map(([v,,t])=>`<button type="button" class="onb-chip ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}">${t}</button>`).join('')}</div>`:`<div class="onb-opts" role="${Q.multi?'group':'radiogroup'}">${Q.o.map(([v,ic,t,d])=>`<button type="button" class="onb-opt ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}"><span class="onb-ic" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`}<div class="onb-btns">${step?'<button type="button" class="button secondary" id="onb-prev">이전</button>':''}${Q.optional&&!Q.multi?'<button type="button" class="button secondary" id="onb-later">나중에 입력할게요</button>':''}<button type="button" class="button" id="onb-next">${step===QUESTIONS.length-1?'완료':'다음'}</button></div></div>`;
 }
 
 // 4.7.0 식단을 기록하지 않으면 식단 질문(입력 방식·끼니 부르는 법·GLP-1)은 건너뛴다
 const MEAL_Q = new Set(['mealMode','mealLabel','glp1']);
 export function onboardingMove(state, dir = 1){
  let s = state.step + dir;
- const skip = i => i>=0 && i<QUESTIONS.length && MEAL_Q.has(QUESTIONS[i].key) && !(state.answers.tracks||PREF_DEFAULTS.tracks).includes('meal');
+ const skip = i => i>=0 && i<QUESTIONS.length && ((MEAL_Q.has(QUESTIONS[i].key) && !(state.answers.tracks||PREF_DEFAULTS.tracks).includes('meal')) || (['wake','sleepAt'].includes(QUESTIONS[i].key) && state.answers.life!=='regular'));
  while(skip(s)) s += dir;
  state.step = Math.max(0, s);
  return state;
@@ -109,13 +118,13 @@ export function onboardingMove(state, dir = 1){
 export function onboardingPick(state, value){
  const Q = QUESTIONS[state.step];
  if(Q.multi){ const cur = state.answers[Q.key]||[]; let next = cur.includes(value) ? cur.filter(x=>x!==value) : [...cur, value]; if(!next.length && !Q.optional) next = cur; state.answers[Q.key] = next; }
- else state.answers[Q.key] = value;
+ else state.answers[Q.key] = Q.optional && state.answers[Q.key]===value ? null : value;
  if(Q.key==='mealMode' && value==='off') state.answers.tracks = (state.answers.tracks||PREF_DEFAULTS.tracks).filter(x=>x!=='meal');
 }
 
 export const newOnboarding = db => {
  const p = prefsOf(db);
- return {step:0, answers:{tracks:[...p.tracks], level:p.level, workoutMode:p.workoutMode, mealMode:p.mealMode==='off'&&p.tracks.includes('meal')?'exact':p.mealMode, mealLabel:p.mealLabel, glp1:p.glp1?'yes':'no', place:p.place, sports:[...p.sports]}};
+ return {step:0, answers:{tracks:[...p.tracks], level:p.level, workoutMode:p.workoutMode, mealMode:p.mealMode==='off'&&p.tracks.includes('meal')?'exact':p.mealMode, mealLabel:p.mealLabel, glp1:p.glp1?'yes':'no', place:p.place, sports:[...p.sports], life:p.life||'', wake:p.wake==null?null:String(p.wake), sleepAt:p.sleepAt==null?null:String(p.sleepAt)}};
 };
 
 export function finishOnboarding(db, answers){
@@ -123,6 +132,7 @@ export function finishOnboarding(db, answers){
  if(!(a.tracks||[]).includes('meal')) a.mealMode = 'off';
  else if(a.mealMode==='off') a.mealMode = 'exact';
  const glp = a.glp1==='yes'; delete a.glp1;
+ for(const k of ['wake','sleepAt']) a[k] = a.life==='regular' && a[k]!=null && a[k]!=='' ? Number(a[k]) : null;
  let next = withPrefs(db, {...a, glp1:glp, onboarded:true});
  { const prof = next.settings.nutritionProfile||{}, diets = new Set(prof.diets||[]); glp ? diets.add('glp1') : diets.delete('glp1'); next = {...next, settings:{...next.settings, nutritionProfile:{...prof, diets:[...diets]}}}; }
  if(a.place==='home'){ const gyms = next.settings.gyms||[]; if(!gyms.includes('집')) next = {...next, settings:{...next.settings, gyms:[...gyms, '집']}}; }
@@ -147,6 +157,7 @@ export function prefsSettingsHTML(db){
  <div class="pref-item"><div><b>식단 입력 방식<i class="i-tip" tabindex="0" title="${p.mealMode==='photo'?'‘사진 먼저’는 곧 제공돼요. 그전까지는 정확히로 기록해요':'정확히 = 음식 검색 · 간단히 = 끼니와 대략 열량'}">ⓘ</i></b></div>${seg('mealMode',['exact','simple','photo','off'])}</div>
  <div class="pref-item"><div><b>끼니 부르는 법<i class="i-tip" tabindex="0" title="순서대로 = 식사1·식사2 · 이름으로 = 먹은 시각에 따라 아침·점심·간식·저녁·야식">ⓘ</i></b></div>${seg('mealLabel',['number','slot'])}</div>
  <div class="pref-item"><div><b>GLP-1 계열 약 사용<i class="i-tip" tabindex="0" title="쓰는 중이면 단백질을 체중 기준으로 먼저 채우도록 보여 줘요(식단 목표 문답의 제안도 바뀌어요)">ⓘ</i></b></div><div class="pref-seg"><button type="button" class="${p.glp1?'on':''}" data-pref="glp1" data-pref-value="on" aria-pressed="${p.glp1}">쓰고 있어요</button><button type="button" class="${!p.glp1?'on':''}" data-pref="glp1" data-pref-value="off" aria-pressed="${!p.glp1}">안 써요</button></div></div>
+ <div class="pref-item" id="pref-life"><div><b>생활 패턴<i class="i-tip" tabindex="0" title="하루가 바뀌는 시각을 자는 시간 한가운데로 맞춰요(지금 ${resetHour(p)}시). 모르면 새벽 4시">ⓘ</i></b></div><div class="pref-seg">${[['regular','규칙적'],['irregular','불규칙']].map(([v,t])=>`<button type="button" class="${p.life===v?'on':''}" data-pref="life" data-pref-value="${v}" aria-pressed="${p.life===v}">${t}</button>`).join('')}</div>${p.life==='regular'?`<div class="pref-life"><span>일어나는 시각</span><div class="pref-chips">${[4,5,6,7,8,9,10,11,12].map(x=>`<button type="button" class="${p.wake===x?'on':''}" data-pref="wake" data-pref-value="${x}" aria-pressed="${p.wake===x}">${x}시</button>`).join('')}</div><span>자는 시각</span><div class="pref-chips">${[21,22,23,0,1,2,3,4].map(x=>`<button type="button" class="${p.sleepAt===x?'on':''}" data-pref="sleepAt" data-pref-value="${x}" aria-pressed="${p.sleepAt===x}">${x}시</button>`).join('')}</div></div>`:''}</div>
  <div class="pref-item"><div><b>운동 설명<i class="i-tip" tabindex="0" title="운동을 고를 때 쓰는 근육 그림을 바로 보여 줄지">ⓘ</i></b></div>${seg('level',['new','mid','pro'])}</div>
  <div class="pref-item"><div><b>기본 휴식 시간<i class="i-tip" tabindex="0" title="세트를 마치면 이 시간으로 휴식 타이머가 시작돼요">ⓘ</i></b></div><div class="pref-seg">${[60,90,120,180].map(s=>`<button type="button" class="${p.restSec===s?'on':''}" data-pref="restSec" data-pref-value="${s}" aria-pressed="${p.restSec===s}">${s<120?s+'초':(s/60)+'분'}</button>`).join('')}</div></div>
  <div class="pref-item"><div><b>안내 방식<i class="i-tip" tabindex="0" title="계획→안내 모드의 휴식·세트 알림. 진동은 Android만 돼요">ⓘ</i></b></div>${seg('cue',['voice','sound','vibrate','silent'])}</div>
@@ -160,6 +171,8 @@ export function applyPrefClick(db, target){
  const key = target.dataset.pref, v = target.dataset.prefValue;
  if(key==='tracks'){ const p = prefsOf(db); let next = p.tracks.includes(v) ? p.tracks.filter(x=>x!==v) : [...p.tracks, v]; if(!next.length) return {db, message:'하나 이상은 기록해야 해요.'}; return {db:withPrefs(db,{tracks:next}), message:`기록할 것: ${prefLabel('tracks', next)}`}; }
  if(key==='sports'){ const p = prefsOf(db); const next = p.sports.includes(v) ? p.sports.filter(x=>x!==v) : [...p.sports, v]; return {db:withPrefs(db,{sports:next}), message:`평소 하는 운동: ${sportsLabel(next)}`}; }
+ if(key==='wake'||key==='sleepAt'){ const n = Number(v); const next = withPrefs(db,{[key]:n}); return {db:next, message:`하루가 바뀌는 시각: ${resetHour(prefsOf(next))}시`}; }
+ if(key==='life'){ const next = withPrefs(db,{life:v}); return {db:next, message:v==='regular'?'일어나는·자는 시각을 고르면 하루가 바뀌는 시각을 맞춰요':'하루가 바뀌는 시각은 새벽 4시로 둬요'}; }
  if(key==='restSec') return {db:withPrefs(db,{restSec:Number(v)}), message:`기본 휴식 ${Number(v)}초`};
  if(key==='glp1'){ const on = v==='on', prof = db.settings?.nutritionProfile||{}, diets = new Set(prof.diets||[]); on ? diets.add('glp1') : diets.delete('glp1'); const next = withPrefs({...db, settings:{...db.settings, nutritionProfile:{...prof, diets:[...diets]}}}, {glp1:on}); return {db:next, message:on?'단백질을 먼저 챙기도록 보여 줄게요. 식단 목표도 다시 제안받을 수 있어요.':'GLP-1 기준을 껐어요'}; }
  if(key==='halo') return {db:withPrefs(db,{halo:v==='on'}), message:v==='on'?'헤일로를 보여 줘요':'헤일로를 숨겼어요'};
@@ -232,3 +245,10 @@ export function simpleMealRecord(form, nowIso=new Date().toISOString()){
  const at = new Date(`${date}T${time}:00`);
  return cleanMeal({date, slot, name, servingQty:1, servingUnit:'끼', calories:kcal, mealGroupId:uid(), loggedAt:Number.isNaN(at.getTime())?nowIso:at.toISOString(), source:'manual-simple', note:kcal===null?'':'대략 열량(간단히 입력)', createdAt:nowIso, updatedAt:nowIso});
 }
+
+// 5.13.12 대표님: 하루가 바뀌는 시각(리셋) = 자는 시간 한가운데를 정각으로(반은 올림). 모르면 새벽 4시. 예: 0시~7시 잠 → 3시 반 → 4시
+export function resetHour(p){
+ if(p?.life==='regular' && p.wake!=null && p.sleepAt!=null){ const len = ((p.wake - p.sleepAt) + 24) % 24 || 24; return Math.floor(p.sleepAt + len/2 + 0.5) % 24; }
+ return 4;
+}
+export const lifeLabel = p => p.life==='irregular' ? '불규칙한 편' : p.life==='regular' ? `규칙적인 편${p.wake!=null&&p.sleepAt!=null?` · ${p.wake}시~${p.sleepAt}시`:''}` : '정하지 않음';

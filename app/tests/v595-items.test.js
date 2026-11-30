@@ -393,3 +393,21 @@ test('5.13.11 메이트 운동 요약: 목록 안 목록 없음(서버 저장 �
   assert.equal(w.days.find(d => d.date === '2026-11-27').rest, false);
   assert.equal(w.d30.at(-2), 'w');
 });
+
+test('5.13.12 생활 패턴·리셋 시각, 식단 하루 상태(진행 중·확인 필요·단식·일부만)', async () => {
+  const P = await import('../prefs.js'), T = await import('../diet-trends.js'), M = await import('../mate-dash.js');
+  assert.equal(P.resetHour({life: 'regular', wake: 7, sleepAt: 0}), 4);
+  assert.equal(P.resetHour({life: 'regular', wake: 6, sleepAt: 22}), 2);
+  assert.equal(P.resetHour({life: 'irregular'}), 4);
+  // 규칙적이 아니면 시각 질문을 건너뜀
+  const st = {step: P.QUESTIONS.findIndex(q => q.key === 'life'), answers: {tracks: ['meal'], life: 'irregular'}};
+  P.onboardingMove(st, 1); assert.ok(st.step >= P.QUESTIONS.length || !['wake', 'sleepAt'].includes(P.QUESTIONS[st.step]?.key));
+  const meal = (date, kcal) => ({id: date + kcal, date, name: 'x', calories: kcal, carbs: kcal / 8, protein: kcal / 16, fat: kcal / 36});
+  const db = s => ({settings: {calorieGoal: 2000, proteinGoal: 120, carbsGoal: 250, fatGoal: 60, preferences: {life: 'regular', wake: 7, sleepAt: 0}}, meals: [meal('2026-11-29', 500)], workouts: [], body: [], dayStates: s || {}});
+  assert.equal(T.dayStatus(db(), '2026-11-29', new Date('2026-11-29T21:00:00')).k, 'open');
+  assert.equal(T.dayStatus(db(), '2026-11-29', new Date('2026-11-30T03:00:00')).k, 'open', '리셋(4시) 전엔 아직 그날');
+  assert.equal(T.dayStatus(db(), '2026-11-29', new Date('2026-11-30T09:00:00')).k, 'check');
+  assert.equal(T.dayStatus(db({'2026-11-29': 'fasting'}), '2026-11-29', new Date('2026-11-30T09:00:00')).k, 'fasting');
+  assert.equal(T.dayStatus(db({'2026-11-29': 'complete'}), '2026-11-29', new Date('2026-11-30T09:00:00')).k, 'done');
+  assert.equal(M.scoreTone('o'), 'so'); assert.equal(M.scoreTone('f'), 'sf'); assert.equal(M.scoreTone(40), 's1');
+});

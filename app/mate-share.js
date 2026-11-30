@@ -1,7 +1,7 @@
 // 5.0.0 로그메이트: 메이트에게 보여 줄 '읽기 전용 요약'을 내 기록에서 만든다.
 // 원본 기록(users/{uid})은 계속 나만 본다. 방에서 공개한 종류(수치·식단·운동)만 이 요약으로 방에 올린다.
 // 이 파일은 app.js를 import하지 않는다(순수 함수, 시험 가능).
-import {dayScore} from './diet-trends.js';
+import {dayScore, dayStatus} from './diet-trends.js';
 import {longRestOn} from './rest-rules.js';
 import {forecast, slotTitle, actPlan} from './workout-rotation.js';
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -42,7 +42,7 @@ export function mealSummary(db, today){
     goals: {carbs: num(s.carbsGoal), protein: num(s.proteinGoal), fat: num(s.fatGoal)},
     meals: t.sort((a, b) => String(a.loggedAt).localeCompare(String(b.loggedAt))).slice(0, 20).map(m => ({slot: String(m.slot || '식사').slice(0, 10), name: String(m.name).slice(0, 40), kcal: num(m.calories) != null ? r0(num(m.calories)) : null, at: hm(m.loggedAt)})),
     days,
-    /* 2026-11-29 대시보드: 30일 식단 점수(그날 방식·목표로 고정된 점수) */d30: last30(today).map(d => { const n = on(d).length; return n ? (dayScore(db, d)?.total ?? null) : null; }),
+    /* 2026-11-29 대시보드: 30일 식단 점수(그날 방식·목표로 고정된 점수) */d30: last30(today).map(d => { /* 5.13.12 안전장치: 끝난 날만 점수, 진행 중 o · 단식 f · 일부만 p · 확인 필요 c */ const x = dayStatus(db, d); return x.k === 'done' ? (x.score?.total ?? null) : ({open: 'o', fasting: 'f', partial: 'p', check: 'c'})[x.k] || null; }),
   };
 }
 

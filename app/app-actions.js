@@ -209,6 +209,7 @@ export async function enhancedClick(t){
  if(t.id==='quarantine-seen'){$s.db=$f.save({...$s.db,settings:{...$s.db.settings,quarantineSeen:($s.db.quarantine||[]).length}});$f.render();return true}
  if(t.id==='recovery-export'){$f.download('mylogue-recovery.txt',getRecoveryRaw()||'','text/plain');return true}
  if(t.id==='retry-recovery'){await recoverInterruptedRestore();$s.db=load();$f.render();return true}
+ if(t.dataset.dayAsk){/* 5.13.12 어제 상태 한 번 묻기. 단식이 사흘째면 걱정 한 줄 */const [d,k]=t.dataset.dayAsk.split('|');try{$s.db=$f.save(setDietState($s.db,d,k))}catch(e){$f.toast(e.message);return true}const prev=n=>{const x=new Date(`${d}T12:00:00`);x.setDate(x.getDate()-n);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};$f.toast(k==='fasting'&&$s.db.dayStates?.[prev(1)]==='fasting'&&$s.db.dayStates?.[prev(2)]==='fasting'?'사흘째 단식이에요. 몸 상태를 꼭 살펴 주세요.':k==='complete'?'어제 점수를 매겼어요.':k==='fasting'?'단식한 날로 둘게요. 점수는 매기지 않아요.':'일부만 적은 날로 둘게요. 점수는 매기지 않아요.');$f.render();return true}
  if(t.dataset.dietState){$s.db=$f.save(setDietState($s.db,$s.selectedDate,t.dataset.dietState));$f.render();return true}
  if(t.dataset.titleChoice!==undefined){const name=$s.db.settings.workoutTitles?.[Number(t.dataset.titleChoice)];if(name){$s.workMeta.title=name;$f.render()}return true}
  if(t.dataset.titleDelete!==undefined){const name=$s.db.settings.workoutTitles?.[Number(t.dataset.titleDelete)];if(name&&confirm(`“${name}”을 선택 목록에서 삭제할까요? 이전 운동 기록의 이름은 그대로 남습니다.`)){$s.db=$f.save({...$s.db,settings:{...$s.db.settings,workoutTitles:$s.db.settings.workoutTitles.filter(x=>x!==name)}});$f.render();$f.toast('선택 목록에서 삭제했습니다.')}return true}
@@ -355,6 +356,7 @@ export function prefsClick(t){
  if(t.id==='onb-dismiss'){$s.db=$f.save(skipOnboarding($s.db));$f.render();$f.toast('설정 › 나의 기록 방식에서 언제든 맞출 수 있어요.');return true}
  if(t.dataset.onbPick&&$s.onb){onboardingPick($s.onb,t.dataset.onbPick);$f.render();return true}
  if(t.id==='onb-next'&&$s.onb){onboardingMove($s.onb,1);$f.render();return true}
+ if(t.id==='onb-later'&&$s.onb){/* 5.13.12 선택 질문: 나중에 입력할게요 */const Q=QUESTIONS[$s.onb.step];if(Q)$s.onb.answers[Q.key]=null;onboardingMove($s.onb,1);$f.render();return true}
  if(t.id==='onb-prev'&&$s.onb){onboardingMove($s.onb,-1);$f.render();return true}
  if(t.id==='onb-skip'&&$s.onb){$s.onb.step=QUESTIONS.length;$f.render();return true}
  if(t.id==='onb-finish'&&$s.onb){$s.db=$f.save(finishOnboarding($s.db,$s.onb.answers));$s.onb=null;$s.modal=null;$s.page='home';if(prefsOf($s.db).tracks.includes('meal')&&!$s.db.settings.nutritionProfile){$s.goalWiz=newGoalWizard($s.db);$s.modal='goal-wizard';$f.render();$f.toast('이어서 식단 목표를 정해 볼게요. 건너뛰어도 돼요.');return true}$f.render();$f.toast('나에게 맞춘 설정으로 시작해요.');return true}

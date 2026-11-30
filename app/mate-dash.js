@@ -9,7 +9,7 @@ const addDays = (s, n) => { const d = new Date(`${s}T12:00:00`); d.setDate(d.get
 const WD = '일월화수목금토';
 export const COLORS = ['#8ce4e0', '#f2a98a', '#72a8ff', '#f5c84b', '#c9b8ff', '#6fd6a0', '#ff7d8c', '#9fd2ee', '#d4a6dc', '#ffb86b', '#7fd1ff', '#b8e986'];
 // 식단 점수 5단계: 90~100 진한 청록, 80~89 연한 청록, 70~79 노랑, 60~69 주황, 60 미만 빨강
-export const scoreTone = v => v == null ? '' : v >= 90 ? 's5' : v >= 80 ? 's4' : v >= 70 ? 's3' : v >= 60 ? 's2' : 's1';
+export const scoreTone = v => v == null ? '' : typeof v === 'string' ? ({o: 'so', f: 'sf', p: 'sp', c: 'sc'})[v] || '' : v >= 90 ? 's5' : v >= 80 ? 's4' : v >= 70 ? 's3' : v >= 60 ? 's2' : 's1';
 // 운동 칸: 했다 / 의도적 휴식 / 장기 휴식 / 지난 날인데 기록 없음(가장 낮은 색) / 오늘 아직
 export const workTone = (s, isToday) => s === 'w' ? 'w' : s === 'r' ? 'rs' : s === 'l' ? 'lr' : isToday ? '' : 's1';
 
@@ -77,7 +77,7 @@ function workTable(ps, n, days){
 function compare(ps, tab, n, days, wmode){
   const by = k => ps.filter(p => !p.x.lock[k]);
   const body = tab === 'body' ? (by('body').length ? weightChart(by('body'), n, days, wmode) : off('이 방은 체중을 공유하지 않아요'))
-    : tab === 'meal' ? (by('meal').length ? `<div class="md-tbl">${head(days, n)}${by('meal').map(p => `<div class="md-tr"><span>${esc(p.name)}</span><span class="md-cells" style="grid-template-columns:repeat(${n},1fr)">${p.x.s30.slice(-n).map(v => `<s class="${scoreTone(v)}">${n === 7 && v != null ? v : ''}</s>`).join('')}</span></div>`).join('')}</div>` : off('이 방은 식단을 공유하지 않아요'))
+    : tab === 'meal' ? (by('meal').length ? `<div class="md-tbl">${head(days, n)}${by('meal').map(p => `<div class="md-tr"><span>${esc(p.name)}</span><span class="md-cells" style="grid-template-columns:repeat(${n},1fr)">${p.x.s30.slice(-n).map(v => `<s class="${scoreTone(v)}">${n === 7 && v != null ? (typeof v === 'string' ? ({o: '', f: '단식', p: '일부', c: '?'})[v] ?? '' : v) : ''}</s>`).join('')}</span></div>`).join('')}</div>` : off('이 방은 식단을 공유하지 않아요'))
     : (by('work').length ? workTable(by('work'), n, days) : off('이 방은 운동을 공유하지 않아요'));
   return `<div class="md-sec"><div class="md-stabs" role="tablist">${[['body', '체중'], ['meal', '식단'], ['work', '운동']].map(([k, l]) => `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-dtab="${k}">${l}</button>`).join('')}${tab === 'body' ? `<span class="md-wm" role="group" aria-label="체중 보기">${[['change', '변화'], ['abs', '체중']].map(([k, l]) => `<button type="button" class="${(wmode || 'change') === k ? 'on' : ''}" aria-pressed="${(wmode || 'change') === k}" data-mate-wmode="${k}">${l}</button>`).join('')}</span>` : ''}</div>${body}</div>`;
 }
