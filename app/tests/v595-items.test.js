@@ -147,7 +147,7 @@ test('5.12.0 메이트 대시보드: 30일 요약·식단 5단계 색·운동 �
   const {scoreTone, workTone, mateDashHTML} = await import('../mate-dash.js');
   const db = {settings: {calorieGoal: 2000, carbsGoal: 250, proteinGoal: 125, fatGoal: 55, longRests: [{id: 'a', from: '2026-11-20', to: '2026-11-21', reason: '부상'}]},
     body: [{date: '2026-11-29', weight: 80}], meals: [{date: '2026-11-29', name: 'x', calories: 2000, carbs: 250, protein: 125, fat: 55}],
-    workouts: [{date: '2026-11-28', exercises: [{name: '벤치', kind: 'strength', primaryMuscleIds: ['chest'], sets: [{weight: 40, reps: 10}]}]}, {date: '2026-11-27', rest: true, exercises: []}]};
+    workouts: [{date: '2026-11-28', exercises: [{name: '벤치', kind: 'strength', primaryMuscleIds: ['chest'], sets: [{weight: 40, reps: 10}]}]}, {date: '2026-11-27', rest: true, exercises: []}], dayStates: {'2026-11-29': 'complete'} /* 5.13.12 점수는 끝난 날만 — 지금 시각과 상관없게 */};
   const w = workSummary(db, '2026-11-29');
   assert.deepEqual([w.d30[29], w.d30[28], w.d30[27], w.d30[20], w.d30[26]], ['', 'w', 'r', 'l', '']);
   assert.equal(mealSummary(db, '2026-11-29').d30[29], 100);
