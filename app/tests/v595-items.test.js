@@ -441,3 +441,13 @@ test('5.13.15 페이스 풀은 양쪽 케이블 기구라도 한쪽씩 선택지
   assert.deepEqual(R.sideModes({name: '케이블 로프 푸시다운', equipment: '케이블'}, null), []);
   assert.ok(R.sideModes({name: '덤벨 컬', equipment: '덤벨'}, null).includes('single'));
 });
+
+test('5.13.16 단위를 바꾸면 숫자도 그 단위로(kg↔lb↔단계)', async () => {
+  const {convertLoad} = await import('../gym-machines.js');
+  assert.equal(convertLoad(45, 'kg', 'lb'), 99);
+  assert.equal(convertLoad(100, 'lb', 'kg'), 45.5);
+  assert.equal(convertLoad(45, 'kg', 'level', {levelFirst: 5, levelStep: 5}), 9);
+  assert.equal(convertLoad(6, 'level', 'kg', {levelFirst: 5, levelStep: 5}), 30);
+  assert.equal(convertLoad(45, 'kg', 'level', {spec: {levelFirst: 2.3, levelStep: 2.3}}), 20);
+  assert.equal(convertLoad('', 'kg', 'level'), '');
+});

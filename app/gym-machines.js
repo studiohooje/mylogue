@@ -155,6 +155,16 @@ export function useQuota(n, now = new Date()){ const q = requestQuota(now); try{
 // 4.7.0 숫자 단계 → kg(대표님: 볼륨에서 빠지면 서운함). 헬스장 머신에 적은 첫 칸·한 칸 무게로, 없으면 5·5kg 추정.
 export const LEVEL_DEFAULT = {first:5, step:5};
 export function levelToKg(spec, n){ const v = Number(n); if(!(v>0)) return {kg:0, est:false}; const f = Number(spec?.levelFirst), s = Number(spec?.levelStep), est = !(f>=0 && s>=0 && spec?.levelFirst!=null && spec?.levelStep!=null); const first = est ? LEVEL_DEFAULT.first : f, step = est ? LEVEL_DEFAULT.step : s; return {kg:Math.round((first + (v-1)*step)*100)/100, est}; }
+/* 5.13.16 대표님: 단위를 바꾸면 숫자도 그 단위로(단계로 바꿔도 kg 숫자 45가 남던 것). kg↔lb는 환산, 단계는 기구의 단계별 무게(없으면 기본값)로 가장 가까운 단계 */
+export function convertLoad(v, from, to, spec = {}){
+ const n = Number(v); if(!(n > 0) || from === to) return v;
+ const sp = spec?.levelFirst != null ? spec : spec?.spec?.levelFirst != null ? spec.spec : spec;
+ const kg = from === 'kg' ? n : from === 'lb' ? n / 2.20462 : levelToKg(sp, n).kg;
+ if(to === 'kg') return Math.round(kg * 2) / 2;
+ if(to === 'lb') return Math.round(kg * 2.20462);
+ const f = Number(sp?.levelFirst), st = Number(sp?.levelStep), first = f >= 0 && sp?.levelFirst != null ? f : LEVEL_DEFAULT.first, step = st > 0 && sp?.levelStep != null ? st : LEVEL_DEFAULT.step;
+ return Math.max(1, Math.round((kg - first) / step) + 1);
+}
 // 같은 모델을 다른 헬스장에서 등록한 값 중 가장 많은 것
 export function levelSuggest(shared = {}, modelId = ''){
  if(String(modelId).startsWith('gm:')) return null;
