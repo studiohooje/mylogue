@@ -98,7 +98,8 @@ export function dayStatus(db, date, now = new Date()){
  if(st === 'partial' && db.settings?.dietMarks?.[date] === 'partial') return {k: 'partial'};
  const sc = dayScore(db, date), rh = resetHour(prefsOf(db)), end = new Date(`${date}T00:00:00`); end.setDate(end.getDate() + 1); end.setHours(rh, 0, 0, 0);
  if(st === 'complete') return {k: 'done', score: sc};
- if(now < end) return {k: 'open', score: sc};
+ /* 5.13.24 대표님: 다 먹었는데 밤까지 점수가 안 보임 → 하루가 안 끝났어도 목표의 60% 이상이면 지금 점수(live)를 보여 줌. 그보다 적으면 '진행 중' */
+ if(now < end){ const g0 = Number(db.settings?.calorieGoal) || 0; return g0 && mealTotals(meals).calories >= g0 * 0.6 ? {k: 'live', score: sc} : {k: 'open', score: sc}; }
  const g = Number(db.settings?.calorieGoal) || 0;
  if(g && mealTotals(meals).calories < g * 0.6) return {k: 'check', score: sc};
  return {k: 'done', score: sc};
@@ -122,7 +123,7 @@ export function dietSeries(db, {days = 30, end} = {}){
   const d = new Date(e); d.setDate(e.getDate()-i); const date = ymd(d);
   const meals = (db.meals||[]).filter(m => m.date===date && !m.planned);
   if(!meals.length){ out.push({date, calories:null, carbs:null, protein:null, fat:null, score:null}); continue; }
-  const t = mealTotals(meals), ds = dayStatus(db, date), sc = ds.k === 'done' ? ds.score : null;
+  const t = mealTotals(meals), ds = dayStatus(db, date), sc = ds.k === 'done' || ds.k === 'live' ? ds.score : null;
   out.push({date, calories:t.calories, carbs:t.carbs, protein:t.protein, fat:t.fat, score:sc?.total ?? null, parts:sc?.parts||null, status:ds.k});
  }
  return out;
@@ -145,7 +146,7 @@ function tile(series, k, s, big){
  const chart = rec.length ? lineChart({vals, lo, hi, color:c, h:big ? (k==='score' ? 96 : 124) : 70, tips, dateL:big?dateL:'', dateR:big?dateR:'', label:`${label} ${n}일 그래프`}) : '<p class="hint df-empty">이 기간에는 기록이 없어요.</p>';
  const head = `<div class="df-tt"><span class="df-nm"><i></i>${label}</span>${goal?`<span class="df-goal">목표 ${n0(goal)}${unit}</span>`:''}</div>`;
  const value = k==='score'
-  ? (v==null ? `<div class="df-tv"><b>—</b><small>${STATUS_WORD[last.status] || (Number(s.calorieGoal) ? '이 날 기록이 없어요' : '목표 칼로리를 정하면 점수가 나와요')}</small></div>` : `<div class="df-tv"><b>${v}</b><small>점</small><span class="df-word">${last.date===ymd(new Date())&&new Date().getHours()<21?'오늘은 진행 중':scoreWord(v)}</span></div>`)
+  ? (v==null ? `<div class="df-tv"><b>—</b><small>${STATUS_WORD[last.status] || (Number(s.calorieGoal) ? '이 날 기록이 없어요' : '목표 칼로리를 정하면 점수가 나와요')}</small></div>` : `<div class="df-tv"><b>${v}</b><small>점</small><span class="df-word">${last.status==='live'?'지금까지 · 진행 중':scoreWord(v)}</span></div>`)
   : (()=>{/* 5.3.0 전수 검사: 오늘 숫자는 위 '하루 누적'에 있으니 여기선 기간 평균 */const base=(done&&done.length?done:rec).filter(x=>x!=null),av=base.length?base.reduce((a,b)=>a+b,0)/base.length:null;return `<div class="df-tv"><b>${av==null?'—':n0(av)}</b><small>${unit} · 평균${av!=null&&goal?` · 목표의 ${Math.round(av/goal*100)}%`:''}</small></div>`})();
  const parts = k==='score' && last.parts?.protein!=null ? `<div class="df-parts" aria-label="이 날 점수 구성">${partsOf(last.parts).map(([pk]) => `<i style="width:${last.parts[pk]}%;background:${color(pk)}"></i>`).join('')}</div><div class="df-pl">${partsOf(last.parts).map(([pk, pl, mx]) => `<span style="--pc:${color(pk)}">${pl} ${last.parts[pk]}/${mx}</span>`).join('')}</div>` : '';
  const hitRow = hit!=null && done.length ? `<div class="df-hit"><span>${k==='score'?'80점 이상':'범위 안'} ${hit}/${done.length}일${live?'':''}</span><span class="df-hbar"><i style="width:${Math.round(hit/done.length*100)}%"></i></span></div>` : '';

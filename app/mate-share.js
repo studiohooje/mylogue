@@ -43,7 +43,7 @@ export function mealSummary(db, today){
     goals: {carbs: num(s.carbsGoal), protein: num(s.proteinGoal), fat: num(s.fatGoal)},
     meals: t.sort((a, b) => String(a.loggedAt).localeCompare(String(b.loggedAt))).slice(0, 20).map(m => ({slot: String(m.slot || '식사').slice(0, 10), name: String(m.name).slice(0, 40), kcal: num(m.calories) != null ? r0(num(m.calories)) : null, at: hm(m.loggedAt)})),
     days,
-    /* 2026-11-29 대시보드: 30일 식단 점수(그날 방식·목표로 고정된 점수) */d30: last30(today).map(d => { /* 5.13.12 안전장치: 끝난 날만 점수, 진행 중 o · 단식 f · 일부만 p · 확인 필요 c */ const x = dayStatus(db, d); return x.k === 'done' ? (x.score?.total ?? null) : ({open: 'o', fasting: 'f', pfast: 'f', partial: 'p', check: 'c'})[x.k] || null; }),
+    /* 2026-11-29 대시보드: 30일 식단 점수(그날 방식·목표로 고정된 점수) */d30: last30(today).map(d => { /* 5.13.12 안전장치: 끝난 날만 점수, 진행 중 o · 단식 f · 일부만 p · 확인 필요 c */ const x = dayStatus(db, d); return x.k === 'done' || x.k === 'live' ? (x.score?.total ?? null) : ({open: 'o', fasting: 'f', pfast: 'f', partial: 'p', check: 'c'})[x.k] || null; }),
   };
 }
 

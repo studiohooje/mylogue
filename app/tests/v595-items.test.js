@@ -503,3 +503,13 @@ test('5.13.22 메이트: 내 사진에만 저장 버튼', () => {
   assert.match(src, /const acts = mine \?[^\n]*data-mate-save=/);
   assert.match(src, /x\.id === d\.mateSave && x\.uid === me\(\)/);
 });
+
+test('5.13.24 오늘도 목표 60% 이상이면 점수를 바로(live), 적으면 진행 중', async () => {
+  const T = await import('../diet-trends.js');
+  const m = kcal => ({id: 'a' + kcal, date: '2026-11-30', name: 'x', calories: kcal, carbs: kcal / 8, protein: kcal / 16, fat: kcal / 36});
+  const db = kcal => ({settings: {calorieGoal: 2300}, meals: [m(kcal)], workouts: [], body: [], dayStates: {}});
+  const now = new Date('2026-11-30T20:00:00');
+  assert.equal(T.dayStatus(db(2213), '2026-11-30', now).k, 'live');
+  assert.ok(T.dayStatus(db(2213), '2026-11-30', now).score.total > 0);
+  assert.equal(T.dayStatus(db(500), '2026-11-30', now).k, 'open');
+});
