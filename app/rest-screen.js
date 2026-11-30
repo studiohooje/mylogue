@@ -33,9 +33,12 @@ const NO_SINGLE = new Set(["고블릿 스쿼트","케틀벨 고블릿 스쿼트"
  "레그 프레스","수평 레그 프레스","버티컬 레그 프레스","레그 익스텐션","핵 스쿼트","브이 스쿼트","벨트 스쿼트","파워 스쿼트","펜듈럼 스쿼트","리버스 핵 스쿼트","힙 쓰러스트 머신","힙 어브덕션","힙 어덕션","어시스트 풀업","어시스트 딥스","트라이셉스 딥 머신","앱도미널 크런치 머신","시티드 백 익스텐션 머신","머신 슈러그","리버스 하이퍼","글루트 햄 레이즈","체스트 서포티드 T바 로우","풀오버 머신","랫풀다운",
  "케이블 크런치","케이블 풀스루","케이블 업라이트 로우","비하인드 넥 풀다운","클로즈그립 랫풀다운","언더그립 랫풀다운","와이드 그립 시티드 로우","시티드 케이블 로우","로프 해머 컬","로프 푸시다운","케이블 푸시다운","케이블 플라이","케이블 크로스오버"]);
 const YES_SINGLE = new Set(["케틀벨 스윙","오버헤드 트라이셉스 익스텐션"]);
+/* 5.13.15 대표님: 페이스 풀처럼 두 손으로 한 손잡이(로프·바)를 당기는 운동은 기구가 양쪽 케이블이어도 '한쪽씩'이 없다 */
+const BOTH_GRIP = /페이스\s?풀|로프|스트레이트\s?바|이지\s?바|ez\s?바|랫\s?풀\s?다운|와이드\s?풀다운|시티드\s?로우|케이블\s?크런치|풀\s?스루|업라이트\s?로우/i;
 export function canSingle(ex, machine){
+  if (ex && (NO_SINGLE.has(ex.name) || (BOTH_GRIP.test(ex.name || '') && !/원암|원 암|싱글|한쪽|한 손/.test(ex.name || '')))) return false;
   if (sideOptions(machine).length) return true;
-  if (!ex || ex.kind === "cardio" || ex.repBasis === "per-side" || NO_SINGLE.has(ex.name)) return false;
+  if (!ex || ex.kind === "cardio" || ex.repBasis === "per-side") return false;
   if (YES_SINGLE.has(ex.name)) return true;
   return /^(머신|케이블|덤벨|덤벨\/케틀벨|케틀벨)$/.test(ex.equipment || "") && !/원암|원 암|싱글|한쪽|한 손|원레그|원 레그|얼터네이트|교대/.test(ex.name || "");
 }
@@ -101,7 +104,7 @@ export function restScreenHTML(db, s, {selected, machine, catalog = [], recent =
     body = `<button type="button" class="q-back" data-rest-panel="main"><span aria-hidden="true">‹</span> 다음 세트 준비로</button><h3 class="rt-h">${same ? `${nextNo}세트(다음 세트) 미리 바꾸기` : `${esc(nextEx?.name || '')} 첫 세트 정하기`}</h3>${machLine('weight')}
     ${last && same ? `<p class="hint rt-keep">방금 한 <b>${doneHere}세트(${lt(last)} × ${last.reps}회${setSideTag(last)})는 그대로</b>예요. 여기서 바꾼 값은 ${nextNo}세트에만 들어가요.</p>` : ''}
     <div class="rt-toggles"><button type="button" class="q-warm${warm ? ' on' : ''}" data-rest-warm aria-pressed="${warm}"><s aria-hidden="true"></s>웜업으로 하기</button></div>${sideSegHTML(sideModes(nextEx, same ? machine : null), n.side || "both", "data-rest-nside")}
-    <p class="rt-lbl2">무게 <span class="qs-unitseg" role="group" aria-label="무게 단위">${['kg','lb'].map(u=>`<button type="button" class="${(n.unit||'kg')===u?'on':''}" data-rest-unit="${u}" aria-pressed="${(n.unit||'kg')===u}">${u}</button>`).join('')}${n.unit==='level'?'<button type="button" class="on" data-rest-unit="level" aria-pressed="true">단계</button>':''}</span></p><div class="rt-stepper"><button type="button" data-rest-w="-${step}" aria-label="${step} 줄이기">−</button><input id="rest-w" type="number" inputmode="decimal" min="0" step="any" value="${esc(n.weight)}" aria-label="다음 세트 무게"><button type="button" data-rest-w="${step}" aria-label="${step} 늘리기">+</button></div>
+    <p class="rt-lbl2">무게 <span class="qs-unitseg" role="group" aria-label="무게 단위">${/* 5.13.15 대표님: 핀 번호(단계)도 처음 입력 칸처럼 늘 고를 수 있게 */['kg','lb','level'].map(u=>`<button type="button" class="${(n.unit||'kg')===u?'on':''}" data-rest-unit="${u}" aria-pressed="${(n.unit||'kg')===u}">${u==='level'?'단계':u}</button>`).join('')}</span></p><div class="rt-stepper"><button type="button" data-rest-w="-${step}" aria-label="${step} 줄이기">−</button><input id="rest-w" type="number" inputmode="decimal" min="0" step="any" value="${esc(n.weight)}" aria-label="다음 세트 무게"><button type="button" data-rest-w="${step}" aria-label="${step} 늘리기">+</button></div>
     <div class="chip-row qs-reps" role="group" aria-label="근처 무게">${nearWeights(n.weight, n.unit, `${nextEx?.equipment || ""} ${nextEx?.name || ""}`).map(x => `<button type="button" class="chip small ${Number(n.weight) === x ? "active" : ""}" data-rest-wpick="${x}">${fmt(x)}${n.unit === "level" ? "단계" : unitText(n.unit) || "kg"}</button>`).join("")}</div>
     <p class="rt-lbl2">횟수</p><div class="rt-stepper"><button type="button" data-rest-r="-1" aria-label="1회 줄이기">−</button><input id="rest-r" type="number" inputmode="numeric" min="1" step="1" value="${esc(n.reps)}" aria-label="다음 세트 횟수"><button type="button" data-rest-r="1" aria-label="1회 늘리기">+</button></div>
     <div class="chip-row qs-reps">${reps.map(x => `<button type="button" class="chip small ${Number(n.reps) === x ? 'active' : ''}" data-rest-reps="${x}">${x}회</button>`).join('')}</div>
