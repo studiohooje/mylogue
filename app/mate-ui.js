@@ -89,10 +89,11 @@ async function loadRoom(id){
 }
 /* 5.13.8 대표님: 방을 열면 무조건 맨 아래(가장 최근). 사진이 늦게 떠서 화면이 길어져도 6초 동안은 다시 맨 아래로 — 직접 손가락·휠로 움직이면 멈춤 */
 let stickTill = 0;
-const feedEnd = () => { const f = document.querySelector('.mate-feed'); if(f) f.lastElementChild?.scrollIntoView?.({block: 'end'}); };
+/* 마지막 글을 화면 끝에 맞추면 그 아래 입력칸 자리(약 200px)가 남아 덜 내려감 → 페이지(와 대화 칸) 맨 끝까지 */
+const feedEnd = () => { const f = document.querySelector('.mate-feed'); if(!f) return; for(let e = f; e; e = e.parentElement){ if(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) e.scrollTop = e.scrollHeight; } const se = document.scrollingElement; if(se) se.scrollTop = se.scrollHeight; };
 globalThis.addEventListener?.('wheel', () => { stickTill = 0; }, {passive: true});
 globalThis.addEventListener?.('touchmove', () => { stickTill = 0; }, {passive: true});
-function scrollFeedEnd(){ stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(feedEnd); }
+function scrollFeedEnd(){ stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(feedEnd); globalThis.setTimeout?.(feedEnd, 60); }
 // 사진은 받아서 blob 주소로(로그인 토큰이 필요). 한 번 받은 사진은 이 실행 동안 다시 받지 않는다.
 export function fillPhotos(){
   globalThis.requestAnimationFrame?.(() => {
