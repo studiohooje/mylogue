@@ -19,6 +19,8 @@ import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported
 const stampHTML = () => { const t = stampParts(); return `<div class="mate-stamp" id="mate-stamp" aria-label="찍은 시각 ${esc(stampText())}"><i aria-hidden="true"></i><p><b>${t.time}</b><span>${t.date} · <em>mylogue</em></span></p></div>`; };
 import {ensureCoachRoom, coachRoomId} from './mate-cloud.js';
 import {passOf, passCardHTML, ledgerHTML} from './coach-pass.js';
+import {logError} from './error-log.js';
+import {APP_VERSION} from './install.js';
 import {MATE_MAX, MATE_MAX_PLUS, MATE_ROOMS_FREE, mateRoomsFull, mateRoomCap, MATE_KEEP_DAYS, sweepExpired, listRooms, getRoom, createRoom, createMateInvite, inviteLink, readMateInvite, joinRoom, leaveRoom, handOver, listPosts, addPost, deletePost, uploadPhoto, photoURL, photoBlob, syncMyShares, readShares, listProposals, propose, vote} from './mate-cloud.js';
 import {openChatWithPhoto} from './app-chat.js';
 import {TAG_RE, tagProblem, loadMyTag, myTagCached, tagAvailable, setMyTag, inviteByTag, listDirectInvites, dropDirectInvite} from './mytag.js';
@@ -342,7 +344,7 @@ async function startCam(){
   const s = st(); s.camErr = '';
   await new Promise(r => globalThis.requestAnimationFrame ? requestAnimationFrame(r) : setTimeout(r, 0));
   const v = document.getElementById('mate-video'); if(!v) return;
-  try{ await openCamera(v); }catch(e){ s.camErr = e.message; $f.render(); }
+  try{ await openCamera(v); }catch(e){ s.camErr = e.message; try{ logError(e, {where: 'mate-camera', version: APP_VERSION, page: 'mate'}); }catch{} $f.render(); }
   clearInterval(stampTimer); stampTimer = setInterval(() => { const el = document.getElementById('mate-stamp'); if(!el){ clearInterval(stampTimer); return; } const t = stampParts(); el.querySelector('b').textContent = t.time; el.querySelector('span').firstChild.textContent = `${t.date} · `; }, 15000);
 }
 function stopCam(){ closeCamera(); clearInterval(stampTimer); }
@@ -394,7 +396,7 @@ async function uploadCap(){
     if(c.mode === 'scale' && kg > 20 && kg < 400){ try{ const body = cleanBody({date: ymd(c.at), weight: Math.round(kg * 10) / 10, source: 'mate', measure: 'scale'}); $s.db = $f.save({...$s.db, body: [...($s.db.body || []), body]}); rec = `체중 ${body.weight}kg 기록`; }catch(e){ $f.toast(e.message); return; } }
     s.busy = true; $f.render();
     const done = [], fail = [];
-    for(const id of c.to){ try{ const key = await uploadPhoto(id, c.blob); await addPost(id, {kind: 'photo', photoKey: key, photoKind: c.mode, takenAt: c.at, rec}); done.push(id); }catch(e){ fail.push(e.message); } }
+    for(const id of c.to){ try{ if(!c.blob) throw Error('사진을 만들지 못했어요. 다시 찍어 주세요.'); const key = await uploadPhoto(id, c.blob); await addPost(id, {kind: 'photo', photoKey: key, photoKind: c.mode, takenAt: c.at, rec}); done.push(id); }catch(e){ fail.push(e.message); /* 5.13.11 아이폰에서 안 올라간다는 제보: 원인을 남겨 '오류 보내기'로 받을 수 있게 */ try{ logError(e, {where: `mate-upload ${c.blob?.type || 'no-blob'} ${c.blob?.size || 0}B`, version: APP_VERSION, page: 'mate'}); }catch{} } }
     s.busy = false;
     if(done.length){ if(!c.quick) saveLast([...c.to]); URL.revokeObjectURL(c.url); s.cap = null; const names = done.map(id => roomById(id)?.name).filter(Boolean).join(' · '); $f.toast(`${names}에 올렸어요${rec ? ` · ${rec}` : ''}${c.quick ? '' : '. 다음에도 이 방들이 먼저 골라져요'}`); if(!done.includes(s.roomId)) s.roomId = done[0]; loadRoom(s.roomId); }
     else { $f.toast(fail[0] || '올리지 못했어요.'); $f.render(); }

@@ -381,3 +381,15 @@ test('5.13.8 메이트 자동 삭제 없앰, 계정 삭제 때 메이트 사진�
   assert.match(cs, /m\.deleteMyMatePosts\(\)/);
   for(const f of ['../privacy.html', '../terms.html', '../help.js', '../landing.js', '../story.html']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /90일 뒤 (지워|사라)|90일 보관/);
 });
+
+test('5.13.11 메이트 운동 요약: 목록 안 목록 없음(서버 저장 실패 방지), 유산소만 한 날도 한 날', async () => {
+  const S = await import('../mate-share.js');
+  const db = {settings: {}, meals: [], body: [], workouts: [
+    {id: 'a', date: '2026-11-27', title: '유산소', exercises: [{name: '러닝머신', kind: 'cardio', durationMin: 30, sets: []}]},
+    {id: 'b', date: '2026-11-28', title: '가슴', exercises: [{name: '벤치', part: '가슴', kind: 'strength', primaryMuscleIds: ['chest'], sets: [{weight: 60, reps: 10, completed: true}]}]}]};
+  const w = S.sharesFor(db, '2026-11-28', {work: true}).work;
+  const nested = v => Array.isArray(v) ? v.some(x => Array.isArray(x) || nested(x)) : v && typeof v === 'object' ? Object.values(v).some(nested) : false;
+  assert.equal(nested(w), false);
+  assert.equal(w.days.find(d => d.date === '2026-11-27').rest, false);
+  assert.equal(w.d30.at(-2), 'w');
+});

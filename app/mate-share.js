@@ -52,14 +52,14 @@ export function workSummary(db, today){
   const on = d => ws.filter(w => w.date === d);
   const partsOf = list => [...new Set(list.flatMap(w => (w.exercises || []).filter(e => e.kind !== 'cardio' ? doneSets(e) > 0 : true).map(e => String(partOf(e) || '').trim()).filter(Boolean)))];
   const t = on(today);
-  const days = Array.from({length: 7}, (_, i) => addDays(today, i - 6)).map(d => { const p = partsOf(on(d)); return {d: DAYS[new Date(`${d}T12:00:00`).getDay()], date: d, parts: p.slice(0, 3).join('·'), rest: !p.length}; });
+  const days = Array.from({length: 7}, (_, i) => addDays(today, i - 6)).map(d => { const p = partsOf(on(d)), did = on(d).some(w => !w.rest); /* 5.13.11 유산소만 한 날도 '한 날'(부위가 없어도) */ return {d: DAYS[new Date(`${d}T12:00:00`).getDay()], date: d, parts: (p.length ? p : did ? ['유산소'] : []).slice(0, 3).join('·'), rest: !did}; });
   const sessions = ws.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6).map(w => ({date: w.date, title: String(w.title || '운동').slice(0, 30), items: (w.exercises || []).slice(0, 12).map(e => ({name: String(e.name || '').slice(0, 40), sets: e.kind === 'cardio' ? null : doneSets(e), min: e.kind === 'cardio' ? num(e.durationMin) : null}))}));
   const muscles = [...new Set(t.flatMap(w => (w.exercises || []).flatMap(e => e.primaryMuscleIds || [])))].slice(0, 12);
   /* 2026-11-29 대시보드: 30일 운동 상태(w 했다, r 의도적 휴식, l 장기 휴식, '' 기록 없음), 최근 7일 많이 쓴 근육 */
   const all = (db.workouts || []).filter(real);
   const d30 = last30(today).map(d => { const x = all.filter(w => w.date === d); return x.some(w => !w.rest) ? 'w' : x.some(w => w.rest) ? 'r' : longRestOn(db, d) ? 'l' : ''; });
   const mc = new Map(), wk = new Set(last30(today).slice(-7)); for(const w of ws) if(wk.has(w.date)) for(const e of w.exercises || []){ const n = doneSets(e); if(!n || e.kind === 'cardio') continue; for(const m of e.primaryMuscleIds || []) mc.set(m, (mc.get(m) || 0) + n); for(const m of e.secondaryMuscleIds || []) mc.set(m, (mc.get(m) || 0) + n / 2); }
-  const mx = Math.max(0, ...mc.values()), m7 = [...mc].map(([m, v]) => [m, v >= mx * 0.6 ? 6 : v >= mx * 0.3 ? 3 : 1]);
+  const mx = Math.max(0, ...mc.values()), m7 = [...mc].map(([m, v]) => ({m, s: v >= mx * 0.6 ? 6 : v >= mx * 0.3 ? 3 : 1})); /* 5.13.11 서버(Firestore)는 목록 안의 목록을 못 받아 운동 요약 올리기가 통째로 실패했음 → {m, s} */
   return {date: today, sets: t.reduce((a, w) => a + (w.exercises || []).reduce((b, e) => b + (e.kind === 'cardio' ? 0 : doneSets(e)), 0), 0), rest: !t.length, days, sessions, muscles, d30, m7, lr: !!longRestOn(db, today),
     /* 2026-11-29 운동 미리 입력: 앞으로 4일 차례(메이트 대시보드) */next: ((f, ap) => Array.from({length: 4}, (_, i) => addDays(today, i + 1)).map(d => { const x = f[d], a = (ap[d] || []).map(y => y.title || y.kind); /* 5.13.7 웨이트가 쉬어도 다른 운동이 있으면 그 운동 */ if((!x || x.rest || x.none) && a.length) return {date: d, t: a.join('·'), k: 'p'}; return x && !x.none ? {date: d, t: x.off ? '불가' : slotTitle(x.slot), k: x.off ? 'x' : x.rest ? 'r' : 'p'} : {date: d, t: '', k: ''}; }))(forecast(db, today, 6), actPlan(db, today, 6))};
 }

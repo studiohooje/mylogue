@@ -19,7 +19,7 @@ export function normalizeShare(sh = {}, today){
   const b = sh.body || {}, m = sh.meal || {}, w = sh.work || {};
   const w30 = Array.isArray(b.w30) ? b.w30 : (() => { const a = Array(30).fill(null), t = b.trend || []; t.forEach((v, i) => { a[30 - t.length + i] = v; }); return a; })();
   const s30 = Array.isArray(m.d30) ? m.d30 : Array(30).fill(null);
-  const k30 = Array.isArray(w.d30) ? w.d30 : days.map(d => { const x = (w.days || []).find(y => y.date === d); return x ? (x.rest ? '' : 'w') : ''; });
+  const k30 = Array.isArray(w.d30) ? w.d30 : days.map(d => { const x = (w.days || []).find(y => y.date === d), ss = (w.sessions || []).filter(y => y.date === d); /* 예전 요약: 유산소만 한 날은 부위가 비어 '쉼'으로 적혔음 → 그날 운동 기록이 있으면 한 날 */ return ss.some(y => y.title !== '의도적 휴식') ? 'w' : ss.some(y => y.title === '의도적 휴식') ? 'r' : x && !x.rest ? 'w' : ''; });
   return {days, body: b, meal: m, work: w, w30, s30, k30, lock: {body: !!b.locked, meal: !!m.locked, work: !!w.locked}, empty: {body: !!b.empty, meal: !!m.empty, work: !!w.empty}};
 }
 const chg = (w, n) => { const a = w.slice(-n).filter(v => v != null); if(a.length < 2) return ''; const d = r1(a[a.length - 1] - a[0]); return `<em class="${d < 0 ? 'dn' : d > 0 ? 'up' : ''}">${d < 0 ? '▼' : d > 0 ? '▲' : ''}${Math.abs(d)}</em>`; };
@@ -44,7 +44,7 @@ function card(p, n, today, headOnly = false){
 function detail(p, today){
   const x = p.x, w = x.w30.filter(v => v != null), W = 300, H = 56, mn = Math.min(...w), mx = Math.max(...w);
   const pts = x.w30.map((v, i) => v == null ? '' : `${(i / 29 * W).toFixed(1)},${(4 + (mx - v) / ((mx - mn) || 1) * (H - 8)).toFixed(1)}`).filter(Boolean).join(' ');
-  const s0 = x.work.sessions?.[0], loads = (x.work.m7 || []).map(([muscleId, score]) => ({muscleId, score}));
+  const s0 = x.work.sessions?.[0], loads = (x.work.m7 || []).map(v => Array.isArray(v) ? {muscleId: v[0], score: v[1]} : {muscleId: v.m, score: v.s});
   const bar = (t, k, c) => `<span class="md-br"><b style="color:${c}">${t}</b><span><b style="width:${x.meal.goals?.[k] ? Math.min(100, (x.meal.macros?.[k] || 0) / x.meal.goals[k] * 100) : 0}%;background:${c}"></b></span><em>${Math.round(x.meal.macros?.[k] || 0)}${x.meal.goals?.[k] ? ` / ${Math.round(x.meal.goals[k])}` : ''}</em></span>`;
   return `<div class="md-det" role="region" aria-label="${esc(p.name)} 자세히">
    <div class="md-two">${x.lock.body ? off('체중 비공개') : `<div><span class="md-kg"><strong>${x.body.kg ?? '–'}<small>kg</small></strong>${chg(x.w30, 30)}<small class="md-per">30일</small></span>${w.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${p.color}" stroke-width="2" points="${pts}"/></svg>` : ''}</div>`}
