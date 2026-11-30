@@ -178,7 +178,7 @@ export const EXERCISE_ART = {
  "레그 컬":"leg-curl",
  "로우 로우 머신":"low-row-machine",
  "로우 투 하이 케이블 플라이":"low-to-high-cable-fly",
- "스컬 크러셔":"lying-barbell-skull-crusher",
+ "스컬 크러셔":"lying-barbell-skull-crusher","라잉 트라이셉스 익스텐션":"lying-barbell-skull-crusher",
  "덤벨 트라이셉스 익스텐션":"lying-dumbbell-triceps-extension",
  "라잉 레그 컬":"lying-leg-curl-machine",
  "레그 레이즈":"lying-leg-raise-on-the-floor",

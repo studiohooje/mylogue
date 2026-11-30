@@ -456,3 +456,14 @@ test('5.13.17 종목 목록: 고른 부위 겹침 개수보다 이 헬스장에�
   const src = readFileSync(new URL('../quick-entry.js', import.meta.url), 'utf8');
   assert.match(src, /\(tMatch\(b\)>0\)-\(tMatch\(a\)>0\)\|\|fb\.gym-fa\.gym/);
 });
+
+
+
+test('5.13.18 기준 운동 이름: 라잉 트라이셉스 익스텐션(번호 그대로, 스컬 크러셔로도 검색)', async () => {
+  const {EXERCISE_CATALOG} = await import('../catalog.js');
+  const x = EXERCISE_CATALOG.find(e => e.id === 'exercise:스컬 크러셔');
+  assert.equal(x.name, '라잉 트라이셉스 익스텐션');
+  assert.ok(x.aliases.includes('스컬 크러셔'));
+  const {hasExerciseArt} = await import('../exercise-art-ui.js');
+  assert.ok(hasExerciseArt('라잉 트라이셉스 익스텐션'));
+});

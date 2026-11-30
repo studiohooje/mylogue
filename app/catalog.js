@@ -95,7 +95,7 @@ const TIMED=MORE_TIMED.filter(([n])=>!taken.has(n)&&!MORE_CARDIO.includes(n)).ma
 // 4.12 종목 보강(별칭·근육 조정·요령)을 합친다
 const enrich=x=>{const e=EXERCISE_ENRICH[x.id];if(!e)return x;return {...x,aliases:[...new Set([...(x.aliases||[]),...(e.a||[])])],...(e.p&&!muscleOverrides[x.name]?{primaryMuscleIds:e.p,secondaryMuscleIds:e.s||[]}:{}),...(e.c?{cues:e.c}:{}),...(e.m?{mistake:e.m}:{}),...(e.d?{level:e.d}:{}),...(e.u&&!x.sourceUrl?{sourceUrl:e.u}:{})}};
 // 4.29.3 대표님(2026-11-25): 기준 종목 이름 바꾸기. id는 그대로 둬서 지난 기록·도감 정보가 끊기지 않고, 옛 이름은 별칭으로 남긴다.
-const RENAMED={'케이블 오버헤드 익스텐션':'케이블 트라이셉스 익스텐션',/* 5.1.0 대표님: 서서·앉아서 하는 레터럴 머신을 한 기준 운동으로 */'머신 레터럴 레이즈':'사이드 레터럴 레이즈 머신'};
+const RENAMED={/* 5.13.18 대표님: 기준 운동 이름을 '라잉 트라이셉스 익스텐션'으로(번호 exercise:스컬 크러셔는 그대로, 스컬 크러셔는 다른 이름으로 검색) */'스컬 크러셔':'라잉 트라이셉스 익스텐션','케이블 오버헤드 익스텐션':'케이블 트라이셉스 익스텐션',/* 5.1.0 대표님: 서서·앉아서 하는 레터럴 머신을 한 기준 운동으로 */'머신 레터럴 레이즈':'사이드 레터럴 레이즈 머신'};
 /* 5.1.0 두 부위에서 다 찾히는 종목(페이스 풀: 뒤 어깨 중심이라 어깨·등 둘 다) */const ALSO_PARTS={'페이스 풀':['어깨','등']};const alsoP=x=>ALSO_PARTS[x.name]?{...x,alsoParts:ALSO_PARTS[x.name].filter(p=>p!==x.part)}:x;
 const renamed=x=>RENAMED[x.name]?{...x,name:RENAMED[x.name],aliases:[...new Set([x.name,...(x.aliases||[])])]}:x;
 export const EXERCISE_CATALOG=Object.freeze([...BASE,...MORE,...CARDIO,...TIMED].map(enrich).map(renamed).map(alsoP).map(x=>x.part==='팔'?{...x,part:armPart(x.name,x.primaryMuscleIds)}:x));/* 2026-11-27 '팔' → 이두·삼두 */
