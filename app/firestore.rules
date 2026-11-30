@@ -95,6 +95,19 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/catalogRequests/$(d.lastId))
         && existsAfter(/databases/$(database)/documents/catalogRequests/$(d.lastId));
     }
+    // 5.13.27 서버 읽기 계수기: 기기마다 하루 한 문서(어떤 기능이 몇 건 읽었는지 숫자만). 본인이 쓰고, 본인·관리자가 읽는다
+    match /users/{uid}/readMeter/{docId} {
+      allow get, list: if owner(uid) || admin();
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['day','dev','label','c','total','at'])
+        && request.resource.data.day is string && request.resource.data.day.size() == 10
+        && request.resource.data.dev is string && request.resource.data.dev.size() <= 16
+        && request.resource.data.label is string && request.resource.data.label.size() <= 20
+        && request.resource.data.c is map && request.resource.data.c.size() <= 20
+        && request.resource.data.total is int
+        && request.resource.data.at == request.time;
+      allow delete: if owner(uid);
+    }
     match /users/{uid}/accessLog/{logId} {
       allow get, list: if owner(uid) || admin();
       allow create: if admin()

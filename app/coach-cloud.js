@@ -1,6 +1,7 @@
 // 4.0.0 코치 모드 서버 연동(Firestore). 규칙: firestore.rules의 invites·links·sessionAcks·aiDrafts(코치 생성).
 // 코치는 회원 기록 원본을 읽지 않는다. 회원이 동의한 범위의 '요약'만 연동 문서(links.shared)로 받는다.
 import {firestoreContext, contentFingerprint} from './ai-drafts.js';
+import {meterSnap, meterDoc} from './read-meter.js';
 import {sessionDraft} from './coach.js';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -20,7 +21,7 @@ export async function acceptInvite(code, {scope={}, memberName=''}={}){
  const c = String(code||'').trim().toUpperCase();
  if(!/^[A-Z2-9]{8}$/.test(c)) throw Error('초대 코드 8자리를 확인해 주세요.');
  const ctx = await firestoreContext(), inv = ctx.fs.doc(ctx.db, 'invites', c);
- const snap = await ctx.fs.getDoc(inv).catch(() => null);
+ const snap = await ctx.fs.getDoc(inv).then(x => meterDoc(x, 'coach')).catch(() => null);
  if(!snap?.exists()) throw Error('초대 코드를 찾지 못했어요. 코치님께 다시 받아 주세요.');
  const d = snap.data();
  if(d.trainerUid===ctx.user.uid) throw Error('내가 만든 초대 코드예요. 회원 계정으로 열어 주세요.');
@@ -37,7 +38,7 @@ export async function acceptInvite(code, {scope={}, memberName=''}={}){
 // 내 연동 전부(코치로서 + 회원으로서)
 export async function listLinks(){
  const ctx = await firestoreContext(), col = ctx.fs.collection(ctx.db, 'links');
- const [a, b] = await Promise.all([ctx.fs.getDocs(ctx.fs.query(col, ctx.fs.where('trainerUid', '==', ctx.user.uid))), ctx.fs.getDocs(ctx.fs.query(col, ctx.fs.where('memberUid', '==', ctx.user.uid)))]);
+ const [a, b] = (await Promise.all([ctx.fs.getDocs(ctx.fs.query(col, ctx.fs.where('trainerUid', '==', ctx.user.uid))), ctx.fs.getDocs(ctx.fs.query(col, ctx.fs.where('memberUid', '==', ctx.user.uid)))])).map(x => meterSnap(x, 'coach'));
  return [...a.docs.map(d => ({...plain(d), trainerMine:true})), ...b.docs.map(d => ({...plain(d), memberMine:true}))];
 }
 export async function updateLink(id, patch){
@@ -61,5 +62,5 @@ export async function sendSessionTo(session, client, {trainerName}){
 export async function listAcks(){
  const ctx = await firestoreContext();
  const q = ctx.fs.query(ctx.fs.collection(ctx.db, 'sessionAcks'), ctx.fs.where('trainerUid', '==', ctx.user.uid));
- return (await ctx.fs.getDocs(q)).docs.map(plain);
+ return (meterSnap(await ctx.fs.getDocs(q),'coach')).docs.map(plain);
 }

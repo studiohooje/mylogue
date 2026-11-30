@@ -2,6 +2,7 @@
 // 태그로 방 초대(받은 사람의 '받은 초대'에 뜸). 친구 추가·랭킹은 이 태그 위에 붙일 다음 단계.
 // 이 파일은 app.js를 import하지 않는다.
 import {firestoreContext} from './ai-drafts.js';
+import {meterSnap, meterDoc} from './read-meter.js';
 
 export const TAG_RE = /^[가-힣A-Za-z0-9_]{2,16}$/;
 export const RESERVED = ['admin', 'mylogue', '마이로그', '운영자', '관리자', 'root', 'system', 'support'];
@@ -32,7 +33,7 @@ let mine = null; // {tag} | {tag:''} 확인 끝, null 아직 모름
 export const myTagCached = () => mine?.tag || '';
 export async function loadMyTag(force = false){
   if(mine && !force) return mine.tag;
-  const c = await firestoreContext(), s = await c.fs.getDoc(c.fs.doc(c.db, 'profiles', c.user.uid));
+  const c = await firestoreContext(), s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'profiles', c.user.uid)),'tag');
   mine = {tag: s.exists() ? String(s.data().tag || '') : ''};
   return mine.tag;
 }
@@ -40,11 +41,11 @@ export async function tagAvailable(t){
   const p = tagProblem(t);
   if(p === 'case'){
     const vs = tagVariants(t), c = await firestoreContext(), free = [];
-    for(const x of vs){ const s = await c.fs.getDoc(c.fs.doc(c.db, 'tags', x)); if(!s.exists() || s.data().uid === c.user.uid) free.push(x); }
+    for(const x of vs){ const s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'tags', x)),'tag'); if(!s.exists() || s.data().uid === c.user.uid) free.push(x); }
     return {ok: false, msg: free.length ? `${free.join(', ')}(으)로 입력이 가능합니다.` : '이 글자로는 쓸 수 있는 꼴이 없어요. 다른 태그를 적어 주세요.', options: free};
   }
   if(p) return {ok: false, msg: p};
-  const c = await firestoreContext(), s = await c.fs.getDoc(c.fs.doc(c.db, 'tags', tagKey(t)));
+  const c = await firestoreContext(), s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'tags', tagKey(t))),'tag');
   if(!s.exists()) return {ok: true, msg: '쓸 수 있어요.'};
   return s.data().uid === c.user.uid ? {ok: true, msg: '지금 내 마이태그예요.'} : {ok: false, msg: '이미 누가 쓰고 있어요.'};
 }
@@ -64,7 +65,7 @@ export async function setMyTag(t, {rooms = []} = {}){
   return tag;
 }
 export async function uidOfTag(t){
-  const c = await firestoreContext(), s = await c.fs.getDoc(c.fs.doc(c.db, 'tags', tagKey(t)));
+  const c = await firestoreContext(), s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'tags', tagKey(t))),'tag');
   return s.exists() ? {uid: s.data().uid, tag: s.data().tag} : null;
 }
 // 태그로 방 초대: 초대 코드를 만들고 받는 사람 앞으로 '받은 초대'를 남긴다
@@ -80,7 +81,7 @@ export async function inviteByTag(room, t, makeCode){
 }
 export async function listDirectInvites(){
   const c = await firestoreContext(), fs = c.fs;
-  const snap = await fs.getDocs(fs.query(fs.collection(c.db, 'mateDirect'), fs.where('toUid', '==', c.user.uid)));
+  const snap = meterSnap(await fs.getDocs(fs.query(fs.collection(c.db, 'mateDirect'), fs.where('toUid', '==', c.user.uid))),'tag');
   return snap.docs.map(d => ({id: d.id, ...d.data()}));
 }
 export async function dropDirectInvite(id){ const c = await firestoreContext(); try{ await c.fs.deleteDoc(c.fs.doc(c.db, 'mateDirect', id)); }catch{} }

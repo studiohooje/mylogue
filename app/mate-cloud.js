@@ -2,6 +2,7 @@
 // 규칙(firestore.rules)이 멤버 확인·공개 범위·전원 동의를 강제하고, 이 파일은 그 모양대로 읽고 쓴다.
 // 이 파일은 app.js를 import하지 않는다.
 import {firestoreContext} from './ai-drafts.js';
+import {meterSnap, meterDoc} from './read-meter.js';
 import {aiWorkerUrl} from './ai-config.js';
 import {sharesFor, shareKey, MATE_KINDS} from './mate-share.js';
 import {myTagCached} from './mytag.js';
@@ -26,10 +27,10 @@ const roomOf = snap => { const d = snap.data() || {}; return {id: snap.id, name:
 
 export async function listRooms(){
   const c = await firestoreContext(), fs = c.fs;
-  const snap = await fs.getDocs(fs.query(fs.collection(c.db, 'rooms'), fs.where('memberIds', 'array-contains', c.user.uid)));
+  const snap = meterSnap(await fs.getDocs(fs.query(fs.collection(c.db, 'rooms'), fs.where('memberIds', 'array-contains', c.user.uid))),'mate');
   return snap.docs.map(roomOf).sort((a, b) => b.updatedAt - a.updatedAt);
 }
-export async function getRoom(id){ const c = await firestoreContext(), s = await c.fs.getDoc(c.fs.doc(c.db, 'rooms', id)); return s.exists() ? roomOf(s) : null; }
+export async function getRoom(id){ const c = await firestoreContext(), s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'rooms', id)),'mate'); return s.exists() ? roomOf(s) : null; }
 
 export async function createRoom({name, type = 'friends', scope = {body: false, meal: true, work: true}}){ // 2026-11-27 안전 점검: 체중·체성분(수치)은 기본 비공개, 방 만들 때 켤 수 있음
   const c = await firestoreContext(), fs = c.fs, id = randomId(16), now = fs.serverTimestamp();
@@ -54,7 +55,7 @@ export async function createMateInvite(room){
 /* 5.4.3 공개 주소 mylogue.fit. 앱(APK)·로컬에서 만든 초대 링크도 공개 주소로 */
 export const inviteLink = (code, base = /(^|\.)mylogue\.fit$/.test(globalThis.location?.hostname || '') ? `${location.origin}${location.pathname}` : 'https://mylogue.fit/') => `${base.replace(/\/index\.html$/, '/')}#mate-${code}`;
 export async function readMateInvite(code){
-  const c = await firestoreContext(), s = await c.fs.getDoc(c.fs.doc(c.db, 'mateInvites', String(code || '').toUpperCase()));
+  const c = await firestoreContext(), s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'mateInvites', String(code || '').toUpperCase())),'mate');
   if(!s.exists()) throw Error('초대 링크를 찾지 못했어요. 메이트에게 새 링크를 받아 주세요.');
   const d = s.data(); if(ms(d.expiresAt) < Date.now()) throw Error('초대 링크가 만료됐어요(7일). 메이트에게 새 링크를 받아 주세요.');
   return {...d, expiresAt: ms(d.expiresAt)};
@@ -88,12 +89,12 @@ export async function listPosts(roomId, n = 80){
   let posts;
   if(fresh){
     const newest = Math.max(0, ...cache.posts.map(p => p.createdAt || 0));
-    const snap = await fs.getDocs(fs.query(col, fs.where('createdAt', '>', fs.Timestamp.fromMillis(newest)), fs.orderBy('createdAt', 'desc'), fs.limit(n)));
+    const snap = meterSnap(await fs.getDocs(fs.query(col, fs.where('createdAt', '>', fs.Timestamp.fromMillis(newest)), fs.orderBy('createdAt', 'desc'), fs.limit(n))),'mate');
     const add = snap.docs.map(conv), ids = new Set(add.map(p => p.id));
     posts = [...cache.posts.filter(p => !ids.has(p.id)), ...add.reverse()].slice(-n);
     cache = {full: cache.full, posts};
   } else {
-    const snap = await fs.getDocs(fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(n)));
+    const snap = meterSnap(await fs.getDocs(fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(n))),'mate');
     posts = snap.docs.map(conv).reverse(); cache = {full: Date.now(), posts};
   }
   postCache.set(key, cache); try{ globalThis.localStorage?.setItem(key, JSON.stringify(cache)); }catch{}
@@ -107,7 +108,7 @@ export async function sweepExpired(roomId){
   return 0;
   if(swept.has(roomId)) return 0; swept.add(roomId);
   const c = await firestoreContext(), fs = c.fs;
-  const snap = await fs.getDocs(fs.query(fs.collection(c.db, 'rooms', roomId, 'posts'), fs.where('expireAt', '<', fs.Timestamp.now()), fs.limit(30)));
+  const snap = meterSnap(await fs.getDocs(fs.query(fs.collection(c.db, 'rooms', roomId, 'posts'), fs.where('expireAt', '<', fs.Timestamp.now()), fs.limit(30))),'mate');
   let n = 0;
   for(const d of snap.docs){ try{ await fs.deleteDoc(d.ref); n++; }catch{} }
   return n;
@@ -122,7 +123,7 @@ export async function deleteMyMatePosts(){
   const c = await firestoreContext(), fs = c.fs, uid = c.user.uid; let n = 0;
   for(const room of await listRooms()){
     if(room.type === 'mine') continue;
-    const snap = await fs.getDocs(fs.query(fs.collection(c.db, 'rooms', room.id, 'posts'), fs.where('uid', '==', uid), fs.limit(500)));
+    const snap = meterSnap(await fs.getDocs(fs.query(fs.collection(c.db, 'rooms', room.id, 'posts'), fs.where('uid', '==', uid), fs.limit(500))),'mate');
     for(const d of snap.docs){ try{ await deletePost(room.id, {id: d.id, ...d.data()}); n++; }catch{} }
   }
   return n;
@@ -194,7 +195,7 @@ export async function readShares(room, uid){
   const c = await firestoreContext(), fs = c.fs, out = {};
   for(const k of MATE_KINDS){
     if(!room.scope[k]){ out[k] = {locked: true}; continue; }
-    try{ const s = await fs.getDoc(fs.doc(c.db, 'rooms', room.id, 'shares', `${uid}_${k}`)); out[k] = s.exists() ? {...s.data().data, at: ms(s.data().updatedAt)} : {empty: true}; }
+    try{ const s = meterDoc(await fs.getDoc(fs.doc(c.db, 'rooms', room.id, 'shares', `${uid}_${k}`)),'mate'); out[k] = s.exists() ? {...s.data().data, at: ms(s.data().updatedAt)} : {empty: true}; }
     catch{ out[k] = {locked: true}; }
   }
   return out;
@@ -203,7 +204,7 @@ export async function readShares(room, uid){
 // 공개 범위 변경 요청: 한 종류씩. 모두 동의하면 그 자리에서 적용(요청 done + 방 공개 범위를 한 묶음으로).
 export async function listProposals(roomId){
   const c = await firestoreContext(), fs = c.fs;
-  const snap = await fs.getDocs(fs.query(fs.collection(c.db, 'rooms', roomId, 'proposals'), fs.orderBy('createdAt', 'desc'), fs.limit(10)));
+  const snap = meterSnap(await fs.getDocs(fs.query(fs.collection(c.db, 'rooms', roomId, 'proposals'), fs.orderBy('createdAt', 'desc'), fs.limit(10))),'mate');
   return snap.docs.map(d => ({id: d.id, ...d.data(), createdAt: ms(d.data().createdAt)}));
 }
 export async function propose(room, kind, to){

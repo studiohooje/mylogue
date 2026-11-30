@@ -3,6 +3,7 @@ import {cloudState} from './cloud-sync.js';
 
 export const CATALOG_KINDS=Object.freeze(['foods','exercises','machineModels','gymLocations','gymMachines']);
 import {isAdminUser} from './admin.js';
+import {meterSnap,meterDoc} from './read-meter.js';
 const REQUEST_STATUSES=Object.freeze(['pending','in_review','approved','rejected','needs_info']);
 const REQUEST_TYPES=Object.freeze(['food','exercise','machine']);
 const cleanText=(value,max=160)=>String(value??'').trim().slice(0,max);
@@ -82,7 +83,7 @@ export async function loadSharedCatalog(){
   await Promise.all(CATALOG_KINDS.map(async kind=>{
    const ref=ctx.db.collection(ctx.firestore,'catalog',kind,'items');
    const query=ctx.db.query(ref,ctx.db.where('published','==',true));
-   const snapshot=await ctx.db.getDocsFromServer(query);
+   const snapshot=meterSnap(await ctx.db.getDocsFromServer(query),'catalog');
    result[kind]=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
   }));
   return {...result,error:''};
@@ -126,7 +127,7 @@ export async function submitCatalogRequest(input,photos={},{id:fixedId=''}={}){
  const ref=ctx.db.doc(ctx.firestore,'catalogRequests',id);
  // 4.17.0 보안 2차: 요청 문서와 하루 개수 기록을 한 번에(규칙이 짝을 확인하고 하루 20건에서 막음)
  const qref=ctx.db.doc(ctx.firestore,'users',ctx.user.uid,'meta','requestQuota'),day=Math.floor(Date.now()/86400000);
- let prev=null;try{const snap=await ctx.db.getDoc(qref);prev=snap.exists()?snap.data():null}catch{}
+ let prev=null;try{const snap=meterDoc(await ctx.db.getDoc(qref),'catalog');prev=snap.exists()?snap.data():null}catch{}
  const n=prev&&prev.day===day?Number(prev.n||0)+1:1;
  if(n>20)throw Error('오늘은 요청을 20건까지 보낼 수 있어요. 내일 다시 보내 주세요.');
  const batch=ctx.db.writeBatch(ctx.firestore);
@@ -141,7 +142,7 @@ export async function listCatalogRequests({admin=false}={}){
  if(admin&&!isCatalogAdmin(ctx.user))throw Error('관리자 계정만 전체 요청을 볼 수 있습니다.');
  const ref=ctx.db.collection(ctx.firestore,'catalogRequests');
  const query=admin?ref:ctx.db.query(ref,ctx.db.where('requesterUid','==',ctx.user.uid));
- const snapshot=await ctx.db.getDocsFromServer(query);
+ const snapshot=meterSnap(await ctx.db.getDocsFromServer(query),'catalog');
  return snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
 }
 
@@ -155,7 +156,7 @@ export async function reviewCatalogRequest(id,{status,note=''}){
 export async function catalogRequestPhoto(path){
  const ctx=await context();
  if(!stableId(path))throw Error('사진 요청 ID를 확인해 주세요.');
- const snapshot=await ctx.db.getDocFromServer(ctx.db.doc(ctx.firestore,'catalogRequests',path));
+ const snapshot=meterDoc(await ctx.db.getDocFromServer(ctx.db.doc(ctx.firestore,'catalogRequests',path)),'catalog');
  if(!snapshot.exists())throw Error('사진 요청을 찾지 못했습니다.');
  const item=snapshot.data();
  if(!isCatalogAdmin(ctx.user)&&item.requesterUid!==ctx.user.uid)throw Error('내 사진 요청만 볼 수 있습니다.');
@@ -167,7 +168,7 @@ const POP_KINDS=['foods','exercises','machines'];
 export const popId=t=>String(t||'').toLocaleLowerCase('ko').replace(/[\s·()\-_.,]/g,'').replace(/\//g,'_').slice(0,120)||'_';
 export async function loadPopularity(){
  const out={foods:{},exercises:{},machines:{}};const ctx=await context();
- await Promise.all(POP_KINDS.map(async kind=>{const ref=ctx.db.collection(ctx.firestore,'popularity',kind,'items');const snap=await ctx.db.getDocsFromServer(ctx.db.query(ref,ctx.db.orderBy('count','desc'),ctx.db.limit(400)));for(const d of snap.docs)out[kind][d.id]=Number(d.data().count)||0}));
+ await Promise.all(POP_KINDS.map(async kind=>{const ref=ctx.db.collection(ctx.firestore,'popularity',kind,'items');const snap=meterSnap(await ctx.db.getDocsFromServer(ctx.db.query(ref,ctx.db.orderBy('count','desc'),ctx.db.limit(400))),'popularity');for(const d of snap.docs)out[kind][d.id]=Number(d.data().count)||0}));
  return out;
 }
 export async function bumpPopularity(entries=[]){

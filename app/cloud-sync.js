@@ -1,5 +1,6 @@
 import {firebaseConfig} from './firebase-config.js';
 import {scopedKey,setStorageAccount,storageAccount} from './storage-scope.js';
+import {meter,meterSnap,meterDoc,meterDue,meterSent,meterTotal,deviceId,deviceLabel} from './read-meter.js';
 import {cloudRecords,planSync,recordsToDB,validRecordKey,isFreshDevice,quarantineKeys} from './cloud-model.js';
 import {STORAGE_KEY,RESTORE_PENDING_KEY,getLoadedRaw} from './store.js';
 import {kvSet,kvDel} from './kv-store.js';
@@ -20,7 +21,7 @@ export async function refreshApproval(){await fsReady();
   if(!user){cloudState.approval='guest';return 'guest'}
   if(isAdminUser(user)){cloudState.approval='approved';cloudState.approvalError='';return 'approved'}
   try{
-    const snapshot=await withTimeout(fsSDK.getDocFromServer(profileRef(user.uid)));
+    const snapshot=meterDoc(await withTimeout(fsSDK.getDocFromServer(profileRef(user.uid))),'account');
     cloudState.approval=snapshot.exists()?snapshot.data().status:'not_applied';
     cloudState.plan=snapshot.exists()&&snapshot.data().plan==='plus'?'plus':'free';
     cloudState.coach=snapshot.exists()&&snapshot.data().coach===true;
@@ -48,7 +49,7 @@ export async function refreshAccountInBackground(){
   const keep = {approval: cloudState.approval, plan: cloudState.plan, coach: cloudState.coach, consent: cloudState.consent};
   await Promise.all([
     refreshApproval().then(v => { if(v === 'unknown') Object.assign(cloudState, {approval: keep.approval, plan: keep.plan, coach: keep.coach}); }),
-    withTimeout(fsSDK.getDocFromServer(consentRef(user.uid)), 10000).then(snap => { if(snap?.exists()){ const d = snap.data(); cloudState.consent = {version: String(d.version || ''), items: d.items || {}, at: d.at?.toDate ? d.at.toDate().toISOString() : ''}; } else cloudState.consent = null; cloudState.consentLoaded = true; }).catch(() => {}),
+    withTimeout(fsSDK.getDocFromServer(consentRef(user.uid)), 10000).then(snap => { meter('account', 1); if(snap?.exists()){ const d = snap.data(); cloudState.consent = {version: String(d.version || ''), items: d.items || {}, at: d.at?.toDate ? d.at.toDate().toISOString() : ''}; } else cloudState.consent = null; cloudState.consentLoaded = true; }).catch(() => {}),
   ]);
   saveAccountCache();
   if(JSON.stringify([cloudState.approval, cloudState.plan, cloudState.coach, cloudState.consent]) !== before){ try{ window.dispatchEvent(new Event('mylogue-cloud-refresh')); }catch{} }
@@ -58,7 +59,7 @@ export async function loadAccountConsent(){await fsReady();
   if(!user)return null;
   // 4.18.0 서버에서 못 읽으면 기기에 남은 사본으로(일시적인 통신 실패로 동의 화면이 다시 뜨지 않게)
   const read=snap=>{if(snap?.exists()){const d=snap.data();cloudState.consent={version:String(d.version||''),items:d.items||{},at:d.at?.toDate?d.at.toDate().toISOString():''}}};
-  try{read(await withTimeout(fsSDK.getDocFromServer(consentRef(user.uid))))}catch(error){cloudState.consentError=String(error?.code||error);console.warn('동의 기록을 읽지 못했어요',error?.code||error);try{read(await withTimeout(fsSDK.getDoc(consentRef(user.uid)),2000))}catch{}}
+  try{read(meterDoc(await withTimeout(fsSDK.getDocFromServer(consentRef(user.uid))),'account'))}catch(error){cloudState.consentError=String(error?.code||error);console.warn('동의 기록을 읽지 못했어요',error?.code||error);try{read(meterDoc(await withTimeout(fsSDK.getDoc(consentRef(user.uid)),2000),'account'))}catch{}}
   cloudState.consentLoaded=true;return cloudState.consent;
 }
 export async function saveAccountConsent(record){await fsReady();
@@ -82,7 +83,7 @@ export async function applyForAccess(consent){await fsReady();
 }
 export async function listApplicants(){await fsReady();
   if(!isAdminUser(auth?.currentUser))throw Error('관리자만 신청 목록을 볼 수 있습니다.');
-  const snapshot=await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users'));
+  const snapshot=meterSnap(await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users')),'admin');
   cloudState.applicants=snapshot.docs.map(doc=>({uid:doc.id,...doc.data()}));
   return cloudState.applicants;
 }
@@ -254,10 +255,10 @@ export async function deleteAccount({onStep=()=>{}}={}){await fsReady();
   }catch(e){if(String(e?.code||'').includes('user-mismatch'))throw Error('지금 로그인한 계정과 다른 Google 계정을 골랐어요. 같은 계정으로 다시 해 주세요.');if(String(e?.code||'').includes('popup-closed')||String(e?.code||'').includes('cancelled'))throw Error('본인 확인을 취소해서 삭제하지 않았어요.');throw e}
   const uid=user.uid;
   onStep('등록 요청 삭제');
-  {const snap=await fsSDK.getDocsFromServer(fsSDK.query(fsSDK.collection(firestore,'catalogRequests'),fsSDK.where('requesterUid','==',uid)));for(let i=0;i<snap.docs.length;i+=400){const b=fsSDK.writeBatch(firestore);snap.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}}
-  for(const sub of ['records','aiDrafts','accessLog','meta']){
+  {const snap=meterSnap(await fsSDK.getDocsFromServer(fsSDK.query(fsSDK.collection(firestore,'catalogRequests'),fsSDK.where('requesterUid','==',uid))),'other');for(let i=0;i<snap.docs.length;i+=400){const b=fsSDK.writeBatch(firestore);snap.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}}
+  for(const sub of ['records','aiDrafts','accessLog','meta','readMeter']){
     onStep(sub==='records'?'서버 기록 삭제':'검토함 초안 삭제');
-    let snap;try{snap=await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users',uid,sub))}catch(e){if(String(e?.code||'').includes('permission'))throw Error('서버가 아직 앱 안 삭제를 받을 준비가 안 됐어요. studiohooje@gmail.com으로 삭제를 요청해 주시면 바로 지워 드릴게요.');throw e}
+    let snap;try{snap=meterSnap(await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users',uid,sub)),'other')}catch(e){if(String(e?.code||'').includes('permission'))throw Error('서버가 아직 앱 안 삭제를 받을 준비가 안 됐어요. studiohooje@gmail.com으로 삭제를 요청해 주시면 바로 지워 드릴게요.');throw e}
     for(let i=0;i<snap.docs.length;i+=400){const b=fsSDK.writeBatch(firestore);snap.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
   }
   /* 5.13.8 메이트 방에 올린 사진·글(자동 삭제가 없어져서) */onStep('메이트 사진 삭제');try{const m=await import('./mate-cloud.js');await m.deleteMyMatePosts()}catch(e){console.warn('메이트 사진 삭제 실패',e?.code||e)}
@@ -320,7 +321,7 @@ export async function synchronize(db, save, choices={}) {await fsReady();
      이제는 지난번 이후 바뀐 기록만 읽는다(서버 updatedAt 기준, 10분 겹쳐 읽기). 기준(baseline)이 없거나 7일이 지나면 한 번 전체. */
   const cursorKey=scopedKey('mylogue.cloud.cursor'),fullKey=scopedKey('mylogue.cloud.full-at'),cursor=Number(localStorage.getItem(cursorKey))||0,fullAt=Number(localStorage.getItem(fullKey))||0;
   const full=!Object.keys(baseline).length||!cursor||Date.now()-fullAt>7*864e5;
-  const snapshot=await fsSDK.getDocsFromServer(full?collection:fsSDK.query(collection,fsSDK.where('updatedAt','>',fsSDK.Timestamp.fromMillis(cursor-10*60e3))));
+  const snapshot=meterSnap(await fsSDK.getDocsFromServer(full?collection:fsSDK.query(collection,fsSDK.where('updatedAt','>',fsSDK.Timestamp.fromMillis(cursor-10*60e3)))),full?'syncFull':'sync');
   const rows=[];snapshot.forEach(doc=>{const value=doc.data();rows.push({id:doc.id,revision:value.revision,payload:value.payload,t:value.updatedAt?.toMillis?.()})});
   const {remote,maxSeen}=remoteFrom(full,baseline,rows,cursor);
   const plan=planSync(current,remote,baseline,choices,{fresh:isFreshDevice(db,baseline),hold:quarantineKeys(db)});
@@ -339,7 +340,7 @@ export async function synchronize(db, save, choices={}) {await fsReady();
   // 400건씩 나눠 차례로 보낸다. 중간에 실패해도 이미 보낸 묶음은 서버 값이 이 기기 값과 같아져 다음 동기화가 그대로 이어 간다.
   for(const part of chunk(plan.writes,SYNC_CHUNK))await fsSDK.runTransaction(firestore,async tx=>{
     const refs=part.map(w=>fsSDK.doc(collection,w.key));
-    const docs=await Promise.all(refs.map(ref=>tx.get(ref)));
+    const docs=await Promise.all(refs.map(ref=>tx.get(ref)));meter('syncTx',docs.length);
     for(let i=0;i<docs.length;i++)if((docs[i].exists()?docs[i].data().revision:0)!==part[i].expectedRevision)throw Error('다른 기기에서 기록을 수정했습니다. 다시 동기화하고 변경 내용을 확인해 주세요.');
     for(let i=0;i<refs.length;i++){
       const w=part[i];
@@ -363,7 +364,7 @@ const adminUser=()=>{const u=auth?.currentUser;if(!isAdminUser(u))throw Error('�
 export async function adminLoadUser(uid){await fsReady();
   adminUser();
   if(!uid)throw Error('계정을 골라 주세요.');
-  let snap;try{snap=await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users',uid,'records'))}catch(e){if(e?.code==='permission-denied')throw Error('이 사용자는 운영자 열람에 동의하지 않았어요(동의는 사용자 설정에서만 바꿀 수 있어요).');throw e}
+  let snap;try{snap=meterSnap(await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users',uid,'records')),'admin')}catch(e){if(e?.code==='permission-denied')throw Error('이 사용자는 운영자 열람에 동의하지 않았어요(동의는 사용자 설정에서만 바꿀 수 있어요).');throw e}
   const records={},payloads={};
   snap.forEach(doc=>{const v=doc.data();if(!validRecordKey(doc.id))return;records[doc.id]={revision:v.revision,payload:v.payload??null};payloads[doc.id]=v.payload??null});
   return {records,db:recordsToDB(payloads)};
@@ -393,6 +394,23 @@ export async function adminWriteRecord(uid,key,payload,action,reason){await fsRe
 }
 export async function adminAccessLog(uid){await fsReady();
   adminUser();
-  const snap=await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users',uid,'accessLog'));
+  const snap=meterSnap(await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users',uid,'accessLog')),'admin');
   return snap.docs.map(d=>({id:d.id,...d.data(),at:d.data().at?.toDate?.()?.toISOString?.()||''})).sort((a,b)=>b.at.localeCompare(a.at));
+}
+
+// 5.13.27 서버 읽기 계수기 올리기(10분에 한 번·화면을 떠날 때). 실패해도 조용히 넘어간다
+export async function uploadReadMeter(force=false){
+  try{
+    const user=auth?.currentUser;if(!user||!firestore||cloudState.approval!=='approved')return;
+    const m=meterDue(force);if(!m)return;const dev=deviceId();
+    await fsSDK.setDoc(fsSDK.doc(firestore,'users',user.uid,'readMeter',`${m.day}_${dev}`),{day:m.day,dev,label:deviceLabel(),c:m.c,total:meterTotal(m.c),at:fsSDK.serverTimestamp()});
+    meterSent(m);
+  }catch(e){console.warn('읽기 계수 올리기 실패',e?.code||e)}
+}
+// 관리자: 그날 모든 사용자·기기의 읽기 수
+export async function adminReadMeters(day){await fsReady();
+  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 볼 수 있습니다.');
+  const users=cloudState.applicants.length?cloudState.applicants:await listApplicants();const rows=[];
+  for(const u of users){try{const snap=meterSnap(await fsSDK.getDocsFromServer(fsSDK.query(fsSDK.collection(firestore,'users',u.uid,'readMeter'),fsSDK.where('day','==',day))),'admin');snap.forEach(d=>rows.push({uid:u.uid,email:u.email||u.uid,...d.data()}))}catch(e){console.warn(e)}}
+  return rows.sort((a,b)=>(b.total||0)-(a.total||0));
 }
