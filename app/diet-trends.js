@@ -94,13 +94,22 @@ export function dayStatus(db, date, now = new Date()){
  const st = db.dayStates?.[date], meals = dayMeals(db, date);
  if(st === 'fasting') return {k: meals.length ? 'pfast' : 'fasting'}; /* 5.13.12 공식 이름: 의도적 단식(안 먹음)·부분 단식(일부러 덜 먹음) */
  if(!meals.length) return {k: 'none'};
- if(st === 'partial') return {k: 'partial'};
+ /* 5.13.19 식사를 저장하면 앱이 '일부 기록'을 자동으로 붙여 왔다(=하루 완료를 아직 안 누름). 대표님이 직접 '일부만 적었어요'를 고른 날만 점수에서 뺀다 */
+ if(st === 'partial' && db.settings?.dietMarks?.[date] === 'partial') return {k: 'partial'};
  const sc = dayScore(db, date), rh = resetHour(prefsOf(db)), end = new Date(`${date}T00:00:00`); end.setDate(end.getDate() + 1); end.setHours(rh, 0, 0, 0);
  if(st === 'complete') return {k: 'done', score: sc};
  if(now < end) return {k: 'open', score: sc};
  const g = Number(db.settings?.calorieGoal) || 0;
  if(g && mealTotals(meals).calories < g * 0.6) return {k: 'check', score: sc};
  return {k: 'done', score: sc};
+}
+// 5.13.19 대표님: 화면·리포트에 쓰는 하루 상태 — 직접 고른 것(하루 완료·단식·미기록·일부만) 우선, 아니면 하루가 끝났고 확인이 필요 없으면 자동으로 '하루 완료', 아직이면 ''(정하지 않음)
+export function effectiveDietState(db, date, now = new Date()){
+ const st = db.dayStates?.[date], has = dayMeals(db, date).length > 0;
+ if(st === 'fasting' || st === 'complete') return has || st === 'fasting' ? st : 'unrecorded';
+ if(st === 'partial' && db.settings?.dietMarks?.[date] === 'partial') return 'partial';
+ if(!has) return 'unrecorded';
+ return dayStatus(db, date, now).k === 'done' ? 'complete' : '';
 }
 export const finalScore = (db, date, now) => { const x = dayStatus(db, date, now); return x.k === 'done' ? x.score?.total ?? null : null; };
 export const STATUS_WORD = {open: '진행 중', fasting: '의도적 단식', pfast: '부분 단식', partial: '일부만 기록', check: '확인 필요'};

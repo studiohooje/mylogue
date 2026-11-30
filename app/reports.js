@@ -1,10 +1,11 @@
+import {effectiveDietState} from './diet-trends.js';
 import {partOf} from './body-part.js';
 import {mealTotals,workoutTotals,estimate1RM,round,setWeightKg,dietState,setVolume} from './domain.js';
 
 const dayString=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const dayList=(days,now)=>Array.from({length:days},(_,i)=>{const d=new Date(now);d.setHours(12,0,0,0);d.setDate(d.getDate()-days+1+i);return dayString(d)});
 export function dietTrend(db,days=7,now=new Date()){
- return dayList(days,now).map(date=>{const meals=(db.meals||[]).filter(x=>x.date===date),t=mealTotals(meals);const state=dietState(db,date);return {date,state,recorded:meals.length>0||state==='fasting',count:meals.length,calories:state==='fasting'?0:meals.length?t.calories:null,carbs:meals.length?t.carbs:null,protein:meals.length?t.protein:null,fat:meals.length?t.fat:null}});
+ return dayList(days,now).map(date=>{const meals=(db.meals||[]).filter(x=>x.date===date),t=mealTotals(meals);const state=(effectiveDietState(db,date)||'partial');return {date,state,recorded:meals.length>0||state==='fasting',count:meals.length,calories:state==='fasting'?0:meals.length?t.calories:null,carbs:meals.length?t.carbs:null,protein:meals.length?t.protein:null,fat:meals.length?t.fat:null}});
 }
 export function exerciseTrend(db,name,days=90,now=new Date(),options={},legacyOptions){
  options=legacyOptions||options||{};
@@ -23,8 +24,8 @@ export function fatigueProxy(db,now=new Date()){
 }
 export function periodReport(db,days=7,now=new Date()){
  const dates=new Set(dayList(days,now)),meals=(db.meals||[]).filter(x=>dates.has(x.date)),workouts=(db.workouts||[]).filter(x=>dates.has(x.date)&&!x.rest),body=(db.body||[]).filter(x=>dates.has(x.date)),nutrition=mealTotals(meals),totals=workouts.map(workoutTotals),recordedDietDays=new Set(meals.map(x=>x.date)).size;
- const completedDates=[...dates].filter(date=>['complete','fasting'].includes(dietState(db,date))),completeNutrition=mealTotals(meals.filter(m=>completedDates.includes(m.date))),completeDietDays=completedDates.length,partialDietDays=[...dates].filter(date=>dietState(db,date)==='partial').length;
- const averages={},averageDays={};for(const key of ['calories','carbs','protein','fat']){const values=completedDates.flatMap(date=>{if(dietState(db,date)==='fasting')return [0];const rows=meals.filter(m=>m.date===date);return rows.length&&rows.every(m=>m[key]!=null)?[rows.reduce((sum,m)=>sum+m[key],0)]:[]});averageDays[key]=values.length;averages[key]=values.length?round(values.reduce((a,b)=>a+b,0)/values.length,key==='calories'?0:1):null;}
+ const completedDates=[...dates].filter(date=>['complete','fasting'].includes((effectiveDietState(db,date)||'partial'))),completeNutrition=mealTotals(meals.filter(m=>completedDates.includes(m.date))),completeDietDays=completedDates.length,partialDietDays=[...dates].filter(date=>(effectiveDietState(db,date)||'partial')==='partial').length;
+ const averages={},averageDays={};for(const key of ['calories','carbs','protein','fat']){const values=completedDates.flatMap(date=>{if((effectiveDietState(db,date)||'partial')==='fasting')return [0];const rows=meals.filter(m=>m.date===date);return rows.length&&rows.every(m=>m[key]!=null)?[rows.reduce((sum,m)=>sum+m[key],0)]:[]});averageDays[key]=values.length;averages[key]=values.length?round(values.reduce((a,b)=>a+b,0)/values.length,key==='calories'?0:1):null;}
  const bodySorted=[...body].sort((a,b)=>a.date.localeCompare(b.date));const weightStart=bodySorted.find(x=>x.weight!=null)?.weight??null,weightEnd=[...bodySorted].reverse().find(x=>x.weight!=null)?.weight??null;
  return {days,from:[...dates][0],to:[...dates].at(-1),workoutSessions:workouts.length,workoutDays:new Set(workouts.map(x=>x.date)).size,totalDuration:round(workouts.reduce((sum,w)=>sum+(w.duration||0),0)),totalVolume:round(totals.reduce((sum,x)=>sum+x.volume,0)),totalSets:totals.reduce((sum,x)=>sum+x.sets,0),cardioMinutes:round(totals.reduce((sum,x)=>sum+x.cardioMinutes,0)),distanceKm:round(totals.reduce((sum,x)=>sum+x.distanceKm,0),2),mealRecords:meals.length,recordedDietDays,completeDietDays,partialDietDays,missingDietDays:days-completeDietDays-partialDietDays,totalCalories:nutrition.calories,averageDays,averageCalories:averages.calories,averageCarbs:averages.carbs,averageProtein:averages.protein,averageFat:averages.fat,weightStart,weightEnd,weightChange:weightStart!=null&&weightEnd!=null?round(weightEnd-weightStart):null,parts:partSummary(db,days,now),loadProxy:fatigueProxy(db,now),note:'하루 완료·의도적 단식일만으로 식단 평균을 계산했습니다. 부분 기록일은 제외했습니다. 부하 지표는 건강 상태를 판단하지 않습니다.'};
 }

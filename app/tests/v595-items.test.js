@@ -467,3 +467,24 @@ test('5.13.18 기준 운동 이름: 라잉 트라이셉스 익스텐션(번호 �
   const {hasExerciseArt} = await import('../exercise-art-ui.js');
   assert.ok(hasExerciseArt('라잉 트라이셉스 익스텐션'));
 });
+
+test('5.13.19 자동으로 붙은 일부 기록은 점수를 빼지 않고, 직접 고른 일부만 기록만 뺀다', async () => {
+  const T = await import('../diet-trends.js');
+  const m = {id: 'a', date: '2026-11-20', name: 'x', calories: 2000, carbs: 250, protein: 125, fat: 55};
+  const base = {settings: {calorieGoal: 2000, carbsGoal: 250, proteinGoal: 125, fatGoal: 55}, meals: [m], workouts: [], body: [], dayStates: {'2026-11-20': 'partial'}};
+  const now = new Date('2026-11-25T12:00:00');
+  assert.equal(T.dayStatus(base, '2026-11-20', now).k, 'done');
+  assert.equal(T.dayStatus({...base, settings: {...base.settings, dietMarks: {'2026-11-20': 'partial'}}}, '2026-11-20', now).k, 'partial');
+});
+
+test('5.13.19 하루가 끝났고 목표 60% 이상이면 자동으로 하루 완료, 식사 저장으로 일부 기록이 붙지 않음', async () => {
+  const T = await import('../diet-trends.js'), D = await import('../domain.js');
+  const m = (date, kcal) => ({id: date + kcal, date, name: 'x', calories: kcal, carbs: kcal / 8, protein: kcal / 16, fat: kcal / 36});
+  const db = {settings: {calorieGoal: 2000}, meals: [m('2026-11-20', 1800), m('2026-11-21', 600)], workouts: [], body: [], dayStates: {}};
+  const now = new Date('2026-11-25T12:00:00');
+  assert.equal(T.effectiveDietState(db, '2026-11-20', now), 'complete');
+  assert.equal(T.effectiveDietState(db, '2026-11-21', now), '', '60% 미만은 물어볼 때까지 정하지 않음');
+  assert.equal(T.effectiveDietState(db, '2026-11-25', now), 'unrecorded');
+  assert.deepEqual(D.keepDay({dayStates: {}}, '2026-11-20'), {});
+  assert.deepEqual(D.keepDay({dayStates: {'2026-11-20': 'complete'}}, '2026-11-20'), {'2026-11-20': 'complete'});
+});

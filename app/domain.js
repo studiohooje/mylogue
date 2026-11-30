@@ -126,6 +126,8 @@ export function dietState(db,date){
  if(state==='partial'&&!hasMeals)return 'unrecorded'; // 4.4.1 점검 C-9: 식사를 다 지운 날은 '일부 기록'으로 남기지 않는다
  return ['partial','complete','fasting','unrecorded'].includes(state)?state:hasMeals?'partial':'unrecorded';
 }
+/* 5.13.19 대표님: 식사를 저장해도 '일부 기록'을 자동으로 붙이지 않는다(있던 상태만 유지) */
+export const keepDay=(db,date)=>db?.dayStates?.[date]?{[date]:db.dayStates[date]}:{};
 export function setDietState(db,date,state){
  if(!validDate(date)||!['partial','complete','fasting','unrecorded'].includes(state))throw Error('식단 상태를 확인해 주세요.');
  const meals=(db.meals||[]).filter(x=>x.date===date);
