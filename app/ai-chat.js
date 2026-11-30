@@ -17,10 +17,10 @@ let seq = 0;
 const mid = () => `c${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 // AI 답 → 대화 한 줄(요약 글 + 기록 카드). 코드가 없으면 글만.
-export function replyToMsg(raw) {
+export function replyToMsg(raw, db = null) {
  const text = String(raw || '');
  let cards = [];
- try { cards = parsePaste(text).map((d, i) => ({...d, key: `${mid()}-${i}`, status: 'open'})); } catch { cards = []; }
+ try { cards = parsePaste(text, {db}).map((d, i) => ({...d, key: `${mid()}-${i}`, status: 'open'})); } catch { cards = []; }
  const summary = text.replace(/```[a-zA-Z]*\s*[\s\S]*?```/g, '').replace(/\n{3,}/g, '\n\n').trim();
  return {id: mid(), role: 'ai', text: summary || (cards.length ? '이렇게 기록할까요? 양은 눌러서 바로 바꿀 수 있어요.' : '정리할 내용을 찾지 못했어요. 조금 더 자세히 적어 주세요.'), raw: text, cards, at: Date.now()};
 }

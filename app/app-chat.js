@@ -46,7 +46,7 @@ async function send({text = null, withPhotos = false} = {}) {
  try {
   await fullDB();
   const r = await aiRequest('converse', {messages: historyForServer(s), images, context: `${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), today, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
-  s.msgs.push(replyToMsg(r.text)); if (r.left != null) s.left = r.left;
+  s.msgs.push(replyToMsg(r.text, $s.db)); if (r.left != null) s.left = r.left;
  } catch (e) { s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', text: e.message || 'AI에게 보내지 못했어요.'}); }
  s.asking = false; s.msgs = s.msgs.slice(-CHAT_MAX); persist(); $f.render(); scrollEnd();
 }

@@ -50,11 +50,15 @@ export function extractCode(text){
  throw Error('AI 답에서 마이로그 코드를 찾지 못했어요. AI 답의 코드 블록을 통째로 복사해 붙여넣어 주세요.');
 }
 
-const TYPE = {meal:'meal', 식사:'meal', 식단:'meal', food:'meal', workout:'workout', 운동:'workout', exercise:'workout', body:'body', 몸:'body', 수치:'body', 체중:'body', 인바디:'body', inbody:'body'};
+const TYPE = {rest:'rest', 휴식:'rest', '의도적 휴식':'rest', 쉼:'rest', meal:'meal', 식사:'meal', 식단:'meal', food:'meal', workout:'workout', 운동:'workout', exercise:'workout', body:'body', 몸:'body', 수치:'body', 체중:'body', 인바디:'body', inbody:'body'};
 const machinesAll = () => { wantBrands(); return [...GENERIC_MACHINES, ...BUILTIN_BRANDS]; };
 // 사용자가 말한 머신 이름을 앱의 머신 종류·제조사 모델에 맞춘다(모르면 비워 두고 검토함에서 고른다).
-export function matchMachine(name, exercise){
+export function matchMachine(name, exercise, ctx = {}){
  const q = norm(name); if(!q) return null;
+ /* 5.13.23 내가 헬스장에 등록한 머신부터(그 헬스장 먼저) */
+ const mine = (ctx.db?.machines||[]).filter(m => [m.name, ...(m.aliases||[]), m.model!=='모름'?m.model:''].map(norm).filter(Boolean).some(n => n===q || (q.length>=3 && (n.includes(q) || q.includes(n)))));
+ const mineHere = mine.filter(m => !ctx.gym || m.location===ctx.gym), pickMine = (mineHere.length ? mineHere : mine).sort((a, b) => (exercise && b.exerciseId===exercise.id) - (exercise && a.exerciseId===exercise.id))[0];
+ if(pickMine) return {id:pickMine.id, name:pickMine.name, unit:pickMine.unit, primaryMuscleIds:[], secondaryMuscleIds:[], mine:true};
  const names = m => [m.name, ...(m.aliases||[]), m.model||'', m.manufacturer&&m.model?`${m.manufacturer} ${m.model}`:''].map(norm).filter(Boolean); /* 2026-11-27 보이는 이름이 한글(영문)이 되어도 영문 원래 이름으로 찾는다 */
  const MACHINES = machinesAll(), exact = MACHINES.find(m => names(m).includes(q));
  if(exact) return exact;
@@ -64,7 +68,24 @@ export function matchMachine(name, exercise){
  return (same.length===1 ? same[0] : hits.length===1 ? hits[0] : gen.length===1 ? gen[0] : null);
 }
 
-function mealDraft(r, said){
+/* 5.13.23 대표님: 이미 등록한 내 음식·운동에 맞추기(AI가 다르게 적어도 앱이 다시 맞춤). 이름은 띄어쓰기·기호를 빼고, 브랜드 표기(" · 브랜드")가 있으면 빼고도 비교 */
+const baseName = n => norm(String(n||'').replace(/\s*·.*$/, ''));
+function myFoodIndex(db){
+ if(!db) return null; const m = new Map(), put = (k, v) => { if(k && !m.has(k)) m.set(k, v); };
+ for(const f of db.foods||[]) if(f && f.name){ const v = {name:f.name, unit:f.servingUnit, qty:/^(g|ml)$/i.test(f.servingUnit||'') ? 100 : 1, unitGrams:f.unitGrams, kcal:f.calories, carbs:f.carbs, protein:f.protein, fat:f.fat, sodium:f.sodium}; put(norm(f.name), v); put(baseName(f.name), v); }
+ for(const x of [...(db.meals||[])].filter(x => !x.planned).sort((a, b) => String(b.date).localeCompare(String(a.date)))) if(x.name && Number(x.servingQty) > 0){ const v = {name:x.name, unit:x.servingUnit, qty:Number(x.servingQty), unitGrams:x.unitGrams, kcal:x.calories, carbs:x.carbs, protein:x.protein, fat:x.fat, sodium:x.sodium}; put(norm(x.name), v); put(baseName(x.name), v); }
+ return m;
+}
+function applyMyFood(item, idx){
+ const hit = idx && (idx.get(norm(item.name)) || idx.get(baseName(item.name))); if(!hit) return item;
+ const out = {...item, name:hit.name};
+ const same = String(hit.unit||'').toLowerCase() === String(item.servingUnit||'').toLowerCase();
+ if(same && hit.qty > 0 && hit.kcal != null){ const f = (Number(item.servingQty)||1) / hit.qty, r = v => v == null ? null : Math.round(v * f * 10) / 10; Object.assign(out, {calories:r(hit.kcal), carbs:r(hit.carbs), protein:r(hit.protein), fat:r(hit.fat), ...(hit.sodium != null ? {sodium:r(hit.sodium)} : {}), ...(Number(hit.unitGrams) > 0 && !/^(g|ml)$/i.test(hit.unit||'') ? {unitGrams:hit.unitGrams} : {})}); delete out.aiEstimate; out.fromMine = true; }
+ return out;
+}
+function myExerciseIndex(db){ const m = new Map(); for(const w of [...(db?.workouts||[])].sort((a, b) => String(b.date).localeCompare(String(a.date)))) for(const e of w.exercises||[]) if(e.name && e.exerciseId && !m.has(norm(e.name))) m.set(norm(e.name), {name:e.name, id:e.exerciseId, part:e.part, kind:e.kind}); return m; }
+const LEVEL_UNIT = /단계|level|핀|pin|^단$/i;
+function mealDraft(r, said, ctx = {}){
  const date = dateOk(r.date) ? r.date : today(), time = hm(r.time) || nowHM();
  const items = (pick(r, 'items', 'foods', '음식') || []).map(it => {
   const est = it.estimate || it.aiEstimate || null;
@@ -74,23 +95,25 @@ function mealDraft(r, said){
   const qRaw = pick(it, 'qty', 'servingQty', 'amount', '양'), unit = String(pick(it, 'unit', 'servingUnit', '단위')||'').trim() || unitFromQty(qRaw) || '회', grams = num(pick(it, 'grams', 'unitGrams', '무게'));
   const item = {date, slot:String(r.slot||'식사'), loggedAt:new Date(`${date}T${time}:00`).toISOString(), name:String(pick(it, 'name', '이름')||'').trim(), servingQty:num(qRaw)??1, servingUnit:unit, ...(grams>0 && !/^(g|ml|그램|kg)$/i.test(unit) ? {unitGrams:grams} : {}), calories:num(pick(it, 'kcal', 'calories', '칼로리')), carbs:num(pick(it, 'carbs', 'carb', '탄수화물')), protein:num(pick(it, 'protein', '단백질')), fat:num(pick(it, 'fat', '지방'))};
   if(aiEstimate) item.aiEstimate = aiEstimate;
-  cleanMeal(item);
-  return item;
+  const fixed = applyMyFood(item, ctx.foods);
+  cleanMeal(fixed);
+  return fixed;
  });
  if(!items.length) throw Error('식사 기록에 음식이 없어요.');
  return {type:'meal', parsedData:{items}, summary:`${date} ${time} ${items.map(i => i.name).join(', ')}`};
 }
 
-function workoutDraft(r){
- const date = dateOk(r.date) ? r.date : today(), time = hm(r.time);
+function workoutDraft(r, ctx = {}){
+ const date = dateOk(r.date) ? r.date : today(), time = hm(r.time), gymName = String(r.gym||r.gymName||'');
  const exercises = (pick(r, 'exercises', '운동') || []).map(e => {
-  const name = String(pick(e, 'name', '이름')||'').trim(), known = findExercise(name) || resolveExercise(name);
+  const name = String(pick(e, 'name', '이름')||'').trim(), my = ctx.exercises?.get(norm(name)), known = my ? {name:my.name, id:my.id, part:my.part, kind:my.kind, ...(findExercise(my.name)||resolveExercise(my.name)||{}), name:my.name, id:my.id} : (findExercise(name) || resolveExercise(name));
   const minutes = num(pick(e, 'minutes', 'durationMin', '분')), km = num(pick(e, 'km', 'distanceKm'));
   if(known?.kind==='cardio' || (minutes!=null || km!=null) && !e.sets) return {name:known?.name||name, exerciseId:known?.id||null, part:known?.part||'유산소', kind:'cardio', durationMin:minutes, distanceKm:km, sets:[]};
-  let sets = e.sets;
-  if(!Array.isArray(sets)){ const n = Math.max(1, Math.min(20, num(sets)||1)); sets = Array.from({length:n}, () => ({weight:e.weight, unit:e.unit, reps:e.reps})); }
-  const machine = matchMachine(pick(e, 'machine', '머신'), known);
-  const clean = sets.map(s => { const lb = num(s.lb), kg = num(s.kg); const unit = lb!=null ? 'lb' : kg!=null ? 'kg' : (String(s.unit||e.unit||machine?.unit||'kg').toLowerCase().includes('lb') ? 'lb' : 'kg'); const weight = lb ?? kg ?? num(s.weight) ?? 0; return {weight, originalWeight:weight, unit, originalUnit:unit, reps:Math.round(num(s.reps)??0), type:'본세트', completed:true, completedAt:time ? new Date(`${date}T${time}:00`).toISOString() : ''}; });
+  let sets = pick(e, 'sets', '세트');
+  if(!Array.isArray(sets)){ const n = Math.max(1, Math.min(20, num(sets)||1)); sets = Array.from({length:n}, () => ({weight:pick(e, 'weight', '무게'), unit:pick(e, 'unit', '단위'), reps:pick(e, 'reps', '횟수'), warm:e.warm, side:e.side})); }
+  /* 5.13.23 한글 키(무게·단위·횟수·웜업·방식)도 */sets = sets.map(x => ({...x, weight:pick(x, 'weight', '무게'), unit:pick(x, 'unit', '단위'), reps:pick(x, 'reps', '횟수'), warm:x.warm===true || x.웜업===true, side:pick(x, 'side', '방식')}));
+  const machine = matchMachine(pick(e, 'machine', '머신'), known, {db:ctx.db, gym:gymName||ctx.gym});
+  const clean = sets.map(s => { const lb = num(s.lb), kg = num(s.kg), lv = num(pick(s, 'level', 'pin', '단계', '핀')); const u0 = String(s.unit||e.unit||machine?.unit||'kg'); const unit = lv!=null || LEVEL_UNIT.test(u0) ? 'level' : lb!=null ? 'lb' : kg!=null ? 'kg' : (u0.toLowerCase().includes('lb') ? 'lb' : 'kg'); const weight = lv ?? lb ?? kg ?? num(s.weight) ?? 0; return {weight, originalWeight:weight, unit, originalUnit:unit, reps:Math.round(num(s.reps)??0), type:s.warm===true || /웜업|warm/i.test(String(s.type||'')) ? '웜업' : '본세트', .../* 5.13.23 한쪽씩·번갈아 */(sd => sd ? {side:sd} : {})(/^(single|한쪽|한쪽씩|외팔|원암|원레그)$/i.test(String(s.side||e.side||'')) ? 'single' : /^(alt|alternate|번갈아|교대)$/i.test(String(s.side||e.side||'')) ? 'alt' : ''), completed:true, completedAt:time ? new Date(`${date}T${time}:00`).toISOString() : ''}; });
   const ex = {name:known?.name||name, exerciseId:known?.id||null, part:known?.part||String(e.part||'기타'), machineId:machine?.id||null, sets:clean};
   if(known?.weightBasis==='per-hand'){ ex.weightBasis = 'per-hand'; ex.handCount = known.handCount||2; }
   if(machine?.sided==='iso'){ ex.weightBasis = 'per-hand'; ex.handCount = 2; }
@@ -98,34 +121,42 @@ function workoutDraft(r){
   if(!machine && e.machine) ex.note = `AI가 적은 머신: ${String(e.machine).slice(0,60)}`;
   return ex;
  });
- const parsedData = {date, title:String(r.title||'오늘의 운동'), gymName:String(r.gym||r.gymName||''), exercises};
+ const parsedData = {date, title:String(r.title||'오늘의 운동'), gymName, exercises};
  if(time) parsedData.loggedAtTime = time;
  cleanWorkout(parsedData);
  return {type:'workout', parsedData, summary:`${date} ${parsedData.title} · ${exercises.map(x => x.name).join(', ')}`};
 }
 
+// 5.13.23 의도적 휴식: 운동 기록에 '휴식'으로(종목 없이). 확정은 검토함에서
+function restDraft(r){
+ const date = dateOk(r.date) ? r.date : today(), reason = String(pick(r, 'reason', '이유')||'').slice(0, 60);
+ const parsedData = {date, title:'의도적 휴식', rest:true, exercises:[], ...(reason ? {note:reason} : {})};
+ cleanWorkout(parsedData);
+ return {type:'workout', parsedData, summary:`${date} 의도적 휴식${reason ? ` · ${reason}` : ''}`};
+}
 function bodyDraft(r){
  const date = dateOk(r.date) ? r.date : today();
- const parsedData = {date, weight:num(pick(r, 'weight', '체중')), bodyFatPct:num(pick(r, 'bodyFat', 'bodyFatPct', '체지방률')), skeletalMuscle:num(pick(r, 'muscle', 'skeletalMuscle', '골격근량')), waistCm:num(pick(r, 'waist', 'waistCm', '허리')), bodyFatMass:num(pick(r, 'bodyFatMass', '체지방량')), bmi:num(r.bmi), score:num(pick(r, 'score', '점수')), visceralFatLevel:num(pick(r, 'visceralFat', 'visceralFatLevel', '내장지방')), bmr:num(pick(r, 'bmr', '기초대사량'))};
+ const parsedData = {date, weight:num(pick(r, 'weight', '체중')), bodyFatPct:num(pick(r, 'bodyFat', 'bodyFatPct', '체지방률')), skeletalMuscle:num(pick(r, 'muscle', 'skeletalMuscle', '골격근량')), waistCm:num(pick(r, 'waist', 'waistCm', '허리')), bodyFatMass:num(pick(r, 'bodyFatMass', '체지방량')), bmi:num(r.bmi), score:num(pick(r, 'score', '점수')), visceralFatLevel:num(pick(r, 'visceral', 'visceralFat', 'visceralFatLevel', '내장지방')), bmr:num(pick(r, 'bmr', '기초대사량'))};
  if(!['weight','bodyFatPct','skeletalMuscle','waistCm'].some(k => parsedData[k]!=null)) throw Error('수치 기록에 체중·체지방률·골격근량·허리둘레 중 하나는 있어야 해요.');
  cleanBody(parsedData);
  return {type:'body', parsedData, summary:`${date} 체중 ${parsedData.weight??'-'}kg`};
 }
 
 // 붙여넣은 글 → 검토함 초안 목록. 하나라도 틀리면 어느 기록이 왜 틀렸는지 알려 준다.
-export function parsePaste(text){
+export function parsePaste(text, {db = null, gym = ''} = {}){
  const code = extractCode(text);
+ /* 5.13.23 내 음식·운동·헬스장 머신에 맞추기(헬스장을 안 말하면 가장 최근에 간 곳) */const ctx = {db, gym:gym || [...(db?.workouts||[])].filter(w => w.gymName && !w.planned).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]?.gymName || '', foods:myFoodIndex(db), exercises:db ? myExerciseIndex(db) : null};
  const records = Array.isArray(code) ? code : Array.isArray(code.records) ? code.records : code.type ? [code] : [];
  if(!records.length) throw Error('마이로그 코드에 기록(records)이 없어요.');
  if(records.length>20) throw Error('한 번에 20개까지 넣을 수 있어요. 지난 기록이 많으면 설정 › 다른 곳 기록 가져오기에 붙여 넣어 주세요(개수 제한 없음).');
  const said = String(code.said || code.originalUtterance || '').trim().slice(0, 1000);
  return records.map((r, i) => {
   const type = TYPE[String(r?.type||'').toLocaleLowerCase('ko')];
-  if(!type) throw Error(`${i+1}번째 기록의 종류(type)를 모르겠어요. meal·workout·body 중 하나여야 해요.`);
+  if(!type) throw Error(`${i+1}번째 기록의 종류(type)를 모르겠어요. meal·workout·body·rest 중 하나여야 해요.`);
   try{
-   const d = type==='meal' ? mealDraft(r, said) : type==='workout' ? workoutDraft(r) : bodyDraft(r);
-   return {type, sourceModel:String(code.model||'붙여넣기').slice(0, 80), originalUtterance:(said || d.summary).slice(0, 4000), parsedData:d.parsedData, uncertainty:{}, evidence:{source:'AI 답 붙여넣기'}, summary:d.summary};
-  }catch(error){ throw Error(`${i+1}번째 기록(${type==='meal'?'식사':type==='workout'?'운동':'수치'}): ${error.message}`); }
+   const d = type==='meal' ? mealDraft(r, said, ctx) : type==='workout' ? workoutDraft(r, ctx) : type==='rest' ? restDraft(r) : bodyDraft(r);
+   return {type:type==='rest' ? 'workout' : type, sourceModel:String(code.model||'붙여넣기').slice(0, 80), originalUtterance:(said || d.summary).slice(0, 4000), parsedData:d.parsedData, uncertainty:{}, evidence:{source:'AI 답 붙여넣기'}, summary:d.summary};
+  }catch(error){ throw Error(`${i+1}번째 기록(${type==='meal'?'식사':type==='workout'?'운동':type==='rest'?'휴식':'수치'}): ${error.message}`); }
  });
 }
 
@@ -192,11 +223,18 @@ export function aiContextText(db={}, {days = CONTEXT_RECORD_DAYS} = {}){
  for(const w of (db.workouts||[]).filter(w => workDays.has(String(w.date||'')))) for(const e of w.exercises||[]){ const n = String(e.name||'').trim(); if(!n) continue; const cur = ex.get(n) || {n, count:0, machines:new Map()}; cur.count++; if(e.machineId) cur.machines.set(e.machineId, (cur.machines.get(e.machineId)||0) + 1); ex.set(n, cur); }
  const machineName = id => GENERIC_MACHINES.find(m => m.id===id)?.name || BUILTIN_BRANDS.find(m => m.id===id)?.name || (db.machines||[]).find(m => m.id===id)?.name || '';
  const exRows = [...ex.values()].sort((a, b) => b.count - a.count).slice(0, 150).map(e => { const top = [...e.machines].sort((a, b) => b[1] - a[1])[0]; const mn = top ? machineName(top[0]) : ''; return `- ${e.n}${mn ? ` · ${mn}` : ''}`; });
+ /* 5.13.23 대표님: 헬스장별 머신까지 — 가장 최근에 간 헬스장에 등록한 머신과 거기서 쓴 머신 */
+ const gym = [...(db.workouts||[])].filter(w => w.gymName && !w.planned).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]?.gymName || (db.settings?.gyms||[])[0] || '';
+ const gm = new Map();
+ if(gym){ for(const m of db.machines||[]) if(m.location===gym) gm.set(m.name, (gm.get(m.name)||0) + 5); for(const w of (db.workouts||[]).filter(w => w.gymName===gym)) for(const e of w.exercises||[]){ const n = e.machineId ? machineName(e.machineId) : ''; if(n) gm.set(n, (gm.get(n)||0) + 1); } }
+ const gymRows = [...gm].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([n]) => `- ${n}`);
  return `[내 기록 목록] 마이로그에 이미 있는 내 음식·운동이야(기록한 날 기준 최근 ${days}일과 직접 등록한 음식). 같은 음식·운동이면 아래 이름·단위·값을 그대로 써 줘(양이 다르면 같은 비율로 바꿔서). 목록에 없는 건 새로 적어도 돼.
 [내 음식] (이름 · 먹은 양 · 그 양의 값)
 ${foodRows.length ? foodRows.map(({x}) => `- ${x.name} · ${qty(x)}${per(x) ? ` · ${per(x)}` : ''}`).join(String.fromCharCode(10)) : '- (아직 없음)'}
 [내 운동] (이름 · 주로 쓴 머신)
-${exRows.length ? exRows.join(String.fromCharCode(10)) : '- (아직 없음)'}`;
+${exRows.length ? exRows.join(String.fromCharCode(10)) : '- (아직 없음)'}${gym ? `
+[내 헬스장 머신] ${gym}
+${gymRows.length ? gymRows.join(String.fromCharCode(10)) : '- (아직 없음)'}` : ''}`;
 }
 
 // '지시문 복사' 한 번으로 지시문과 내 목록을 함께 복사한다(지시문만 붙여넣어도 AI가 내 목록을 알게).
