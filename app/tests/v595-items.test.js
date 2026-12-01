@@ -628,3 +628,23 @@ test('5.13.31 두 기기가 같은 내용으로 고치고 시각만 다르면 �
   p = planSync({'workouts~w': other}, {'workouts~w': {payload: phone, revision: 8}}, {'workouts~w': {payload: base, revision: 7}});
   assert.equal(p.conflicts.length, 1);
 });
+
+test('5.13.32 동기화 확인 상자: 번호 대신 무슨 기록인지·어디서 지웠는지, 버튼 두 개', async () => {
+  globalThis.localStorage ??= {getItem: () => null, setItem() {}, removeItem() {}};
+  const {conflictBoxHTML} = await import('../cloud-ui.js');
+  const meal = JSON.stringify({date: '2026-11-29', name: '꼬기다 스틱 닭가슴살', servingQty: 2, servingUnit: '팩'});
+  const h = conflictBoxHTML([{key: 'meals~f7e8', local: meal, remote: null}]);
+  assert.match(h, /다른 기기와 다른 기록 1건/); assert.match(h, /11\/29 식사 · 꼬기다 스틱 닭가슴살 2팩/);
+  assert.match(h, /다른 기기\(서버\): 지움 · 이 기기: 있음/);
+  assert.match(h, /data-cloud-pick="0" data-side="remote">다른 기기\(서버\) 것으로/); assert.match(h, /data-side="local">이 기기 것으로/);
+  assert.doesNotMatch(h, /meals~f7e8/);
+});
+
+test('5.13.34 유산소·필라테스 등도 그날만 하기/쉬기', async () => {
+  const R = await import('../workout-rotation.js');
+  const acts = [{id: 'c', kind: '유산소', title: '유산소', mode: 'days', days: [1, 3], rest: [], dates: {'2026-12-02': 'do', '2026-12-07': 'rest'}}];
+  const p = R.actPlan({settings: {schedule: {acts}}, workouts: []}, '2026-12-01', 10);
+  assert.ok(p['2026-12-02']?.some(a => a.id === 'c'), '화요일에 하기');
+  assert.ok(!p['2026-12-07'], '월요일 원래 하는 날인데 쉬기');
+  assert.ok(p['2026-12-09']?.some(a => a.id === 'c'), '수요일은 그대로');
+});

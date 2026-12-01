@@ -29,3 +29,9 @@ CREATE TABLE IF NOT EXISTS recent_req (
   at INTEGER NOT NULL,
   PRIMARY KEY (uid, hash)
 );
+
+-- 5.13.34 서버 알림(웹 푸시): 기기 구독(주소의 해시가 열쇠), 방별 알림 끄기, 받은 알림함(서비스워커가 가져가면 지움)
+CREATE TABLE IF NOT EXISTS push_subs (hash TEXT PRIMARY KEY, uid TEXT NOT NULL, endpoint TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS push_subs_uid ON push_subs (uid);
+CREATE TABLE IF NOT EXISTS push_mutes (uid TEXT NOT NULL, room TEXT NOT NULL, PRIMARY KEY (uid, room));
+CREATE TABLE IF NOT EXISTS push_inbox (hash TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, title TEXT, body TEXT, tag TEXT, url TEXT, PRIMARY KEY (hash, id));

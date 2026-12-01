@@ -472,6 +472,8 @@ service cloud.firestore {
         || mateLeaveOk(resource.data, request.resource.data)
         || mateOwnerOk(resource.data, request.resource.data)
         || mateMyNameOk(resource.data, request.resource.data)
+        // 5.13.34 새 글 표시: 방 사람이 글을 올리면 마지막 글 시각만 바꾼다
+        || (request.auth.uid in resource.data.memberIds && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPostAt','updatedAt']) && request.resource.data.lastPostAt == request.time)
         || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['scope'])
           && mateScopeChangeOk(resource.data, request.resource.data, mateProposal(roomId, request.resource.data.appliedProposal)))
       );
@@ -498,7 +500,12 @@ service cloud.firestore {
           && request.resource.data.expireAt is timestamp
           && request.resource.data.expireAt > request.time + duration.value(89, 'd')
           && request.resource.data.expireAt < request.time + duration.value(91, 'd');
-        allow update: if false;
+        // 5.13.34 박수: 방 사람이 자기 박수만 켜고 끈다(claps.{내 uid})
+        allow update: if inRoom()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claps'])
+          && request.resource.data.claps is map && request.resource.data.claps.size() <= 30
+          && request.resource.data.claps.diff(resource.data.get('claps', {})).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.claps[request.auth.uid] is bool;
         // 쓴 사람은 언제든, 보관 기간(expireAt)이 지난 글은 방 메이트 누구나 지운다(TTL은 결제 요금제가 필요해 앱이 정리 — 2026-11-25)
         allow delete: if signedIn() && (resource.data.uid == request.auth.uid
           || (inRoom() && resource.data.expireAt is timestamp && resource.data.expireAt < request.time));

@@ -155,5 +155,13 @@ export function actPlan(db, today, days = 14){
       const step = cand.length / left; for(let k = 0; k < left && k < cand.length; k++) put(cand[Math.floor(k * step)], a);
     }
   }
+  /* 5.13.34 대표님: 웨이트 말고 유산소·필라테스 등도 그날만 바꾸기(a.dates: {날짜: 'do'|'rest'}) */
+  for(const a of acts) for(const [d, v] of Object.entries(a.dates || {})){
+    if(d < today || d > end) continue;
+    const has = (out[d] || []).some(x => x.id === a.id);
+    if(v === 'rest' && has) out[d] = out[d].filter(x => x.id !== a.id);
+    if(v === 'do' && !has && !(d === today && actDone(db, d, a))) put(d, a);
+  }
+  for(const d of Object.keys(out)) if(!out[d].length) delete out[d];
   return out;
 }

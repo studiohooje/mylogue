@@ -37,13 +37,16 @@ function actClick(d){
 }
 function rotClick(d){
   const st = $s.rotEdit; if(!st) return false;
-  const k = Object.keys(d).find(x => x.startsWith('rot') && x !== 'rotItems'); if(!k) return false;
+  const k = Object.keys(d).find(x => x.startsWith('rot') && x !== 'rotItems' && x !== 'rotItemq'); if(!k) return false;
   readItems();
   const v = d[k], slot = id => st.slots.find(s => s.id === id);
   if(k === 'rotSplitopen') st.splitOpen = !st.splitOpen;
   else if(k === 'rotSplit'){ st.split = v; st.splitOpen = false; if(v !== 'custom'){ st.slots = slotsOf(v); st.nextId = st.slots[0].id; st.fixed = {}; st.open = ''; } }
   else if(k === 'rotDup'){ /* 붙인 뒤 차례를 눌러 조금씩 바꾸면 변형 분할 */ st.slots = [...st.slots, ...st.slots.map(x => ({...x, id: sid(), parts: [...(x.parts || [])], items: [...(x.items || [])]}))]; st.split = 'custom'; st.splitOpen = false; }
-  else if(k === 'rotOpen') st.open = st.open === v ? '' : v;
+  else if(k === 'rotOpen'){ st.open = st.open === v ? '' : v; st.itemQ = ''; }
+  else if(k === 'rotItemadd'){ const i = v.indexOf(':'), sl = slot(v.slice(0, i)), name = v.slice(i + 1); if(sl && name && !(sl.items || []).includes(name)) sl.items = [...(sl.items || []), name].slice(0, 15); }
+  else if(k === 'rotItemdel'){ const [id, n] = v.split(':'), sl = slot(id); if(sl) sl.items = (sl.items || []).filter((_, i) => i !== Number(n)); }
+  else if(k === 'rotItemq') return false;
   else if(k === 'rotPart'){ const [id, p] = v.split(':'), s = slot(id); if(s){ const ps = new Set(s.rest ? [] : s.parts || []); ps.has(p) ? ps.delete(p) : ps.add(p); s.parts = [...ps]; s.rest = false; st.split = 'custom'; } }
   else if(k === 'rotRest'){ const s = slot(v); if(s){ s.rest = !s.rest; if(s.rest) s.parts = []; st.split = 'custom'; } }
   else if(k === 'rotMv'){ const [id, dir] = v.split(':'), i = st.slots.findIndex(s => s.id === id), j = i + Number(dir); if(i >= 0 && j >= 0 && j < st.slots.length){ [st.slots[i], st.slots[j]] = [st.slots[j], st.slots[i]]; st.split = 'custom'; } }
@@ -70,11 +73,14 @@ function rotClick(d){
 }
 
 function readForm(){ const f = document.getElementById('sched-form'), st = $s.schedAdd; if(!f || !st) return; for(const k of ['title', 'time', 'note']){ const el = f.querySelector(`[name="${k}"]`); if(el) st[k] = el.value; } }
+/* 5.13.34 루틴 종목 찾기: 칠 때마다 결과만 다시(입력 칸은 그대로) */
+export function schedInput(t){ if(t?.dataset?.rotItemq === undefined || !$s.rotEdit) return false; $s.rotEdit.itemQ = t.value; clearTimeout($s.rotQT); $s.rotQT = setTimeout(() => $f.patchKeep('rot-itemq'), 120); return true; }
 export function schedClick(t){
   const d = t.dataset || {};
   if(d.schedToday !== undefined){ $s.selectedDate = $f.today(); $s.schedWk = ''; $f.render(); return true; }
   if(d.schedView){ $s.schedView = d.schedView === 'w' ? 'w' : 'm'; try{ localStorage.setItem('mylogue.schedView', $s.schedView); }catch{} $f.render(); return true; }
   if(d.schedWk){ $s.schedWk = addDays(mondayOf($s.schedWk || $s.selectedDate), Number(d.schedWk) * 7); $f.render(); return true; }
+  if(d.dayact !== undefined){ const [date, id, v] = d.dayact.split('|'), t = $f.today(), list = actsOf($s.db).map(a => { if(a.id !== id) return a; const dates = Object.fromEntries(Object.entries(a.dates || {}).filter(([k]) => k >= t && k !== date)); if(v) dates[date] = v; return {...a, dates}; }); const sc0 = $s.db.settings?.schedule || {}, rot = sc0.rot; $s.db = $f.save(withSched($s.db, {acts: list, ...(rot?.addons?.length ? {rot: {...rot, addons: []}} : {})})); $f.render(); return true; }
   if(d.dayplan !== undefined){ const [date, v] = d.dayplan.split('|'), cur = $s.db.settings?.schedule?.rot; if(!cur) return true; const t = $f.today(), days = Object.fromEntries(Object.entries(cur.days || {}).filter(([k]) => k >= t && k !== date)); if(v) days[date] = v; $s.db = $f.save(withSched($s.db, {rot: {...cur, days}})); $f.render(); return true; }
   if(d.dayplanMeal){ $s.modal = 'quick-meal'; $s.quickMeal = emptyQuickMeal(d.dayplanMeal, '18:00'); $f.render(); return true; }
   if(d.schedMenu === 'meal'){ $s.modal = 'quick-meal'; $s.quickMeal = emptyQuickMeal(addDays($f.today(), 1), '18:00'); $f.render(); return true; }

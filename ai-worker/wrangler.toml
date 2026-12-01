@@ -65,3 +65,12 @@ database_id = "a6e0775c-3127-458f-8588-9be59fafedaf"
 [[r2_buckets]]
 binding = "MATE"
 bucket_name = "mylogue-mate"
+
+# 5.13.34 휴식 끝 알림 예약(기기마다 알람 하나). 무료 요금제의 SQLite 방식.
+[[durable_objects.bindings]]
+name = "REST_TIMER"
+class_name = "RestTimer"
+
+[[migrations]]
+tag = "v1-rest-timer"
+new_sqlite_classes = ["RestTimer"]

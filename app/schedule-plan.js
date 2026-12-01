@@ -242,6 +242,9 @@ export function daySheetHTML(db, date, today) {
     const opts = [...r.slots.filter(s => !s.rest).map(s => [s.id, slotTitle(s)]), ['rest', '휴식'], ['off', '못 가요']];
     parts.push(`<div class="pk-row top dsh-w"><span class="pk-l">운동</span><div class="pk-q">${opts.map(([k, t]) => `<button type="button" class="pk-p${k === 'rest' ? ' r' : ''}${cur === k ? ' nx on' : ''}" aria-pressed="${cur === k}" data-dayplan="${date}|${esc(k)}">${esc(t)}</button>`).join('')}${ov ? `<button type="button" class="pk-p add dsh-re" data-dayplan="${date}|">원래대로</button>` : ''}</div></div>`);
   }
+  /* 5.13.34 웨이트 말고 다른 운동도 그날만 하기/쉬기 */
+  if (date >= today) { const all = actsOf(db), planned = (actPlan(db, today, Math.max(14, Math.round((new Date(`${date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 864e5) + 1))[date] || []).map(a => a.id);
+    for (const a of all) { const ov = (a.dates || {})[date] || '', on = planned.includes(a.id); parts.push(`<div class="pk-row top dsh-w"><span class="pk-l">${esc(a.title || a.kind)}</span><div class="pk-q"><button type="button" class="pk-p${on ? ' nx on' : ''}" aria-pressed="${on}" data-dayact="${date}|${esc(a.id)}|do">하기</button><button type="button" class="pk-p r${!on ? ' nx on' : ''}" aria-pressed="${!on}" data-dayact="${date}|${esc(a.id)}|rest">쉬기</button>${ov ? `<button type="button" class="pk-p add dsh-re" data-dayact="${date}|${esc(a.id)}|">원래대로</button>` : ''}</div></div>`); } }
   const rows = dayViewHTML(db, date, today, {sheet: true});
   if (rows) parts.push(`<div class="card sk dsh-sk">${rows}</div>`);
   const acts = [date >= today ? `<button type="button" class="sk-add" data-dayplan-meal="${date}">＋ 식단 미리 입력</button>` : '', `<button type="button" class="sk-add" data-sched-add="${date}">＋ 일정 넣기</button>`].join('');

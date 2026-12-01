@@ -195,19 +195,26 @@ export async function askRestNoticePermission(){
   const n = nativeNotif();
   if (n) { try { const p = await n.checkPermissions(); if (p.display !== 'granted') await n.requestPermissions(); } catch {} return; }
   try { if (globalThis.Notification && Notification.permission === 'default') await Notification.requestPermission(); } catch {}
+  try { (await import('./push.js')).ensurePush(); } catch {} /* 5.13.34 허용했으면 이 기기를 서버 알림에 등록 */
 }
 // 4.27.0 전수검사 AA-04: 정확 알람('알람 및 리마인더')이 허용되지 않았으면 예약할 때마다 설정 화면이 떠 세트 기록이 끊겼다.
 // 허용돼 있을 때만 정확 알람으로, 아니면 일반 알람(화면이 꺼져 있으면 조금 늦을 수 있음)으로 예약한다.
 export async function exactAllowed(n){ try { const r = await n.checkExactNotificationSetting?.(); return r ? r.exact_alarm === 'granted' : true; } catch { return false; } }
 export async function scheduleRestNotice(atMs, body){
-  const n = nativeNotif(); if (!n) return;
+  const n = nativeNotif(); if (!n) { /* 5.13.34 웹: 서버에 예약(폰이 꺼져 있어도 제시간) */ import('./push.js').then(m => m.pushRest(atMs, body)).catch(() => {}); return; }
   try { await n.cancel({notifications: [{id: REST_NOTI_ID}]}); if (atMs > Date.now() + 1000) await n.schedule({notifications: [{id: REST_NOTI_ID, title: '휴식 끝 · 마이로그', body, schedule: {at: new Date(atMs), allowWhileIdle: true}, isExactNotification: await exactAllowed(n)}]}); } catch {}
 }
-export async function cancelRestNotice(){ const n = nativeNotif(); if (!n) return; try { await n.cancel({notifications: [{id: REST_NOTI_ID}]}); } catch {} }
+export async function cancelRestNotice(){ const n = nativeNotif(); if (!n) { import('./push.js').then(m => m.cancelPushRest()).catch(() => {}); return; } try { await n.cancel({notifications: [{id: REST_NOTI_ID}]}); } catch {} }
+/* 5.13.34 대표님: 앱으로 들어오면 마이로그 알림(휴식 끝·메이트)은 알림센터에서 지운다 */
+export async function clearDeliveredNotices(){
+  try { const n = nativeNotif(); if (n?.removeAllDeliveredNotifications) await n.removeAllDeliveredNotifications(); } catch {}
+  try { const r = await navigator.serviceWorker?.getRegistration?.(); const list = await r?.getNotifications?.() || []; for (const x of list) if (!x.tag || /^mylogue-/.test(x.tag)) x.close(); } catch {}
+}
 // 웹: 탭이 뒤에 있을 때만(앞에 있으면 화면 안 알림으로 충분)
 export function webRestNotice(body){
   try {
     if (nativeNotif() || typeof document === 'undefined' || document.visibilityState !== 'hidden') return;
+    try { if (JSON.parse(localStorage.getItem('mylogue.push') || '{}').hash) return; } catch {} /* 서버 알림이 오니 두 번 띄우지 않음 */
     if (!globalThis.Notification || Notification.permission !== 'granted') return;
     const show = r => r?.showNotification ? r.showNotification('휴식 끝 · 마이로그', {body, tag: 'mylogue-rest', renotify: true}) : new Notification('휴식 끝 · 마이로그', {body});
     if (navigator.serviceWorker?.ready) navigator.serviceWorker.ready.then(show).catch(() => show(null)); else show(null);

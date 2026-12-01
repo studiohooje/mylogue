@@ -1,6 +1,7 @@
 // 4.17.0 AI 서버 기능별 처리: 계정 상태(승인·플러스), 기능별 하루 한도, 같은 사진 재시도·인식 실패 미차감, 가짜 AI.
 // 대표님 방침: 인식에 실패한 사진은 횟수에서 빼지 않음, 같은 사진 재시도 미차감, 한도에 닿아도 손 기록은 계속.
 import {ADMIN_UIDS, ADMIN_EMAILS} from '../../app/admin.js';
+import {pushRoute, pushInbox} from './push.js';
 import {HttpError, verifyIdToken, googleKeys, useQuota, readInput, buildMessages, corsHeaders, SYSTEM, LIMITS} from './handler.js';
 import {mateRoute} from './mate.js';
 import {kakaoRoute} from './kakao.js';
@@ -100,6 +101,21 @@ export async function route(request, deps) {
   // 5.0.1 카카오 로그인(브라우저가 직접 오가는 주소라 GET)
   if (request.method === 'GET' && (path === 'kakao/start' || path === 'kakao/callback')) return kakaoRoute(path, request, {env, fetchImpl: deps.fetchImpl, now: deps.now ? deps.now() : Date.now()});
   if (request.method === 'GET' && path === 'health') return reply(200, {ok: true, fake: env.FAKE_AI === '1'});
+  // 5.13.34 서버 알림(웹 푸시). 받은 알림함은 기기 열쇠로만(로그인 없이 서비스워커가 가져감)
+  if (request.method === 'GET' && path === 'push/inbox') return reply(200, {items: await pushInbox(new URL(request.url).searchParams.get('h'), env)});
+  if (request.method === 'POST' && ['push/subscribe', 'push/unsubscribe', 'push/rest', 'push/mate', 'push/mute'].includes(path)) {
+    try {
+      if (origin && !allowed.includes(origin)) throw new HttpError(403, '허용되지 않은 곳에서 온 요청이에요.');
+      const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+      const now = deps.now ? deps.now() : Date.now();
+      const user = await verifyIdToken(token, {projectId: env.FIREBASE_PROJECT_ID, keys: await googleKeys(deps.fetchImpl, now), now});
+      return reply(200, await pushRoute(path, request, {env, user, token, fetchImpl: deps.fetchImpl, now}));
+    } catch (error) {
+      if (error instanceof HttpError) return reply(error.status, {error: error.message});
+      console.error(error);
+      return reply(502, {error: '알림을 처리하지 못했어요.'});
+    }
+  }
   // 5.0.0 로그메이트 사진(R2). AI를 부르지 않으므로 AI 끄기 스위치·비용 장부와 따로.
   if (request.method === 'POST' && ['mate/upload', 'mate/photo', 'mate/delete'].includes(path)) {
     try {

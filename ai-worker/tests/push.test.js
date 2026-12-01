@@ -1,0 +1,68 @@
+// 5.13.34 서버 알림
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {vapidHeader, vapidPublic, deliver, RestTimer, pushInbox, pushRoute, sha256Hex} from '../src/push.js';
+
+const b64 = s => Uint8Array.from(Buffer.from(s, 'base64url'));
+async function keys() { const p = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']); const j = await crypto.subtle.exportKey('jwk', p.privateKey); return {pub: p.publicKey, text: JSON.stringify({kty: 'EC', crv: 'P-256', x: j.x, y: j.y, d: j.d})}; }
+// 아주 작은 가짜 D1: 쓰는 SQL만 흉내
+function fakeDB() {
+  const subs = new Map(), inbox = [], mutes = new Set();
+  const run = (sql, a) => {
+    if (sql.startsWith('SELECT endpoint FROM push_subs')) return {first: subs.get(a[0]) ? {endpoint: subs.get(a[0]).endpoint} : null};
+    if (sql.startsWith('SELECT uid FROM push_subs')) return {first: subs.get(a[0]) ? {uid: subs.get(a[0]).uid} : null};
+    if (sql.startsWith('INSERT OR REPLACE INTO push_inbox')) { inbox.push({hash: a[0], id: a[1], title: a[3], body: a[4], tag: a[5], url: a[6]}); return {}; }
+    if (sql.startsWith('INSERT INTO push_subs')) { subs.set(a[0], {uid: a[1], endpoint: a[2]}); return {}; }
+    if (sql.startsWith('SELECT room FROM push_mutes')) return {all: {results: [...mutes].filter(x => x.startsWith(a[0] + '|')).map(x => ({room: x.split('|')[1]}))}};
+    if (sql.startsWith('INSERT OR IGNORE INTO push_mutes')) { mutes.add(`${a[0]}|${a[1]}`); return {}; }
+    if (sql.startsWith('DELETE FROM push_mutes')) { mutes.delete(`${a[0]}|${a[1]}`); return {}; }
+    if (sql.startsWith('SELECT hash FROM push_subs WHERE uid IN')) { const room = a[0], us = a.slice(1); return {all: {results: [...subs].filter(([, v]) => us.includes(v.uid) && !mutes.has(`${v.uid}|${room}`)).map(([hash]) => ({hash}))}}; }
+    if (sql.startsWith('SELECT id, title')) return {all: {results: inbox.filter(x => x.hash === a[0])}};
+    if (sql.startsWith('DELETE FROM push_inbox')) { for (let i = inbox.length - 1; i >= 0; i--) if (inbox[i].hash === a[0]) inbox.splice(i, 1); return {}; }
+    if (sql.startsWith('DELETE FROM push_subs')) { subs.delete(a[0]); return {}; }
+    throw Error('SQL ' + sql);
+  };
+  return {subs, inbox, mutes, prepare: sql => ({bind: (...a) => ({first: async () => run(sql, a).first ?? null, all: async () => run(sql, a).all, run: async () => run(sql, a)})})};
+}
+
+test('VAPID 서명: 공개 열쇠로 검증되고, 공개 열쇠는 65바이트(04로 시작)', async () => {
+  const k = await keys();
+  const h = await vapidHeader('https://fcm.googleapis.com/fcm/send/abc', k.text, 1_800_000_000_000);
+  const [, jwt, kk] = /^vapid t=([^,]+), k=(.+)$/.exec(h);
+  const [a, b, sig] = jwt.split('.');
+  assert.equal(JSON.parse(Buffer.from(b, 'base64url')).aud, 'https://fcm.googleapis.com');
+  assert.ok(await crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, k.pub, b64(sig), new TextEncoder().encode(`${a}.${b}`)));
+  assert.equal(b64(kk).length, 65); assert.equal(b64(kk)[0], 4); assert.equal(kk, vapidPublic(JSON.parse(k.text)));
+});
+
+test('구독 → 휴식 예약(알람) → 알림함에 넣고 빈 푸시 → 서비스워커가 가져가면 비움', async () => {
+  const k = await keys(), db = fakeDB(), sent = [];
+  const fetchImpl = async (url, o) => { sent.push({url, o}); return {ok: true, status: 201}; };
+  const env = {DB: db, VAPID_JWK: k.text, FIREBASE_PROJECT_ID: 'p'};
+  const user = {uid: 'u1'}, ep = 'https://fcm.googleapis.com/fcm/send/xyz';
+  const r = await pushRoute('push/subscribe', new Request('https://w/push/subscribe', {method: 'POST', body: JSON.stringify({endpoint: ep})}), {env, user, token: 't', fetchImpl, now: 1000});
+  assert.equal(r.hash, await sha256Hex(ep));
+  // 알람
+  const store = new Map(); let alarm = 0;
+  const t = new RestTimer({storage: {put: async (k2, v) => store.set(k2, v), get: async k2 => store.get(k2), delete: async k2 => store.delete(k2), deleteAll: async () => store.clear(), setAlarm: async a => { alarm = a; }, deleteAlarm: async () => { alarm = 0; }}}, env);
+  await t.fetch(new Request('https://rest/set', {method: 'POST', body: JSON.stringify({hash: r.hash, at: 90_000, body: '랫풀다운 준비됐어요'})}));
+  assert.equal(alarm, 90_000);
+  globalThis.fetch = fetchImpl; await t.alarm();
+  assert.equal(sent.at(-1).url, ep); assert.match(sent.at(-1).o.headers.authorization, /^vapid t=/);
+  const items = await pushInbox(r.hash, env);
+  assert.deepEqual(items.map(x => [x.title, x.body, x.tag]), [['휴식 끝 · 마이로그', '랫풀다운 준비됐어요', 'mylogue-rest']]);
+  assert.equal((await pushInbox(r.hash, env)).length, 0, '가져가면 비움');
+  assert.deepEqual(await pushInbox('nothex', env), []);
+});
+
+test('메이트 사진 알림: 방 사람에게만, 보낸 사람·알림 끈 사람 제외, 방 사람이 아니면 거절', async () => {
+  const k = await keys(), db = fakeDB(), sent = [];
+  for (const [u, e] of [['me', 'a'], ['friend', 'b'], ['quiet', 'c']]) db.subs.set(await sha256Hex(`https://fcm.googleapis.com/x/${e}`), {uid: u, endpoint: `https://fcm.googleapis.com/x/${e}`});
+  db.mutes.add('quiet|ROOM12345678');
+  const fetchImpl = async (url, o) => { if (url.includes('firestore')) return {ok: true, status: 200, json: async () => ({fields: {name: {stringValue: '헬스 메이트'}, memberIds: {arrayValue: {values: [{stringValue: 'me'}, {stringValue: 'friend'}, {stringValue: 'quiet'}]}}, memberNames: {mapValue: {fields: {me: {stringValue: '문'}}}}}})}; sent.push(url); return {ok: true, status: 201}; };
+  const env = {DB: db, VAPID_JWK: k.text, FIREBASE_PROJECT_ID: 'p'};
+  const r = await pushRoute('push/mate', new Request('https://w/push/mate', {method: 'POST', body: JSON.stringify({roomId: 'ROOM12345678', kind: 'photo'})}), {env, user: {uid: 'me'}, token: 't', fetchImpl, now: 5});
+  assert.equal(r.sent, 1); assert.deepEqual(sent, ['https://fcm.googleapis.com/x/b']);
+  assert.equal(db.inbox[0].body, '문님이 사진을 올렸어요'); assert.equal(db.inbox[0].tag, 'mylogue-mate-ROOM12345678');
+  await assert.rejects(pushRoute('push/mate', new Request('https://w/push/mate', {method: 'POST', body: JSON.stringify({roomId: 'ROOM12345678'})}), {env, user: {uid: 'stranger'}, token: 't', fetchImpl, now: 5}), /방 사람이 아니/);
+});

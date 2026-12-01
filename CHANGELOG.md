@@ -4,6 +4,18 @@
 
 버전 형식은 `메이저.기능.수정`이다. 배포마다 `docs/worklog/<버전>.md`(내부 작업로그)와 `docs/patch-notes/<버전>.md`(사용자용 패치노트)를 남긴다.
 
+## 5.13.34 — 2026-12-01
+- 서버 알림(웹 푸시): ai-worker push.js(구독·RestTimer 알람·메이트 알림·방별 끄기·받은 알림함, VAPID ES256, 내용 없는 푸시), D1 push_subs/push_mutes/push_inbox, app push.js·push-config.js, sw.js push·notificationclick(앱이 화면에 있으면 안 띄움, 아이폰은 띄움), 휴식 예약 scheduleRestNotice→pushRest, 사진 올리면 pushMate, 방 설정 '새 사진 알림'. 열쇠는 tools/push-keys.mjs(대표님 실행)
+- 앱 열 때·돌아올 때 마이로그 알림 지우기(clearDeliveredNotices)
+- 메이트 이전 대화 더 보기(listOlder 40개, 제자리 유지)
+- 운동 종류(유산소 등) 날짜별 하기/쉬기(acts[].dates, 일정 날짜 창)
+- 방식 묶음 6개 추가·2개 늘림, 한글 조합 중 검색 결과 갱신(patchKeep 지연)
+- (5.13.33 포함) 동기화 확인 상자 쉬운 말·버튼
+- 루틴 종목 찾아 담기(itemPickerHTML, 검색·부위 추천·눌러 빼기), 메이트 박수(posts.claps.{uid} bool, 규칙 추가)·방 목록 '새 글'(rooms.lastPostAt, 규칙 추가, 이 기기에서 본 시각과 비교)
+
+## 5.13.33 — 2026-12-01
+- 동기화 확인 상자(conflictBoxHTML): 기록 종류·날짜·이름·양과 '어디서 지움/있음'을 쉬운 말로, 버튼 두 개로 그 건만 바로 정리(cloud-pick). '아직 어떤 변경도 전송하지 않았습니다' 문구 제거(5.13.31부터 나머지는 계속 동기화)
+
 ## 5.13.32 — 2026-12-01
 - 동기화: 내용이 같고 시각(updatedAt 등)만 다르면 충돌 아님(sameExceptTime, 서버 값으로). 폰·PC가 각각 기록 옮기기(moveOwnMachines)를 해서 생긴 충돌 방지
 

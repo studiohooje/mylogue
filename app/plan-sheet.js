@@ -2,6 +2,14 @@
 // 상태 st = 편집 중인 rot 복사본 + {open: 펼친 차례 id, nextId: 다음 차례 id}. 저장은 schedule-actions에서.
 import {SPLITS, PARTS, slotsOf, slotTitle, rotOf, nextSlot, actsOf, ACT_KINDS} from './workout-rotation.js';
 import {PG_ICON} from './page-more.js';
+import {EXERCISE_CATALOG, exSearchScore} from './catalog.js';
+/* 5.13.34 대표님: 루틴 종목을 쉼표로 적지 않고 찾아서 눌러 담기(담은 것은 눌러서 빼기). 검색어가 없으면 이 차례 부위의 종목을 먼저 */
+const PART_OF = x => x.part === '팔' ? '' : x.part;
+export function itemPickerHTML(os, st){
+  const items = os.items || [], q = String(st.itemQ || '').trim(), have = new Set(items);
+  const found = (q ? EXERCISE_CATALOG.map(x => [x, exSearchScore(q, x)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([x]) => x) : EXERCISE_CATALOG.filter(x => (os.parts || []).includes(PART_OF(x)) && x.kind !== 'cardio')).filter(x => !have.has(x.name)).slice(0, 8);
+  return `<div class="ps-items"><span>종목 (선택) · 이 순서로 보여요</span>${items.length ? `<div class="ps-picked">${items.map((n, i) => `<button type="button" data-rot-itemdel="${os.id}:${i}" aria-label="${esc(n)} 빼기">${i + 1}. ${esc(n)} <b aria-hidden="true">×</b></button>`).join('')}</div>` : ''}<input id="rot-itemq" data-rot-itemq="${os.id}" value="${esc(q)}" placeholder="종목·머신 이름으로 찾기" autocomplete="off" aria-label="루틴에 넣을 종목 찾기"><div class="ps-found">${found.map(x => `<button type="button" data-rot-itemadd="${os.id}:${esc(x.name)}">＋ ${esc(x.name)}</button>`).join('') || (q ? '<p class="hint">찾는 종목이 없어요.</p>' : '')}</div></div>`;
+}
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const WD = '일월화수목금토', ORDER = [1, 2, 3, 4, 5, 6, 0];
 // 2026-11-29 대표님: 짜는 방식 세 개를 없앰 — 늘 순서대로 돌리고, 요일 칸만 순서→휴식→불가→각 묶음으로 고정
@@ -14,7 +22,7 @@ export function planSheetHTML(st){
   const chips = st.slots.map((s, i) => `<button type="button" class="pk-p${s.rest ? ' r' : ''}${st.nextId === s.id ? ' nx' : ''}${st.open === s.id ? ' on' : ''}" data-rot-open="${s.id}" aria-expanded="${st.open === s.id}"><b>${i + 1}</b>${esc(slotTitle(s) || '부위 고르기')}${(s.items || []).length ? `<small>${s.items.length}종목</small>` : ''}</button>`).join('');
   const os = st.slots.find(s => s.id === st.open), oi = st.slots.indexOf(os);
   const ed = os ? `<div class="pk-sub ps-ed"><div class="ps-chips">${PARTS.map(p => `<button type="button" class="${!os.rest && (os.parts || []).includes(p) ? 'on' : ''}" data-rot-part="${os.id}:${p}">${p}</button>`).join('')}<button type="button" class="r${os.rest ? ' on' : ''}" data-rot-rest="${os.id}">휴식</button></div>
-      ${os.rest ? '' : `<label class="ps-items"><span>종목 (선택)</span><input data-rot-items="${os.id}" value="${esc((os.items || []).join(', '))}" placeholder="예: 벤치프레스, 펙덱 플라이" autocomplete="off"></label>`}
+      ${os.rest ? '' : itemPickerHTML(os, st)}
       <div class="ps-ed-a"><button type="button" data-rot-mv="${os.id}:-1" ${oi ? '' : 'disabled'} aria-label="앞으로">←</button><button type="button" data-rot-mv="${os.id}:1" ${oi < st.slots.length - 1 ? '' : 'disabled'} aria-label="뒤로">→</button><button type="button" class="${st.nextId === os.id ? 'on' : ''}" data-rot-next="${os.id}">${st.nextId === os.id ? '✓ 다음 차례' : '다음 차례로'}</button><button type="button" class="del" data-rot-del="${os.id}" ${st.slots.length > 1 ? '' : 'disabled'}>지우기</button></div></div>` : '';
   const days = ORDER.map(wd => { const v = dayValue(st, wd); return `<button type="button" class="pk-d${v === 'off' ? ' x' : v === 'rest' ? ' r' : v ? ' f' : ''}${st.dayPick === wd ? ' on' : ''}" data-rot-day="${wd}" aria-expanded="${st.dayPick === wd}"><b>${WD[wd]}</b>${esc(dayLabel(st, v))}</button>`; }).join('');
   /* 5.13.6 대표님: 누를 때마다 바뀌면 묶음이 많을 때 여러 번 눌러야 함 → 누르면 고르는 칸이 열림 */

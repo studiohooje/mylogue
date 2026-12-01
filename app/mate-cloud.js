@@ -23,7 +23,7 @@ export const randomId = (n = 16, chars = ID_CHARS) => { const a = new Uint8Array
 export const newMateCode = () => randomId(8, CODE_CHARS);
 export const myMateName = user => String(myTagCached() || user?.displayName || (user?.email || '').split('@')[0] || '나').trim().slice(0, 20) || '나';
 const ms = t => t?.toMillis ? t.toMillis() : (typeof t === 'number' ? t : Date.parse(t || '') || 0);
-const roomOf = snap => { const d = snap.data() || {}; return {id: snap.id, name: d.name, type: d.type, ownerUid: d.ownerUid, memberIds: d.memberIds || [], memberNames: d.memberNames || {}, scope: {body: false, meal: false, work: false, ...(d.scope || {})}, appliedProposal: d.appliedProposal || '', linkId: d.linkId || '', updatedAt: ms(d.updatedAt)}; };
+const roomOf = snap => { const d = snap.data() || {}; return {id: snap.id, name: d.name, type: d.type, ownerUid: d.ownerUid, memberIds: d.memberIds || [], memberNames: d.memberNames || {}, scope: {body: false, meal: false, work: false, ...(d.scope || {})}, appliedProposal: d.appliedProposal || '', lastPostAt: ms(d.lastPostAt) || 0, linkId: d.linkId || '', updatedAt: ms(d.updatedAt)}; };
 
 export async function listRooms(){
   const c = await firestoreContext(), fs = c.fs;
@@ -100,6 +100,12 @@ export async function listPosts(roomId, n = 80){
   postCache.set(key, cache); try{ globalThis.localStorage?.setItem(key, JSON.stringify(cache)); }catch{}
   return posts;
 }
+/* 5.13.34 '이전 대화 더 보기': 가장 오래된 글보다 앞의 n개(기기에 기억하지 않고 화면에만) */
+export async function listOlder(roomId, beforeMs, n = 40){
+  const c = await firestoreContext(), fs = c.fs, col = fs.collection(c.db, 'rooms', roomId, 'posts');
+  const snap = meterSnap(await fs.getDocs(fs.query(col, fs.where('createdAt', '<', fs.Timestamp.fromMillis(beforeMs)), fs.orderBy('createdAt', 'desc'), fs.limit(n))),'mate');
+  return snap.docs.map(d => { const x = d.data(); return {id: d.id, ...x, takenAt: ms(x.takenAt), createdAt: ms(x.createdAt) || 0}; }).reverse();
+}
 export function forgetPost(roomId, id){ for(const [k, v] of postCache) if(k.endsWith(`.${roomId}`)){ v.posts = v.posts.filter(p => p.id !== id); try{ globalThis.localStorage?.setItem(k, JSON.stringify(v)); }catch{} } }
 // 보관 기간이 지난 글 정리: 방을 열 때 한 번(이 실행 동안 방마다 한 번). 지울 게 없으면 읽기 1번만 든다.
 const swept = new Set();
@@ -116,7 +122,13 @@ export async function sweepExpired(roomId){
 export async function addPost(roomId, {kind = 'photo', text = '', photoKey = '', photoKind = '', takenAt = Date.now(), rec = ''} = {}){
   const c = await firestoreContext(), fs = c.fs, id = randomId(20);
   await fs.setDoc(fs.doc(c.db, 'rooms', roomId, 'posts', id), {uid: c.user.uid, name: myMateName(c.user), kind, text: String(text).slice(0, 500), photoKey, photoKind, takenAt: fs.Timestamp.fromMillis(Math.min(takenAt, Date.now())), rec: String(rec).slice(0, 80), createdAt: fs.serverTimestamp(), expireAt: fs.Timestamp.fromMillis(Date.now() + MATE_KEEP_DAYS * 864e5)});
+  /* 5.13.34 방 목록 '새 글' 표시용: 마지막 글 시각(실패해도 글은 올라감) */try{ await fs.updateDoc(fs.doc(c.db, 'rooms', roomId), {lastPostAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp()}); }catch{}
   return id;
+}
+/* 5.13.34 박수: 내 박수만 켜고 끄기 */
+export async function toggleClap(roomId, postId, on){
+  const c = await firestoreContext(), fs = c.fs;
+  await fs.updateDoc(fs.doc(c.db, 'rooms', roomId, 'posts', postId), {[`claps.${c.user.uid}`]: !!on});
 }
 /* 5.13.8 자동 삭제를 없앤 대신: 계정을 지우면 내가 메이트 방에 올린 사진·글도 모두 지운다(사진 파일까지) */
 export async function deleteMyMatePosts(){

@@ -55,6 +55,16 @@ test('5.0.0 로그메이트 규칙', {skip: !host}, async () => {
   await assertFails(deleteDoc(doc(x, 'rooms', R, 'posts', 'oldPost')));
   await assertSucceeds(deleteDoc(doc(c, 'rooms', R, 'posts', 'oldPost')));
   await assertSucceeds(getDocs(collection(a, 'rooms', R, 'posts')));
+  // 5.13.34 박수: 방 사람이 자기 박수만, 다른 칸·남의 박수·외부인은 안 됨
+  await assertSucceeds(updateDoc(doc(c, 'rooms', R, 'posts', 'newPost'), {[`claps.${C}`]: true}));
+  await assertSucceeds(updateDoc(doc(c, 'rooms', R, 'posts', 'newPost'), {[`claps.${C}`]: false}));
+  await assertFails(updateDoc(doc(c, 'rooms', R, 'posts', 'newPost'), {[`claps.${A}`]: true}));
+  await assertFails(updateDoc(doc(c, 'rooms', R, 'posts', 'newPost'), {text: 'x'}));
+  await assertFails(updateDoc(doc(x, 'rooms', R, 'posts', 'newPost'), {[`claps.${X}`]: true}));
+  // 5.13.34 새 글 시각: 방 사람이 lastPostAt만
+  await assertSucceeds(updateDoc(doc(c, 'rooms', R), {lastPostAt: serverTimestamp(), updatedAt: serverTimestamp()}));
+  await assertFails(updateDoc(doc(x, 'rooms', R), {lastPostAt: serverTimestamp(), updatedAt: serverTimestamp()}));
+  await assertFails(updateDoc(doc(c, 'rooms', R), {lastPostAt: serverTimestamp(), name: '바꿈', updatedAt: serverTimestamp()}));
   // 요약: 공개한 종류만 쓰고 읽는다(운동은 비공개)
   const share = (ctx, uid, kind) => setDoc(doc(ctx, 'rooms', R, 'shares', `${uid}_${kind}`), {uid, kind, name: uid, data: {kg: 70}, updatedAt: serverTimestamp()});
   await assertSucceeds(share(b, B, 'body'));

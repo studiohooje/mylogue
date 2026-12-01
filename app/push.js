@@ -1,0 +1,45 @@
+// 5.13.34 대표님: 서버가 보내는 알림(웹 푸시) — 휴식 끝 예약, 메이트 사진 알림, 방마다 끄기.
+// 알림 내용은 서버의 받은 알림함에 두고, 푸시가 오면 서비스워커(sw.js)가 가져가 띄운다. 앱이 화면에 있으면 띄우지 않는다.
+// 이 파일은 app.js를 import하지 않는다.
+import {VAPID_PUBLIC} from './push-config.js';
+import {aiWorkerUrl} from './ai-config.js';
+import {firestoreContext} from './ai-drafts.js';
+
+const KEY = 'mylogue.push';
+const st = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
+const save = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
+const u8 = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(s).length + 3) % 4)), c => c.charCodeAt(0));
+export const pushSupported = () => !!(VAPID_PUBLIC && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && 'PushManager' in window && globalThis.Notification);
+export const pushOn = () => pushSupported() && Notification.permission === 'granted' && !!st().hash;
+async function call(path, body) {
+  const tok = await (await firestoreContext()).user.getIdToken();
+  const r = await fetch(`${aiWorkerUrl().replace(/\/$/, '')}/${path}`, {method: 'POST', headers: {'content-type': 'application/json', authorization: `Bearer ${tok}`}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(j.error || '알림 서버에 연결하지 못했어요.');
+  return j;
+}
+// 알림 허용 + 이 기기 구독(ask=false면 이미 허용한 경우만). 성공하면 기기 열쇠(해시)
+export async function ensurePush({ask = false} = {}) {
+  if (!pushSupported() || Notification.permission === 'denied') return null;
+  if (Notification.permission === 'default') { if (!ask) return null; if (await Notification.requestPermission() !== 'granted') return null; }
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: u8(VAPID_PUBLIC)});
+  const s = st();
+  if (s.endpoint !== sub.endpoint || !s.hash || Date.now() - (s.at || 0) > 7 * 864e5) {
+    const r = await call('push/subscribe', {endpoint: sub.endpoint});
+    save({...s, endpoint: sub.endpoint, hash: r.hash, mutes: r.mutes || [], at: Date.now()});
+  }
+  return st().hash;
+}
+// 휴식 끝: 서버에 '이 시각에 보내 줘'(같은 기기에서 다시 맡기면 덮어씀)
+export async function pushRest(atMs, body) { try { const h = await ensurePush(); if (h) await call('push/rest', {hash: h, at: Math.round(atMs), body}); } catch (e) { console.warn('휴식 알림 예약 실패', e?.message || e); } }
+export async function cancelPushRest() { try { const h = st().hash; if (h) await call('push/rest', {hash: h, cancel: true}); } catch {} }
+// 메이트: 사진을 올렸다고 방 사람들에게(서버가 방 사람인지 확인)
+export async function pushMate(roomId, kind = 'photo') { try { await call('push/mate', {roomId, kind}); } catch (e) { console.warn('메이트 알림 실패', e?.message || e); } }
+export const roomMuted = id => (st().mutes || []).includes(id);
+export async function setRoomMute(id, off) {
+  if (!off && !(await ensurePush({ask: true}))) throw Error('알림을 허용해야 받을 수 있어요. 휴대폰 설정에서 마이로그 알림을 켜 주세요.');
+  await call('push/mute', {roomId: id, off: !!off});
+  const s = st(); s.mutes = [...new Set([...(s.mutes || []).filter(x => x !== id), ...(off ? [id] : [])])]; save(s);
+}

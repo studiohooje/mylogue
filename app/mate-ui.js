@@ -17,9 +17,10 @@ import {mateDashHTML, COLORS as DASH_COLORS} from './mate-dash.js';
 import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported} from './mate-camera.js';
 // 5.0.4 카메라 미리보기 도장: 저장되는 사진(drawStamp)과 같은 모양
 const stampHTML = () => { const t = stampParts(); return `<div class="mate-stamp" id="mate-stamp" aria-label="찍은 시각 ${esc(stampText())}"><i aria-hidden="true"></i><p><b>${t.time}</b><span>${t.date} · <em>mylogue</em></span></p></div>`; };
-import {ensureCoachRoom, coachRoomId} from './mate-cloud.js';
+import {ensureCoachRoom, coachRoomId, listOlder, toggleClap} from './mate-cloud.js';
 import {passOf, passCardHTML, ledgerHTML} from './coach-pass.js';
 import {logError} from './error-log.js';
+import {pushSupported, pushOn, roomMuted, setRoomMute} from './push.js';
 import {APP_VERSION} from './install.js';
 import {MATE_MAX, MATE_MAX_PLUS, MATE_ROOMS_FREE, mateRoomsFull, mateRoomCap, MATE_KEEP_DAYS, sweepExpired, listRooms, getRoom, createRoom, createMateInvite, inviteLink, readMateInvite, joinRoom, leaveRoom, handOver, listPosts, addPost, deletePost, uploadPhoto, photoURL, photoBlob, syncMyShares, readShares, listProposals, propose, vote} from './mate-cloud.js';
 import {openChatWithPhoto} from './app-chat.js';
@@ -84,7 +85,7 @@ async function loadRoom(id){
     const fresh = await getRoom(id); if(!fresh){ s.err = '방을 찾지 못했어요. 나갔거나 지워졌을 수 있어요.'; s.view = 'rooms'; s.rooms = null; await loadRooms(true); return; }
     s.rooms = [withCoachScope(fresh), ...(s.rooms || []).filter(r => r.id !== id)];
     const [posts, props] = await Promise.all([listPosts(id), fresh.type === 'friends' ? listProposals(id) : Promise.resolve([])]);
-    s.posts[id] = posts; s.props[id] = props; s.err = ''; loadDash(s.rooms[0]);
+    s.posts[id] = posts; s.props[id] = props; s.err = ''; markSeen(id); loadDash(s.rooms[0]);
     sweepExpired(id).catch(() => {});
   }catch(e){ s.err = e.message || '방을 불러오지 못했어요.'; }
   s.loading = ''; $f.render(); scrollFeedEnd(); fillPhotos();
@@ -124,7 +125,7 @@ function roomsView(){
   const s = st(), list = orderRooms(s.rooms || []), ro = !!s.reorder && list.length > 1;
   const first = i => i === 0 && list.length > 1 ? '<span class="mate-first">홈 바로 찍기</span>' : '';
   const rows = list.map((r, i) => ro
-    ? `<div class="mate-room mate-room-ro"><span class="mate-room-ic" style="--c:${colorOf(r.id)}">${icon('mate', true)}</span><span class="mate-room-txt"><b>${esc(r.name)}</b>${first(i)}</span><span class="mate-ord"><button type="button" class="mate-ib" data-mate-up="${esc(r.id)}" aria-label="${esc(r.name)} 위로" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mate-ib" data-mate-down="${esc(r.id)}" aria-label="${esc(r.name)} 아래로" ${i === list.length - 1 ? 'disabled' : ''}>↓</button></span></div>`
+    ? `<div class="mate-room mate-room-ro"><span class="mate-room-ic" style="--c:${colorOf(r.id)}">${icon('mate', true)}</span><span class="mate-room-txt"><b>${esc(r.name)}${unread(r) ? ' <em class="mate-new">새 글</em>' : ''}</b>${first(i)}</span><span class="mate-ord"><button type="button" class="mate-ib" data-mate-up="${esc(r.id)}" aria-label="${esc(r.name)} 위로" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mate-ib" data-mate-down="${esc(r.id)}" aria-label="${esc(r.name)} 아래로" ${i === list.length - 1 ? 'disabled' : ''}>↓</button></span></div>`
     : `<button type="button" class="mate-room" data-mate-open="${esc(r.id)}"><span class="mate-room-ic" style="--c:${colorOf(r.id)}">${icon('mate', true)}</span><span class="mate-room-txt"><b>${esc(r.name)}</b>${first(i)}<span class="mate-tags">${scopeTags(r)}</span></span><span class="mate-chev">›</span></button>`).join('');
   const ordBar = list.length > 1 ? `<div class="mate-ordbar"><span class="hint">${ro ? '맨 위 방에 홈의 ‘바로 찍기’ 사진이 올라가요' : ''}</span><button type="button" class="text-button" data-mate-reorder>${ro ? '완료' : '순서 바꾸기'}</button></div>` : '';
   const dir = (s.direct || []).map(d => `<div class="mate-card mate-direct"><b>@${esc(d.fromTag || '메이트')} 님이 '${esc(d.roomName)}'에 초대했어요</b><div class="mate-row"><button type="button" class="button" data-mate-dirok="${esc(d.id)}">보고 들어가기</button><button type="button" class="button secondary" data-mate-dirno="${esc(d.id)}">거절</button></div></div>`).join('');
@@ -141,8 +142,15 @@ function postHTML(p, r, cont = false){
   const bub = p.kind === 'text' ? `<div class="mate-bub mate-txt">${esc(p.text)}</div>`
     : `<div class="mate-bub mate-pic"><div class="mate-photo"><img alt="${esc(name)}님이 ${esc(hmOf(p.takenAt))}에 찍은 사진" data-mate-key="${esc(p.photoKey)}"></div>${p.rec ? `<div class="mate-rec">✓ ${esc(p.rec)}</div>` : ''}</div>`;
   const acts = mine ? `<div class="mate-acts">${p.kind !== 'text' && p.photoKind !== 'scale' ? `<button type="button" data-mate-tofood="${esc(p.id)}">식단으로 가져오기</button>` : ''}${/* 5.13.22 대표님: 내 사진만 저장 */p.photoKey ? `<button type="button" data-mate-save="${esc(p.id)}">저장</button>` : ''}<button type="button" data-mate-del="${esc(p.id)}">지우기</button></div>` : '';
-  return `<div class="mate-msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}">${who}<div class="mate-col">${nameBtn}<div class="mate-line">${bub}<time>${esc(hmOf(p.takenAt || p.createdAt))}</time></div>${acts}</div></div>`;
+  return `<div class="mate-msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}" data-post-id="${esc(p.id)}">${who}<div class="mate-col">${nameBtn}<div class="mate-line">${bub}<time>${esc(hmOf(p.takenAt || p.createdAt))}</time></div>${clapHTML(p, mine)}${acts}</div></div>`;
 }
+
+/* 5.13.34 대표님: 메이트 박수(누르면 켜고 다시 누르면 끄기, 내 글은 받은 수만) · 방 목록 '새 글'(마지막으로 본 뒤 올라온 글) */
+const clapN = p => Object.values(p.claps || {}).filter(Boolean).length;
+function clapHTML(p, mine){ const n = clapN(p), on = !!(p.claps || {})[me()]; if(mine) return n ? `<span class="mate-clap got">👏 ${n}</span>` : ''; return `<button type="button" class="mate-clap${on ? ' on' : ''}" data-mate-clap="${esc(p.id)}" aria-pressed="${on}" aria-label="박수${n ? ` ${n}` : ''}">👏${n ? ` ${n}` : ''}</button>`; }
+const SEEN = () => { try{ return JSON.parse(localStorage.getItem(scopedKey('mylogue.mate.seen')) || '{}') || {}; }catch{ return {}; } };
+const markSeen = id => { try{ localStorage.setItem(scopedKey('mylogue.mate.seen'), JSON.stringify({...SEEN(), [id]: Date.now()})); }catch{} };
+const unread = r => r.lastPostAt && r.lastPostAt > (SEEN()[r.id] || 0) + 2000 && r.type === 'friends';
 function proposalHTML(p, r){
   const label = MATE_KIND_LABEL[p.kind], my = me(), voted = p.yes.includes(my) || p.no.includes(my);
   return `<div class="mate-sys" role="status"><b>공개 범위 변경 요청 · ${esc(eul(label))} ${p.to ? '공개' : '비공개'}로</b><span class="hint">${esc(p.byName)} 님이 요청했어요. 메이트 모두 동의해야 바뀌어요.</span>
@@ -209,7 +217,7 @@ function roomView(){
 function chatHTML(r, props, posts, feed){
   const s = st();
   return `${props.map(p => proposalHTML(p, r)).join('')}${r.type === 'coach' ? coachPinsHTML(r) : ''}
-  <div class="mate-feed" aria-live="polite">${s.loading === 'room' && !posts.length ? '<p class="hint">불러오는 중…</p>' : feed || `<div class="mate-empty"><b>첫 사진을 찍어 보세요</b><p class="hint">체중계 숫자, 먹은 것 포장지, 운동한 순간을 찍어 남겨요. 찍은 시각이 사진에 새겨져요.</p></div>`}</div>
+  <div class="mate-feed" aria-live="polite">${posts.length >= 40 && (s.more||{})[r.id] !== false ? `<button type="button" class="text-button mate-older" data-mate-older ${s.olderBusy ? 'disabled' : ''}>${s.olderBusy ? '불러오는 중…' : '이전 대화 더 보기'}</button>` : ''}${s.loading === 'room' && !posts.length ? '<p class="hint">불러오는 중…</p>' : feed || `<div class="mate-empty"><b>첫 사진을 찍어 보세요</b><p class="hint">체중계 숫자, 먹은 것 포장지, 운동한 순간을 찍어 남겨요. 찍은 시각이 사진에 새겨져요.</p></div>`}</div>
   <form class="mate-compose" data-mate-form="say"><button type="button" class="mate-shoot" data-mate-go="cam" aria-label="사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button><input id="mate-say" maxlength="500" placeholder="메시지 보내기" aria-label="메시지" autocomplete="off" enterkeyhint="send"><button type="submit" class="mate-send" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
 }
 function camView(){
@@ -280,6 +288,7 @@ function settingsView(){
   <div class="mate-card"><b>메이트끼리 볼 수 있는 기록</b><p class="hint">세 가지를 따로 정해요. 바꿀 때마다 메이트 모두 동의해야 해요. 한 명이라도 거절하면 그대로예요.</p>
   ${MATE_KINDS.map(k => `<button type="button" class="mate-sw ${r.scope[k] ? 'on' : ''}" data-mate-scope="${k}" ${pending ? 'disabled' : ''} aria-pressed="${r.scope[k]}"><span>${MATE_KIND_LABEL[k]}<small class="hint">${r.scope[k] ? '공개 중' : '비공개'}</small></span><span class="tog"></span></button>`).join('')}
   ${pending ? '<p class="hint warn">변경 요청이 진행 중이에요. 끝나면 다시 바꿀 수 있어요.</p>' : ''}</div>` : '<p class="hint">내 방은 나만 봐요.</p>'}
+  ${/* 5.13.34 대표님: 방마다 새 사진 알림 켜기/끄기 */(()=>{const ok=pushSupported(),on=ok&&pushOn()&&!roomMuted(r.id);return `<div class="mate-card"><b>알림</b><button type="button" class="mate-sw ${on ? 'on' : ''}" data-mate-notify ${ok ? '' : 'disabled'} aria-pressed="${on}"><span>새 사진 알림<small class="hint">${ok ? (on ? '켜짐' : '꺼짐') : '알림 준비 중이에요'}</small></span><span class="tog"></span></button></div>`})()}
   ${s.confirmLeave ? `<div class="mate-card"><b>정말 나갈까요?</b><p class="hint">${r.memberIds.length <= 1 ? '혼자 있는 방이라 나가면 방이 지워져요.' : '내가 올린 사진·글은 방에 남아요. 메이트에게 보이던 내 기록 요약은 바로 지워져요.'}</p><div class="mate-row"><button type="button" class="button" data-mate-leave="yes">나가기</button><button type="button" class="button secondary" data-mate-leave="no">그만두기</button></div></div>` : `<button type="button" class="button secondary" data-mate-leave="ask">방 나가기</button>`}`;
 }
 function qrSVG(text){ try{ const m = qrMatrix(text), n = m.length, q = 2; let d = ''; m.forEach((row, y) => row.forEach((on, x) => { if(on) d += `M${x + q} ${y + q}h1v1h-1z`; })); return `<svg viewBox="0 0 ${n + q * 2} ${n + q * 2}" class="mate-qr" role="img" aria-label="초대 QR 코드"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#101625"/></svg>`; }catch{ return ''; } }
@@ -396,7 +405,7 @@ async function uploadCap(){
     if(c.mode === 'scale' && kg > 20 && kg < 400){ try{ const body = cleanBody({date: ymd(c.at), weight: Math.round(kg * 10) / 10, source: 'mate', measure: 'scale'}); $s.db = $f.save({...$s.db, body: [...($s.db.body || []), body]}); rec = `체중 ${body.weight}kg 기록`; }catch(e){ $f.toast(e.message); return; } }
     s.busy = true; $f.render();
     const done = [], fail = [];
-    for(const id of c.to){ try{ if(!c.blob) throw Error('사진을 만들지 못했어요. 다시 찍어 주세요.'); const key = await uploadPhoto(id, c.blob); await addPost(id, {kind: 'photo', photoKey: key, photoKind: c.mode, takenAt: c.at, rec}); done.push(id); }catch(e){ fail.push(e.message); /* 5.13.11 아이폰에서 안 올라간다는 제보: 원인을 남겨 '오류 보내기'로 받을 수 있게 */ try{ logError(e, {where: `mate-upload ${c.blob?.type || 'no-blob'} ${c.blob?.size || 0}B`, version: APP_VERSION, page: 'mate'}); }catch{} } }
+    for(const id of c.to){ try{ if(!c.blob) throw Error('사진을 만들지 못했어요. 다시 찍어 주세요.'); const key = await uploadPhoto(id, c.blob); await addPost(id, {kind: 'photo', photoKey: key, photoKind: c.mode, takenAt: c.at, rec}); done.push(id); import('./push.js').then(m => m.pushMate(id, 'photo')).catch(() => {}); /* 5.13.34 방 사람들에게 알림 */ }catch(e){ fail.push(e.message); /* 5.13.11 아이폰에서 안 올라간다는 제보: 원인을 남겨 '오류 보내기'로 받을 수 있게 */ try{ logError(e, {where: `mate-upload ${c.blob?.type || 'no-blob'} ${c.blob?.size || 0}B`, version: APP_VERSION, page: 'mate'}); }catch{} } }
     s.busy = false;
     if(done.length){ if(!c.quick) saveLast([...c.to]); URL.revokeObjectURL(c.url); s.cap = null; const names = done.map(id => roomById(id)?.name).filter(Boolean).join(' · '); $f.toast(`${names}에 올렸어요${rec ? ` · ${rec}` : ''}${c.quick ? '' : '. 다음에도 이 방들이 먼저 골라져요'}`); if(!done.includes(s.roomId)) s.roomId = done[0]; loadRoom(s.roomId); }
     else { $f.toast(fail[0] || '올리지 못했어요.'); $f.render(); }
@@ -521,6 +530,10 @@ export async function mateClick(t){
     if(d.mateLeave === 'no'){ s.confirmLeave = false; $f.render(); return true; }
     const r = roomById(s.roomId); leaveRoom(r).then(() => { s.confirmLeave = false; s.rooms = null; s.view = 'rooms'; $f.toast('방에서 나왔어요.'); loadRooms(true); }).catch(e => $f.toast(e.message)); return true;
   }
+  if(d.mateClap){ const id = s.roomId, list = s.posts[id] || [], p = list.find(x => x.id === d.mateClap); if(!p) return true; const on = !(p.claps || {})[me()]; p.claps = {...(p.claps || {}), [me()]: on}; $f.render(); toggleClap(id, p.id, on).catch(e => { p.claps = {...p.claps, [me()]: !on}; $f.toast(e.message || '박수를 보내지 못했어요.'); $f.render(); }); return true; }
+  if(d.mateOlder !== undefined){ const id = s.roomId, list = s.posts[id] || []; if(!id || !list.length || s.olderBusy) return true; s.olderBusy = true; stickTill = 0; $f.render(); const first = list[0]?.id;
+    listOlder(id, Math.min(...list.map(p => p.createdAt || Date.now()))).then(older => { s.more = {...(s.more || {}), [id]: older.length >= 40}; const ids = new Set(list.map(p => p.id)); s.posts[id] = [...older.filter(p => !ids.has(p.id)), ...list]; }).catch(e => $f.toast(e.message || '불러오지 못했어요.')).finally(() => { s.olderBusy = false; $f.render(); fillPhotos(); const el = first && document.querySelector(`[data-post-id="${CSS.escape(first)}"]`); el?.scrollIntoView?.({block: 'start'}); }); return true; }
+  if(d.mateNotify !== undefined){ const r = roomById(s.roomId); if(!r) return true; const on = pushOn() && !roomMuted(r.id); setRoomMute(r.id, on).then(() => $f.toast(on ? '이 방 새 사진 알림을 껐어요.' : '이 방에 사진이 올라오면 알려 드릴게요.')).catch(e => $f.toast(e.message || '알림을 바꾸지 못했어요.')).finally(() => $f.render()); return true; }
   if(d.mateScope){
     const r = roomById(s.roomId), k = d.mateScope, to = !r.scope[k];
     propose(r, k, to).then(res => { if(res.applied){ r.scope[k] = to; $f.toast(`${MATE_KIND_LABEL[k]}를 ${to ? '공개' : '비공개'}로 바꿨어요.`); } else $f.toast(`메이트 ${r.memberIds.length - 1}명에게 물어봤어요. 모두 동의하면 바뀌어요.`); s.view = 'room'; loadRoom(r.id); }).catch(e => $f.toast(e.message || '요청하지 못했어요.'));
