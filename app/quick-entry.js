@@ -45,7 +45,8 @@ const foodValues=(row)=>scaleNutrition(row,factor(row));
 const quickGap=(a,b)=>{const minutes=Math.round((new Date(b)-new Date(a))/60000);return Number.isFinite(minutes)&&minutes>=0?`${minutes}분`:'—'};
 // 4.4.2 점검 C-21: 보는 날이 오늘이 아니면 그 날짜 + 지금 시각
 export const quickTime=(date)=>{const n=new Date().toLocaleString('sv-SE').replace(' ','T').slice(0,16);return date&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&date!==n.slice(0,10)?`${date}${n.slice(10)}`:n};
-export const emptyQuickMeal=(date,time)=>({date,time,rows:[],tab:'recent',query:'',picked:null,editIndex:-1,qty:100,when:date&&date!==qToday()?'past':null});
+/* 5.13.38 대표님: 내일 날짜를 보다가 식사를 열면 '전에 먹은 것'(오늘·어제·그제)으로 열려 내일이 사라졌다 → 앞날이면 '먹을 것 미리'로, 시각은 낮 12시부터 */
+export const emptyQuickMeal=(date,time)=>({date,time:date&&date>qToday()?'12:00':time,rows:[],tab:'recent',query:'',picked:null,editIndex:-1,qty:100,when:date&&date>qToday()?'plan':date&&date!==qToday()?'past':null});
 /* 4.19.0 헬스장 기본값: 그날 기준 마지막으로 쓴 헬스장 *//* 5.13.31 대표님: 기본 장소(☆)를 정해 두면 늘 거기서 시작, 안 정했으면 예전처럼 마지막 장소 */export const emptyQuickWorkout=(date,gyms=[],db=null)=>({date,gymName:db?(db.settings?.defaultGym||lastGym(db,date,gyms)):gyms[0]||'',targets:[],title:'',query:'',part:'전체',kind:'전체',exerciseId:'',machineId:'',weight:0,reps:10,unit:'kg',completedAt:quickTime(date),sets:[],editIndex:-1,workoutId:null,showAtlas:false});
 // 3.14.0 내 값: 공용·대표값과 같은 음식을 내가 다른 영양값으로 저장(또는 먹은 기록)하면 내 값이 우선이고 '내 값'으로 표시한다.
 const differs=(a,b)=>['calories','carbs','protein','fat'].some(k=>a[k]!=null&&b[k]!=null&&Math.abs(Number(a[k])-Number(b[k]))>0.05);

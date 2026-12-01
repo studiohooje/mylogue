@@ -139,6 +139,24 @@ test('popularity counts: approved users can only add 1 at a time, no personal fi
   }finally{await env.cleanup()}
 });
 
+test('5.13.38 도감 판 번호: 승인된 사람은 읽기만, 관리자만 시각(서버 시각)으로 쓰기', {skip:!host}, async()=>{
+  const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
+  const [emulatorHost,portText]=host.split(':');
+  const env=await initializeTestEnvironment({projectId:projectId+'-cmeta',firestore:{host:emulatorHost,port:Number(portText),rules}});
+  try{
+    await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'users','m1'),{uid:'m1',email:'m1@x',status:'approved'});await setDoc(doc(ctx.firestore(),'users','p1'),{uid:'p1',email:'p1@x',status:'pending'})});
+    const member=env.authenticatedContext('m1',{email:'m1@x'}).firestore();
+    const pending=env.authenticatedContext('p1',{email:'p1@x'}).firestore();
+    const admin=env.authenticatedContext(adminUid,{email:'studiohooje@gmail.com',email_verified:true}).firestore();
+    await assertSucceeds(setDoc(doc(admin,'catalogMeta','v'),{at:serverTimestamp()}));
+    await assertFails(setDoc(doc(admin,'catalogMeta','v'),{at:serverTimestamp(),x:1}));
+    await assertFails(setDoc(doc(member,'catalogMeta','v'),{at:serverTimestamp()}));
+    await assertFails(setDoc(doc(admin,'catalogMeta','other'),{at:serverTimestamp()}));
+    await assertSucceeds(getDoc(doc(member,'catalogMeta','v')));
+    await assertFails(getDoc(doc(pending,'catalogMeta','v')));
+  }finally{await env.cleanup()}
+});
+
 test('AI 입력(붙여넣기): 승인된 본인만 같은 형식으로 검토함 초안을 만들고, 같은 ID 재생성은 막힌다', {skip:!host}, async()=>{
   const {parsePaste}=await import('../ai-paste.js');
   const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');

@@ -107,7 +107,9 @@ export function driversHTML(r){
 
 // 이번 달 vs 지난 달(같은 날짜까지)
 export const monthCompare = memo(function monthCompare(db = {}, today){
-  const d = Number(today.slice(8, 10)), ym = today.slice(0, 7), last = (() => { const x = at(`${ym}-01`); x.setMonth(x.getMonth() - 1); return ymd(x).slice(0, 7); })();
+  /* 5.13.38 대표님(플러스 점검 A): 12/1에 '12월 1~1일 vs 11월 같은 기간'(하루 비교)이 나왔다 → 이달이 7일이 안 됐으면 지난 두 달 전체를 비교 */
+  const prevYm = m => { const x = at(`${m}-01`); x.setMonth(x.getMonth() - 1); return ymd(x).slice(0, 7); }, lastDayOf = m => new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0).getDate();
+  const early = Number(today.slice(8, 10)) < 7, ym = early ? prevYm(today.slice(0, 7)) : today.slice(0, 7), last = prevYm(ym), d = early ? 31 : Number(today.slice(8, 10));
   const range = m => [`${m}-01`, `${m}-${pad(Math.min(d, new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0).getDate()))}`];
   const sc = scaleRecords(db);
   const stat = m => {
@@ -118,13 +120,13 @@ export const monthCompare = memo(function monthCompare(db = {}, today){
     const ww = sc.filter(inR);
     return {kcal: avg(perDay.map(t => t.calories)), protein: avg(perDay.map(t => t.protein)), workDays: new Set(ws.map(w => w.date)).size, volume: ws.reduce((s, w) => s + (workoutTotals(w).volume || 0), 0), weight: ww.length > 1 ? ww.at(-1).weight - ww[0].weight : null};
   };
-  return {now: stat(ym), prev: stat(last), label: [Number(ym.slice(5)), Number(last.slice(5))], day: d};
+  return {now: stat(ym), prev: stat(last), label: [Number(ym.slice(5)), Number(last.slice(5))], day: early ? lastDayOf(ym) : d, full: early};
 });
 
 export function monthHTML(c, {lose = true} = {}){
   const tons = v => v >= 1000 ? `${(v / 1000).toFixed(1)}t` : `${n0(v)}kg`;
   const row = (label, a, b, fmt, better) => { const has = a != null && b != null, diff = has ? a - b : null, good = diff == null || diff === 0 ? '' : (better(diff) ? 'up' : 'dn'); return `<tr><td>${label}</td><td>${a == null ? '—' : fmt(a)}</td><td>${b == null ? '—' : fmt(b)}</td><td class="${good}">${diff == null || Math.abs(diff) < 1e-9 ? '' : (diff > 0 ? '+' : '−') + fmt(Math.abs(diff)).replace(/^[+−]/, '')}</td></tr>`; };
   const t = c.now, p = c.prev;
-  /* 2026-11-27 대표님: 지난달 기록이 없으면 — 만 남는 표 대신 한 줄 */if(['kcal','protein','volume','weight'].filter(k => p[k] != null && p[k] !== 0).length < 2) return `<section class="section ttl-sec"><div class="section-title"><h3>이번 달 vs 지난 달</h3><span class="pa-badge plus-cap">✦ 플러스</span></div><div class="card pa-card"><p class="pa-one">${c.label[1]}월 기록이 쌓이면 나란히 비교해요.</p></div></section>`;
-  return `<section class="section ttl-sec"><div class="section-title"><h3>이번 달 vs 지난 달</h3><span class="pa-badge plus-cap">✦ 플러스</span></div><div class="card pa-card"><p class="pa-sub">${c.label[0]}월 1~${c.day}일과 ${c.label[1]}월 같은 기간을 나란히 놓았어요.</p><table class="pa-cmp"><thead><tr><th></th><th>${c.label[0]}월</th><th>${c.label[1]}월</th><th></th></tr></thead><tbody>${row('하루 평균 칼로리', t.kcal, p.kcal, v => `${n0(v)}`, d => lose ? d < 0 : d > 0)}${row('하루 평균 단백질', t.protein, p.protein, v => `${n0(v)}g`, d => d > 0)}${row('운동한 날', t.workDays, p.workDays, v => `${v}일`, d => d > 0)}${row('들어 올린 무게', t.volume || null, p.volume || null, tons, d => d > 0)}${row('체중 변화', t.weight, p.weight, v => `${sgn(v)}kg`, d => lose ? d < 0 : d > 0)}</tbody></table></div></section>`;
+  /* 2026-11-27 대표님: 지난달 기록이 없으면 — 만 남는 표 대신 한 줄 */if(['kcal','protein','volume','weight'].filter(k => p[k] != null && p[k] !== 0).length < 2) return `<section class="section ttl-sec"><div class="section-title"><h3>${c.full ? '지난 두 달' : '이번 달 vs 지난 달'}</h3><span class="pa-badge plus-cap">✦ 플러스</span></div><div class="card pa-card"><p class="pa-one">${c.label[1]}월 기록이 쌓이면 나란히 비교해요.</p></div></section>`;
+  return `<section class="section ttl-sec"><div class="section-title"><h3>${c.full ? '지난 두 달' : '이번 달 vs 지난 달'}</h3><span class="pa-badge plus-cap">✦ 플러스</span></div><div class="card pa-card"><p class="pa-sub">${c.full ? `${c.label[0]}월과 ${c.label[1]}월 한 달 전체를 나란히 놓았어요.` : `${c.label[0]}월 1~${c.day}일과 ${c.label[1]}월 같은 기간을 나란히 놓았어요.`}</p><table class="pa-cmp"><thead><tr><th></th><th>${c.label[0]}월</th><th>${c.label[1]}월</th><th></th></tr></thead><tbody>${row('하루 평균 칼로리', t.kcal, p.kcal, v => `${n0(v)}`, d => lose ? d < 0 : d > 0)}${row('하루 평균 단백질', t.protein, p.protein, v => `${n0(v)}g`, d => d > 0)}${row('운동한 날', t.workDays, p.workDays, v => `${v}일`, d => d > 0)}${row('들어 올린 무게', t.volume || null, p.volume || null, tons, d => d > 0)}${row('체중 변화', t.weight, p.weight, v => `${sgn(v)}kg`, d => lose ? d < 0 : d > 0)}</tbody></table></div></section>`;
 }

@@ -24,3 +24,18 @@ export function prefillFor(s,db,{warm=false,lastSession,machineUnit='',side=s.si
  return {weight:null,reps:null,unit:rememberedUnit(db,s)||machineUnit||'kg',from:'none'};
 }
 export const withUnitMemory=(db,s,unit)=>unit&&['kg','lb','level'].includes(unit)?{...db,settings:{...db.settings,unitMemory:{...(db.settings?.unitMemory||{}),[unitKey(s)]:unit}}}:db;
+// 5.13.38 대표님: kg·lb·단계(핀)는 환산하지 말고 단위마다 따로 기억 — 그 머신(프리웨이트는 그 운동)에서 그 단위로 마지막에 쓴 무게.
+// 순서: 오늘 이번 운동의 세트 → 지난 기록(최근 것부터). 웜업 여부·방식(한쪽씩 등)이 같은 것을 먼저, 없으면 아무 것이나. 없으면 null(그때만 환산).
+export function lastInUnit(db, s, unit, {warm = false, side = s.side || 'both'} = {}){
+  const same = x => x.exerciseId === s.exerciseId && (x.machineId || '') === (s.machineId || '');
+  const ok = x => x.completed !== false && Number(x.weight) > 0 && (x.unit || 'kg') === unit;
+  const here = (s.sets || []).filter(x => same(x) && !x.timed && ok(x));
+  const past = [];
+  for(const w of [...(db.workouts || [])].filter(w => !w.planned && !w.rest && w.id !== s.workoutId).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.loggedAt || '').localeCompare(String(a.loggedAt || ''))))
+    for(const e of w.exercises || []) if(e.exerciseId === s.exerciseId && (e.machineId || '') === (s.machineId || '')) for(const x of [...(e.sets || [])].reverse()) if(ok(x)) past.push({...x, side: x.side || e.side});
+  const pick = list => [...list].reverse().find(x => isWarm(x) === warm && sideOf(x) === side) || [...list].reverse().find(x => isWarm(x) === warm) || [...list].reverse()[0];
+  const hit = here.length ? pick(here) : null;
+  if(hit) return {weight: hit.weight, reps: hit.reps};
+  const p = past.find(x => isWarm(x) === warm && sideOf(x) === side) || past.find(x => isWarm(x) === warm) || past[0];
+  return p ? {weight: p.weight, reps: p.reps} : null;
+}

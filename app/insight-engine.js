@@ -24,6 +24,7 @@ const doneSets = e => (e.sets || []).filter(s => s.completed !== false && Number
 const topW = e => Math.max(0, ...doneSets(e).map(s => Number(s.weight)));
 const shortName = n => { const w = String(n).split(/\s+/).filter(x => !['머신', '레이즈'].includes(x)); return w.slice(-2).join(' ') || n; };
 const lastWord = n => String(n).split(/\s+/).at(-1);
+export const foodKey = n => String(n || '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/\s+/g, ' ').trim();
 
 function realWorkouts(db, from, to){ return (db.workouts || []).filter(w => !w.rest && !w.planned && w.status !== 'planned' && w.date >= from && w.date <= to).sort((a, b) => a.date.localeCompare(b.date)); }
 function weekSets(db, today){
@@ -54,7 +55,7 @@ export function nextWorkout(db, today){
     const step = t >= 40 ? 5 : 2.5, nw = hit ? t + step : t, sets = Math.max(3, top.length);
     return {name: e.name, line: `${fx(nw)}kg × ${hit ? '10~12' : Math.min(12, reps + 1)} · ${sets}세트`, up: hit};
   });
-  const g = growthRows(db, today).filter(x => want.has(x.part) && x.pct <= -0.1 && x.pct > -0.6).sort((a, b) => a.pct - b.pct)[0];
+  const g = strengthTrend(db, today).filter(x => want.has(x.part) && x.pct <= -0.05 && x.pct > -0.5).sort((a, b) => a.pct - b.pct)[0]; /* 5.13.38 성장과 같은 계산 */
   const head = g ? `${title} — ${shortName(g.name)}${josa(shortName(g.name), '을', '를')} 다시 올릴 차례` : plan.some(x => x.up) ? `${title} — ${shortName(plan.find(x => x.up).name)} 무게 올릴 차례` : title;
   const low = MAIN.filter(x => m[x] != null).sort((a, b) => m[a] - m[b])[0];
   const why = [tired.length ? `${tired.slice(0, 2).join('·')}${josa(tired[Math.min(1, tired.length - 1)], '은', '는')} 회복 중` : '', low && parts.includes(low) ? `${low}${josa(low, '이', '가')} 이번 주 가장 적어요(${m[low]}세트)` : ''].filter(Boolean).join(' · ');
@@ -83,15 +84,32 @@ export function partBalance(db, today){
   return {k: 'bal', label: '부위 균형', title, sub: `${week ? '이번 주' : '최근 7일'} 세트 · ${Object.entries(m).sort((a, b) => b[1] - a[1]).map(([p, n]) => `${p} ${n}`).join(' · ')}`, html: true};
 }
 
-// 4. 종목 성장: 가장 많이 오른 것, 다음 운동 부위에서 내려간 것(60% 넘게 떨어지면 다른 기구로 보고 뺌)
+// 4. 종목 성장 — 5.13.38 대표님(플러스 점검 B): '처음 vs 마지막 최고 무게'는 횟수를 무시해 틀렸다(85kg×5 → 80kg×12를 '내려갔다').
+// 세션마다 추정 최대 무게(Epley: 무게×(1+횟수/30), 12회까지만 셈)를 내고, 4주 동안 3번 이상 한 종목의 추세(최소제곱)로 판단. 추세 변화가 ±3% 안이면 '그대로'.
+export const e1rm = (w, r) => Number(w) * (1 + Math.min(12, Math.max(1, Number(r) || 1)) / 30);
+export function strengthTrend(db, today){
+  const m = new Map();
+  for(const w of realWorkouts(db, add(today, -27), today)) for(const e of strength(w)){
+    const best = Math.max(0, ...doneSets(e).map(x => e1rm(x.weight, x.reps))); if(!(best > 0)) continue;
+    const k = e.exerciseId || e.name, g = m.get(k) || {name: e.name, part: partOf(e), xs: []}; const prev = g.xs.find(x => x.date === w.date);
+    if(prev) prev.v = Math.max(prev.v, best); else g.xs.push({date: w.date, v: best}); m.set(k, g);
+  }
+  return [...m.values()].filter(g => g.xs.length >= 3).map(g => {
+    const t0 = new Date(`${g.xs[0].date}T12:00:00`).getTime(), xs = g.xs.map(x => (new Date(`${x.date}T12:00:00`).getTime() - t0) / 864e5), ys = g.xs.map(x => x.v);
+    const mx = avg(xs), my = avg(ys), sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0), slope = sxx ? xs.reduce((a, x, k) => a + (x - mx) * (ys[k] - my), 0) / sxx : 0;
+    const span = xs.at(-1), from = my - slope * (mx), to = my + slope * (span - mx);
+    return {...g, from, to, pct: from > 0 ? (to - from) / from : 0, n: g.xs.length, days: span};
+  });
+}
 export function exGrowth(db, today, focus = []){
-  const g = growthRows(db, today); if(!g.length) return null;
-  const up = g.filter(x => x.pct >= 0.05 && x.pct <= 1)  /* 두 배 넘게 오르면 첫날 가볍게·다른 기구로 보고 뺌 */.sort((a, b) => b.pct - a.pct), down = g.filter(x => x.pct <= -0.1 && x.pct > -0.6).sort((a, b) => (focus.includes(b.part) - focus.includes(a.part)) || a.pct - b.pct);
-  if(!up.length && !down.length) return {k: 'grow', label: '종목 성장', title: '무게가 그대로예요', sub: `${g.length}종목 · 최근 4주`};
-  const u = up[0], d = down[0], wk = Math.max(1, Math.round(Math.max(...g.map(x => x.days)) / 7));
-  const title = [u ? `${shortName(u.name)} +${Math.round(u.pct * 100)}%` : '', d ? `${shortName(d.name)}${josa(shortName(d.name), '은', '는')} <b class="ins-w">내려갔어요</b>` : ''].filter(Boolean).join(', ');
-  const ex = [...up.slice(0, 2), ...(d ? [d] : [])].map(x => `${shortName(x.name)} ${fx(x.a)} → ${fx(x.b)}kg`);
-  return {k: 'grow', label: '종목 성장', title, sub: `${wk}주 · ${ex.join(' · ')}`, html: true};
+  const g = strengthTrend(db, today); if(!g.length) return null;
+  const up = g.filter(x => x.pct >= 0.03 && x.pct <= 0.6).sort((a, b) => b.pct - a.pct), down = g.filter(x => x.pct <= -0.05 && x.pct > -0.5).sort((a, b) => (focus.includes(b.part) - focus.includes(a.part)) || a.pct - b.pct);
+  const wk = Math.max(1, Math.round(Math.max(...g.map(x => x.days)) / 7));
+  if(!up.length && !down.length) return {k: 'grow', label: '종목 성장', title: `${g.length}종목 모두 힘이 그대로예요`, sub: `${wk}주 · 추정 최대 무게(무게×횟수) 추세 · 3번 이상 한 종목`};
+  const u = up[0], d = down[0];
+  const title = [u ? `${shortName(u.name)} 힘 +${Math.round(u.pct * 100)}%` : '', d ? `${shortName(d.name)}${josa(shortName(d.name), '은', '는')} <b class="ins-w">${Math.round(d.pct * 100)}%</b>` : ''].filter(Boolean).join(', ');
+  const rows = [...up.slice(0, 3), ...down.slice(0, 2)].map(x => [x.name, `추정 최대 ${fx(x.from)} → ${fx(x.to)}kg · ${x.n}번`]);
+  return {k: 'grow', label: '종목 성장', title, sub: `${wk}주 · 무게와 횟수를 함께 본 추정 최대 무게의 흐름`, detail: rows, html: true};
 }
 
 // 5. 식단: 최근 10일(기록한 날) 평균 vs 목표, 넘친 것의 주범 음식
@@ -101,14 +119,20 @@ export function dietCause(db, today){
   if(days.length < 5 || !goal.f) return null;
   const ms = meals.filter(m => days.includes(m.date)), t = mealTotals(ms), n = days.length, a = {kcal: t.calories / n, c: t.carbs / n, p: t.protein / n, f: t.fat / n};
   const over = [['지방', a.f, goal.f, 'fat'], ['탄수', a.c, goal.c, 'carbs'], ['칼로리', a.kcal, goal.kcal, 'calories']].filter(([, v, g]) => g && v > g * 1.1).sort((x, y) => y[1] / y[2] - x[1] / x[2])[0];
-  let title;
+  let title, detail = null;
   if(over){
-    const by = {}; for(const m of ms) by[lastWord(m.name)] = (by[lastWord(m.name)] || 0) + (Number(m[over[3]]) || 0);
+    /* 5.13.38 플러스 점검 A: '고구마 (찐 것)'이 '것)'이 되던 마지막 단어 묶기 → 괄호·브랜드 뺀 음식 이름으로 */const by = {}; for(const m of ms){ const k = foodKey(m.name); if(k) by[k] = (by[k] || 0) + (Number(m[over[3]]) || 0); }
     const top = Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([k]) => k), unit = over[3] === 'calories' ? 'kcal' : 'g';
     title = `${over[0]}${josa(over[0], '이', '가')} 목표보다 하루 ${Math.round(over[1] - over[2])}${unit} 많아요 — 가장 큰 몫은 ${top.join('·')}`;
+    /* 5.13.38 플러스 점검 B: 결론을 행동으로 — 가장 큰 몫 음식을 3분의 1 줄였을 때 하루 얼마, 그리고 지난주 대비 흐름 */
+    const share = Math.round((by[top[0]] || 0) / n / 3);
+    const wk = k => { const ds = days.filter(d => k ? d > add(today, -7) : d <= add(today, -7)); if(ds.length < 3) return null; return mealTotals(ms.filter(m => ds.includes(m.date)))[over[3]] / ds.length - over[2]; };
+    const nowW = wk(true), prevW = wk(false);
+    detail = [['이번 주 한 가지', share >= (unit === 'kcal' ? 50 : 5) ? `${top[0]} 양을 3분의 1 줄이면 하루 약 ${share}${unit} 줄어요` : `${top[0]}${josa(top[0], '을', '를')} 한 끼만 다른 걸로 바꿔 보세요`]];
+    if(nowW != null && prevW != null) detail.push(['지난주와 비교', `목표보다 ${prevW > 0 ? '+' : ''}${Math.round(prevW)}${unit} → 이번 주 ${nowW > 0 ? '+' : ''}${Math.round(nowW)}${unit}${nowW < prevW - (unit === 'kcal' ? 50 : 5) ? ' · 줄고 있어요' : nowW > prevW + (unit === 'kcal' ? 50 : 5) ? ' · 늘었어요' : ''}`]);
   } else if(goal.p && a.p < goal.p * 0.85) title = `단백질이 목표보다 하루 ${Math.round(goal.p - a.p)}g 적어요`;
   else title = '탄단지가 목표 안이에요';
-  return {k: 'diet', label: '식단', title, sub: `${n}일 평균 · 지방 ${Math.round(a.f)} / ${Math.round(goal.f)}g · 단백질 ${Math.round(a.p)} / ${Math.round(goal.p)}g · 탄수 ${Math.round(a.c)} / ${Math.round(goal.c)}g`};
+  return {k: 'diet', label: '식단', title, detail, m: over ? {key: over[3], label: over[0], diff: over[1] - over[2], unit: over[3] === 'calories' ? 'kcal' : 'g', food: Object.entries((() => { const b = {}; for(const x of ms){ const k = foodKey(x.name); if(k) b[k] = (b[k] || 0) + (Number(x[over[3]]) || 0); } return b; })()).sort((x, y) => y[1] - x[1])[0]?.[0] || ''} : null, sub: `${n}일 평균 · 지방 ${Math.round(a.f)} / ${Math.round(goal.f)}g · 단백질 ${Math.round(a.p)} / ${Math.round(goal.p)}g · 탄수 ${Math.round(a.c)} / ${Math.round(goal.c)}g`};
 }
 
 // 6. 체중 반응: 탄수 많은 날·짠 날의 다음 날 아침 체중 변화를 다른 날과 비교(3주 안 되면 '더 쌓이면')
@@ -119,12 +143,13 @@ export function weightReaction(db, today){
   if(rows.length < 6) return null;
   const cs = rows.map(r => r.c).sort((a, b) => a - b), thr = Math.round(cs[Math.floor(cs.length * 0.6)] / 10) * 10;
   const hi = rows.filter(r => r.c >= thr), lo = rows.filter(r => r.c < thr), salt = rows.filter(r => r.na >= 2000), rest = rows.filter(r => r.na < 2000);
-  if(hi.length < 2 || lo.length < 2) return null;
+  /* 5.13.38 플러스 점검 B: 표본이 적으면 단정하지 않는다 — 양쪽 각 8일 이상일 때만, '같이 나타났다'로 */
+  if(hi.length < 8 || lo.length < 8) return {k: 'react', label: '체중 반응', title: '탄수와 다음 날 체중은 아직 판단하기 일러요', sub: `탄수 많은 날 ${hi.length}일 · 적은 날 ${lo.length}일 — 각 8일이 넘으면 알려 드려요`};
   const dh = avg(hi.map(r => r.dw)), dl = avg(lo.map(r => r.dw)), diff = dh - dl;
-  const title = diff >= 0.3 ? `탄수 많은 날 다음 날 <b class="ins-w">${sign(dh)}kg</b> — 살이 아니라 물 무게예요` : dh <= 0 ? '탄수 많은 날 다음 날에도 체중이 빠졌어요' : '탄수를 많이 먹어도 다음 날 체중은 비슷했어요';
+  const title = diff >= 0.3 ? `탄수 많은 날 다음 날 아침이 다른 날보다 <b class="ins-w">${sign(diff)}kg</b> 높았어요` : diff <= -0.3 ? `탄수 많은 날 다음 날 아침이 오히려 ${sign(diff)}kg 낮았어요` : '탄수를 많이 먹은 날과 다음 날 체중은 거의 관계가 없었어요';
   const saltTxt = salt.length >= 2 && rest.length >= 2 ? (avg(salt.map(r => r.dw)) - avg(rest.map(r => r.dw)) >= 0.3 ? `짠 날 ${salt.length}번 다음 날 ${sign(avg(salt.map(r => r.dw)))}kg` : `짠 날 ${salt.length}번도 오르지 않음`) : '';
   const more = rows.length < 21 ? `${Math.ceil((21 - rows.length) / 7)}주 더 쌓이면 확실해져요` : '';
-  return {k: 'react', label: '체중 반응', title, sub: [`${rows.length}일`, `탄수 ${thr}g↑ ${hi.length}번 다음 날 ${sign(dh)}kg`, saltTxt, more].filter(Boolean).join(' · '), html: true};
+  return {k: 'react', label: '체중 반응', title, sub: [`${rows.length}일`, `탄수 ${thr}g 넘은 날 ${hi.length}일 ${sign(dh)}kg · 아닌 날 ${lo.length}일 ${sign(dl)}kg`, saltTxt, more].filter(Boolean).join(' · '), detail: [['읽는 법', '같이 나타난 것이라 원인이라고 단정할 수 없어요. 탄수·소금이 많은 날 뒤 체중은 대개 물·음식 무게라 며칠 안에 돌아와요.']], html: true};
 }
 
 export function insights(db, today){

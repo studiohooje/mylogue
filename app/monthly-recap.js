@@ -119,3 +119,22 @@ export function recapFoldHTML(r, open){
   const line2 = `헤일로 ${r.halos}개`;
   return `<button type="button" class="mr-fold" data-recap-open aria-expanded="${!!open}"><span class="mr-moon">${moon}</span><span class="mr-ft"><b>${r.month}월 리캡</b>${line1 ? `<small>${line1}</small>` : ''}<small class="mr-f2">${line2}</small></span><em>${open ? '접기 ⌃' : '열어 보기 ›'}</em></button>`;
 }
+
+// 5.13.38 대표님: 12/1이 되자마자 11월 리캡이 사라졌다 — 지난 달도 보고, 15일 전까지는 지난 달이 메인
+const ymOf = d => String(d || '').slice(0, 7);
+const shiftYm = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}`; };
+const recordedYms = db => { const s = new Set(); for(const x of [...(db.meals || []).filter(m => !m.planned), ...(db.workouts || []).filter(w => !w.planned && !w.rest), ...(db.body || [])]) if(x?.date) s.add(ymOf(x.date)); return s; };
+// 볼 수 있는 달: 처음 기록한 달 ~ 이번 달
+export function recapMonths(db, today){
+  const cur = ymOf(today), first = [...recordedYms(db)].filter(x => x <= cur).sort()[0] || cur, out = [];
+  for(let ym = first; ym <= cur && out.length < 240; ym = shiftYm(ym, 1)) out.push(ym);
+  return out;
+}
+// 처음 보여 줄 달: 15일 전이고 지난 달에 기록이 있으면 지난 달, 아니면 이번 달
+export function defaultRecapYm(db, today){
+  const cur = ymOf(today), prev = shiftYm(cur, -1);
+  return Number(today.slice(8, 10)) < 15 && recordedYms(db).has(prev) ? prev : cur;
+}
+// 그 달 리캡을 만들 기준 날: 이번 달이면 오늘, 지난 달이면 말일(완성)
+export const recapDay = (ym, today) => ym === ymOf(today) ? today : `${ym}-${p2(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate())}`;
+export const recapShift = (months, ym, n) => { const i = months.indexOf(ym), j = Math.max(0, Math.min(months.length - 1, (i < 0 ? months.length - 1 : i) + n)); return months[j]; };

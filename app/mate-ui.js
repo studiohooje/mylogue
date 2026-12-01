@@ -342,10 +342,21 @@ function pickerSheet(){
   ${pk.loading ? '<p class="hint">불러오는 중…</p>' : rows ? `<div class="mate-pickgrid">${rows}</div>` : '<p class="hint">아직 올린 사진이 없어요. 메이트 탭에서 먹은 것을 찍어 올려 보세요.</p>'}</div></div>`;
 }
 
+/* 5.13.38 대표님(출시 검토 G): 둘러보기에서 '쓸 수 없어요' 대신 예시 방 — 사진(예시 그림)·반응이 어떻게 보이는지. 눌러도 아무에게도 가지 않음 */
+function demoRoomHTML(){
+  const pic = (t, c) => `<div class="mate-bub mate-pic demo-pic" style="--g:${c}"><div class="mate-photo"><span>${t}</span></div></div>`;
+  const msg = (time, name, body, rx, mine, c) => `<div class="mate-msg ${mine ? 'me' : ''} has-rx">${mine ? '' : `<span class="mate-av" style="--c:${c}">${name[0]}</span>`}<div class="mate-col">${mine ? '' : `<div class="mate-who"><span class="mate-name">${name}</span></div>`}<div class="mate-line"><div class="rx-host">${body}<div class="rx-bar">${rx}</div></div><time>${time}</time></div></div></div>`;
+  return `<section class="mate-page"><div class="md-bar2"><span class="mate-ib" aria-hidden="true">‹</span><h2>헬스 메이트 <small class="demo-tag">예시</small></h2><span class="mate-ib" aria-hidden="true">⋯</span></div>
+  <p class="hint demo-room-note">예시 방이에요. 눌러 봐도 아무에게도 가지 않아요. 로그인하면 친구·가족과 방을 만들 수 있어요.</p>
+  ${msg('08:12', '지훈', pic('🥣 오트밀 · 우유', 'linear-gradient(135deg,#c9a77a,#8a6a4a)'), '<span class="rx-p">👍 1</span>', false, '#f2a98a')}
+  ${msg('12:40', '', pic('🥗 닭가슴살 샐러드', 'linear-gradient(135deg,#7bbf8a,#3f7a55)'), '<span class="rx-p">👏 1</span>', true)}
+  ${msg('19:05', '서연', '<div class="mate-bub mate-txt">오늘 하체 했어요 🦵</div>', '<span class="rx-p">🔥 2</span>', false, '#b8aaf2')}
+  </section>`;
+}
 export function matePageHTML(){
   const s = st();
   if(s.view === 'join') return `<section class="mate-page">${joinView()}</section>`;
-  if($s.DEMO) return `<section class="mate-page">${head('메이트', '사진으로 함께 기록해요')}<div class="mate-card"><b>둘러보기에서는 메이트를 쓸 수 없어요</b><p class="hint">로그인하면 내 방·친구 방을 만들고, 앱 안에서 찍은 사진(찍은 시각이 새겨짐)을 메이트와 나눠요. 메이트의 체중·식단·운동은 방에서 공개한 것만 보기 전용으로 볼 수 있어요.</p></div></section>`;
+  if($s.DEMO) return demoRoomHTML();
   if(!ready()) return `<section class="mate-page">${head('메이트', '사진으로 함께 기록해요')}<div class="mate-card"><b>${cloudState.user ? '이용 승인 후 쓸 수 있어요' : '로그인하면 쓸 수 있어요'}</b><p class="hint">메이트는 사진과 기록 요약을 서버에 올려 메이트와 나누는 기능이라 로그인과 이용 승인이 필요해요.</p>${cloudState.user ? '' : '<button type="button" class="button" data-mate-login>로그인</button>'}</div></section>`;
   if(s.tagState === undefined){ s.tagState = 'loading'; loadMyTag().then(t => { s.tagState = t ? 'set' : 'none'; $f.render(); }).catch(() => { s.tagState = 'set'; $f.render(); }); listDirectInvites().then(x => { s.direct = x; $f.render(); }).catch(() => {}); }
   if(s.rooms === null && s.loading !== 'rooms') queueMicrotask(() => loadRooms());

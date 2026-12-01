@@ -47,7 +47,7 @@ export async function isApproved(user, token, {projectId, fetchImpl = fetch}){
 export async function useQuota(db, uid, day, limit){
  const row = await db.prepare('INSERT INTO usage (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT(uid, day) DO UPDATE SET n = n + 1 RETURNING n').bind(uid, day).first();
  const n = Number(row?.n||0);
- if(n>limit) throw new HttpError(429, `오늘 AI 정리는 ${limit}번까지 쓸 수 있어요. 내일 다시 쓰거나, 'AI 답 붙여넣기'를 이용해 주세요.`);
+ if(n>limit) throw new HttpError(429, `오늘 AI 입력은 ${limit}번까지 쓸 수 있어요. 손으로 기록하는 건 계속할 수 있고, 내일 다시 채워져요.${limit < 10 ? ' 플러스는 하루 30번까지예요.' : ''}`);
  return {used:n, left:Math.max(0, limit-n)};
 }
 

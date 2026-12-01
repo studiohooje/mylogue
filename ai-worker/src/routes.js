@@ -36,7 +36,7 @@ export const FEATURES = Object.freeze({parse: 'DAILY_LIMIT', photo: 'LIMIT_PHOTO
 const FEATURE_NAME = {photo: '사진 기록', review: 'AI 주간 리뷰', chat: 'AI에게 묻기', recipe: '레시피 자동 분해', insight: 'AI 인사이트'};
 const topic = w => { const c = String(w).slice(-1).charCodeAt(0); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '은' : '는'); };
 export function limitOf(env, feature, plus) {
-  if (feature === 'parse') return dailyLimit(env);
+  /* 5.13.38 대표님(플러스 점검 D): AI 입력(말·글)도 무료/플러스를 나눔 — LIMIT_PARSE='무료/플러스'(없으면 예전처럼 DAILY_LIMIT 하나) */if (feature === 'parse') { if (!env.LIMIT_PARSE) return dailyLimit(env); const [f, pl] = String(env.LIMIT_PARSE).split('/').map(v => safeNum(v, 0)); return plus ? pl : f; }
   const [free, paid] = String(env[FEATURES[feature]] || '0/0').split('/').map(v => safeNum(v, 0));
   return plus ? paid : free;
 }
@@ -189,14 +189,14 @@ export async function route(request, deps) {
      const feature = input.images.length ? 'photo' : 'parse';
      let quota;
      if (feature === 'photo') quota = await useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus));
-     else quota = await useQuota(env.DB, user.uid, day, dailyLimit(env));
+     else quota = await useQuota(env.DB, user.uid, day, limitOf(env, 'parse', acct.plus));
      const msgs = turns.slice(0, -1).map(t => ({role: t.role, content: t.text}));
      while (msgs.length && msgs[0].role !== 'user') msgs.shift();
      const lastMsg = buildMessages(input)[0];
      lastMsg.content.at(-1).text = `<plan>${acct.plus ? 'plus' : 'free'}</plan>\n` + lastMsg.content.at(-1).text;
      const merged = [];
      for (const m of [...msgs, lastMsg]) { if (merged.length && merged.at(-1).role === m.role) { const prev = merged.at(-1); prev.content = [...(typeof prev.content === 'string' ? [{type: 'text', text: prev.content}] : prev.content), ...(typeof m.content === 'string' ? [{type: 'text', text: m.content}] : m.content)]; } else merged.push(m); }
-     const out = await call(merged, {model, system: CONVERSE_SYSTEM, feature: feature === 'photo' ? 'photo' : 'parse', input: {...input, text: input.text}, effort: 'low', limit: feature === 'photo' ? limitOf(env, 'photo', acct.plus) : dailyLimit(env)});
+     const out = await call(merged, {model, system: CONVERSE_SYSTEM, feature: feature === 'photo' ? 'photo' : 'parse', input: {...input, text: input.text}, effort: 'low', limit: feature === 'photo' ? limitOf(env, 'photo', acct.plus) : limitOf(env, 'parse', acct.plus)});
      if (out.stopReason === 'refusal') { if (feature === 'photo') await refundFeature(env.DB, user.uid, day, 'photo'); throw new HttpError(422, 'AI가 이 내용을 정리하지 못했어요. 표현을 바꿔 다시 해 주세요.'); }
      return reply(200, {text: out.text, model: out.model, left: quota.left});
     }
@@ -204,8 +204,8 @@ export async function route(request, deps) {
       const input = readInput(body), feature = input.images.length ? 'photo' : 'parse';
       let quota, repeat = false;
       if (feature === 'photo') { repeat = await photoSeen(env.DB, user.uid, day, await sha256(input.images.map(i => i.data).join('|'))); quota = repeat ? {left: null} : await useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus)); }
-      else quota = await useQuota(env.DB, user.uid, day, dailyLimit(env));
-      const out = await call(buildMessages(input), {model, system: SYSTEM, feature, input, repeat, effort: 'low', limit: feature === 'photo' ? limitOf(env, 'photo', acct.plus) : dailyLimit(env)});
+      else quota = await useQuota(env.DB, user.uid, day, limitOf(env, 'parse', acct.plus));
+      const out = await call(buildMessages(input), {model, system: SYSTEM, feature, input, repeat, effort: 'low', limit: feature === 'photo' ? limitOf(env, 'photo', acct.plus) : limitOf(env, 'parse', acct.plus)});
       if (out.stopReason === 'refusal') { if (feature === 'photo' && !repeat) await refundFeature(env.DB, user.uid, day, 'photo'); throw new HttpError(422, 'AI가 이 내용을 정리하지 못했어요. 표현을 바꿔 다시 해 주세요.'); }
       if (out.stopReason === 'max_tokens') throw new HttpError(422, '내용이 너무 길어요. 나눠서 보내 주세요.');
       if (feature === 'photo' && !repeat && recordsIn(out.text) === 0) { await refundFeature(env.DB, user.uid, day, 'photo'); return reply(200, {text: out.text, model: out.model, left: (quota.left ?? 0) + 1, refunded: true}); }

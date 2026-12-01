@@ -98,7 +98,17 @@ export async function saveSharedCatalogItem(kind,input){
   const before=await tx.get(ref);
   tx.set(ref,{...item,revision:(before.exists()?before.data().revision:0)+1,updatedAt:ctx.db.serverTimestamp()});
  });
+ await markCatalogChanged(ctx).catch(()=>{});
  return item.id;
+}
+/* 5.13.38 대표님(사용량 바로잡기): 공용 도감은 6시간마다 통째로(수백 건) 다시 받았다 → '도감이 바뀐 시각' 문서 1건만 보고, 바뀌었을 때만 다시 받는다 */
+const metaRef=ctx=>ctx.db.doc(ctx.firestore,'catalogMeta','v');
+async function markCatalogChanged(ctx){await ctx.db.setDoc(metaRef(ctx),{at:ctx.db.serverTimestamp()})}
+// 도감 판 번호(바뀐 서버 시각, ms). 모르면 0. 관리자인데 표시 문서가 없으면 만들어 둔다
+export async function catalogVersion(){
+ try{const ctx=await context(),snap=meterDoc(await ctx.db.getDocFromServer(metaRef(ctx)),'catalog');
+  if(!snap.exists()){if(isCatalogAdmin(ctx.user))await markCatalogChanged(ctx).catch(()=>{});return 0}
+  return snap.data().at?.toMillis?.()||0}catch{return 0}
 }
 
 export async function compressRequestPhoto(file){

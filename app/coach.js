@@ -120,7 +120,7 @@ export function dashboardFacts(data, {today, links=[]}={}){
 // ---- 화면 조각 ----
 /* 5.4.0 코치로그 1차(대표님 승인 목업): 메뉴 5칸 — 템플릿은 수업 화면 '불러오기'에서 */
 export const coachNav = () => [['coach-clients','회원','mate'], ['coach-dash','대시보드','analysis'], ['coach-schedule','일정','calendar'], ['coach-send','수업','workout'], ['settings','설정','settings']];
-export function coachToggleHTML(on){ return `<div class="coach-toggle" role="group" aria-label="모드 전환"><button type="button" class="${on?'':'active'}" data-coach-mode="off" aria-pressed="${!on}">마이로그</button><button type="button" class="${on?'active':''}" data-coach-mode="on" aria-pressed="${on}">코치로그</button></div><button type="button" class="coach-chip${on?' to-my':''}" data-coach-mode="${on?'off':'on'}">⇄ ${on?'마이로그로':'코치로그로'}</button>`; /* 5.13.37 대표님: 휴대폰에선 한 줄을 다 쓰던 전환 대신 로고 아래 작은 칩 */ }
+export function coachToggleHTML(on){ return `<div class="coach-toggle" role="group" aria-label="모드 전환"><button type="button" class="${on?'':'active'}" data-coach-mode="off" aria-pressed="${!on}">마이로그</button><button type="button" class="${on?'active':''}" data-coach-mode="on" aria-pressed="${on}">코치로그</button></div><button type="button" class="coach-chip${on?' to-my':''}" data-coach-mode="${on?'off':'on'}" aria-label="${on?'마이로그로 바꾸기':'코치로그로 바꾸기'}"><i aria-hidden="true">⇄</i>${on?'마이로그':'코치로그'}</button>`; /* 5.13.37 대표님: 휴대폰에선 한 줄을 다 쓰던 전환 대신 로고 아래 작은 칩 */ }
 
 const badge = ([t, k]) => `<span class="status-badge ${k}">${esc(t)}</span>`;
 const AVC = ['#8ce4e0','#f2a98a','#b8aaf2','#f2d36b','#7fe0b0','#9fd2ee','#d4a6dc','#ffb3a1'];

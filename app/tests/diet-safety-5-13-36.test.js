@@ -38,3 +38,19 @@ test('E: 평소 식사 시각과 다음 알림(평소 + 1시간, 이미 적었�
   db.meals.push(meal('2026-12-01', '12:00', 600, 'l'));
   assert.equal(S.nextMealReminder(db, 'lunch', now), new Date('2026-12-02T13:40:00').getTime());
 });
+
+test('5.13.38 기록 줄: 보고 있는 날이 든 주를, 오늘 기준으로(지난주는 미래 칸 없음)', async () => {
+  const S = await import('../diet-safety.js');
+  const db = {meals: [{date: '2026-11-24', name: 'a', loggedAt: '2026-11-24T03:00:00Z'}], dayStates: {}, settings: {}};
+  const w = S.weekStrip(db, '2026-11-25', '2026-12-01');
+  assert.equal(w[0].date, '2026-11-23'); assert.equal(w[6].date, '2026-11-29');
+  assert.equal(w[1].k, 'ok'); assert.equal(w[0].k, 'pre', '처음 기록 전'); assert.equal(w[2].k, 'none'); assert.ok(!w.some(x => x.k === 'future' || x.k === 'today'));
+});
+
+test('5.13.38 A: 처음 기록한 날보다 앞선 날은 빨강(none)이 아니라 pre', async () => {
+  const S = await import('../diet-safety.js');
+  const db = {meals: [{date: '2026-12-01', name: 'a', loggedAt: '2026-12-01T03:00:00Z'}], dayStates: {}, settings: {}};
+  const w = S.weekStrip(db, '2026-12-02', '2026-12-02');
+  assert.equal(w[0].k, 'pre'); assert.equal(w[1].k, 'ok'); assert.equal(w[2].k, 'today');
+  assert.ok(S.weekStrip({meals: [], settings: {}}, '2026-12-02').slice(0, 2).every(x => x.k === 'pre'), '기록이 없으면 지난 날 모두 빈칸');
+});

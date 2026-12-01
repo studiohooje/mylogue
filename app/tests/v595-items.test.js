@@ -322,9 +322,8 @@ test('5.13.5 인사이트 계산: 몸 구성·부위 균형·종목 성장·식�
   const L = I.insights(db, '2026-11-29'), by = Object.fromEntries(L.map(x => [x.k, x]));
   assert.match(by.body.title, /7월부터 뺀 3\.6kg 중 <b class="ins-n">2\.9kg이 지방<\/b>, 근육은 지켰어요/);
   assert.match(by.bal.title, /하체·등은 넉넉, <b class="ins-w">(가슴이|어깨가) 3분의 1/);
-  assert.match(by.grow.title, /레터럴 \+43%/);
-  assert.match(by.grow.title, /체스트 프레스는 <b class="ins-w">내려갔어요/);
-  assert.match(by.diet.title, /^지방이 목표보다 하루 16g 많아요 — 가장 큰 몫은 닭다리살·밥/);
+  assert.equal(by.grow, undefined, '5.13.38: 두 번만 한 종목은 성장 판단 안 함');
+  assert.match(by.diet.title, /^지방이 목표보다 하루 16g 많아요 — 가장 큰 몫은 킹닭 닭다리살·밥/);
   assert.equal(L[0].k, 'next');
   assert.doesNotMatch(L[0].title, /^하체/);
 });
@@ -332,8 +331,8 @@ test('5.13.5 인사이트 계산: 몸 구성·부위 균형·종목 성장·식�
 test('5.13.6 종목 성장: 두 배 넘게 오른 건 빼고 본다', async () => {
   const I = await import('../insight-engine.js');
   const ex = (name, w) => ({name, exerciseId: name, part: '어깨', kind: 'strength', sets: [{weight: w, reps: 10, completed: true}]});
-  const db = {workouts: [{id: 1, date: '2026-11-20', exercises: [ex('케이블 푸시다운', 15), ex('사이드 레터럴 레이즈 머신', 35)]}, {id: 2, date: '2026-11-27', exercises: [ex('케이블 푸시다운', 50), ex('사이드 레터럴 레이즈 머신', 50)]}]};
-  assert.match(I.exGrowth(db, '2026-11-29').title, /^사이드 레터럴 \+43%/);
+  const db = {workouts: [{id: 1, date: '2026-11-20', exercises: [ex('케이블 푸시다운', 15), ex('사이드 레터럴 레이즈 머신', 35)]}, {id: 3, date: '2026-11-24', exercises: [ex('케이블 푸시다운', 30), ex('사이드 레터럴 레이즈 머신', 42)]}, {id: 2, date: '2026-11-27', exercises: [ex('케이블 푸시다운', 50), ex('사이드 레터럴 레이즈 머신', 50)]}]};
+  assert.match(I.exGrowth(db, '2026-11-29').title, /^사이드 레터럴 힘 \+/, '5.13.38: 세 번 한 종목의 추정 최대 추세, 두 배 넘게 오른 건 빼고');
 });
 
 test('5.13.6 유산소·필라테스 차례, 요일은 눌러서 고르기', async () => {

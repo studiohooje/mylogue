@@ -1,7 +1,7 @@
 import {gymsWithMachines,nearWithMachines} from './gym-browse.js';
 import {nearbyGyms,kmBetween,FAR_KM,addressAt} from './places.js';
 import {myBookClick} from './my-book.js';
-import {prefillFor,withUnitMemory,isWarm as isWarmSet} from './set-prefill.js';
+import {prefillFor,withUnitMemory,isWarm as isWarmSet,lastInUnit} from './set-prefill.js';
 import {liveClick,liveInput} from './summary-actions.js';
 import {searchFoodDB} from './food-db.js';
 import {simpleMealRecords,simpleWorkoutRecord,usualMeals,guessFromText,recentSessions} from './simple-input.js';
@@ -39,7 +39,7 @@ import {newReg,readReg,setUnit,applySimilar,toPreset,toOuting,OUT} from './food-
 import {openSnapCamera} from './snap-camera.js';
 import {pastMeals} from './meal-rank.js';
 import {kvGet} from './kv-store.js';
-import {applyWhen,shiftWhen,toggleHour,setManualTime} from './meal-when.js';
+import {applyWhen,shiftWhen,toggleHour,setManualTime,fitTimeToDate} from './meal-when.js';
 import {upsertFoodPreset} from './nutrition.js';
 import {loadFoodDB,foodDBReady,findFoodDB} from './food-db.js';
 import {foodMacroText,emptyQuickMeal,emptyQuickWorkout,quickTime,quickFoodCandidates,quickMealRecords,quickWorkoutRecord,lastSession,findMachine,typedKey,usesBar,defaultBar,memoKey,usualQty,yesterdayMeal,mealToRow,recentMealGroups,frequentCombo,exKeyOf,pickFilter} from './quick-entry.js';
@@ -60,6 +60,8 @@ import {nextMealReminder} from './diet-safety.js';
 export const syncMeals=db=>syncMealPush(db.settings?.mealRemind||{},k=>nextMealReminder(db,k));
 /* 5.13.19 직접 고른 '일부만 기록'만 기억(자동으로 붙는 '일부 기록'과 구분), 최근 60일만 */
 const markDiet=(db,date,k)=>{const cut=new Date(Date.now()-60*864e5).toISOString().slice(0,10),m=Object.fromEntries(Object.entries(db.settings?.dietMarks||{}).filter(([d])=>d>=cut&&d!==date));if(k==='partial')m[date]='partial';return {...db,settings:{...db.settings,dietMarks:m}}};
+/* 5.13.38 다른 날 이름: 오늘·어제·내일·그저께, 그 밖은 12/5(금) */
+const otherDay=d=>{const t=$f.today(),g=Math.round((new Date(`${d}T12:00:00`)-new Date(`${t}T12:00:00`))/864e5),x=new Date(`${d}T12:00:00`);return ({0:'오늘',[-1]:'어제',1:'내일',[-2]:'그저께'})[g]||`${x.getMonth()+1}/${x.getDate()}(${'일월화수목금토'[x.getDay()]})`};
 export function quickClick(t){
  /* 5.0.6 심플 모드 초안(숨김 스위치로만): 같은 식사·운동 창 안의 러프한 기록 */
  if(simpleClick(t))return true;
@@ -77,7 +79,7 @@ export function quickClick(t){
   /* 4.26.0 식사 시작 선택(방금·전에·미리)과 시각 칩 */
   if(t.dataset.qWhen){applyWhen(s,t.dataset.qWhen);$f.render();return true}
   if(t.dataset.qWhenReset!==undefined){s.when=null;$f.render();return true}
-  if(t.dataset.qWhenDate){s.date=t.dataset.qWhenDate;s.hourOpen=null;$f.render();return true}
+  if(t.dataset.qWhenDate){s.date=t.dataset.qWhenDate;s.hourOpen=null;fitTimeToDate(s);$f.render();return true}
   /* 4.29.x 시 칩 → 10분 칩으로 열고 닫기 */
   if(t.dataset.qWhenHour!==undefined){toggleHour(s,t.dataset.qWhenHour);$f.render();return true}
   if(t.dataset.qWhenTime){s.time=t.dataset.qWhenTime;if(s.when==='now')s.date=new Date().toLocaleString('sv-SE').slice(0,10);$f.render();return true}
@@ -117,7 +119,7 @@ export function quickClick(t){
   if(t.id==='q-close-picker'){s.picked=null;$f.render();return true}
   if(t.id==='q-confirm-food'){const qty=Number(document.getElementById('q-qty')?.value)/(s.share||1);if(!Number.isFinite(qty)||qty<=0)throw Error('먹은 양을 확인해 주세요.');s.share=1;const row=$f.quickFoodRow(s.picked,Math.round(qty*100)/100);if(s.editIndex>=0)s.rows[s.editIndex]=row;else{s.rows.push(row);s.query=''/* 2026-11-29 담았으면 검색어 비우기 */}s.picked=null;s.editIndex=-1;$f.render();return true}
   if(t.id==='q-food-advanced'){$s.batchRows=s.rows.length?structuredClone(s.rows):[{...blankFood(),name:s.query.trim()}];$s.batchDate=s.date;$s.batchTime=s.time;$s.batchCopy=false;$s.modal='batch';$f.render();return true}
-  if(t.id==='q-save-meal'){if(getStorageStatus().blocked)throw Error('기존 기록 보호를 위해 먼저 복구해 주세요.');const rows=quickMealRecords(s),lastGrams={...$s.db.settings.lastGrams,...Object.fromEntries(rows.filter(x=>MASS.has(x.servingUnit)).map(x=>[x.name,x.servingQty]))};$s.db=$f.save({...$s.db,meals:[...$s.db.meals,...rows],foods:$f.savedFoodsFromRows(s.rows),dayStates:{...$s.db.dayStates,...keepDay($s.db,s.date)},settings:{...$s.db.settings,lastGrams}});$s.selectedDate=s.date;$s.page=['home','food','calendar'].includes($s.page)?$s.page:'food';$s.modal=null;$s.quickMeal=null;$f.render();$f.toast(rows.some(x=>x.planned)?'예정 식사로 넣었어요. 먹은 뒤 확정해 주세요.':savedLine($s.db));return true}
+  if(t.id==='q-save-meal'){if(getStorageStatus().blocked)throw Error('기존 기록 보호를 위해 먼저 복구해 주세요.');const rows=quickMealRecords(s),lastGrams={...$s.db.settings.lastGrams,...Object.fromEntries(rows.filter(x=>MASS.has(x.servingUnit)).map(x=>[x.name,x.servingQty]))};$s.db=$f.save({...$s.db,meals:[...$s.db.meals,...rows],foods:$f.savedFoodsFromRows(s.rows),dayStates:{...$s.db.dayStates,...keepDay($s.db,s.date)},settings:{...$s.db.settings,lastGrams}});/* 5.13.38 대표님: 저장하면 보던 날이 저장한 날로 넘어가 헷갈렸다 → 보던 날은 그대로, 다른 날에 넣었으면 알림 글에 그 날을 적는다 */const away=s.date!==($s.selectedDate||$f.today())?`${otherDay(s.date)}에 `:'';$s.page=['home','food','calendar'].includes($s.page)?$s.page:'food';$s.modal=null;$s.quickMeal=null;$f.render();$f.toast(rows.some(x=>x.planned)?`${away}예정 식사로 넣었어요. 먹은 뒤 확정해 주세요.`:away?`${away}기록했어요.`:savedLine($s.db));return true}
  }
  if($s.modal==='quick-workout'){
   const s=$s.quickWorkout;
@@ -139,7 +141,7 @@ export function quickClick(t){
   if(t.dataset.restSet&&s.rest){s.rest.target=Number(t.dataset.restSet);$s.db=withPrefs($s.db,{restSec:s.rest.target});$s.db=$f.save($s.db);syncRestNotice(s);$f.render();return true}
   if(t.dataset.restAdd&&s.rest){s.rest.target=Math.max(10,Math.min(600,(s.rest.target||90)+Number(t.dataset.restAdd)));$s.db=$f.save(withPrefs($s.db,{restSec:s.rest.target}));syncRestNotice(s);$f.render();return true}
   if(t.dataset.restPanel&&s.rest){s.restPanel=t.dataset.restPanel;delete s.fixDraft;$f.render();alignRest();return true}
-  /* 5.4.9 대표님: 쉬는 시간 '첫 세트 정하기'에서도 무게 단위를 언제나 고를 수 있게(일반 세트 칸과 같은 kg·lb) */if(t.dataset.restUnit&&s.next){const w=document.getElementById('rest-w'),r=document.getElementById('rest-r');if(w&&w.value!=='')s.next.weight=Number(w.value);if(r&&r.value!=='')s.next.reps=Number(r.value);{const to=t.dataset.restUnit,from=s.next.unit||'kg';if(from!==to&&s.next.weight!=null&&s.next.weight!=='')s.next.weight=convertLoad(s.next.weight,from,to,findMachine($s.db,$s.sharedCatalog,s.next.machineId||s.machineId,s)||{});s.next.unit=to}$f.render();return true}   if(t.dataset.restW){const i=document.getElementById('rest-w');if(i)i.value=String(Math.max(0,Math.round(((Number(i.value)||0)+Number(t.dataset.restW))*100)/100));return true}
+  /* 5.4.9 대표님: 쉬는 시간 '첫 세트 정하기'에서도 무게 단위를 언제나 고를 수 있게(일반 세트 칸과 같은 kg·lb) */if(t.dataset.restUnit&&s.next){const w=document.getElementById('rest-w'),r=document.getElementById('rest-r');if(w&&w.value!=='')s.next.weight=Number(w.value);if(r&&r.value!=='')s.next.reps=Number(r.value);{const to=t.dataset.restUnit,from=s.next.unit||'kg';if(from!==to){/* 5.13.38 단위마다 따로 기억(쉬는 시간 다음 세트도) */const n=s.next,mem=lastInUnit($s.db,{...s,exerciseId:n.exerciseId,machineId:n.machineId||'',side:n.side||s.side},to,{warm:n.kind==='warm'});if(mem)n.weight=Number(mem.weight);else if(n.weight!=null&&n.weight!=='')n.weight=convertLoad(n.weight,from,to,findMachine($s.db,$s.sharedCatalog,n.machineId||s.machineId,s)||{})}s.next.unit=to}$f.render();return true}   if(t.dataset.restW){const i=document.getElementById('rest-w');if(i)i.value=String(Math.max(0,Math.round(((Number(i.value)||0)+Number(t.dataset.restW))*100)/100));return true}
   if(t.dataset.restWpick){const i=document.getElementById('rest-w');if(i)i.value=t.dataset.restWpick;t.parentElement?.querySelectorAll('[data-rest-wpick]').forEach(b=>b.classList.toggle('active',b===t));return true}
   if(t.dataset.restR){const i=document.getElementById('rest-r');if(i)i.value=String(Math.max(1,(Number(i.value)||0)+Number(t.dataset.restR)));return true}
   if(t.dataset.restReps){const i=document.getElementById('rest-r');if(i)i.value=t.dataset.restReps;t.parentElement?.querySelectorAll('[data-rest-reps]').forEach(b=>b.classList.toggle('active',b===t));return true}
@@ -193,7 +195,7 @@ export function quickClick(t){
   if(t.dataset.qEditSet){const row=s.sets.find(x=>x.id===t.dataset.qEditSet);if(!row)return true;s.editing=true;s.warm=row.type==='웜업';s.editIndex=s.sets.indexOf(row);s.editSide=['single','alt'].includes(row.side)?row.side:'both';s.exerciseId=row.exerciseId;s.machineId=row.machineId;s.weight=row.weight;s.reps=row.reps;s.unit=row.unit;s.completedAt=row.completedAt;$f.render();return true}
   if(t.id==='q-close-picker'){s.editing=false;s.editIndex=-1;$f.render();return true}
   if(t.id==='q-first-set'||t.id==='q-next-set'){/* 5.1.0 미리 채우기: 오늘 방금 세트 → 지난 기록의 마지막 일반 세트, 단위는 이 머신에서 마지막에 쓴 것 */s.warm=false;const kept=s.typedKey===typedKey(s)/* 2026-11-27 직접 바꿔 둔 값은 그대로 */,last=kept?null:(f=>f.weight!=null?f:null)(prefillFor(s,$s.db,{warm:false,lastSession,machineUnit:findMachine($s.db,$s.sharedCatalog,s.machineId,s)?.unit||''}));s.weight=last?.weight??s.weight;s.reps=last?.reps??s.reps;if(!kept)s.unit=last?.unit||prefillFor(s,$s.db,{lastSession}).unit||s.unit;s.barKg=last?.barKg??(usesBar($f.allExercises().find(x=>(x.id||x.name)===s.exerciseId),findMachine($s.db,$s.sharedCatalog,s.machineId,s))?defaultBar($f.allExercises().find(x=>(x.id||x.name)===s.exerciseId),$s.db.settings,s.unit):undefined);s.fillKind='';s.completedAt=quickTime(s.date);s.editing=true;s.editIndex=-1;$f.render();return true}
-  if(t.dataset.qUnit){const w=document.getElementById('q-set-weight');if(w)s.weight=w.value;const to=t.dataset.qUnit;if(s.unit!==to){s.barKg=undefined;/* 5.13.16 숫자도 그 단위로 */s.weight=String(convertLoad(s.weight,s.unit||'kg',to,findMachine($s.db,$s.sharedCatalog,s.machineId,s)||{}))}s.unit=to;$f.render();return true}
+  if(t.dataset.qUnit){const w=document.getElementById('q-set-weight');if(w)s.weight=w.value;const to=t.dataset.qUnit;if(s.unit!==to){s.barKg=undefined;/* 5.13.38 대표님: 단위마다 따로 기억 — 그 단위로 마지막에 쓴 무게가 있으면 그것, 없을 때만 환산(5.13.16) */const mem=lastInUnit($s.db,s,to,{warm:!!s.warm});s.weight=mem?String(mem.weight):String(convertLoad(s.weight,s.unit||'kg',to,findMachine($s.db,$s.sharedCatalog,s.machineId,s)||{}))}s.unit=to;$f.render();return true}
   if(t.id==='q-memo-open'){s.memoEdit=true;$f.render();setTimeout(()=>document.getElementById('q-memo')?.focus(),30);return true}
   if(t.id==='q-memo-cancel'){s.memoEdit=false;$f.render();return true}
   if(t.id==='q-memo-save'){const v=String(document.getElementById('q-memo')?.value||'').trim().slice(0,80),k=memoKey($s.db,s),notes={...($s.db.settings.machineNotes||{})};if(v)notes[k]=v;else delete notes[k];$s.db=$f.save({...$s.db,settings:{...$s.db.settings,machineNotes:notes}});s.memoEdit=false;$f.render();$f.toast(v?'메모를 저장했어요. 이 머신을 고르면 보여요.':'메모를 지웠어요.');return true}
@@ -480,7 +482,7 @@ function simpleClick(t){
   if(d.simpleMealSave!==undefined){const inp=document.getElementById('simple-meal-text');if(inp&&!st.picked)st.text=inp.value;
    const items=st.picked?(usualMeals($s.db.meals,s.date,s.time).find(u=>u.key===st.picked)?.items||[]).map(m=>({name:m.name,calories:m.calories,carbs:m.carbs,protein:m.protein,fat:m.fat,basis:'평소 먹은 양 기준'})):guessFromText(st.text,q=>searchFoodDB(q,{limit:1}));
    const rows=simpleMealRecords({date:s.date,time:s.time||'12:00',slot:s.slot||'식사',items,portion:st.portion});
-   $s.db=$f.save({...$s.db,meals:[...$s.db.meals,...rows]});$s.selectedDate=s.date;$s.modal=null;$s.quickMeal=null;$f.render();$f.toast('추정치로 남겼어요. 식단에서 언제든 고칠 수 있어요.');return true}
+   $s.db=$f.save({...$s.db,meals:[...$s.db.meals,...rows]});const away=s.date!==($s.selectedDate||$f.today())?`${otherDay(s.date)}에 `:'';$s.modal=null;$s.quickMeal=null;$f.render();$f.toast(`${away}추정치로 남겼어요. 식단에서 언제든 고칠 수 있어요.`);return true}
  }
  if($s.modal==='quick-workout'&&$s.quickWorkout?.simple){const s=$s.quickWorkout,st=s.simple;
   if(d.simplePart){st.parts=st.parts.includes(d.simplePart)?st.parts.filter(x=>x!==d.simplePart):[...st.parts,d.simplePart];st.from='';$f.render();return true}

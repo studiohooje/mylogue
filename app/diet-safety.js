@@ -24,8 +24,11 @@ export function likelyPartial(db, date, now = new Date()){
 }
 
 // F: 이번 주(월~일) 칸 상태 — ok·part·fast·none(지난 날인데 기록 없음)·today·future
-export function weekStrip(db, today, now = new Date()){
-  const wd = (new Date(`${today}T12:00:00`).getDay() + 6) % 7, mon = addDays(today, -wd), out = [];
+// 5.13.38 대표님: 다른 날로 옮기면 사라졌다 → anchor(보고 있는 날)가 든 주를, 오늘 기준으로 표시
+export function weekStrip(db, anchor, today = anchor){
+  const wd = (new Date(`${anchor}T12:00:00`).getDay() + 6) % 7, mon = addDays(anchor, -wd), out = [];
+  /* 5.13.38 대표님(출시 검토 A): 처음 쓰는 날보다 앞선 날은 '기록 없음'(빨강)이 아니라 빈칸 */
+  const first = (db.meals || []).filter(m => !m.planned && m.date).reduce((a, m) => !a || m.date < a ? m.date : a, '') || today;
   for(let i = 0; i < 7; i++){
     const d = addDays(mon, i), st = db.dayStates?.[d], has = mealsOf(db, d).length > 0;
     let k;
@@ -33,6 +36,7 @@ export function weekStrip(db, today, now = new Date()){
     else if(st === 'fasting') k = 'fast';
     else if(st === 'partial' && db.settings?.dietMarks?.[d] === 'partial') k = 'part';
     else if(d === today) k = has ? 'ok' : 'today';
+    else if(d < first && !has) k = 'pre';
     else k = has ? 'ok' : 'none';
     out.push({date: d, k});
   }

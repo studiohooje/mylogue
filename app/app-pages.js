@@ -3,7 +3,7 @@ import {gymBrowseHTML,gymDetailHTML} from './gym-browse.js';
 import {myBookHTML} from './my-book.js';
 // 4.17.0 app.js에서 옮김(26개 함수). 화면 상태는 $s, 다른 app 함수는 $f로 부른다.
 import {workoutMenuHTML} from './workout-menu.js';
-import {buildRecap,recapHTML,recapFoldHTML} from './monthly-recap.js';
+import {buildRecap,recapHTML,recapFoldHTML,recapMonths,defaultRecapYm,recapDay,recapShift} from './monthly-recap.js';
 import {liveCardHTML} from './live-session.js';
 import {importPageHTML} from './data-import.js';
 import {$s,$f} from './app-state.js';
@@ -62,6 +62,7 @@ import {aiUsable} from './ai-client.js';
 import {scheduleCalendarHTML,planFormHTML} from './schedule-view.js';
 import {likelyPartial,weekStrip,recordStreak,lowIntakeRun,usualMealTimes,hhmm,MEAL_SLOTS,nextMealReminder} from './diet-safety.js';
 import {pushState} from './push.js';
+import {plusHubHTML,weekCard,mondayOf,HUB_KEYS} from './plus-hub.js';
 import {dietFlowHTML, dayStatus, effectiveDietState} from './diet-trends.js';
 import {bodyOverviewHTML} from './body-flow.js';
 import {workoutGrowthHTML,grassHTML} from './workout-flow.js';
@@ -150,7 +151,7 @@ export function analysisPageInner(){
  // 운동 달력·회복 지도·새 기록·부위 균형·성장·식단·수치 함께 보기는 운동 페이지(타일)에서.
  const A=actualDB($s.db),td=$f.today(),prem=isPlus(),lose=!['bulk','leanbulk'].includes(typeof $s.db.settings?.phase?.type==='object'?$s.db.settings.phase.type?.id:$s.db.settings?.phase?.type);
  /* 5.4.6 대표님: 목표 도달 예측은 기본 기능(무료) */const fc=forecastHTML(forecast(A,td),{today:td}),premium=prem?`${fc}${maintenanceCardHTML(myMaintenance(A,td,energyEstimate($s.db.settings?.nutritionProfile||{})?.tdee))}${monthCmpHTML(monthCompare(A,td),{lose})}`:`${fc}${maintenanceCardHTML(myMaintenance(A,td,energyEstimate($s.db.settings?.nutritionProfile||{})?.tdee))}<section class="section card pa-card pa-lock"><div class="section-title"><h3>플러스 분석</h3><span class="pa-badge plus-cap">✦ 플러스</span></div><ul class="pa-list"><li><b>무엇이 내 체중을 움직였나</b><small>단백질·탄수·늦은 식사·운동과 다음 날 체중</small></li><li><b>이번 달 vs 지난 달</b><small>칼로리·단백질·운동·체중을 나란히</small></li></ul><p class="hint">마이로그 플러스에서 내 기록으로 바로 계산해 드려요.</p></section>`;
- return `<div class="page-head"><div><span class="eyebrow">Analysis</span><h2>분석</h2><p>내 기록으로 계산한 리포트예요. 건강 상태를 판단하지 않아요.</p></div></div>${(insightListHTML({db:$s.db,today:td,open:$s.insOpen||'',plus:isPlus(),lock:plusLockHTML('insight',$s.esc)})||(isPlus()&&aiUsable()?liveInsightHTML({db:$s.db,today:td,busy:!!$s.insight?.busy,msg:$s.insight?.msg||'',left:$s.insight?.left??null}):coachHTML({db:$s.db,today:td,name:profileOf($s.db,cloudState.user).name})))}${/* 5.4.7 한 달 리캡 · 2026-11-27 대표님: 메인 콘텐츠라 AI 인사이트 바로 다음, 기본은 접힌 버튼(누르면 펼침, 다른 페이지 다녀오면 접힘) */(()=>{try{const r=buildRecap(A,td),full=recapHTML(r);if(!full)return '';return `${recapFoldHTML(r,$s.recapOpen)}${$s.recapOpen?full:''}`}catch(e){console.warn(e);return ''}})()}${premium}${moreTilesHTML(pageSecs('analysis'))}`
+ return `<div class="page-head"><div><span class="eyebrow">Analysis</span><h2>분석</h2><p>내 기록으로 계산한 리포트예요. 건강 상태를 판단하지 않아요.</p></div></div>${plusHubSection(A,td)}${(insightListHTML({db:$s.db,today:td,open:$s.insOpen||'',plus:isPlus(),lock:plusLockHTML('insight',$s.esc)})||(isPlus()&&aiUsable()?liveInsightHTML({db:$s.db,today:td,busy:!!$s.insight?.busy,msg:$s.insight?.msg||'',left:$s.insight?.left??null}):coachHTML({db:$s.db,today:td,name:profileOf($s.db,cloudState.user).name})))}${/* 5.4.7 한 달 리캡 · 2026-11-27 대표님: 메인 콘텐츠라 AI 인사이트 바로 다음, 기본은 접힌 버튼(누르면 펼침, 다른 페이지 다녀오면 접힘) */(()=>{try{/* 5.13.38 대표님: 지난 달도 보고(‹ ›), 15일 전까지는 지난 달이 메인 */const months=recapMonths(A,td),ym=months.includes($s.recapYm)?$s.recapYm:defaultRecapYm(A,td),i=months.indexOf(ym),r=buildRecap(A,recapDay(ym,td)),full=recapHTML(r);if(!full)return '';const nav=months.length>1?`<div class="mr-nav"><button type="button" class="mr-step" data-recap-m="-1" aria-label="이전 달 리캡" ${i<=0?'disabled':''}>‹</button><button type="button" class="mr-step" data-recap-m="1" aria-label="다음 달 리캡" ${i>=months.length-1?'disabled':''}>›</button></div>`:'';return `<div class="mr-wrap">${recapFoldHTML(r,$s.recapOpen)}${nav}</div>${$s.recapOpen?full:''}`}catch(e){console.warn(e);return ''}})()}${premium}${moreTilesHTML(pageSecs('analysis').filter(t=>!HUB_KEYS.has(t[0]))/* 5.13.38 플러스 모음 칸으로 옮긴 것은 빼기 */)}`
 }
 function analysisDetailHTML(){
  const week=weeklyReport(actualDB($s.db)),month=monthlyReport(actualDB($s.db)),big3=threeLiftTotal(actualDB($s.db).workouts),parts=partSummary(actualDB($s.db),30),load=fatigueProxy(actualDB($s.db)),names=(()=>{/* 4.18.0 같은 종목(exerciseId)은 이름이 달라도 하나로 */const seen=new Set(),out=[];for(const w of $s.db.workouts)for(const e of w.exercises)if(e.kind!=='cardio'){const k=e.exerciseId||e.name;if(seen.has(k))continue;seen.add(k);out.push($f.allExercises().find(x=>x.id&&x.id===e.exerciseId)?.name||e.name)}return [...new Set(out)]})();
@@ -253,11 +254,21 @@ export function notifySettingsHTML({mealOnly=false}={}){
  <h3${mealOnly?'':' style="margin-top:16px"'}>식사 기록 알림</h3><p class="hint">최근 3주 기록으로 평소 시간을 정했어요. 그 시간이 지나 1시간 안에 기록이 없으면 한 번만 알려요.${can?'':' 이 기기 알림을 먼저 켜 주세요.'}</p>${rows}
  <div class="nt-row"><span>하루가 바뀌는 시각<small class="hint">${rh===0?'자정':rh<12?`새벽 ${rh}시`:`${rh}시`} · 기록 항목·목표의 생활 패턴에서 바꿔요</small></span><button type="button" class="text-button" data-pref-jump="1">›</button></div>${mealOnly&&ps!=='on'?`<div class="actions">${ps==='ask'?'<button type="button" class="button" data-push-on>알림 켜기</button>':`<p class="hint">${MSG[ps]}</p>`}</div>`:''}</section>`;
 }
+/* 5.13.38 대표님(플러스 점검 C): 분석 맨 위 플러스 모음 칸 + 지난주 제안 기억(이번 주 것은 cur, 새 주가 되면 last로) */
+function plusHubSection(A,td){try{
+ const key=scopedKey('mylogue.plus.sugg'),wk=mondayOf(td);let st={};try{st=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+ if(st.cur&&st.cur.wk<wk){st.last=st.cur;st.cur=null}
+ if(isPlus()&&!st.cur){const m=weekCard(A,td).m;if(m?.food)st.cur={wk,...m}}
+ try{localStorage.setItem(key,JSON.stringify(st))}catch{}
+ if($s.plusTools===undefined)try{$s.plusTools=localStorage.getItem(scopedKey('mylogue.plus.tools'))==='1'}catch{$s.plusTools=false}
+ return plusHubHTML({db:A,today:td,plus:isPlus(),open:!!$s.plusTools,info:!!$s.plusInfo,prev:st.last||null,can:planCan});
+}catch(e){console.warn(e);return ''}}
 export function dietSafetyHTML(){
- const t=$f.today();if($s.selectedDate!==t||!prefsOf($s.db).tracks.includes('meal'))return '';
- const w=weekStrip($s.db,t),n=recordStreak($s.db,t),miss=w.filter(x=>x.k==='none'),D=['월','화','수','목','금','토','일'],L={ok:'✓',part:'일부',fast:'단식',none:'!',today:'',future:''};
- const week=`<section class="section ds-week"><div class="ds-head"><h3>이번 주 기록</h3>${n>=2?`<span class="ds-streak">🔥 ${n}일째 기록 중</span>`:''}</div><div class="ds-days">${w.map((x,i)=>`<button type="button" class="ds-d" data-ds-day="${x.date}" ${x.k==='future'?'disabled':''} aria-label="${D[i]}요일 ${({ok:'기록함',part:'일부만',fast:'단식',none:'기록 없음',today:'오늘',future:''})[x.k]}"><i class="${x.k}">${L[x.k]}</i>${D[i]}</button>`).join('')}</div>${miss.length?`<p class="hint">${miss.map(x=>D[w.indexOf(x)]+'요일').join('·')}은 기록이 없어요. <button type="button" class="text-button ds-fill" data-ds-day="${miss.at(-1).date}">지금이라도 적어 볼까요?</button> 기억나는 것만 적어도 돼요.</p>`:''}</section>`;
- let low='';const run=lowIntakeRun($s.db,t);let seen='';try{seen=localStorage.getItem(scopedKey('mylogue.lowSeen'))||''}catch{}
+ const t=$f.today(),sel=$s.selectedDate||t;if(!prefsOf($s.db).tracks.includes('meal'))return '';
+ /* 5.13.38 대표님: 오늘에만 보이고 어제로만 옮겨도 사라졌다 → 보고 있는 날이 든 주를 보여 준다(연속 기록은 이번 주일 때만, 안부 카드는 오늘만) */
+ const w=weekStrip($s.db,sel,t),thisWeek=w.some(x=>x.date===t),n=thisWeek?recordStreak($s.db,t):0,md=d=>`${Number(d.slice(5,7))}/${Number(d.slice(8,10))}`,miss=w.filter(x=>x.k==='none'),D=['월','화','수','목','금','토','일'],L={ok:'✓',part:'일부',fast:'단식',none:'!',today:'',future:'',pre:''};
+ const week=`<section class="section ds-week"><div class="ds-head"><h3>${thisWeek?'이번 주 기록':`${md(w[0].date)}~${md(w[6].date)} 기록`}</h3>${n>=2?`<span class="ds-streak">🔥 ${n}일째 기록 중</span>`:''}</div><div class="ds-days">${w.map((x,i)=>`<button type="button" class="ds-d${x.date===sel?' sel':''}" data-ds-day="${x.date}" ${x.k==='future'||x.k==='pre'?'disabled':''} aria-label="${D[i]}요일 ${({ok:'기록함',part:'일부만',fast:'단식',none:'기록 없음',today:'오늘',future:'',pre:'시작 전'})[x.k]}"><i class="${x.k}">${L[x.k]}</i>${D[i]}</button>`).join('')}</div>${miss.length?`<p class="hint">${miss.map(x=>D[w.indexOf(x)]+'요일').join('·')}은 기록이 없어요. <button type="button" class="text-button ds-fill" data-ds-day="${miss.at(-1).date}">지금이라도 적어 볼까요?</button> 기억나는 것만 적어도 돼요.</p>`:''}</section>`;
+ let low='';const run=sel===t&&lowIntakeRun($s.db,t);let seen='';try{seen=localStorage.getItem(scopedKey('mylogue.lowSeen'))||''}catch{}
  if(run&&seen!==t)low=`<section class="section ds-low"><h3>요즘 많이 적게 드셨어요</h3><p class="hint">사흘째 목표의 40%도 안 드셨어요. 점수는 매기지 않을게요. 몸은 괜찮으세요?</p><div class="day-ask-btns"><button type="button" data-ds-low="ok">괜찮아요 · 일부러예요</button><button type="button" data-ds-low="appetite">입맛이 없어요</button><button type="button" data-ds-low="goal">목표 다시 보기</button></div></section>`;
  return low+week;
 }

@@ -27,6 +27,7 @@ export function applyWhen(s, mode, now = new Date()){
  s.when = mode; s.hourOpen = null;
  if (mode === 'now') { s.date = today; s.time = hm; }
  else if (mode === 'past') { s.date = s.date && s.date < today ? s.date : today; s.time = s.date < today ? '12:00' : toHM(Math.max(0, Math.floor(cur/60)*60 - 60)); }
+ else if (mode === 'plan' && s.date && s.date > today) { /* 앞날을 보고 있었으면 그 날 그대로 */ if (!s.time) s.time = '12:00'; }
  else if (mode === 'plan') { const next = Math.floor(cur/60)*60 + 60; if (next >= 1440) { s.date = addDays(today, 1); s.time = '08:00'; } else { s.date = today; s.time = toHM(next); } }
  return s;
 }
@@ -65,6 +66,7 @@ export function mealWhenBarHTML(s, now = new Date()){
   rows = `<div class="chip-row">${chip('data-q-when-time', n, `지금 ${n}`, s.time === n && s.date === today)}${top !== n ? chip('data-q-when-time', top, `정각 ${top}`, s.time === top && s.date === today) : ''}${[-10, -30, -60].map(m => chip('data-q-when-shift', m, m === -60 ? '−1시간' : `−${-m}분`, false)).join('')}<label class="q-when-manual"><span class="sr-only">시각 직접 입력</span><input type="time" data-no-when data-q-when-manual value="${esc(s.time || n)}" step="60"></label></div>`;
  } else if (s.when === 'past' || s.when === 'plan') {
   const days = s.when === 'past' ? [[today, '오늘'], [addDays(today, -1), '어제'], [addDays(today, -2), '그제']] : [[today, '오늘'], [addDays(today, 1), '내일'], [addDays(today, 2), '모레']];
+  /* 5.13.38 고른 날이 세 칸 밖(예: 나흘 뒤·지난주)이면 그 날 칸도 함께 — 다른 날을 눌러도 돌아올 수 있게 */if (s.date && !days.some(([d]) => d === s.date)) (s.date < days[0][0] === (s.when === 'past') ? days.push([s.date, md(s.date)]) : days.unshift([s.date, md(s.date)]));
   const hours = s.when === 'past' ? hourChips(s.when, s.date, now).reverse() : hourChips(s.when, s.date, now); // 전에 먹은 것은 가까운 시각부터
   const cur = now.getHours()*60 + now.getMinutes(), isToday = s.date === today;
   const minuteOk = t => !isToday || (s.when === 'plan' ? toMin(t) > cur : toMin(t) <= cur);
@@ -80,6 +82,14 @@ export function toggleHour(s, hour, now = new Date()){
  s.hourOpen = h; s.time = `${pad(h)}:00`;
  /* 미리 고르는데 오늘 지금 시면 정각은 지났으니 다음 10분 칸으로 */const cur = now.getHours()*60 + now.getMinutes();
  if (s.when === 'plan' && s.date === todayStr(now) && h*60 <= cur) s.time = toHM(Math.min(h*60 + 50, (Math.floor(cur/10) + 1)*10));
+ return s;
+}
+// 5.13.38 출시 검토 D: 날짜 칩을 바꿨을 때 시각이 그 방식에 맞지 않으면 고친다 — 미리(예정)인데 오늘 이미 지난 시각, 전에 먹은 것인데 오늘 아직 안 온 시각
+export function fitTimeToDate(s, now = new Date()){
+ if (s.date !== todayStr(now) || !s.time) return s;
+ const cur = now.getHours()*60 + now.getMinutes(), t = toMin(s.time);
+ if (s.when === 'plan' && t <= cur) { const n = (Math.floor(cur/10) + 1)*10; if (n < 1440) s.time = toHM(n); else { s.date = addDays(s.date, 1); s.time = '08:00'; } }
+ else if (s.when === 'past' && t > cur) s.time = toHM(Math.floor(cur/10)*10);
  return s;
 }
 export function setManualTime(s, value){

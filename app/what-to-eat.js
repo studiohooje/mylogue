@@ -36,8 +36,10 @@ const baseName = n => String(n).replace(/\(.*?\)|\s*(한 마리|반 마리|라�
 // remain: {kcal, protein} 오늘 남은 양(음수면 이미 넘음). 결과 최대 limit개, 같은 계열은 하나씩
 export function suggestMeals(remain, {mood = 'balance', place = 'out', limit = 6, rows = foodRows(), homeTag = null} = {}) {
   const R = Math.max(0, Math.round(remain.kcal || 0)), P = Math.max(0, Math.round(remain.protein || 0));
-  const cap = mood === 'tight' ? Math.max(250, Math.min(R, 600)) : mood === 'reward' ? Math.max(450, Math.min(R + 300, 1100)) : Math.max(300, Math.min(R, 850));
-  const floor = mood === 'tight' ? 150 : mood === 'reward' ? 300 : Math.min(cap * 0.5, 350);
+  /* 5.13.38 플러스 점검 A: 남은 칼로리가 없으면(보상 말고는) 가벼운 것만 */const none = R <= 0 && mood !== 'reward';
+  const cap0 = mood === 'tight' ? Math.max(250, Math.min(R, 600)) : mood === 'reward' ? Math.max(450, Math.min(R + 300, 1100)) : Math.max(300, Math.min(R, 850));
+  const cap = none ? 250 : cap0;
+  const floor = none ? 100 : mood === 'tight' ? 150 : mood === 'reward' ? 300 : Math.min(cap * 0.5, 350);
   const out = [];
   for (const r of rows) {
     if (placeOf(r) !== place) continue;
@@ -68,15 +70,16 @@ export function suggestMeals(remain, {mood = 'balance', place = 'out', limit = 6
 }
 function reasonOf(x, {mood, R, P}) {
   const portion = x.factor === 0.5 ? '반만 먹으면 ' : x.factor < 0.5 ? '3분의 1만 먹으면 ' : x.factor === 1.5 ? '1.5배로 ' : '';
-  if (mood === 'tight') return `${portion}단백질 ${x.protein}g · ${x.kcal}kcal로 가볍게 채워요.`;
+  if (mood === 'tight' && R > 0) return `${portion}단백질 ${x.protein}g · ${x.kcal}kcal로 가볍게 채워요.`;
   if (mood === 'reward') return `${portion}맛있게 먹고 ${x.kcal - R > 0 ? `남은 양보다 ${x.kcal - R}kcal 더예요. 내일 조금만 조절하면 돼요.` : '남은 양 안이에요.'}`;
+  if (R <= 0) return `${portion}${x.kcal}kcal로 가볍게 — 오늘 목표보다 ${x.kcal}kcal 넘어요.${x.protein >= 15 ? ` 단백질 ${x.protein}g.` : ''}`;
   return `${portion}남은 양에 맞고 단백질 ${x.protein}g${P ? `(남은 ${P}g 중)` : ''}을 채워요.`;
 }
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 export const suggestionId = x => rowId(x.row);
 export function whatToEatHTML(st, remain, {ready = true, locked = '', results = null} = {}) {
   const R = Math.round(remain.kcal || 0), P = Math.round(remain.protein || 0);
-  const head = `<section class="section card wte" id="wte"><div class="section-title"><h3>오늘 남은 걸로 뭐 먹지</h3><small>남은 ${R > 0 ? `${R.toLocaleString('ko-KR')}kcal` : '칼로리 없음'}${P > 0 ? ` · 단백질 ${P}g` : ''}</small></div>`;
+  const head = `<section class="section card wte" id="wte"><div class="section-title"><h3>오늘 남은 걸로 뭐 먹지</h3><small>남은 ${R > 0 ? `${R.toLocaleString('ko-KR')}kcal` : '칼로리 없음'}${P > 0 ? ` · 단백질 ${P}g` : ''}</small></div>${R <= 0 ? '<p class="hint wte-done">오늘 목표 칼로리를 다 채웠어요. 그래도 출출하면 250kcal 안쪽으로 가볍게 골라 드려요.</p>' : ''}`;
   if (locked) return head + locked + '</section>';
   const chips = (list, key, cur) => `<div class="chip-row wte-chips" role="group">${list.map(([v, l]) => `<button type="button" class="chip ${cur === v ? 'active' : ''}" data-wte-${key}="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
   const body = !ready ? '<p class="hint">음식 DB를 불러오는 중이에요.</p>' : !results ? '' : results.length ? `<ul class="wte-list">${results.map((x, i) => `<li><div class="wte-main"><b>${esc(x.name)}</b>${x.brand ? `<small>${esc(x.brand)}</small>` : ''}<span class="wte-amt">${x.unit === 'g' ? `${Math.round(x.qty)}g` : `${x.factor === 1 ? '1' : x.factor === 0.5 ? '½' : x.factor < 0.5 ? '⅓' : '1.5'}${/^[가-힣]/.test(x.unit) ? '' : ' '}${esc(x.unit)}`} · ${x.kcal}kcal · 단 ${x.protein}g</span><p>${esc(x.why)}</p></div><button type="button" class="button small secondary" data-wte-add="${i}">기록</button></li>`).join('')}</ul>` : `<p class="hint">${R <= 0 ? '오늘 목표만큼 먹었어요. 출출하면 타이트로 가벼운 걸 골라 봐요.' : '이 조건에 맞는 메뉴를 못 찾았어요. 장소나 기분을 바꿔 봐요.'}</p>`;

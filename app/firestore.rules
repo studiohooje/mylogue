@@ -311,6 +311,14 @@ service cloud.firestore {
         && request.resource.data.revision == resource.data.revision + 1;
       allow delete: if false;
     }
+    // 5.13.38 공용 도감이 바뀐 시각(이 문서 1건만 보고 도감을 다시 받을지 정한다)
+    match /catalogMeta/{id} {
+      allow get: if approved() && id == 'v';
+      allow create, update: if admin() && id == 'v'
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+      allow list, delete: if false;
+    }
     // 3.14.0 익명 인기 집계: 이름·횟수·시각만. 한 번에 1씩만 늘릴 수 있고 지울 수 없다.
     match /popularity/{kind}/items/{itemId} {
       function popKind() { return kind in ['foods','exercises','machines']; }

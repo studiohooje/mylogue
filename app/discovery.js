@@ -14,7 +14,7 @@ export function strengthOf(a, b) {
   const t = se > 0 ? Math.abs(mean(a) - mean(b)) / se : (mean(a) === mean(b) ? 0 : 9);
   return t >= 2 ? 'strong' : t >= 1.5 ? 'weak' : null;
 }
-export const STRENGTH_LABEL = {strong: '확실한 편', weak: '참고 정도'};
+/* 5.13.38 플러스 점검 B: '확실한 편'은 원인처럼 읽혀서 — 차이가 뚜렷한지 약한지만 */export const STRENGTH_LABEL = {strong: '뚜렷한 차이', weak: '약한 차이'};
 
 // 날짜별 묶음. 식사 합계가 800kcal 이상이거나 식사 3번 이상이면 '하루를 다 적은 날'로 본다(빠뜨린 날이 평균을 끌어내리지 않게).
 export function dailyOf(db, today) {
@@ -117,7 +117,7 @@ export function journeyHTML(j, found, {limit = Infinity, esc = s => s, lockLine 
   if (j.trend) rows.push(`<div class="jr-stage"><b>30일 · 추세와 출렁임</b><p>하루하루 ±${j.trend.wobble}kg 안에서 출렁이고, 그 아래 흐름은 주당 ${j.trend.perWeek > 0 ? '+' : ''}${j.trend.perWeek}kg이에요.${Math.abs(j.trend.perWeek) < 0.1 ? ' 거의 그대로 유지하고 있어요.' : ''} <small>체중 ${j.trend.n}번 기준</small></p></div>`);
   if (j.range || j.weekday) rows.push(`<div class="jr-stage"><b>90일 · 나의 요일과 앞으로의 범위</b>${j.weekday ? `<p>가장 많이 먹는 요일은 ${j.weekday.high}요일(${fmt(j.weekday.highKcal)}kcal), 가장 적게 먹는 요일은 ${j.weekday.low}요일(${fmt(j.weekday.lowKcal)}kcal)이에요.</p>` : ''}${j.range ? `<p>지금까지의 흐름이 그대로 이어진다고 단순 계산하면 4주 뒤 ${j.range.low}~${j.range.high}kg 범위예요. <small>기록 평균으로 낸 계산이라 실제와 다를 수 있어요.</small></p>` : ''}</div>`);
   const shown = found.slice(0, limit);
-  const disc = shown.length ? `<div class="jr-found"><b>나에 대한 발견</b>${shown.map(d => `<div class="jr-card"><span class="jr-tag ${d.strength}">${STRENGTH_LABEL[d.strength]}</span><strong>${esc(d.title)}</strong><p>${esc(d.text)}</p><small>${esc(d.basis)}</small></div>`).join('')}${found.length > shown.length ? lockLine : ''}</div>` : '';
+  const disc = shown.length ? `<div class="jr-found"><b>나에 대한 발견</b><small class="jr-note">함께 나타난 차이예요. 원인이라고 단정할 수는 없어요.</small>${shown.map(d => `<div class="jr-card"><span class="jr-tag ${d.strength}">${STRENGTH_LABEL[d.strength]}</span><strong>${esc(d.title)}</strong><p>${esc(d.text)}</p><small>${esc(d.basis)}</small></div>`).join('')}${found.length > shown.length ? lockLine : ''}</div>` : '';
   const next = j.next ? `<p class="hint jr-next">${j.next.left}일 더 기록하면 '${j.next.name}'${subj(j.next.name).slice(-1)} 열려요. 빠진 날이 있어도 열린 분석은 사라지지 않아요.</p>` : '';
   return `<section class="section card journey"><h3>기록이 알려 준 나</h3><p class="hint">기록한 날 ${j.recorded}일 · 내 기록으로만 계산해요.</p>${rows.join('')}${disc}${next}</section>`;
 }
