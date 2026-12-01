@@ -616,3 +616,15 @@ test('5.13.31 와이드 풀다운은 따로 기준 운동: 와이드 풀다운 �
   assert.equal(m.workouts[0].exercises[1].exerciseId, 'exercise:머신 랫풀다운');
   assert.ok(M.machineNamesFor('exercise:와이드 풀다운').some(n => /Wide Pulldown Rear/.test(n)));
 });
+
+test('5.13.31 두 기기가 같은 내용으로 고치고 시각만 다르면 충돌 없이 서버 값, 내용이 다르면 그대로 충돌', async () => {
+  const {planSync} = await import('../cloud-model.js');
+  const base = JSON.stringify({id: 'w', exercises: [{name: '프론트 로우', exerciseId: 'exercise:체스트 서포티드 T바 로우'}], updatedAt: '2026-11-29T00:00:00Z'});
+  const pc = JSON.stringify({id: 'w', exercises: [{name: '프론트 로우', exerciseId: 'exercise:프론트 로우'}], updatedAt: '2026-12-01T01:19:00Z'});
+  const phone = JSON.stringify({updatedAt: '2026-12-01T01:23:00Z', id: 'w', exercises: [{exerciseId: 'exercise:프론트 로우', name: '프론트 로우'}]});
+  let p = planSync({'workouts~w': pc}, {'workouts~w': {payload: phone, revision: 8}}, {'workouts~w': {payload: base, revision: 7}});
+  assert.equal(p.conflicts.length, 0); assert.equal(p.merged['workouts~w'], phone); assert.equal(p.writes.length, 0);
+  const other = JSON.stringify({id: 'w', exercises: [{name: '프론트 로우', exerciseId: 'exercise:프론트 로우', sets: [1]}], updatedAt: 'x'});
+  p = planSync({'workouts~w': other}, {'workouts~w': {payload: phone, revision: 8}}, {'workouts~w': {payload: base, revision: 7}});
+  assert.equal(p.conflicts.length, 1);
+});

@@ -74,6 +74,9 @@ export function mergeSetting(l, r, b){
     return JSON.stringify(out);
   } catch { return l; }
 }
+const TIME_KEYS = new Set(['updatedAt', 'loggedAt', 'syncedAt']);
+const stripTime = v => Array.isArray(v) ? v.map(stripTime) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !TIME_KEYS.has(k)).sort(([a], [b]) => a < b ? -1 : 1).map(([k, x]) => [k, stripTime(x)])) : v;
+export function sameExceptTime(a, b){ if(a === null || b === null) return false; try{ return JSON.stringify(stripTime(JSON.parse(a))) === JSON.stringify(stripTime(JSON.parse(b))); }catch{ return false; } }
 export function planSync(local, remote, baseline = {}, choices = {}, {fresh = false, hold = new Set()} = {}) {
   const merged = {}, writes = [], conflicts = [];
   // 4.4.1 점검 B-1: 이 계정으로 처음 맞추는 기기(baseline 없음)는 기록이 이미 있어도 설정·하루 상태·체크인은 서버 값을 쓴다.
@@ -92,6 +95,8 @@ export function planSync(local, remote, baseline = {}, choices = {}, {fresh = fa
     // 4.27.0 전수검사 DAT-05: 설정·하루 상태·체크인은 양쪽이 바꿔도 동기화 전체를 멈추지 않는다.
     // 설정은 칸마다 합치고(바뀐 쪽 우선, 둘 다 바꿨으면 이 기기), 나머지는 이 기기 값으로. 기록(식사·운동 등)은 예전처럼 물어본다.
     else if (isSetting(key) && l !== null && r !== null) value = mergeSetting(l, r, b);
+    /* 5.13.31 두 기기가 같은 내용으로 고쳤고 '고친 시각'만 다르면 충돌이 아니다(서버 값으로) — 기록 옮기기를 폰·PC가 각각 해서 생긴 충돌 */
+    else if (sameExceptTime(l, r)) value = r;
     else { conflicts.push({key,local:l,remote:r}); continue; }
     if (value !== null) merged[key] = value;
     if (value !== r) writes.push({key,payload:value,expectedRevision:remote[key]?.revision || 0});
