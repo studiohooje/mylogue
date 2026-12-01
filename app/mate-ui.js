@@ -18,6 +18,7 @@ import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported
 // 5.0.4 카메라 미리보기 도장: 저장되는 사진(drawStamp)과 같은 모양
 const stampHTML = () => { const t = stampParts(); return `<div class="mate-stamp" id="mate-stamp" aria-label="찍은 시각 ${esc(stampText())}"><i aria-hidden="true"></i><p><b>${t.time}</b><span>${t.date} · <em>mylogue</em></span></p></div>`; };
 import {ensureCoachRoom, coachRoomId, listOlder, toggleClap} from './mate-cloud.js';
+import {REACTS, reactKey, reactCounts, nextReact, emojiOf} from './mate-react.js';
 import {passOf, passCardHTML, ledgerHTML} from './coach-pass.js';
 import {logError} from './error-log.js';
 import {pushSupported, pushOn, roomMuted, setRoomMute} from './push.js';
@@ -142,12 +143,20 @@ function postHTML(p, r, cont = false){
   const bub = p.kind === 'text' ? `<div class="mate-bub mate-txt">${esc(p.text)}</div>`
     : `<div class="mate-bub mate-pic"><div class="mate-photo"><img alt="${esc(name)}님이 ${esc(hmOf(p.takenAt))}에 찍은 사진" data-mate-key="${esc(p.photoKey)}"></div>${p.rec ? `<div class="mate-rec">✓ ${esc(p.rec)}</div>` : ''}</div>`;
   const acts = mine ? `<div class="mate-acts">${p.kind !== 'text' && p.photoKind !== 'scale' ? `<button type="button" data-mate-tofood="${esc(p.id)}">식단으로 가져오기</button>` : ''}${/* 5.13.22 대표님: 내 사진만 저장 */p.photoKey ? `<button type="button" data-mate-save="${esc(p.id)}">저장</button>` : ''}<button type="button" data-mate-del="${esc(p.id)}">지우기</button></div>` : '';
-  return `<div class="mate-msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}" data-post-id="${esc(p.id)}">${who}<div class="mate-col">${nameBtn}<div class="mate-line">${bub}<time>${esc(hmOf(p.takenAt || p.createdAt))}</time></div>${clapHTML(p, mine)}${acts}</div></div>`;
+  return `<div class="mate-msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}${reactCounts(p.claps).length || !mine ? ' has-rx' : ''}" data-post-id="${esc(p.id)}">${who}<div class="mate-col">${nameBtn}<div class="mate-line"><div class="rx-host">${bub}${clapHTML(p, mine, r)}</div><time>${esc(hmOf(p.takenAt || p.createdAt))}</time></div>${acts}</div></div>`;
 }
 
 /* 5.13.34 대표님: 메이트 박수(누르면 켜고 다시 누르면 끄기, 내 글은 받은 수만) · 방 목록 '새 글'(마지막으로 본 뒤 올라온 글) */
 const clapN = p => Object.values(p.claps || {}).filter(Boolean).length;
-function clapHTML(p, mine){ const n = clapN(p), on = !!(p.claps || {})[me()]; if(mine) return n ? `<span class="mate-clap got">👏 ${n}</span>` : ''; return `<button type="button" class="mate-clap${on ? ' on' : ''}" data-mate-clap="${esc(p.id)}" aria-pressed="${on}" aria-label="박수${n ? ` ${n}` : ''}">👏${n ? ` ${n}` : ''}</button>`; }
+/* 5.13.37 대표님(목업 확정): 박수 하나 → 반응 6가지, 말풍선 오른쪽 아래 끝(카카오톡 공감처럼). 받은 반응 알약을 누르면 누가 무엇을 */
+function clapHTML(p, mine, r){
+  const s = st(), cs = reactCounts(p.claps), my = reactKey((p.claps || {})[me()]), id = esc(p.id);
+  const pills = cs.map(c => `<button type="button" class="rx-p${c.key === my ? ' me' : ''}" data-mate-rxwho="${id}" aria-label="${c.emoji} ${c.n}명">${c.emoji} ${c.n}</button>`).join('');
+  const add = mine ? '' : `<button type="button" class="rx-add" data-mate-rxopen="${id}" aria-label="반응 남기기" aria-expanded="${s.rxOpen === p.id}">☺<b>+</b></button>`;
+  const tray = s.rxOpen === p.id ? `<div class="rx-tray" role="group" aria-label="반응 고르기">${REACTS.map(([k, e, l]) => `<button type="button" class="${k === my ? 'on' : ''}" data-mate-rx="${id}|${k}" aria-label="${l}" aria-pressed="${k === my}">${e}</button>`).join('')}</div>` : '';
+  const who = s.rxWho === p.id && cs.length ? `<div class="rx-who">${Object.entries(p.claps || {}).map(([u, v]) => [u, reactKey(v)]).filter(x => x[1]).map(([u, k]) => `<span>${emojiOf(k)} ${esc(u === me() ? '나' : (r?.memberNames?.[u] || '메이트'))}</span>`).join('')}</div>` : '';
+  return pills || add || tray ? `<div class="rx-bar">${pills}${add}</div>${tray}${who}` : '';
+}
 const SEEN = () => { try{ return JSON.parse(localStorage.getItem(scopedKey('mylogue.mate.seen')) || '{}') || {}; }catch{ return {}; } };
 const markSeen = id => { try{ localStorage.setItem(scopedKey('mylogue.mate.seen'), JSON.stringify({...SEEN(), [id]: Date.now()})); }catch{} };
 const unread = r => r.lastPostAt && r.lastPostAt > (SEEN()[r.id] || 0) + 2000 && r.type === 'friends';
@@ -530,7 +539,9 @@ export async function mateClick(t){
     if(d.mateLeave === 'no'){ s.confirmLeave = false; $f.render(); return true; }
     const r = roomById(s.roomId); leaveRoom(r).then(() => { s.confirmLeave = false; s.rooms = null; s.view = 'rooms'; $f.toast('방에서 나왔어요.'); loadRooms(true); }).catch(e => $f.toast(e.message)); return true;
   }
-  if(d.mateClap){ const id = s.roomId, list = s.posts[id] || [], p = list.find(x => x.id === d.mateClap); if(!p) return true; const on = !(p.claps || {})[me()]; p.claps = {...(p.claps || {}), [me()]: on}; $f.render(); toggleClap(id, p.id, on).catch(e => { p.claps = {...p.claps, [me()]: !on}; $f.toast(e.message || '박수를 보내지 못했어요.'); $f.render(); }); return true; }
+  if(d.mateRxopen){ s.rxOpen = s.rxOpen === d.mateRxopen ? '' : d.mateRxopen; s.rxWho = ''; $f.render(); return true; }
+  if(d.mateRxwho){ s.rxWho = s.rxWho === d.mateRxwho ? '' : d.mateRxwho; s.rxOpen = ''; $f.render(); return true; }
+  if(d.mateRx){ const [pid, k] = d.mateRx.split('|'), id = s.roomId, p = (s.posts[id] || []).find(x => x.id === pid); if(!p) return true; const prev = (p.claps || {})[me()], v = nextReact(p.claps, me(), k); p.claps = {...(p.claps || {}), [me()]: v}; s.rxOpen = ''; $f.render(); toggleClap(id, p.id, v).catch(e => { p.claps = {...p.claps, [me()]: prev ?? false}; $f.toast(e.message || '반응을 보내지 못했어요.'); $f.render(); }); return true; }
   if(d.mateOlder !== undefined){ const id = s.roomId, list = s.posts[id] || []; if(!id || !list.length || s.olderBusy) return true; s.olderBusy = true; stickTill = 0; $f.render(); const first = list[0]?.id;
     listOlder(id, Math.min(...list.map(p => p.createdAt || Date.now()))).then(older => { s.more = {...(s.more || {}), [id]: older.length >= 40}; const ids = new Set(list.map(p => p.id)); s.posts[id] = [...older.filter(p => !ids.has(p.id)), ...list]; }).catch(e => $f.toast(e.message || '불러오지 못했어요.')).finally(() => { s.olderBusy = false; $f.render(); fillPhotos(); const el = first && document.querySelector(`[data-post-id="${CSS.escape(first)}"]`); el?.scrollIntoView?.({block: 'start'}); }); return true; }
   if(d.mateNotify !== undefined){ const r = roomById(s.roomId); if(!r) return true; const on = pushOn() && !roomMuted(r.id); setRoomMute(r.id, on).then(() => $f.toast(on ? '이 방 새 사진 알림을 껐어요.' : '이 방에 사진이 올라오면 알려 드릴게요.')).catch(e => $f.toast(e.message || '알림을 바꾸지 못했어요.')).finally(() => $f.render()); return true; }

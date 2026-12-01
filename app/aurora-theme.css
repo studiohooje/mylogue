@@ -3576,3 +3576,35 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .notify-card .nt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #26365a;font-size:14px}
 .notify-card .nt-row small{display:block;margin-top:2px}
 .notify-card .nt-row .text-button{min-width:44px;min-height:44px;font-size:18px;color:#8fe3da}
+/* 5.13.37 메이트 반응: 말풍선 오른쪽 아래 끝(카카오톡 공감처럼) */
+.rx-host{position:relative;min-width:0;display:flex;flex-direction:column}
+.mate-msg.me .rx-host{align-items:flex-end}
+.mate-msg.has-rx{margin-bottom:14px}
+.rx-bar{position:absolute;right:-6px;bottom:-14px;display:flex;gap:4px;z-index:3}
+.rx-p,.rx-add{display:inline-flex;align-items:center;gap:3px;height:30px;min-width:40px;padding:0 9px;border-radius:15px;background:#1b2843;border:1px solid #3b4c74;color:#e8eef8;font:inherit;font-size:13px;font-weight:700;box-shadow:0 3px 10px #0009;font-variant-numeric:tabular-nums;position:relative;white-space:nowrap;flex:none}
+.rx-p::before,.rx-add::before{content:"";position:absolute;inset:-7px -2px}
+.rx-p.me{background:#1d3a44;border-color:#8fe3da;color:#e9fffb}
+.rx-add{font-size:15px;font-weight:400}.rx-add b{color:#8fe3da;font-size:13px}
+.rx-tray{position:absolute;right:-6px;bottom:-18px;display:flex;gap:2px;padding:4px 6px;border-radius:24px;background:#1d2a44;border:1px solid #4b5f8c;box-shadow:0 8px 24px #000c;z-index:5}
+.rx-tray button{width:40px;height:40px;display:grid;place-items:center;font-size:22px;border:0;border-radius:50%;background:none;padding:0}
+.rx-tray button.on{background:#8fe3da33}
+.rx-who{position:absolute;right:-6px;bottom:22px;display:grid;gap:4px;padding:8px 12px;border-radius:12px;background:#1d2a44;border:1px solid #4b5f8c;box-shadow:0 8px 24px #000c;z-index:5;font-size:13px;color:#e8eef8;white-space:nowrap}
+.mate-msg.has-rx .mate-acts{margin-top:14px}
+/* 5.13.37 대표님: 방 안에서는 마이로그 머리줄을 숨겨 대화·대시보드 똑같이(맨 위는 '‹ 방 이름 ⋯') */
+.shell:has(.md-bar2)>header.header{display:none}
+/* 5.13.37 마이로그↔코치로그 전환: 휴대폰은 로고 아래 작은 칩(영문 이름 자리), 넓은 화면은 지금처럼 */
+.coach-chip{display:none}
+@media (max-width:650px){
+ .header:has(.coach-chip){position:relative}
+ .header>.coach-toggle{display:none!important}
+ .header:has(.coach-chip) .brand-en{visibility:hidden}
+ .header>.coach-chip{display:inline-flex;align-items:center;position:absolute;left:53px;top:25px;height:24px;padding:0 9px;border-radius:999px;border:1px solid #ffb38a66;background:#ffb38a14;color:#ffd0b8;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;z-index:2}
+ .header>.coach-chip::before{content:"";position:absolute;inset:-10px -4px}
+ .header>.coach-chip.to-my{border-color:#8fe3da66;background:#8fe3da14;color:#c9f5f1}
+}
+/* 남의 글은 펼침 창을 왼쪽 기준으로(화면 밖으로 안 나가게), 글 말풍선은 반응을 말풍선 아래에(글을 가리지 않게) */
+.mate-msg:not(.me) .rx-tray{right:auto;left:-2px}
+.rx-host:has(>.mate-txt) .rx-bar{position:static;margin-top:4px;align-self:flex-end}
+.mate-msg:not(.me) .rx-host:has(>.mate-txt) .rx-bar{align-self:flex-start}
+.rx-host:has(>.mate-txt) .rx-tray{bottom:-46px}
+.mate-msg.has-rx:has(.mate-txt){margin-bottom:4px}

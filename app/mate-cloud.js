@@ -125,10 +125,10 @@ export async function addPost(roomId, {kind = 'photo', text = '', photoKey = '',
   /* 5.13.34 방 목록 '새 글' 표시용: 마지막 글 시각(실패해도 글은 올라감) */try{ await fs.updateDoc(fs.doc(c.db, 'rooms', roomId), {lastPostAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp()}); }catch{}
   return id;
 }
-/* 5.13.34 박수: 내 박수만 켜고 끄기 */
-export async function toggleClap(roomId, postId, on){
+/* 5.13.34 박수 → 5.13.37 반응: 내 반응만 바꾸기(문자열 = 반응, false = 없음) */
+export async function toggleClap(roomId, postId, v){
   const c = await firestoreContext(), fs = c.fs;
-  await fs.updateDoc(fs.doc(c.db, 'rooms', roomId, 'posts', postId), {[`claps.${c.user.uid}`]: !!on});
+  await fs.updateDoc(fs.doc(c.db, 'rooms', roomId, 'posts', postId), {[`claps.${c.user.uid}`]: typeof v === 'string' ? v : !!v});
 }
 /* 5.13.8 자동 삭제를 없앤 대신: 계정을 지우면 내가 메이트 방에 올린 사진·글도 모두 지운다(사진 파일까지) */
 export async function deleteMyMatePosts(){

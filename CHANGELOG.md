@@ -4,6 +4,11 @@
 
 버전 형식은 `메이저.기능.수정`이다. 배포마다 `docs/worklog/<버전>.md`(내부 작업로그)와 `docs/patch-notes/<버전>.md`(사용자용 패치노트)를 남긴다.
 
+## 5.13.37 — 2026-12-01
+- 머신 바꾸기(q-machine·쉬는 화면 restMach): 그 머신 기록만으로 무게·단위 다시 채움(lastSession sameOnly), 없으면 0·머신 단위. 싸이벡스 핀 6 → 뉴텍 6kg 문제
+- 메이트 반응 6가지(mate-react.js, posts.claps.{uid}: true=박수·문자열 6종·false, 규칙 허용 목록), 말풍선 오른쪽 아래 끝 알약·펼침 창·누가 남겼는지
+- 방 안(.md-bar2 있을 때) 머리줄 숨김, 휴대폰 전환 스위치 → 로고 아래 칩(coach-chip)
+
 ## 5.13.36 — 2026-12-01
 - 식단 안전장치 2·3차(diet-safety.js): 어제 묻기 '일부만' 추천(likelyPartial), 이번 주 기록 줄·연속 기록(weekStrip·recordStreak), 사흘 저섭취 안부 카드(lowIntakeRun)
 - 식사 기록 알림: 평소 시각(최근 21일 중앙값, 5일 이상) + 1시간, 끼니별 켜기(settings.mealRemind), 앱 내릴 때·켤 때 서버 예약 맞춤(syncMealPush) — 서버 push/meal(RestTimer 알람, 다음 날 같은 시각 다시)

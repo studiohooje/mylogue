@@ -505,7 +505,8 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claps'])
           && request.resource.data.claps is map && request.resource.data.claps.size() <= 30
           && request.resource.data.claps.diff(resource.data.get('claps', {})).affectedKeys().hasOnly([request.auth.uid])
-          && request.resource.data.claps[request.auth.uid] is bool;
+          /* 5.13.37 반응 6가지: 문자열(정해진 것만) 또는 예전 박수 bool */
+          && (request.resource.data.claps[request.auth.uid] is bool || request.resource.data.claps[request.auth.uid] in ['clap','up','fire','yum','down','eye']);
         // 쓴 사람은 언제든, 보관 기간(expireAt)이 지난 글은 방 메이트 누구나 지운다(TTL은 결제 요금제가 필요해 앱이 정리 — 2026-11-25)
         allow delete: if signedIn() && (resource.data.uid == request.auth.uid
           || (inRoom() && resource.data.expireAt is timestamp && resource.data.expireAt < request.time));
