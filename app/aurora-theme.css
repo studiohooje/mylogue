@@ -3557,3 +3557,22 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .mate-clap.on{border-color:#ffd166;background:#3a3420;color:#ffe7a3}
 .mate-clap.got{border-color:transparent;background:none;color:#ffd166}
 .mate-new{font-style:normal;font-size:11px;padding:1px 7px;border-radius:999px;background:#ff6b6b;color:#fff;margin-left:6px;vertical-align:2px}
+/* 5.13.36 식단 안전장치(목업 G·F·I) */
+.day-ask-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.day-ask-btns button{flex:1 1 30%;min-height:48px;border-radius:12px;border:1px solid #3b4c74;background:#22314f;color:#e8eef8;font:inherit;font-size:14px;padding:6px 8px;word-break:keep-all}
+.day-ask-btns button.rec{border-color:#8fe3da;background:#1d3a44;color:#e9fffb;font-weight:700}
+.day-ask-btns button small{display:block;font-size:11px;color:#8fe3da;font-weight:500}
+.day-ask .hint{margin:4px 0 0}
+.ds-week .ds-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.ds-week h3{margin:0}
+.ds-streak{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#3a3420;color:#ffe7a3;font-size:14px;font-weight:700;white-space:nowrap}
+.ds-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0 4px}
+.ds-d{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:#9fb0c8;font:inherit;font-size:12px;padding:0;min-height:52px}
+.ds-d i{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:700;box-sizing:border-box}
+.ds-d i.ok{background:#1d3a44;color:#8fe3da;border:1px solid #8fe3da}.ds-d i.part{background:repeating-linear-gradient(45deg,#33405e 0 4px,#26324b 4px 8px);color:#cfe0ff}.ds-d i.fast{background:#3b3355;color:#d8c8ff}.ds-d i.none{background:#3a1f28;color:#ff8a8a;border:1.5px solid #ff6b6b}.ds-d i.today{border:1.5px dashed #7f93bd}.ds-d i.future{border:1px solid #26365a}
+.ds-week .hint{margin:6px 0 0}.ds-fill{color:#ff8a8a;font-weight:700;padding:0}
+.ds-low{border:1px solid #6a5a3a!important}.ds-low h3{margin:0 0 4px}
+/* 5.13.36 알림 칸 */
+.notify-card .mate-sw{margin-top:8px;text-align:left}
+.notify-card .nt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #26365a;font-size:14px}
+.notify-card .nt-row small{display:block;margin-top:2px}
+.notify-card .nt-row .text-button{min-width:44px;min-height:44px;font-size:18px;color:#8fe3da}

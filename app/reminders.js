@@ -30,7 +30,7 @@ export function reminderItems(db, today){
 export function reminderSettingsHTML(db){
  const p = reminderPrefs(db);
  const sel = (name, opts, v) => `<select data-remind="${name}" aria-label="${name==='weight'?'체중':'인바디'} 리마인드">${opts.map(([k, l]) => `<option value="${k}" ${String(k)===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
- return `<section class="section card remind-settings" id="reminder-settings"><h3>기록 리마인드</h3><p class="hint">체중과 인바디만 알려 드려요. 식단·운동은 부담이 될 수 있어 알리지 않아요.</p>
+ return `<section class="section card remind-settings" id="reminder-settings"><h3>기록 리마인드</h3><p class="hint">체중과 인바디만 알려 드려요. 식사 기록 알림은 위에서 끼니마다 켤 수 있어요.</p>
  <label class="field">체중을 이만큼 안 적으면 알려 주기${sel('weight', WEIGHT_OPTIONS, p.weight)}</label>
  <label class="field">인바디를 이만큼 안 재면 알려 주기${sel('inbody', INBODY_OPTIONS, p.inbody)}</label>
  <label class="check-row"><input type="checkbox" data-remind="firstInbody" ${p.firstInbody?'checked':''}> 인바디 기록이 하나도 없을 때 ‘첫 기록을 기다려요’ 알림</label></section>`;

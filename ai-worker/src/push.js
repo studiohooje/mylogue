@@ -42,6 +42,11 @@ export class RestTimer {
   }
   async alarm() {
     const j = await this.state.storage.get('job'); if (!j) return;
+    if (j.test) { await this.state.storage.delete('job'); await deliver(this.env, j.hash, {id: `test-${j.at}`, title: '알림 시험 · 마이로그', body: j.body, tag: 'mylogue-test', url: './#settings', ttl: 300}); return; }
+    if (j.meal) { /* 5.13.36 식사 기록 알림: 매일 같은 시각(앱이 그 끼니를 적으면 다음 날로 다시 맡김) */
+      await deliver(this.env, j.hash, {id: `meal-${j.meal}-${j.at}`, title: '식사 기록 · 마이로그', body: j.body, tag: `mylogue-meal-${j.meal}`, url: './#food', ttl: 3600});
+      const next = {...j, at: j.at + 864e5}; await this.state.storage.put('job', next); await this.state.storage.setAlarm(next.at); return;
+    }
     await this.state.storage.delete('job');
     await deliver(this.env, j.hash, {id: `rest-${j.at}`, title: '휴식 끝 · 마이로그', body: j.body, tag: 'mylogue-rest', url: './#workout', ttl: 120});
   }
@@ -78,6 +83,23 @@ export async function pushRoute(path, request, {env, user, token, fetchImpl = fe
     const at = Number(body.at);
     if (!(at > now + 3000 && at < now + 20 * 60_000)) throw new HttpError(400, '휴식 시간을 확인해 주세요.');
     await stub.fetch('https://rest/set', {method: 'POST', body: JSON.stringify({hash: body.hash, at, body: String(body.body || '다음 세트 준비됐어요').slice(0, 200)})});
+    return {ok: true};
+  }
+  if (path === 'push/test') { /* 5.13.36 알림 시험: 10초 뒤 이 기기로(화면을 끄고 기다려 보기) */
+    await mine(body.hash);
+    const stub = env.REST_TIMER.get(env.REST_TIMER.idFromName(`${body.hash}:test`));
+    await stub.fetch('https://test/set', {method: 'POST', body: JSON.stringify({hash: body.hash, at: now + 10_000, test: true, body: '알림 시험이에요. 이렇게 와요.'})});
+    return {ok: true};
+  }
+  if (path === 'push/meal') { /* 5.13.36 식사 기록 알림(끼니마다 기기당 하나, 매일 반복) */
+    await mine(body.hash);
+    const meal = String(body.slot || ''); if (!['breakfast', 'lunch', 'dinner'].includes(meal)) throw new HttpError(400, '끼니를 확인해 주세요.');
+    if (!env.REST_TIMER) throw new HttpError(503, '알림 예약이 아직 연결되지 않았어요.');
+    const stub = env.REST_TIMER.get(env.REST_TIMER.idFromName(`${body.hash}:meal:${meal}`));
+    if (body.cancel) { await stub.fetch('https://meal/cancel', {method: 'POST', body: JSON.stringify({cancel: true})}); return {ok: true}; }
+    const at = Number(body.at); if (!(at > now && at < now + 2 * 864e5)) throw new HttpError(400, '알림 시각을 확인해 주세요.');
+    const label = {breakfast: '아침', lunch: '점심', dinner: '저녁'}[meal];
+    await stub.fetch('https://meal/set', {method: 'POST', body: JSON.stringify({hash: body.hash, at, meal, body: `${label} 기록 잊지 않으셨죠? 기억나는 것만 적어도 돼요.`})});
     return {ok: true};
   }
   if (path === 'push/mute') {

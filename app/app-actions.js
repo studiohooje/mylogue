@@ -55,11 +55,20 @@ import {canRest,REST_MAX_RUN,startLongRest,endLongRest,longRestOn} from './rest-
 const fillMode=()=>$s.db.settings?.setFill||'warm';
 function applyFill(s){const wm=warmMain(lastSession($s.db,s)?.sets||[]),done=s.sets.filter(x=>x.exerciseId===s.exerciseId).length,f=nextFill(wm,done,fillMode());if(!f)return false;s.weight=f.weight;s.reps=f.reps;s.unit=f.unit||s.unit;s.fillKind=f.kind;return true}
 import {createRecipe,recipeMeals} from './model-features.js';
+import {ensurePush,pushTest,syncMealPush} from './push.js';
+import {nextMealReminder} from './diet-safety.js';
+export const syncMeals=db=>syncMealPush(db.settings?.mealRemind||{},k=>nextMealReminder(db,k));
 /* 5.13.19 직접 고른 '일부만 기록'만 기억(자동으로 붙는 '일부 기록'과 구분), 최근 60일만 */
 const markDiet=(db,date,k)=>{const cut=new Date(Date.now()-60*864e5).toISOString().slice(0,10),m=Object.fromEntries(Object.entries(db.settings?.dietMarks||{}).filter(([d])=>d>=cut&&d!==date));if(k==='partial')m[date]='partial';return {...db,settings:{...db.settings,dietMarks:m}}};
 export function quickClick(t){
  /* 5.0.6 심플 모드 초안(숨김 스위치로만): 같은 식사·운동 창 안의 러프한 기록 */
  if(simpleClick(t))return true;
+ /* 5.13.36 이번 주 기록 칸·적게 먹은 날 확인 */
+ if(t.dataset?.dsDay){$s.selectedDate=t.dataset.dsDay;$s.page='food';$f.render();scrollTo?.(0,0);return true}
+ /* 5.13.36 알림 켜기·시험·식사 기록 알림 */if(t.dataset?.pushOn!==undefined){ensurePush({ask:true}).then(h=>{$f.toast(h?'이 기기 알림을 켰어요.':'알림이 허용되지 않았어요. 휴대폰 설정에서 켜 주세요.');$f.render()}).catch(e=>$f.toast(e?.message||'알림을 켜지 못했어요.'));return true}
+ if(t.dataset?.pushTest!==undefined){t.disabled=true;pushTest().then(()=>{$f.toast('10초 뒤 시험 알림이 와요. 앱을 내려 두고 기다려 보세요.',6000);$f.render()}).catch(e=>{t.disabled=false;$f.toast(e?.message||'시험 알림을 보내지 못했어요.')});return true}
+ if(t.dataset?.mealRemind){const k=t.dataset.mealRemind,cur=$s.db.settings?.mealRemind||{};$s.db=$f.save({...$s.db,settings:{...$s.db.settings,mealRemind:{...cur,[k]:!cur[k]}}});syncMeals($s.db);$f.render();return true}
+ if(t.dataset?.dsLow){const k=t.dataset.dsLow,td=$f.today();try{localStorage.setItem(scopedKey('mylogue.lowSeen'),td)}catch{}if(k==='ok'){const days=[1,2,3].map(i=>{const x=new Date(`${td}T12:00:00`);x.setDate(x.getDate()-i);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`});let db=$s.db;for(const d of days)db=markDiet(setDietState(db,d,'fasting'),d,'fasting');$s.db=$f.save(db);$f.toast('알겠어요. 그 사흘은 부분 단식으로 둘게요.')}else if(k==='appetite')$f.toast('알려 주셔서 고마워요. 입맛 없는 날이 길어지면 가까운 병원에서 한번 상담해 보세요.',6000);else{$s.modal='macro-plan'}$f.render();return true}
  /* 5.13.31 ☆ 기본 장소: 운동 창·설정 헬스장 목록 어디서나 */if(t.dataset.qPlaceStar!==undefined){const g=t.dataset.qPlaceStar,on=$s.db.settings.defaultGym===g,gyms=$s.db.settings.gyms||[];$s.db=$f.save({...$s.db,settings:{...$s.db.settings,defaultGym:on?'':g,gyms:gyms.includes(g)?gyms:[...gyms,g]}});if(!on&&$s.quickWorkout)$s.quickWorkout.gymName=g;$f.toast(on?'기본 장소를 풀었어요. 다음부터 지난번 장소로 시작해요.':`기본 장소: ${g}. 다음부터 여기서 시작해요.`);$f.render();return true}
  /* 5.1.0 세션 끝내기·정리 화면·세트 지우기 */if(liveClick(t))return true;
  if($s.modal==='quick-meal'){

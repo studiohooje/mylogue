@@ -43,3 +43,26 @@ export async function setRoomMute(id, off) {
   await call('push/mute', {roomId: id, off: !!off});
   const s = st(); s.mutes = [...new Set([...(s.mutes || []).filter(x => x !== id), ...(off ? [id] : [])])]; save(s);
 }
+
+// 5.13.36 알림 상태 한 줄 · 알림 시험 · 식사 기록 알림
+export function pushState(){
+  if(!VAPID_PUBLIC) return 'off';
+  if(typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window) || !globalThis.Notification) return /iPhone|iPad/.test(globalThis.navigator?.userAgent || '') ? 'ios' : 'unsupported';
+  if(Notification.permission === 'denied') return 'denied';
+  if(Notification.permission === 'default' || !st().hash) return 'ask';
+  return 'on';
+}
+export async function pushTest(){ const h = await ensurePush({ask: true}); if(!h) throw Error('알림을 허용해야 시험할 수 있어요.'); await call('push/test', {hash: h}); }
+const MKEY = 'mylogue.push.meal';
+// 켠 끼니는 다음 알림 시각을 서버에 맡기고(바뀔 때만), 끈 끼니는 취소. nextAt(slot) → ms|null
+export async function syncMealPush(enabled = {}, nextAt){
+  if(!pushOn()) return;
+  let prev = {}; try{ prev = JSON.parse(localStorage.getItem(MKEY) || '{}') || {}; }catch{}
+  const h = st().hash, out = {...prev};
+  for(const slot of ['breakfast', 'lunch', 'dinner']){
+    const want = enabled[slot] ? nextAt(slot) : null;
+    if(want && prev[slot] !== want){ try{ await call('push/meal', {hash: h, slot, at: want}); out[slot] = want; }catch(e){ console.warn(e?.message || e); } }
+    else if(!want && prev[slot]){ try{ await call('push/meal', {hash: h, slot, cancel: true}); delete out[slot]; }catch{} }
+  }
+  try{ localStorage.setItem(MKEY, JSON.stringify(out)); }catch{}
+}

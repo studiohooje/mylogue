@@ -216,7 +216,7 @@ export function webRestNotice(body){
     if (nativeNotif() || typeof document === 'undefined' || document.visibilityState !== 'hidden') return;
     try { if (JSON.parse(localStorage.getItem('mylogue.push') || '{}').hash) return; } catch {} /* 서버 알림이 오니 두 번 띄우지 않음 */
     if (!globalThis.Notification || Notification.permission !== 'granted') return;
-    const show = r => r?.showNotification ? r.showNotification('휴식 끝 · 마이로그', {body, tag: 'mylogue-rest', renotify: true}) : new Notification('휴식 끝 · 마이로그', {body});
+    const show = r => r?.showNotification ? r.showNotification('휴식 끝 · 마이로그', {body, tag: 'mylogue-rest', renotify: true, silent: true}) : new Notification('휴식 끝 · 마이로그', {body, silent: true});
     if (navigator.serviceWorker?.ready) navigator.serviceWorker.ready.then(show).catch(() => show(null)); else show(null);
   } catch {}
 }

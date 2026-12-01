@@ -66,3 +66,15 @@ test('메이트 사진 알림: 방 사람에게만, 보낸 사람·알림 끈 �
   assert.equal(db.inbox[0].body, '문님이 사진을 올렸어요'); assert.equal(db.inbox[0].tag, 'mylogue-mate-ROOM12345678');
   await assert.rejects(pushRoute('push/mate', new Request('https://w/push/mate', {method: 'POST', body: JSON.stringify({roomId: 'ROOM12345678'})}), {env, user: {uid: 'stranger'}, token: 't', fetchImpl, now: 5}), /방 사람이 아니/);
 });
+
+test('식사 기록 알림: 끼니마다 맡기고 알람이 울리면 보내고 다음 날 같은 시각으로', async () => {
+  const k = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']).then(async p => { const j = await crypto.subtle.exportKey('jwk', p.privateKey); return JSON.stringify({kty: 'EC', crv: 'P-256', x: j.x, y: j.y, d: j.d}); });
+  const store = new Map(); let alarm = 0, sent = 0;
+  const subs = new Map([['h1', {uid: 'u', endpoint: 'https://fcm.googleapis.com/x/1'}]]), inbox = [];
+  const DB = {prepare: sql => ({bind: (...a) => ({first: async () => sql.startsWith('SELECT endpoint') ? subs.get(a[0]) : null, run: async () => { if (sql.startsWith('INSERT OR REPLACE INTO push_inbox')) inbox.push({tag: a[5], body: a[4]}); return {}; }, all: async () => ({results: []})})})};
+  globalThis.fetch = async () => { sent++; return {ok: true, status: 201}; };
+  const t = new RestTimer({storage: {put: async (x, v) => store.set(x, v), get: async x => store.get(x), delete: async x => store.delete(x), deleteAll: async () => store.clear(), setAlarm: async a => { alarm = a; }, deleteAlarm: async () => { alarm = 0; }}}, {DB, VAPID_JWK: k});
+  await t.fetch(new Request('https://meal/set', {method: 'POST', body: JSON.stringify({hash: 'h1', at: 1000, meal: 'lunch', body: '점심 기록 잊지 않으셨죠?'})}));
+  await t.alarm();
+  assert.equal(sent, 1); assert.equal(inbox[0].tag, 'mylogue-meal-lunch'); assert.equal(alarm, 1000 + 864e5);
+});

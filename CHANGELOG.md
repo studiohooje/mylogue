@@ -4,6 +4,14 @@
 
 버전 형식은 `메이저.기능.수정`이다. 배포마다 `docs/worklog/<버전>.md`(내부 작업로그)와 `docs/patch-notes/<버전>.md`(사용자용 패치노트)를 남긴다.
 
+## 5.13.36 — 2026-12-01
+- 식단 안전장치 2·3차(diet-safety.js): 어제 묻기 '일부만' 추천(likelyPartial), 이번 주 기록 줄·연속 기록(weekStrip·recordStreak), 사흘 저섭취 안부 카드(lowIntakeRun)
+- 식사 기록 알림: 평소 시각(최근 21일 중앙값, 5일 이상) + 1시간, 끼니별 켜기(settings.mealRemind), 앱 내릴 때·켤 때 서버 예약 맞춤(syncMealPush) — 서버 push/meal(RestTimer 알람, 다음 날 같은 시각 다시)
+- 알림 상태 한 줄·알림 켜기·알림 시험(서버 push/test, 10초 뒤), 식단 더 보기 '식사 기록 알림' 칸
+
+## 5.13.35 — 2026-12-01
+- 휴식 끝 알림 silent(서비스워커·웹 알림): 폰 알림음 없이 박수 소리만. 메이트 알림은 기본 알림음
+
 ## 5.13.34 — 2026-12-01
 - 서버 알림(웹 푸시): ai-worker push.js(구독·RestTimer 알람·메이트 알림·방별 끄기·받은 알림함, VAPID ES256, 내용 없는 푸시), D1 push_subs/push_mutes/push_inbox, app push.js·push-config.js, sw.js push·notificationclick(앱이 화면에 있으면 안 띄움, 아이폰은 띄움), 휴식 예약 scheduleRestNotice→pushRest, 사진 올리면 pushMate, 방 설정 '새 사진 알림'. 열쇠는 tools/push-keys.mjs(대표님 실행)
 - 앱 열 때·돌아올 때 마이로그 알림 지우기(clearDeliveredNotices)

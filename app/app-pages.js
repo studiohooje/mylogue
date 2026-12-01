@@ -11,7 +11,7 @@ import {lineChart} from './band-chart.js';
 import {healthSettingsHTML,healthPlugin} from './health-import.js';
 import {nativeAuthAvailable} from './native-auth.js';
 import {APP_VERSION} from './install.js';
-import {prefsOf,prefsSettingsHTML,modeChipHTML} from './prefs.js';
+import {prefsOf,prefsSettingsHTML,modeChipHTML,resetHour} from './prefs.js';
 import {current as guideCurrent} from './guide.js';
 import {emptyArt} from './brand-icons.js';
 import {cloudState} from './cloud-sync.js';
@@ -60,6 +60,8 @@ import {forecast,forecastHTML,weightDrivers,driversHTML,monthCompare,monthHTML a
 import {isPlus} from './plan.js';
 import {aiUsable} from './ai-client.js';
 import {scheduleCalendarHTML,planFormHTML} from './schedule-view.js';
+import {likelyPartial,weekStrip,recordStreak,lowIntakeRun,usualMealTimes,hhmm,MEAL_SLOTS,nextMealReminder} from './diet-safety.js';
+import {pushState} from './push.js';
 import {dietFlowHTML, dayStatus, effectiveDietState} from './diet-trends.js';
 import {bodyOverviewHTML} from './body-flow.js';
 import {workoutGrowthHTML,grassHTML} from './workout-flow.js';
@@ -109,6 +111,7 @@ function pageSecs(page){
     ['food:sit','flag','상황 대비 플랜','회식·여행·명절 미리 준비',()=>situationHTML($s.sitSt,{full:planCan('situation'),lock:plusLockHTML('situation',$s.esc)})],
     ['food:micro','bars','영양 심화 리포트','나트륨·당류·포화지방·식이섬유',()=>planCan('micro-report')?microReportHTML(microReport(A,$f.today())):microReportHTML(null,{locked:plusLockHTML('micro-report',$s.esc),today:microTodayLine(A,$f.today())})],
    ]:[]),
+   /* 5.13.36 목업 E */['food:remind','bell','식사 기록 알림','평소 식사 시간이 지나도 기록이 없으면 한 번',()=>notifySettingsHTML({mealOnly:true})],
    ['food:state','status','하루 기록 상태','다 남겼는지·일부만인지 표시',()=>dietControls()],
    ['food:method','method','식단 기록 방식','정확히·대략·사진 중 고르기',()=>`<section class="section card"><h3>식단 기록 방식</h3><div class="mode-chip-row">${modeChipHTML($s.db,'meal')}</div></section>`],
   ],
@@ -185,7 +188,7 @@ function settingsSections(){
   ['account','account','계정·마이태그',cloudState.user?'로그인·동기화·마이태그·계정 삭제':'로그인하고 기록을 서버에 보관',()=>`${cloudSettingsHTML()}${mytagSettingsHTML()}${deleteAccountHTML()}`],
   ['record','record','기록 항목·목표','무엇을 기록할지, 식단 목표, 목표 페이즈',()=>`${prefsSettingsHTML($s.db)}${goalSummaryHTML($s.db.settings)}${phaseSettingsHTML($s.db,$f.today())}`],
   ['screen','screen','화면','어두운 화면·밝은 화면',()=>`<section class="section card theme-card"><h3>화면 모드</h3><p class="hint">지금 화면은 어두운 모드예요. 밝은 화면은 시험 중이라 일부 색이 다르게 보일 수 있어요.</p><div class="chip-row">${[['dark','어두운 화면'],['light','밝은 화면 (시험)']].map(([k,l])=>`<button type="button" class="chip ${$s.themePref()===k?'active':''}" data-theme-set="${k}">${l}</button>`).join('')}</div></section>`],
-  ['bell','bell','알림','기록 알림 시각',()=>reminderSettingsHTML($s.db)],
+  ['bell','bell','알림','이 기기 알림·식사 기록 알림·기록 알림 시각',()=>`${notifySettingsHTML()}${reminderSettingsHTML($s.db)}`],
   ['gym','gym','운동 장소','다니는 헬스장·머신',()=>$f.gymSettingsHTML()],
   /* 2026-11-27 대표님: 헬스장 둘러보기(기구가 등록된 헬스장·비치 기구) */['gymbrowse','pin','헬스장 둘러보기','주변·이름으로 찾고 비치 기구 보기',()=>$s.gymBrowse?.open?gymDetailHTML($s.gymBrowse.open,$s.sharedCatalog,{admin:isCatalogAdmin(cloudState.user)}):gymBrowseHTML($s.gymBrowse||{},$s.sharedCatalog,$s.db.settings,{signedIn:cloudState.approval==='approved'})],
   ['ai','ai','AI 연결','내 AI 연결·AI 입력 방식',()=>aiSettingsHTML()],
@@ -202,7 +205,7 @@ function settingsSections(){
 export function settingsSectionHTML(key){const x=settingsSections().find(s=>s[0]===key);return x?{title:x[2],html:`<div class="set-pop">${x[4]()}</div>`}:null}
 export function settingsPage(){const list=settingsSections();/* 5.4.2 코치로그면 코치 설정을 맨 위에(수업 계획 보내기·출석 확인·결제 금액·코멘트) */const coachTop=(()=>{try{return $s.coach?.settingsTop?.()||''}catch{return ''}})();return `${coachTop?`<div class="coach-head2"><div><h2>코치 설정</h2></div></div>${coachTop}<h3 class="section-title" style="margin-top:22px">마이로그 설정</h3>`:''}<div class="page-head"${coachTop?' hidden':''}><div><span class="eyebrow">Settings</span><h2>설정</h2><p>필요한 것을 눌러 바꿔요.</p>${$f.storageNoteHTML()}</div></div><div class="set-grid set-main">${list.map(([key,ic,title,desc],i)=>`<button type="button" class="set-tile" data-set-sec="${key}" style="--i:${i%6}" title="${$s.esc(desc)}"><b class="set-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${SET_ICON[ic]}</svg></b><span class="set-txt"><strong>${title==='다른 곳 기록 가져오기'?'기록 가져오기':title}</strong></span></button>`).join('')}</div><p class="hint app-version">마이로그 베타 ${$s.esc(APP_VERSION)}</p>`}
 export function calendarPage(){/* 2026-11-27 대표님(일정 1단계): 달력 맨 위·그날 보기·다가오는 일·요일별 운동 계획(schedule-plan.js) */const coach=$s.coach.memberSchedule($s.selectedDate).map(x=>`<section class="section card coach-booked"><b>${$s.esc(String(x.startAt).slice(11,16))} · ${$s.esc(x.title||'수업')}</b><small>${$s.esc(x.trainerName||'코치')} 코치님 예약${x.place?` · ${$s.esc(x.place)}`:''} · ${x.durationMin||50}분</small></section>`).join('');if($s.schedView==null){try{$s.schedView=localStorage.getItem('mylogue.schedView')==='w'?'w':'m'}catch{$s.schedView='m'}}return schedulePageHTML($s.db,$s.selectedDate,$f.today(),{coachHTML:coach,view:$s.schedView,weekStart:$s.schedWk||$s.selectedDate})}
-export function foodPage(){/* 5.0.4 대표님: 요약 → 식단 흐름 → 먹은 것(끼니마다 한 줄) → 맨 아래 더 보기 타일 */return renderFoodPage($s.db,$s.selectedDate,{...$f.homePlanOpts($s.selectedDate),openMacro:$s.macroOpen||'',dateBar:$f.dateBar('food'),checkHtml:foodCheckHTML($s.db),openMeal:$s.mealOpen||null,tiles:moreTilesHTML(pageSecs('food')),trendHtml:dietFlowHTML($s.db,{metric:$s.dfMetric,period:$s.dfPeriod,end:$s.selectedDate})})}
+export function foodPage(){/* 5.0.4 대표님: 요약 → 식단 흐름 → 먹은 것(끼니마다 한 줄) → 맨 아래 더 보기 타일 */return renderFoodPage($s.db,$s.selectedDate,{...$f.homePlanOpts($s.selectedDate),openMacro:$s.macroOpen||'',dateBar:$f.dateBar('food'),checkHtml:dietSafetyHTML()+foodCheckHTML($s.db),openMeal:$s.mealOpen||null,tiles:moreTilesHTML(pageSecs('food')),trendHtml:dietFlowHTML($s.db,{metric:$s.dfMetric,period:$s.dfPeriod,end:$s.selectedDate})})}
 export function home(){const pf=prefsOf($s.db);return `${liveCardHTML($f.liveState(),$s.db)}${(()=>{try{return $s.coach?.memberHomeHTML?.(($s.aiDrafts||[]).filter(d=>d.sourceModel==='trainer'&&(!d.status||d.status==='pending')).length,($s.db.workouts||[]).filter(w=>String(w.sourceDraftId||'').startsWith('t-')).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]||null)||''}catch{return ''}})()}${$f.botCard()}${coachNote()}${cloudState.user&&!pf.onboarded&&$s.onbChecked&&$s.modal!=='onboarding'?`<section class="section card onb-card"><h3>나에게 맞추기</h3><p class="hint">질문 몇 개로 기록 방식을 내게 맞게 정해요. 30초면 끝나요.</p><div class="actions"><button class="button" id="onb-start">맞추기 시작</button><button class="button secondary" id="onb-dismiss">괜찮아요</button></div></section>`:''}${renderHomeTimeline($s.db,$s.selectedDate,{...$f.homePlanOpts($s.selectedDate),dateBar:$f.dateBar('home'),isToday:$s.selectedDate===$f.today(),motivHtml:'',voiceHtml:/* 5.13.6 대표님: 지난 날도 오늘과 같은 모양(배지·큰 글씨·한 줄·큰 헤일로). 지난 날은 버튼만 뺌 */(()=>{try{const a=actualDB($s.db),d=$s.selectedDate,v=homeVoice(a,d);return voiceHTML(d===$f.today()?v:v&&{...v,action:null},phaseBadgeHTML(phaseStatus(a,d)))}catch{return ''}})()})}${dayAskHTML()}${$f.pendingNoteHTML()}${backupNudgeHTML()}${/* 5.3.0 전수 검사: 검토할 초안이 있을 때만 */($s.aiDrafts||[]).filter(d=>!d.status||d.status==='pending').length?`<section class="section card ai-entry-card"><h3>AI가 작성한 기록 <small>${($s.aiDrafts||[]).filter(d=>!d.status||d.status==='pending').length}건 기다려요</small></h3><p class="hint">사진이나 말로 부탁한 기록은 검토함에서 확인한 뒤 저장하세요.</p><button class="button secondary" data-page="ai-inbox">AI 검토함 열기</button></section>`:''}`}
 export function aiSettingsHTML(){
  const st=$s.aiBridge.status,mine=st?.paired&&st.uid===cloudState.user?.uid,other=st?.paired&&!mine;
@@ -239,9 +242,29 @@ export function brandMarkHTML({done,total}){const C=2*Math.PI*21,seg=C/total,gap
 export function chart(items,key,days=30){/* 4.17.0 다른 그래프와 같은 모양(공통 lineChart, 눌러서 값 보기) */const cutoff=new Date();cutoff.setHours(0,0,0,0);cutoff.setDate(cutoff.getDate()-days+1);const data=$s.recent(items).filter(x=>x[key]!=null&&new Date(x.date)>=cutoff).sort((a,b)=>a.date.localeCompare(b.date));if(!data.length)return '<div class="empty">아직 그래프로 표시할 기록이 없습니다.</div>';const vals=data.map(x=>x[key]),min=Math.min(...vals),max=Math.max(...vals),md=d=>`${Number(d.slice(5,7))}/${Number(d.slice(8,10))}`;return `${lineChart({vals,color:'#8ce4e0',h:130,tips:data.map(x=>`<span class="d">${md(x.date)}</span><b>${$s.fmt(x[key])}kg</b>`),dateL:md(data[0].date),dateR:md(data.at(-1).date),label:`${key==='best1RM'?'추정 최대 중량':key} 추이`})}<div class="row small muted"><span>최저 ${$s.fmt(min)}</span><span>최고 ${$s.fmt(max)}</span></div>`}
 
 /* 5.13.12 대표님(안전장치 B): 하루가 끝났는데 목표의 60%도 안 되고 상태를 안 골랐으면 다음 날 한 번만 묻는다. 답하기 전엔 점수·빨간색 없음 */
+/* 5.13.36 대표님(목업 F·I): 식단 페이지 맨 위 — 이번 주 기록(기록 없는 날만 빨강)·연속 기록 칭찬, 사흘째 아주 적게 먹었으면 부드럽게 확인 */
+/* 5.13.36 이 기기 알림 상태·알림 시험·식사 기록 알림(끼니마다, 기본 꺼짐) */
+export function notifySettingsHTML({mealOnly=false}={}){
+ const ps=pushState(),MSG={off:'알림 준비 중이에요.',unsupported:'이 브라우저는 알림을 받을 수 없어요.',ios:'아이폰은 사파리 공유 버튼 → 홈 화면에 추가 → 그 아이콘으로 열어야 알림이 와요.',denied:'알림이 꺼져 있어요. 휴대폰 설정 → 앱 → 마이로그(또는 크롬) → 알림에서 켜 주세요.',ask:'아직 알림을 허용하지 않았어요.',on:'이 기기는 알림을 받아요.'};
+ const times=usualMealTimes($s.db,$f.today()),en=$s.db.settings?.mealRemind||{},can=ps==='on';
+ const rows=MEAL_SLOTS.map(([k,l])=>{const t=times[k],on=!!en[k]&&can&&t!=null;return `<button type="button" class="mate-sw ${on?'on':''}" data-meal-remind="${k}" ${t==null||!can?'disabled':''} aria-pressed="${on}"><span>${l}<small class="hint">${t==null?'기록이 더 쌓이면 평소 시간이 정해져요':`평소 ${hhmm(t)}쯤 · ${hhmm(t+60)}까지 기록이 없으면`}</small></span><span class="tog"></span></button>`}).join('');
+ const rh=resetHour(prefsOf($s.db));
+ return `<section class="section card notify-card">${mealOnly?'':`<h3>이 기기 알림</h3><p class="hint">${MSG[ps]}</p><div class="actions">${ps==='ask'?'<button type="button" class="button" data-push-on>알림 켜기</button>':''}${ps==='on'||ps==='ask'?'<button type="button" class="button secondary" data-push-test>알림 시험 보내기 · 10초 뒤</button>':''}</div>`}
+ <h3${mealOnly?'':' style="margin-top:16px"'}>식사 기록 알림</h3><p class="hint">최근 3주 기록으로 평소 시간을 정했어요. 그 시간이 지나 1시간 안에 기록이 없으면 한 번만 알려요.${can?'':' 이 기기 알림을 먼저 켜 주세요.'}</p>${rows}
+ <div class="nt-row"><span>하루가 바뀌는 시각<small class="hint">${rh===0?'자정':rh<12?`새벽 ${rh}시`:`${rh}시`} · 기록 항목·목표의 생활 패턴에서 바꿔요</small></span><button type="button" class="text-button" data-pref-jump="1">›</button></div>${mealOnly&&ps!=='on'?`<div class="actions">${ps==='ask'?'<button type="button" class="button" data-push-on>알림 켜기</button>':`<p class="hint">${MSG[ps]}</p>`}</div>`:''}</section>`;
+}
+export function dietSafetyHTML(){
+ const t=$f.today();if($s.selectedDate!==t||!prefsOf($s.db).tracks.includes('meal'))return '';
+ const w=weekStrip($s.db,t),n=recordStreak($s.db,t),miss=w.filter(x=>x.k==='none'),D=['월','화','수','목','금','토','일'],L={ok:'✓',part:'일부',fast:'단식',none:'!',today:'',future:''};
+ const week=`<section class="section ds-week"><div class="ds-head"><h3>이번 주 기록</h3>${n>=2?`<span class="ds-streak">🔥 ${n}일째 기록 중</span>`:''}</div><div class="ds-days">${w.map((x,i)=>`<button type="button" class="ds-d" data-ds-day="${x.date}" ${x.k==='future'?'disabled':''} aria-label="${D[i]}요일 ${({ok:'기록함',part:'일부만',fast:'단식',none:'기록 없음',today:'오늘',future:''})[x.k]}"><i class="${x.k}">${L[x.k]}</i>${D[i]}</button>`).join('')}</div>${miss.length?`<p class="hint">${miss.map(x=>D[w.indexOf(x)]+'요일').join('·')}은 기록이 없어요. <button type="button" class="text-button ds-fill" data-ds-day="${miss.at(-1).date}">지금이라도 적어 볼까요?</button> 기억나는 것만 적어도 돼요.</p>`:''}</section>`;
+ let low='';const run=lowIntakeRun($s.db,t);let seen='';try{seen=localStorage.getItem(scopedKey('mylogue.lowSeen'))||''}catch{}
+ if(run&&seen!==t)low=`<section class="section ds-low"><h3>요즘 많이 적게 드셨어요</h3><p class="hint">사흘째 목표의 40%도 안 드셨어요. 점수는 매기지 않을게요. 몸은 괜찮으세요?</p><div class="day-ask-btns"><button type="button" data-ds-low="ok">괜찮아요 · 일부러예요</button><button type="button" data-ds-low="appetite">입맛이 없어요</button><button type="button" data-ds-low="goal">목표 다시 보기</button></div></section>`;
+ return low+week;
+}
 export function dayAskHTML(){
  if($s.selectedDate!==$f.today()||!prefsOf($s.db).tracks.includes('meal'))return '';
  const d=new Date(`${$f.today()}T12:00:00`);d.setDate(d.getDate()-1);const y=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
  if(dayStatus($s.db,y).k!=='check')return '';
- return `<section class="section day-ask"><b>어제 식단, 다 적으셨나요?</b><div class="chip-row">${[['complete','다 적었어요'],['partial','일부만 적었어요'],['fasting','일부러 덜 먹었어요']].map(([k,v])=>`<button type="button" class="chip" data-day-ask="${y}|${k}">${v}</button>`).join('')}</div></section>`;
+ /* 5.13.36 대표님(목업 G): 평소보다 2끼 이상 적고 목표 절반 아래면 '일부만'을 먼저 권한다. 답하기 전엔 점수 없음 */const lp=likelyPartial($s.db,y),cal=Math.round(mealTotals(($s.db.meals||[]).filter(m=>m.date===y&&!m.planned)).calories||0),g=Number($s.db.settings?.calorieGoal)||0;
+ return `<section class="section day-ask"><b>어제 식단, 다 적으셨어요?</b><p class="hint">${lp?`어제는 평소보다 두 끼 이상 적게 적혀 있어요(${cal.toLocaleString('ko-KR')}${g?` / ${g.toLocaleString('ko-KR')}`:''}kcal). `:''}답하기 전엔 점수를 매기지 않아요.</p><div class="day-ask-btns">${[['complete','다 적었어요'],['partial','일부만 적었어요'],['fasting','일부러 덜 먹었어요']].map(([k,v])=>`<button type="button" class="${lp&&k==='partial'?'rec':''}" data-day-ask="${y}|${k}">${v}${lp&&k==='partial'?'<small>이쪽 같아요</small>':''}</button>`).join('')}</div></section>`;
 }
