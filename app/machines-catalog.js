@@ -3,7 +3,7 @@
 // sided: both(양쪽 함께) | iso(양팔·양다리가 따로 움직이지만 함께 밀기 — 한쪽 무게로 기록) | single(한쪽씩 번갈아)
 // 스택에 적힌 숫자는 도르래·캠 비율 때문에 실제 저항과 다를 수 있어, 다른 제조사 머신끼리 숫자 비교는 대략적이다.
 // 근거: research_notes/gym_machines/machines.md (Life Fitness·Cybex·Technogym·Matrix·Precor·Hammer Strength 사양, 2026-11-20 조사)
-import {EXERCISE_CATALOG, resolveExercise} from './catalog.js';
+import {EXERCISE_CATALOG, resolveExercise, setMachineNames} from './catalog.js';
 // 4.27.0 전수검사 S-01: 공용 도감의 헬스장 머신 방식 값은 읽을 때도 허용 목록만(이미 저장된 이상한 값이 화면에 나가지 않게)
 export function safeGymSpec(s){ if(!s||typeof s!=='object') return null; const ok=(v,l)=>l.includes(v)?v:'', n=v=>{const x=Number(v);return v!=null&&v!==''&&Number.isFinite(x)&&x>=0&&x<=1000?x:undefined}; const r={load:ok(s.load,['plate','stack','cable','smith','body']),sided:ok(s.sided,['both','iso','single']),unit:ok(s.unit,['kg','lb','level'])}; const lf=n(s.levelFirst),ls=n(s.levelStep); if(lf!==undefined)r.levelFirst=lf; if(ls!==undefined)r.levelStep=ls; return r.load||r.sided||r.unit?r:null; }
 
@@ -134,7 +134,7 @@ const ALSO = {
  '케이블 플라이':['cable-crossover'], '로우 투 하이 케이블 플라이':['cable-crossover'], '케이블 체스트 프레스':['cable-crossover'],
  '케이블 크런치':CABLE, '케이블 킥백':CABLE, '케이블 힙 어브덕션':CABLE, '케이블 리어 델트 플라이':['cable-crossover','rear-delt'], '케이블 프론트 레이즈':CABLE,
  '케이블 컬':CABLE, '로프 푸시다운':['cable-pushdown','cable-station'], '원암 케이블 푸시다운':['cable-pushdown','cable-station'], '케이블 푸시다운':['cable-station'],
- /* 5.13.29 대표님: 케이블로 암 풀다운하려는데 풀오버 머신만 나왔다 */'스트레이트 암 풀다운':[...CABLE,'lat-pulldown'], '프론트 로우':['row-iso'], '케이블 트라이셉스 익스텐션':CABLE, '케이블 우드찹':CABLE, '팔로프 프레스':CABLE, '페이스 풀':CABLE, '케이블 레터럴 레이즈':['cable-crossover'],
+ /* 5.13.29 대표님: 케이블로 암 풀다운하려는데 풀오버 머신만 나왔다 */'스트레이트 암 풀다운':[...CABLE,'lat-pulldown'], '프론트 로우':['row-iso'], '와이드 풀다운':['lat-pulldown-iso'], '케이블 트라이셉스 익스텐션':CABLE, '케이블 우드찹':CABLE, '팔로프 프레스':CABLE, '페이스 풀':CABLE, '케이블 레터럴 레이즈':['cable-crossover'],
  '스미스 벤치프레스':['smith'], '스미스 인클라인 프레스':['smith'], '스미스 런지':['smith'], '스미스 숄더 프레스':['smith'],
  // 5.0.5 세분화 종목
  '로우 로우 머신':['low-row'], /* 2026-11-27 겸용 기구: 어시스트 딥스·풀업 한 대, 힙 어덕션·어브덕션 콤보 */'어시스트 풀업':['pullup-assist','dip-assist'], '힙 어덕션':['hip-adduction','hip-abduction'], '와이드 그립 머신 로우':['row-iso','row-machine'], '내로우 그립 머신 로우':['row-iso','row-machine'], '풀오버 머신':['pullover'], '펜듈럼 스쿼트':['v-squat'], '리버스 핵 스쿼트':['hack-squat'], '아이소래터럴 인클라인 체스트 프레스':['incline-press-iso'], '아이소래터럴 디클라인 체스트 프레스':['decline-press'], '머신 바이셉스 컬':['biceps-curl','preacher-curl'],
@@ -200,8 +200,7 @@ export function brandMachinesAt(shared={}, gymName='', exerciseId='', gymKey='')
  if((shared.gymMachines||[]).some(g => !g.removed && String(g.modelId||'').startsWith('bm:') && !models.has(g.modelId))) wantBrands();
  const gens = exerciseId ? new Set(genericMachinesFor(exerciseId).map(g => g.id)) : null;
  /* 5.13.29 대표님: 프론트 로우 머신은 '프론트 로우' 종목 전용(다른 로우 머신과 섞지 않음) */
- const own = m => /:front-row$/.test(String(m.id||'')) ? 'exercise:프론트 로우' : '';
- const fits = m => !exerciseId || (own(m) ? own(m)===exerciseId : exerciseId==='exercise:프론트 로우' && !m.generic ? false : m.generic ? gens.has(m.id) : m.baseId ? gens.has(m.baseId) || m.exerciseId===exerciseId : (!m.exerciseId || m.exerciseId===exerciseId));
+ const fits = m => !exerciseId || (ownExerciseOf(m) ? ownExerciseOf(m)===exerciseId : OWN_EX.has(exerciseId) && !m.generic ? false : m.generic ? gens.has(m.id) : m.baseId ? gens.has(m.baseId) || m.exerciseId===exerciseId : (!m.exerciseId || m.exerciseId===exerciseId));
  // 헬스장에서 고른 방식(spec: 무게 방식·움직임·무게 표시)을 모델 기본값 위에 덮는다
  return (shared.gymMachines||[]).filter(g => !g.removed && (gymKey && g.gymKey ? g.gymKey===gymKey : g.gymName===gymName)).map(g => { const m = models.get(g.modelId), sp = safeGymSpec(g.spec); return m && {...m, ...(sp?.load?{load:sp.load}:{}), ...(sp?.sided?{sided:sp.sided}:{}), ...(sp?.unit?{unit:sp.unit}:{}), ...(sp?.levelFirst!=null?{levelFirst:sp.levelFirst}:{}), ...(sp?.levelStep!=null?{levelStep:sp.levelStep}:{}), gymSpec:sp}; }).filter(m => m && fits(m)).map(m => ({...m, brand:!m.generic, atGym:true}));
 }
@@ -297,3 +296,31 @@ export function orphanMachines(shared = {}, personal = []){
  return [...(shared.machineModels||[]).filter(m => !m.hidden && !inferBaseId(m)).map(m => ({where:'공용', id:m.id, name:m.name || `${m.manufacturer} ${m.model}`})),
   ...personal.filter(m => !inferBaseId(m)).map(m => ({where:'내 머신', id:m.id, name:m.name}))];
 }
+
+/* 5.13.31 대표님: 종목을 찾는 모든 곳에서 머신 공식 이름(한글·영문)으로 쳐도 그 종목이 나오게.
+   일반 머신 종류 → 그 종류로 하는 종목들, 제조사 모델 → 모델의 바탕 종류 → 종목들. 프론트 로우 모델은 프론트 로우 종목만 */
+/* 전용 머신: 이 모델들은 그 종목에만(다른 종목 목록에 안 섞이고, 그 종목엔 이 모델들만) */
+export const OWN_MACHINES = [[/:front-row$/, 'exercise:프론트 로우'], [/[:-]wide-pulldown(-front|-rear)?$/, 'exercise:와이드 풀다운']];
+const OWN_EX = new Set(OWN_MACHINES.map(([, ex]) => ex));
+export const ownExerciseOf = m => { const id = String(m?.id || ''); for(const [re, ex] of OWN_MACHINES) if(re.test(id)) return ex; return ''; };
+export const frontRowOwn = ownExerciseOf;
+let EXN = null, EXN_N = -1;
+function exNameIndex(){
+ wantBrands();
+ if(EXN && EXN_N === BUILTIN_BRANDS.length) return EXN;
+ EXN = new Map(); EXN_N = BUILTIN_BRANDS.length;
+ const genEx = new Map();
+ for(const x of EXERCISE_CATALOG) for(const g of genericMachinesFor(x.id)){ if(!genEx.has(g.id)) genEx.set(g.id, []); genEx.get(g.id).push(x.id); }
+ const add = (id, n) => { if(!n) return; if(!EXN.has(id)) EXN.set(id, new Set()); EXN.get(id).add(String(n)); };
+ for(const g of GENERIC_MACHINES) for(const id of genEx.get(g.id) || []){ add(id, g.name); for(const a of g.aliases || []) add(id, a); }
+ for(const b of BUILTIN_BRANDS){ const own = ownExerciseOf(b); for(const id of own ? [own] : (genEx.get(b.baseId) || []).filter(i => !OWN_EX.has(i))){ add(id, b.name); add(id, b.model); } }
+ return EXN;
+}
+export const machineNamesFor = exerciseId => [...(exNameIndex().get(exerciseId) || [])];
+// 이 머신으로 하는 대표 종목: 내가 이 머신으로 기록한 종목 > 프론트 로우 전용 > 바탕 종류의 종목
+export function exerciseOfMachine(m, workouts = []){
+ const id = String(m?.id || ''), own = ownExerciseOf(m); if(own) return own;
+ for(const w of [...workouts].sort((a, b) => String(b.date).localeCompare(String(a.date)))) for(const e of w.exercises || []) if(e.machineId === id && e.exerciseId) return e.exerciseId;
+ return ownExerciseOf(m) || machineExerciseId(genericMachine(m?.baseId) || m) || '';
+}
+setMachineNames(id => machineNamesFor(id));

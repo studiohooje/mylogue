@@ -42,6 +42,7 @@ export const MORE_EXERCISES = [
  ['언더그립 랫풀다운','등','케이블',['back','biceps'],[],{aliases:['리버스 그립 랫풀다운']}],
  ['원암 케이블 랫풀다운','등','케이블',['back'],['biceps'],{u:1}],
  ['머신 랫풀다운','등','머신',['back'],['biceps'],{aliases:['아이소래터럴 랫풀다운','풀다운 머신']}],
+  /* 5.13.31 대표님: 와이드 풀다운(뉴텍 M-Torture 리어·프론트, 해머 와이드 풀다운 등 원판식)은 따로 기준 운동 */['와이드 풀다운','등','머신',['back'],['biceps','traps'],{aliases:['와이드풀다운','Wide Pulldown','Wide Pulldown Rear','Wide Pulldown Front','와이드 풀다운 리어','와이드 풀다운 프론트','Iso-Lateral Wide Pulldown']}],
  ['스트레이트 암 풀다운','등','케이블',['back'],['triceps','abs'],{aliases:['스트레이트 암 풀오버','케이블 풀오버']}],
  ['친업','등','맨몸',['back','biceps'],['forearms'],{aliases:['턱걸이 언더그립']}],
  ['어시스트 풀업','등','머신',['back'],['biceps'],{aliases:['어시스트 풀업 머신','어시스티드 풀업']}],

@@ -6,7 +6,7 @@ import {scopedKey} from './storage-scope.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='mylogue.live';
 export const IDLE_MIN=25;
-const DROP=new Set(['editing','sgEx','sgBrand','gymAdding','gymDraft','memoEdit','dateEdit','metaOpen','listOpen','againOpen','ask']);
+const DROP=new Set(['famOpen','machOpen','editing','sgEx','sgBrand','gymAdding','gymDraft','memoEdit','dateEdit','metaOpen','listOpen','againOpen','ask']);
 export function saveLive(s){try{if(!s||!(s.sets||[]).length&&!s.keepLive){localStorage.removeItem(scopedKey(KEY));return}const o={};for(const [k,v] of Object.entries(s))if(!DROP.has(k))o[k]=v;o.savedAt=Date.now();localStorage.setItem(scopedKey(KEY),JSON.stringify(o))}catch{}}
 export function readLive(){try{const r=JSON.parse(localStorage.getItem(scopedKey(KEY))||'null');return r&&typeof r==='object'&&Array.isArray(r.sets)?r:null}catch{return null}}
 export function clearLive(){try{localStorage.removeItem(scopedKey(KEY))}catch{}}

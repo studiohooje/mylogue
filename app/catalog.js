@@ -1,3 +1,4 @@
+import {matchScore} from './suggest.js';
 // General exercise names only. No third-party media or proprietary programs.
 import {armPart} from './body-part.js';
 import {MORE_EXERCISES,MORE_CARDIO,NAME_RULES,SOURCES,MORE_TIMED} from './exercise-data.js';
@@ -107,11 +108,17 @@ const norm=v=>SPELL.reduce((t,[re,to])=>t.replace(re,to),String(v||'').toLocaleL
 export function findExercise(name){const n=norm(name);if(!n)return null;return nameIndex().get(n)||null}
 // 4.18.0 직접 적은 이름도 상위 종목으로: '아웃타이 (힙 어브덕션)'·'핵프레스 (양발)'처럼 괄호·꼬리말·자주 쓰는 다른 이름까지 본다.
 // 모든 머신·종목은 상위 종목 하나에 속하고, 그림·성장·볼륨은 그 상위 종목 기준으로 이어진다.
-// 4.29.x 대표님: '와이드 풀다운' = 랫풀다운 (5.13.29: '프론트 로우'는 T바 로우가 아니라 따로 기준 운동)
-const EXTRA_ALIAS={'킥백':'글루트 킥백 머신','글루트 킥백':'글루트 킥백 머신','트라이셉스 킥백':'덤벨 킥백','덤벨 벤트오버 로우':'덤벨 로우','덤벨벤트오버로우':'덤벨 로우','와이드 그립 시티드 로우':'시티드 케이블 로우','와이드그립시티드로우':'시티드 케이블 로우','덤벨 업라이트 로우':'업라이트 로우','덤벨업라이트로우':'업라이트 로우','데피싯 데드리프트':'데드리프트','데피싯데드리프트':'데드리프트','원암 덤벨 컬':'덤벨 컬','원암덤벨컬':'덤벨 컬','얼터네이트 덤벨 컬':'덤벨 컬','얼터네이트덤벨컬':'덤벨 컬','타이트 그립 풀다운':'클로즈그립 랫풀다운','타이트그립풀다운':'클로즈그립 랫풀다운','인클라인 벤치 로우':'체스트 서포티드 덤벨 로우','인클라인벤치로우':'체스트 서포티드 덤벨 로우','트랩바 슈러그':'바벨 슈러그','트랩바슈러그':'바벨 슈러그','원암 케이블 레터럴':'케이블 레터럴 레이즈','원암케이블레터럴':'케이블 레터럴 레이즈','케이블 레터럴':'케이블 레터럴 레이즈','덤벨레터럴':'사이드 레터럴 레이즈','덤벨 레터럴':'사이드 레터럴 레이즈','레터럴':'사이드 레터럴 레이즈','와이드풀다운':'랫풀다운','와이드 풀다운':'랫풀다운','와이드그립랫풀다운':'랫풀다운','케이블바이셉스컬':'케이블 컬','케이블 바이셉스 컬':'케이블 컬','핵프레스머신':'핵 프레스','파워레그프레스':'레그 프레스','레그프레스':'레그 프레스','수평레그프레스':'수평 레그 프레스'};
+// 5.13.29~31 대표님: '프론트 로우'·'와이드 풀다운'은 따로 기준 운동(예전엔 T바 로우·랫풀다운으로 묶었음)
+const EXTRA_ALIAS={'킥백':'글루트 킥백 머신','글루트 킥백':'글루트 킥백 머신','트라이셉스 킥백':'덤벨 킥백','덤벨 벤트오버 로우':'덤벨 로우','덤벨벤트오버로우':'덤벨 로우','와이드 그립 시티드 로우':'시티드 케이블 로우','와이드그립시티드로우':'시티드 케이블 로우','덤벨 업라이트 로우':'업라이트 로우','덤벨업라이트로우':'업라이트 로우','데피싯 데드리프트':'데드리프트','데피싯데드리프트':'데드리프트','원암 덤벨 컬':'덤벨 컬','원암덤벨컬':'덤벨 컬','얼터네이트 덤벨 컬':'덤벨 컬','얼터네이트덤벨컬':'덤벨 컬','타이트 그립 풀다운':'클로즈그립 랫풀다운','타이트그립풀다운':'클로즈그립 랫풀다운','인클라인 벤치 로우':'체스트 서포티드 덤벨 로우','인클라인벤치로우':'체스트 서포티드 덤벨 로우','트랩바 슈러그':'바벨 슈러그','트랩바슈러그':'바벨 슈러그','원암 케이블 레터럴':'케이블 레터럴 레이즈','원암케이블레터럴':'케이블 레터럴 레이즈','케이블 레터럴':'케이블 레터럴 레이즈','덤벨레터럴':'사이드 레터럴 레이즈','덤벨 레터럴':'사이드 레터럴 레이즈','레터럴':'사이드 레터럴 레이즈','와이드그립랫풀다운':'랫풀다운','케이블바이셉스컬':'케이블 컬','케이블 바이셉스 컬':'케이블 컬','핵프레스머신':'핵 프레스','파워레그프레스':'레그 프레스','레그프레스':'레그 프레스','수평레그프레스':'수평 레그 프레스'};
 /* 5.13.29 대표님: '프론트 로우'로 찾으면 아무것도 안 나왔다 — 검색에도 이 별칭(직접 쓰는 이름)을 쓴다 */
 const EXTRA_BY=new Map();for(const [k,v] of Object.entries(EXTRA_ALIAS)){if(!EXTRA_BY.has(v))EXTRA_BY.set(v,[]);EXTRA_BY.get(v).push(k)}
 export const extraAliasesOf=name=>EXTRA_BY.get(name)||[];
+/* 5.13.31 머신 공식 이름은 machines-catalog가 알려 준다(서로 불러오면 꼬여서 연결만 받음) */
+let MACHINE_NAMES=()=>[];export const setMachineNames=f=>{MACHINE_NAMES=f};
+export const searchNamesOf=x=>[x.name,...(x.aliases||[]),...extraAliasesOf(x.name),...MACHINE_NAMES(x.id)];
+/* 이름·별칭으로 맞은 종목이 머신 이름으로만 맞은 종목보다 먼저(‘와이드’ → 와이드 풀다운이 위) */
+export const exSearchScore=(q,x,extra=[])=>{const nq=norm(q),nn=norm(x.name),own=matchScore(q,[x.name,...(x.aliases||[]),...extraAliasesOf(x.name),...extra]);return own>0?own+(nn.startsWith(nq)?8:nn.includes(nq)?4:0):Math.max(0,matchScore(q,MACHINE_NAMES(x.id))-10)};
+const exSearchScoreOld=(q,x,extra=[])=>Math.max(matchScore(q,[x.name,...(x.aliases||[]),...extraAliasesOf(x.name),...extra]),matchScore(q,MACHINE_NAMES(x.id))-10);
 const BRAND=/^(뉴텍|newtech|해머|해머스트렝스|hammer|라이프피트니스|라이프|lifefitness|사이벡스|cybex|테크노짐|technogym|매트릭스|matrix|프리코|precor|아크라|너틸러스|nautilus|파나타|panatta|드랙스|볼디|짐80|gym80|바디스트롱|스탠딩|일반|기본|정자세|보통)$/i;
 const MODIFIER=/^(벤트오버|벤트|케이블|덤벨|바벨|머신|스미스|인클라인|디클라인|원암|원레그|싱글|리버스|프론트|시티드|라잉|체스트|클로즈|언더|오버헤드|와이드|내로우|해머|프리처|컨센트레이션|스티프|루마니안|불가리안|스모|고블릿|t바|티바|랜드마인|ez|이지)/i;
 const RESOLVED=new Map();
@@ -136,7 +143,7 @@ function resolveExerciseRaw(name){
 export function inferTargets(name,part=''){const hit=findExercise(name);if(hit&&hit.kind!=='cardio')return {primary:[...hit.primaryMuscleIds],secondary:[...hit.secondaryMuscleIds],source:'catalog'};const n=String(name||'');for(const [re,p,s] of NAME_RULES)if(re.test(n))return {primary:[...p],secondary:s.filter(x=>!p.includes(x)),source:'name'};const p=primary[part]||[];return {primary:[...p],secondary:(secondary[part]||[]).filter(x=>!p.includes(x)),source:p.length?'part':'none'}}
 export function searchExercises(query='',part=''){
  const q=String(query).trim().toLocaleLowerCase('ko').replace(/\s+/g,'');/* 5.0.5 띄어쓰기 없이 쳐도(시티드로우·덤벨프레스) */
- return EXERCISE_CATALOG.filter(x=>(!part||part==='전체'||x.part===part)&&(!q||[x.name,...x.aliases].some(name=>name.toLocaleLowerCase('ko').replace(/\s+/g,'').includes(q))));
+ return EXERCISE_CATALOG.filter(x=>(!part||part==='전체'||x.part===part)&&(!q||searchNamesOf(x).some(name=>name.toLocaleLowerCase('ko').replace(/\s+/g,'').includes(q))));
 }
 const session=(title,names)=>({title,exercises:names.map(name=>{const x=EXERCISE_CATALOG.find(e=>e.name===name);return {exerciseId:x?.id,primaryMuscleIds:x?.primaryMuscleIds,secondaryMuscleIds:x?.secondaryMuscleIds,name,part:x?.part||'기타',kind:x?.kind||'strength',sets:[{weight:0,reps:8,type:'본세트',completed:true},{weight:0,reps:8,type:'본세트',completed:true},{weight:0,reps:8,type:'본세트',completed:true}]}})});
 // Generic original templates. Zero weight explicitly means the user must choose a safe working load.

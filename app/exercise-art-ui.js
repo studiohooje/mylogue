@@ -9,6 +9,7 @@ const h = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','
 export function artFile(x){
  const name = typeof x === 'string' ? x : x?.name, id = typeof x === 'object' ? x?.exerciseId : null;
  if(name && EXERCISE_ART[name]) return EXERCISE_ART[name];
+ /* 5.13.31 따로 기준 운동이 된 전용 머신 종목은 비슷한 동작 그림으로 */ { const SAME = {'와이드 풀다운': '머신 랫풀다운', '프론트 로우': '시티드 로우 머신'}; const k = SAME[name] || SAME[(id && EXERCISE_CATALOG.find(e => e.id === id)?.name) || '']; if(k && (EXERCISE_ART[k] || EXERCISE_ART['랫풀다운'])) return EXERCISE_ART[k] || EXERCISE_ART['랫풀다운']; }
  const byId = id ? EXERCISE_CATALOG.find(e => e.id === id) : null;
  if(byId && EXERCISE_ART[byId.name]) return EXERCISE_ART[byId.name];
  const hit = name ? resolveExercise(name) : null;

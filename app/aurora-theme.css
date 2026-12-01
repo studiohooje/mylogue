@@ -3480,3 +3480,63 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .md-bar2 .md-tabs.md-ut button.on{background:none;color:#f4f8ff;font-weight:700}
 .md-bar2 .md-tabs.md-ut button.on::after{content:"";position:absolute;left:24%;right:24%;bottom:0;height:3px;border-radius:3px;background:linear-gradient(90deg,#8ce4e0,#9fd2ee 35%,#b8aaf2 70%,#d4a6dc)}
 @media(min-width:1000px){.md-bar2{padding-bottom:0}}
+/* 5.13.31 쉬는 화면(목업 확정): 초시계 양옆 같은 모양 두 칸 + 시간 한 줄 */
+.rt-top .rt-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;width:100%;box-sizing:border-box;padding:0 6px}
+.rt-top.off .rt-row{grid-template-columns:1fr 1fr;padding:6px}
+.rt-top .rt-dial{width:min(40vw,168px)}
+.rt-dial .rt-snd{top:auto!important;bottom:0!important;right:-2px!important;width:30px!important;height:30px!important}
+.rt-cap{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;min-height:96px;padding:9px;border-radius:14px;text-align:left;background:#1f2c49;border:1.5px solid #3c4d75;color:inherit;font:inherit;cursor:pointer}
+.rt-cap.next{border-style:dashed;border-color:#7f93bd;background:#18233c}
+.rt-cap.empty{border:0;background:none;min-height:0}
+.rt-cap small{font-size:12px;color:#9fb0c8;white-space:nowrap}
+.rt-cap b{font-size:16px;white-space:nowrap}
+.rt-cap>span{font-size:12px;color:#d6e2f5;font-variant-numeric:tabular-nums;word-break:keep-all}
+.rt-cap .ex{font-size:12px;line-height:1.3;color:#bfcde4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rt-cap i{font-style:normal;font-size:12px;color:#8ce4e0;white-space:nowrap;margin-top:2px}
+.rt-cap .q-wm-tag{font-size:11px}
+.rt-presets.one{flex-wrap:nowrap;gap:5px}.rt-presets.one .chip{min-height:36px;padding:0 8px;font-size:13px}
+.rt-other{margin-top:12px}.rt-reset2{display:block;margin:8px auto 0}
+/* 5.13.31 세트 입력(목업 확정): 한 세트는 줄, 지금 할 세트는 점선 카드, 방식·머신은 작은 알약 */
+.q-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.q-pill{display:inline-flex;align-items:center;gap:4px;min-height:34px;border:1px solid #3b4c74;border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;color:#cfe0ff;background:#1b2843;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-pill b{color:#8fe3da;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.q-pill.off{color:#8aa0bd;border-style:dashed;background:transparent}
+.q-pill.off b{color:#9fb0c8}
+.q-pill-dim{position:fixed;inset:0;z-index:80;background:rgba(5,8,16,.55)}
+.q-pill-sheet{position:fixed;left:0;right:0;bottom:0;z-index:81;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;background:#1b2741;border-top:1px solid #3b4c74;padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px rgba(0,0,0,.5)}
+.q-pill-sheet h4{margin:0 0 12px;font-size:17px}.q-pill-sheet h4 small{font-size:13px;color:#9fb0c8;font-weight:500;margin-left:6px}
+.q-pill-chips{display:flex;flex-wrap:wrap;gap:8px}.q-pill-chips .chip{min-height:44px;padding:0 14px;font-size:15px}.q-pill-chips .chip small{font-size:11px;color:#9fb0c8}
+.q-pill-sheet select{width:100%}
+.quick-palette .quick-current .q-sets-title{margin:4px 0 0}
+.quick-palette .quick-set-line{border-bottom:1px solid #26365a;border-top:0!important}
+.quick-overlay.q-cur{border:1.5px dashed #7f93bd!important;background:#18233c!important;border-radius:16px!important}
+.quick-overlay.q-cur .quick-overlay-head h3{color:#8fe3da}
+.q-turn{font-size:12px;color:#9fb0c8;font-weight:500;margin-left:6px}
+.quick-overlay.q-cur .qs-save{min-height:52px;font-size:17px;font-weight:800}
+.quick-palette .chip-row.qs-reps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+/* 5.13.31 날짜·장소 창 */
+.q-ps-sec{margin:14px 0 6px;font-size:13px;color:#9fb0c8}.q-ps-sec span{color:#7f93bd}
+.q-place-sheet .q-pill-chips .chip{min-height:42px}
+.q-day-pick{position:relative;display:inline-flex;align-items:center;overflow:hidden}.q-day-pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.q-place-list{display:grid;gap:8px;max-height:48vh;overflow:auto}
+.q-place{display:flex;align-items:center;border-radius:14px;background:#22314f;border:1px solid transparent}
+.q-place.on{border-color:#8fe3da}
+.q-place-name{flex:1;min-width:0;min-height:50px;text-align:left;padding:0 12px;border:0;background:none;color:inherit;font:inherit;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-place-name em{font-style:normal;font-size:12px;color:#ffd166;margin-left:4px}.q-place-name small{font-size:12px;color:#9fb0c8;margin-left:4px}
+.q-place-star{flex:none;width:48px;height:48px;border:0;background:none;font-size:22px;color:#7f93bd}.q-place-star.on{color:#ffd166}
+.q-place-new{justify-content:flex-start;min-height:48px;padding:0 12px;color:#8fe3da;font:inherit;font-size:15px;border:1px dashed #4d6390;background:none;width:100%}
+/* 5.13.31 지금 할 세트 카드: 점선, 좁은 폰에서도 무게·횟수 나란히, 횟수 칩 한 줄 → '세트 완료'가 첫 화면에 */
+.quick-palette .quick-overlay.q-cur{border:1.5px dashed #7f93bd!important;background:#18233c!important;gap:10px!important;padding:14px!important}
+.quick-palette .quick-overlay.q-cur .qs-steppers{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important}
+.quick-palette .quick-overlay.q-cur .qs-steppers .qs-row{grid-template-columns:36px minmax(0,1fr) 36px!important;gap:3px!important}
+.quick-palette .quick-overlay.q-cur .qs-steppers .qs-btn{width:36px!important;height:46px!important;min-height:46px!important}
+.quick-palette .quick-overlay.q-cur .qs-steppers input{height:46px!important;min-height:46px!important}
+.quick-palette .quick-overlay.q-cur .qs-label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:30px}
+.quick-palette .quick-overlay.q-cur .qs-unitseg button{min-height:28px;padding:0 7px;font-size:12px}
+.quick-palette .quick-overlay.q-cur .chip-row.qs-reps{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;gap:5px}
+.quick-palette .quick-overlay.q-cur .chip-row.qs-reps .chip{flex:none;min-height:34px;padding:0 9px}
+.quick-palette .quick-overlay.q-cur .q-conv{font-size:12px}
+/* 5.13.31 대표님: 완료 버튼이 너무 아래 → '세트 완료'는 화면 아래에 붙어 늘 보이게, 세트 줄 간격 줄임 */
+.quick-palette .quick-overlay.q-cur .qs-save{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.quick-palette .quick-current .quick-set-line{min-height:44px!important;padding:4px 0!important}
+.quick-palette .quick-current .q-sets-title{min-height:0;margin-top:2px}

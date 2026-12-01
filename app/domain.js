@@ -190,11 +190,13 @@ export function repairQuickPlanned(db,nowIso=new Date().toISOString()){
  return changed?{...db,workouts}:db;
 }
 
-/* 5.13.29 대표님: 프론트 로우(뉴텍 M-Torture 등)는 T바 로우가 아니다 → 따로 기준 운동. 예전에 T바 로우 등으로 저장된 프론트 로우 머신 기록을 옮긴다.
-   여러 번 돌려도 같은 결과(이미 옮긴 건 건드리지 않음). 바뀐 게 없으면 같은 db를 돌려준다 */
+/* 5.13.29~31 대표님: 프론트 로우·와이드 풀다운은 따로 기준 운동. 예전에 T바 로우·머신 랫풀다운 등으로 저장된 그 머신 기록(또는 그 이름으로 쓴 기록)을 옮긴다.
+   여러 번 돌려도 같은 결과(이미 옮긴 건 건드리지 않음). 바뀐 게 없으면 같은 db를 돌려준다. 머신 규칙은 machines-catalog OWN_MACHINES와 같게 */
 export const FRONT_ROW_ID='exercise:프론트 로우';
-const isFrontRow=e=>e&&e.kind!=='cardio'&&e.exerciseId!==FRONT_ROW_ID&&(/(^|:)front-row$/.test(String(e.machineId||''))||String(e.name||'').replace(/\s/g,'')==='프론트로우');
-export function moveFrontRow(db){
- let n=0;const workouts=(db?.workouts||[]).map(w=>{if(!(w.exercises||[]).some(isFrontRow))return w;return {...w,exercises:w.exercises.map(e=>{if(!isFrontRow(e))return e;n++;return {...e,exerciseId:FRONT_ROW_ID,name:'프론트 로우',...(e.part!=null?{part:'등'}:{}),...(e.primaryMuscleIds?{primaryMuscleIds:['back']}:{}),...(e.secondaryMuscleIds?{secondaryMuscleIds:['biceps','traps']}:{})}}),updatedAt:new Date().toISOString()}});
+const OWN_MOVES=[{re:/(^|:)front-row$/,name:'프론트로우',id:FRONT_ROW_ID,label:'프론트 로우'},{re:/[:-]wide-pulldown(-front|-rear)?$/,name:'와이드풀다운',id:'exercise:와이드 풀다운',label:'와이드 풀다운'}];
+const moveOf=e=>{if(!e||e.kind==='cardio')return null;const mid=String(e.machineId||''),nm=String(e.name||'').replace(/\s/g,'');for(const r of OWN_MOVES)if(e.exerciseId!==r.id&&(r.re.test(mid)||nm===r.name))return r;return null};
+export function moveOwnMachines(db){
+ let n=0;const workouts=(db?.workouts||[]).map(w=>{if(!(w.exercises||[]).some(moveOf))return w;return {...w,exercises:w.exercises.map(e=>{const r=moveOf(e);if(!r)return e;n++;return {...e,exerciseId:r.id,name:r.label,...(e.part!=null?{part:'등'}:{}),...(e.primaryMuscleIds?{primaryMuscleIds:['back']}:{}),...(e.secondaryMuscleIds?{secondaryMuscleIds:['biceps','traps']}:{})}}),updatedAt:new Date().toISOString()}});
  return n?{...db,workouts}:db;
 }
+export const moveFrontRow=moveOwnMachines;

@@ -4,6 +4,7 @@
 // 어떤 방식이든 '🔥 휴식 끝, 다음 세트 시작'을 눌러야 다음 세트 입력으로 넘어간다.
 import {unitText, setLoadText, setSideTag} from './domain.js';
 import {specOptions} from './gym-machines.js';
+import {exSearchScore} from './catalog.js';
 import {GENERIC_MACHINES, armsIso, perSideFor, pairLever, weightStep} from './machines-catalog.js';
 import {planFor} from './workout-plan.js';
 import {prefillFor} from './set-prefill.js';
@@ -87,7 +88,7 @@ export function restScreenHTML(db, s, {selected, machine, catalog = [], recent =
   const sides = sideOptions(machine);
   /* 2026-11-27 원판 양쪽 머신은 '40kg씩 (총 80kg)'처럼 — 기록 화면과 같은 글자 */const exL = {...(selected || {}), machineId: s.machineId, ...(perSideFor(machine, selected) ? {weightBasis: 'per-hand', handCount: 2, ...(pairLever(machine) ? {oneLever: true} : {})} : {})}, lt = x => esc(setLoadText(exL, x, fmt));
   const head = `<div class="rt-head"><div><b>${esc(selected?.name || '')}</b></div><div class="rt-mode" role="group" aria-label="휴식 타이머">${REST_MODES.map(([k, l]) => `<button type="button" class="${mode === k ? 'on' : ''}" data-rest-mode="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div></div>`;
-  const top = mode === 'off' ? '' : `<section class="rt-top">${dialHTML(s, mode)}${mode === 'alarm' ? `<div class="rt-presets" role="group" aria-label="휴식 시간">${REST_PRESETS.map(p => `<button type="button" class="chip small ${s.rest.target === p ? 'active' : ''}" data-rest-set="${p}">${p % 60 ? `${Math.floor(p / 60)}분 ${p % 60}초` : `${p / 60}분`}</button>`).join('')}</div><div class="rt-add" role="group" aria-label="휴식 늘리기">${[15, 30, 60].map(a => `<button type="button" class="chip small" data-rest-add="${a}">+${a < 60 ? `${a}초` : '1분'}</button>`).join('')}</div>` : ''}</section>`;
+  /* top은 아래(칸 두 개를 만든 뒤)에서 그린다 */
   /* 2026-11-28 대표님: 바꾼 다음 세트를 처음 값(방금 한 세트 그대로)으로 되돌리기 */const tag = `${n.changed ? '<button type="button" class="rt-reset" id="rest-reset">초기화</button>' : ''}<span class="rt-tag${n.changed ? ' changed' : ''}">${n.changed ? '바꿈' : '그대로'}</span>`;
   /* 2026-11-28 대표님: 다음 세트의 머신(소분류)을 맨 위에 보이고 작은 버튼으로 바꾸기 — 자동 지정(마지막에 쓴 머신)은 그대로 */const opts = machOpts ? machOpts(n.exerciseId) : [], mName = machName ? machName(n.machineId) : '';
   const machLine = (back) => opts.length || n.machineId ? `<div class="rt-mach"><span>${esc(mName || '머신 지정 안 함')}</span><button type="button" class="rt-mach-btn" data-rest-mach-open="${back}">바꾸기</button></div>` : '';
@@ -97,22 +98,28 @@ export function restScreenHTML(db, s, {selected, machine, catalog = [], recent =
   const summary = `<div class="rt-summary"><div><b>${same ? `${esc(nextEx?.name || '')} · ${doneHere + 1}세트` : `다음 운동 · ${esc(nextEx?.name || '')}`} ${kindTag}</b><small>${same ? lt(n) : `${fmt(n.weight)}${unitText(n.unit)}`} × ${n.reps}회${setSideTag(n)}</small></div>${tag}</div>`;
   /* 2026-11-27 대표님(목업 승인): 휴식 화면 설명 줄·같은 말 반복 뺌 */
   const fire = `<button type="button" class="rt-fire" id="rest-go"><span class="rt-fire-ico" aria-hidden="true">🔥</span><span><b>휴식 끝, 다음 세트 시작</b></span></button>`;
+  /* 5.13.31 대표님(목업 확정): 초시계 양옆에 같은 모양 두 칸 — 왼쪽 실선 '방금 한 세트'(누르면 고치기), 오른쪽 점선 '다음 세트'(누르면 무게·횟수·다른 운동).
+     시간 설정은 한 줄(−10초·1분·1분30초·2분·3분·+10초). 아래 따로 있던 방금 세트·다음 세트·바꾸기 줄은 칸 안으로 */
+  const capL = last ? `<button type="button" class="rt-cap" data-rest-panel="fix" aria-label="방금 한 ${doneHere}세트 고치기"><small>방금 한 세트</small><b>${doneHere}세트</b><span>${lt(last)} × ${last.reps}회${setSideTag(last)}</span>${last.type === '웜업' ? '<em class="q-wm-tag warm">웜업</em>' : ''}<i>고치기 ›</i></button>` : '<span class="rt-cap empty"></span>';
+  const capR = `<button type="button" class="rt-cap next" data-rest-panel="weight" aria-label="다음 세트 바꾸기"><small>다음 세트</small>${same ? '' : `<span class="ex">${esc(nextEx?.name || '')}</span>`}<b>${nextNo}세트</b><span>${same ? lt(n) : `${fmt(n.weight)}${unitText(n.unit)}`} × ${n.reps}회${setSideTag(n)}</span>${n.kind === 'warm' ? '<em class="q-wm-tag warm">웜업</em>' : ''}<i>${n.changed ? '바꿈 · ' : ''}바꾸기 ›</i></button>`;
+  const PRE = [[-10, '−10초', 'add'], [60, '1분'], [90, '1분30초'], [120, '2분'], [180, '3분'], [10, '+10초', 'add']];
+  const top = `<section class="rt-top${mode === 'off' ? ' off' : ''}"><div class="rt-row">${capL}${mode === 'off' ? '' : dialHTML(s, mode)}${capR}</div>${mode === 'alarm' ? `<div class="rt-presets one" role="group" aria-label="휴식 시간">${PRE.map(([v, l, k]) => k ? `<button type="button" class="chip small" data-rest-add="${v}">${l}</button>` : `<button type="button" class="chip small ${s.rest.target === v ? 'active' : ''}" data-rest-set="${v}">${l}</button>`).join('')}</div>` : ''}</section>`;
   let body = '';
   if (panel === 'weight') {
     const warm = n.kind === 'warm', reps = warm ? [10, 15, 20, 30] : [1, 5, 8, 10, 12, 15];
     const step = weightStep(n.unit, `${nextEx?.equipment || ''} ${nextEx?.name || ''}`);
-    body = `<button type="button" class="q-back" data-rest-panel="main"><span aria-hidden="true">‹</span> 다음 세트 준비로</button><h3 class="rt-h">${same ? `${nextNo}세트(다음 세트) 미리 바꾸기` : `${esc(nextEx?.name || '')} 첫 세트 정하기`}</h3>${machLine('weight')}
+    body = `<button type="button" class="q-back" data-rest-panel="main"><span aria-hidden="true">‹</span> 쉬는 화면으로</button><h3 class="rt-h">${same ? `다음 세트 · ${nextNo}세트` : `${esc(nextEx?.name || '')} 첫 세트 정하기`}</h3>${machLine('weight')}
     ${last && same ? `<p class="hint rt-keep">방금 한 <b>${doneHere}세트(${lt(last)} × ${last.reps}회${setSideTag(last)})는 그대로</b>예요. 여기서 바꾼 값은 ${nextNo}세트에만 들어가요.</p>` : ''}
     <div class="rt-toggles"><button type="button" class="q-warm${warm ? ' on' : ''}" data-rest-warm aria-pressed="${warm}"><s aria-hidden="true"></s>웜업으로 하기</button></div>${sideSegHTML(sideModes(nextEx, same ? machine : null), n.side || "both", "data-rest-nside")}
     <p class="rt-lbl2">무게 <span class="qs-unitseg" role="group" aria-label="무게 단위">${/* 5.13.15 대표님: 핀 번호(단계)도 처음 입력 칸처럼 늘 고를 수 있게 */['kg','lb','level'].map(u=>`<button type="button" class="${(n.unit||'kg')===u?'on':''}" data-rest-unit="${u}" aria-pressed="${(n.unit||'kg')===u}">${u==='level'?'단계':u}</button>`).join('')}</span></p><div class="rt-stepper"><button type="button" data-rest-w="-${step}" aria-label="${step} 줄이기">−</button><input id="rest-w" type="number" inputmode="decimal" min="0" step="any" value="${esc(n.weight)}" aria-label="다음 세트 무게"><button type="button" data-rest-w="${step}" aria-label="${step} 늘리기">+</button></div>
     <div class="chip-row qs-reps" role="group" aria-label="근처 무게">${nearWeights(n.weight, n.unit, `${nextEx?.equipment || ""} ${nextEx?.name || ""}`).map(x => `<button type="button" class="chip small ${Number(n.weight) === x ? "active" : ""}" data-rest-wpick="${x}">${fmt(x)}${n.unit === "level" ? "단계" : unitText(n.unit) || "kg"}</button>`).join("")}</div>
     <p class="rt-lbl2">횟수</p><div class="rt-stepper"><button type="button" data-rest-r="-1" aria-label="1회 줄이기">−</button><input id="rest-r" type="number" inputmode="numeric" min="1" step="1" value="${esc(n.reps)}" aria-label="다음 세트 횟수"><button type="button" data-rest-r="1" aria-label="1회 늘리기">+</button></div>
     <div class="chip-row qs-reps">${reps.map(x => `<button type="button" class="chip small ${Number(n.reps) === x ? 'active' : ''}" data-rest-reps="${x}">${x}회</button>`).join('')}</div>
-    <button type="button" class="button rt-ok" id="rest-w-ok">${same ? `${nextNo}세트에 적용` : '이대로 정하기'}</button>`;
+    <button type="button" class="button rt-ok" id="rest-w-ok">확인</button>${n.changed ? '<button type="button" class="text-button rt-reset2" id="rest-reset">방금 세트 값으로 되돌리기</button>' : ''}<button type="button" class="rt-opt rt-other" data-rest-panel="ex"><span class="rt-oico" aria-hidden="true">🔍</span><span><b>다른 운동으로</b></span><span aria-hidden="true">›</span></button>`;
   } else if (panel === 'fix' && last) {
     const step = weightStep(last.unit, `${selected?.equipment || ''} ${selected?.name || ''}`);
     /* 2026-11-27 고치던 값은 다른 앱에 다녀오거나 앱이 다시 열려도 그대로 */const fd = s.fixDraft?.rowId === last.id ? s.fixDraft : null, fw = fd?.weight ?? last.weight, fr = fd?.reps ?? last.reps, fWarm = fd ? fd.warm : last.type === '웜업', fSide = fd?.side ?? (last.side || 'both');
-    body = `<button type="button" class="q-back" data-rest-panel="main"><span aria-hidden="true">‹</span> 다음 세트 준비로</button><h3 class="rt-h">방금 한 ${doneHere}세트 고치기</h3><p class="hint">실제로 한 값으로 고쳐요. 다음 세트는 따로 정해요.</p>
+    body = `<button type="button" class="q-back" data-rest-panel="main"><span aria-hidden="true">‹</span> 쉬는 화면으로</button><h3 class="rt-h">방금 한 ${doneHere}세트 고치기</h3><p class="hint">실제로 한 값으로 고쳐요. 다음 세트는 따로 정해요.</p>
     <div class="rt-toggles"><button type="button" class="q-warm${fWarm ? ' on' : ''}" data-rest-fix-warm aria-pressed="${fWarm}"><s aria-hidden="true"></s>웜업 세트</button></div>${sideSegHTML(sideModes(selected, machine), fSide, 'data-rest-fix-side')}
     <p class="rt-lbl2">무게 (${unitText(last.unit) || 'kg'})</p><div class="rt-stepper"><button type="button" data-rest-w="-${step}" aria-label="${step} 줄이기">−</button><input id="rest-w" type="number" inputmode="decimal" min="0" step="any" value="${esc(fw)}" aria-label="방금 세트 무게"><button type="button" data-rest-w="${step}" aria-label="${step} 늘리기">+</button></div>
     <p class="rt-lbl2">횟수</p><div class="rt-stepper"><button type="button" data-rest-r="-1" aria-label="1회 줄이기">−</button><input id="rest-r" type="number" inputmode="numeric" min="1" step="1" value="${esc(fr)}" aria-label="방금 세트 횟수"><button type="button" data-rest-r="1" aria-label="1회 늘리기">+</button></div>
@@ -120,7 +127,7 @@ export function restScreenHTML(db, s, {selected, machine, catalog = [], recent =
   } else if (panel === 'mach') {
     body = `<button type="button" class="q-back" data-rest-panel="${s.restMachBack === 'weight' ? 'weight' : 'main'}"><span aria-hidden="true">‹</span> 돌아가기</button><h3 class="rt-h">${esc(nextEx?.name || '')} · 머신 바꾸기</h3><div class="rt-exlist">${[{id: '', label: '머신 지정 안 함 / 프리웨이트'}, ...opts].filter((o, i, a) => a.findIndex(x => x.id === o.id) === i).map(o => `<button type="button" class="rt-exopt${o.id === (n.machineId || '') ? ' on' : ''}" data-rest-mach="${esc(o.id)}" aria-pressed="${o.id === (n.machineId || '')}"><b>${esc(o.label)}</b><span aria-hidden="true">${o.id === (n.machineId || '') ? '✓' : '›'}</span></button>`).join('')}</div>`;
   } else if (panel === 'mode') {
-    body = `<button type="button" class="q-back" data-rest-panel="main"><span aria-hidden="true">‹</span> 다음 세트 준비로</button><h3 class="rt-h">방식 바꾸기</h3><p class="hint">이 머신에서 할 수 있는 방식만 보여요. 한쪽씩이면 한쪽 무게·한쪽 횟수로 적어요.</p>
+    body = `<button type="button" class="q-back" data-rest-panel="main"><span aria-hidden="true">‹</span> 쉬는 화면으로</button><h3 class="rt-h">방식 바꾸기</h3><p class="hint">이 머신에서 할 수 있는 방식만 보여요. 한쪽씩이면 한쪽 무게·한쪽 횟수로 적어요.</p>
     <div class="rt-sides">${(sides.length ? sides : ['both', 'single']).map(k => `<button type="button" class="rt-side ${n.side === k ? 'on' : ''}" data-rest-side="${k}" aria-pressed="${n.side === k}"><b>${SIDE_LABEL[k]}</b><small>${k === 'single' ? '한쪽 무게 · 한쪽 횟수' : k === 'alt' ? '번갈아 · 한쪽 횟수' : '양쪽을 함께'}</small></button>`).join('')}</div>
     <button type="button" class="button rt-ok" id="rest-m-ok">확인</button>`;
   } else if (panel === 'ex' || panel === 'search') {
@@ -131,13 +138,11 @@ export function restScreenHTML(db, s, {selected, machine, catalog = [], recent =
     for (const p of planFor(db, s.targets || [], s.date, {workoutId: s.workoutId, keyOf: exKeyOf})) if (okPart(exOf(p.key) || p)) add(p.key, p.name);
     /* 5.1.0 오늘 고른 부위의 운동 먼저(예전엔 하체 날 기록이 가슴·삼두 날에도 섞여 나왔음) */for (const r of recent) if (okPart(exOf(r.exerciseId) || r)) add(r.exerciseId || r.name, r.name);
     if (!parts.length) for (const r of recent) add(r.exerciseId || r.name, r.name);
-    const q = String(s.restQuery || '').trim(), sc = x => matchScore(q, [x.name, ...(x.aliases || [])]), found = q ? catalog.filter(x => sc(x) > 0).sort((a, b) => sc(b) - sc(a)).slice(0, 12) : [];
-    body = `<button type="button" class="q-back" data-rest-panel="main"><span aria-hidden="true">‹</span> 다음 세트 준비로</button><h3 class="rt-h">${mode === 'off' ? '다음 운동 고르기' : '다른 운동으로'}</h3><p class="hint">${parts.length ? `오늘 고른 <b>${esc(parts.join('·'))}</b> 운동부터 보여요. ` : ''}고르면 그 운동의 무게·횟수를 정해요.</p>
+    const q = String(s.restQuery || '').trim(), sc = x => exSearchScore(q, x), found = q ? catalog.filter(x => sc(x) > 0).sort((a, b) => sc(b) - sc(a)).slice(0, 12) : [];
+    body = `<button type="button" class="q-back" data-rest-panel="main"><span aria-hidden="true">‹</span> 쉬는 화면으로</button><h3 class="rt-h">${mode === 'off' ? '다음 운동 고르기' : '다른 운동으로'}</h3><p class="hint">${parts.length ? `오늘 고른 <b>${esc(parts.join('·'))}</b> 운동부터 보여요. ` : ''}고르면 그 운동의 무게·횟수를 정해요.</p>
     ${panel === 'search' ? `<input id="rest-ex-search" type="search" aria-label="다른 운동 찾기" placeholder="운동 검색" value="${esc(q)}" autocomplete="off"><div class="rt-exlist">${found.map((x, i) => `<button type="button" class="rt-exopt" data-rest-ex="${esc(x.id || x.name)}"><span class="rt-num">${i + 1}</span><b>${esc(x.name)}</b><span aria-hidden="true">›</span></button>`).join('') || (q ? '<p class="hint">찾는 운동이 없어요.</p>' : '')}</div>` : `<div class="rt-exlist">${list.slice(0, 10).map((x, i) => `<button type="button" class="rt-exopt" data-rest-ex="${esc(x.key)}"><span class="rt-num">${i + 1}</span><b>${esc(x.name)}</b><span aria-hidden="true">›</span></button>`).join('') || '<p class="hint">최근에 한 운동이 없어요. 아래에서 찾아 주세요.</p>'}<button type="button" class="rt-exopt rt-find" data-rest-panel="search"><span class="rt-num">＋</span><b>다른 운동 찾기</b><span aria-hidden="true">›</span></button></div>`}`;
   } else {
-    body = `${lastCard}<h3 class="rt-h">다음 세트 미리 준비</h3>${machLine('main')}${summary}
-    <div class="rt-opts"><button type="button" class="rt-opt" data-rest-panel="weight"><span class="rt-oico" aria-hidden="true">⚖️</span><span><b>다음 세트 무게·횟수 바꾸기</b></span><span aria-hidden="true">›</span></button>
-    <button type="button" class="rt-opt" data-rest-panel="ex"><span class="rt-oico" aria-hidden="true">➜</span><span><b>${mode === 'off' ? '다음 운동 고르기' : '다른 운동으로'}</b></span><span aria-hidden="true">›</span></button></div>`; /* 2026-11-27 대표님: '이 종목 그만하고 종목 다시 고르기'는 '다른 운동으로'와 중복이라 뺌 */
+    body = ''; /* 2026-11-27 대표님: '이 종목 그만하고 종목 다시 고르기'는 '다른 운동으로'와 중복이라 뺌 */
   }
   return `<div class="rest-screen mode-${mode}">${head}${top}<section class="rt-bottom">${body}</section>${panel === 'main' ? fire : ''}</div>`;
 }

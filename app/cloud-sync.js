@@ -324,13 +324,20 @@ export async function synchronize(db, save, choices={}) {await fsReady();
   const snapshot=meterSnap(await fsSDK.getDocsFromServer(full?collection:fsSDK.query(collection,fsSDK.where('updatedAt','>',fsSDK.Timestamp.fromMillis(cursor-10*60e3)))),full?'syncFull':'sync');
   const rows=[];snapshot.forEach(doc=>{const value=doc.data();rows.push({id:doc.id,revision:value.revision,payload:value.payload,t:value.updatedAt?.toMillis?.()})});
   const {remote,maxSeen}=remoteFrom(full,baseline,rows,cursor);
+  /* 5.13.31 보류한 기록의 서버 값은 따로 기억해 둔다 — 바뀐 것만 읽어도 그 건의 서버 값을 놓치지 않게(안 그러면 이 기기 값이 몰래 덮어씀) */
+  const stashKey=scopedKey('mylogue.cloud.held-remote');let stash={};try{stash=JSON.parse(localStorage.getItem(stashKey)||'{}')||{}}catch{}
+  {const seen=new Set(rows.map(r=>r.id));for(const [k,v] of Object.entries(stash))if(!seen.has(k)&&v)remote[k]=v}
   const plan=planSync(current,remote,baseline,choices,{fresh:isFreshDevice(db,baseline),hold:quarantineKeys(db)});
   cloudState.conflicts=plan.conflicts;
-  if(plan.conflicts.length){
+  /* 5.13.31 대표님: 다른 기기와 다른 기록 몇 건 때문에 동기화 전체가 멈춰 PC에 11/29 뒤 기록이 하나도 안 왔다.
+     → 그 몇 건만 보류(이 기기 값 그대로 두고 서버로 보내지 않음)하고 나머지는 계속 주고받는다. 보류한 건은 설정에서 고를 때까지 매번 다시 확인한다 */
+  const held=new Set(plan.conflicts.map(c=>c.key));
+  if(held.size){
     localStorage.setItem(scopedKey('mylogue.cloud.conflicts'),JSON.stringify(plan.conflicts));
     localStorage.setItem(scopedKey('mylogue.cloud.conflicts-at'),String(Date.now()));
-    return {conflicts:plan.conflicts};
+    for(const c of plan.conflicts)if(c.local!==null)plan.merged[c.key]=c.local;
   }
+  {const keep={};for(const k of held)if(remote[k])keep[k]=remote[k];try{if(held.size)localStorage.setItem(stashKey,JSON.stringify(keep));else localStorage.removeItem(stashKey)}catch{}}
   const next=recordsToDB(plan.merged,db);
   // Preserve both original sides before any server write or local replacement.
   checkLocal();
@@ -352,10 +359,12 @@ export async function synchronize(db, save, choices={}) {await fsReady();
   save(next);
   const mergedBaseline={...remote};
   for(const w of plan.writes)mergedBaseline[w.key]={payload:w.payload,revision:w.expectedRevision+1};
+  for(const k of held){if(baseline[k])mergedBaseline[k]=baseline[k];else delete mergedBaseline[k]}/* 보류한 건은 예전 기준 그대로 → 다음에도 충돌로 잡힘 */
   localStorage.setItem(scopedKey('mylogue.cloud.baseline'),JSON.stringify(mergedBaseline));
   localStorage.setItem(scopedKey('mylogue.cloud.last-sync'),new Date().toISOString());
   if(maxSeen)localStorage.setItem(cursorKey,String(maxSeen));if(full)localStorage.setItem(fullKey,String(Date.now()));
-  cloudState.conflicts=[];try{localStorage.removeItem(scopedKey('mylogue.cloud.conflicts-at'))}catch{}
+  if(held.size){cloudState.conflicts=plan.conflicts;return {db:next,conflicts:plan.conflicts}}
+  cloudState.conflicts=[];try{localStorage.removeItem(scopedKey('mylogue.cloud.conflicts-at'));localStorage.removeItem(scopedKey('mylogue.cloud.conflicts'))}catch{}
   return {db:next,conflicts:[]};
 }
 // 4.15.0 관리로그(베타 동안 관리자 전체 열람·수정 — 대표님 결정 2026-11-23, 정식 서비스 때 '허락받은 동안만'으로 전환 예정)

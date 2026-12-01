@@ -11,10 +11,11 @@ const base = (mode) => ({settings: {restMode: mode}, workouts: [], machines: []}
 const st = {date: '2026-11-24', exerciseId: sq.id, machineId: '', sets: [{exerciseId: sq.id, weight: 70, reps: 8, unit: 'kg', type: '본세트'}], targets: [], queue: [], rest: {at: Date.now(), target: 90}, next: {exerciseId: sq.id, weight: 70, reps: 8, unit: 'kg', kind: 'main', side: 'both', changed: false}, restPanel: 'main'};
 const opts = {selected: sq, machine: null, catalog: EXERCISE_CATALOG, recent: [], lastSession, exKeyOf: e => e.exerciseId || e.name};
 
-test('지정해 두고 쉬기: 원형 타이머·휴식 시간 고르기·+15초/+30초/+1분, −15초 없음', () => {
+test('지정해 두고 쉬기: 원형 타이머 + 시간 한 줄(−10초·1분·1분30초·2분·3분·+10초) + 양옆 두 칸', () => {
   const h = restScreenHTML(base('alarm'), st, opts);
-  assert.match(h, /id="rt-dial"/); assert.match(h, /data-target="90"/); assert.match(h, /data-rest-set="120"/);
-  assert.match(h, /data-rest-add="15"/); assert.match(h, /data-rest-add="30"/); assert.match(h, /data-rest-add="60"/); assert.doesNotMatch(h, /−15|-15초/);
+  assert.match(h, /id="rt-dial"/); assert.match(h, /data-target="90"/); assert.match(h, /data-rest-set="120"/); assert.match(h, /data-rest-set="180"/);
+  assert.match(h, /data-rest-add="-10">−10초/); assert.match(h, /data-rest-add="10">\+10초/); assert.doesNotMatch(h, /data-rest-add="30"/);
+  assert.match(h, /class="rt-cap" data-rest-panel="fix"/); assert.match(h, /class="rt-cap next" data-rest-panel="weight".*다음 세트/s);
   assert.match(h, /휴식 끝, 다음 세트 시작/); assert.match(h, /🔥/);
   assert.doesNotMatch(h, /그대로 할게요/); // 따로 버튼 없이 '그대로' 꼬리표로
 });
@@ -24,7 +25,7 @@ test('시간만 재기: 목표·알림 없음, 휴식 시간 고르기 없음', 
 });
 test('사용 안 하기: 타이머 없이 다음 세트 준비만, 문구는 바로 다음 운동 고르기', () => {
   const h = restScreenHTML(base('off'), st, opts);
-  assert.doesNotMatch(h, /rt-dial/); assert.match(h, /다음 운동 고르기/); assert.match(h, /휴식 끝, 다음 세트 시작/);
+  assert.doesNotMatch(h, /rt-dial/); assert.match(h, /rt-cap next/); assert.match(h, /휴식 끝, 다음 세트 시작/);
   assert.equal(restMode({settings: {}}), 'alarm');
 });
 test('5.1.0 다음 세트 기본값: 방금 한 세트 그대로, 방금이 웜업이면 일반 세트 갈래(지난 기록의 마지막 일반 세트)', () => {
@@ -75,9 +76,10 @@ test('볼륨은 모든 화면에서 같은 규칙(기록 합계 = 종목 성장 
 });
 
 test('2026-11-28 다음 세트를 바꾸면 바꿈 옆에 초기화, 초기화 값은 방금 한 세트 그대로', () => {
-  assert.doesNotMatch(restScreenHTML(base('alarm'), st, opts), /rest-reset/);
+  assert.doesNotMatch(restScreenHTML(base('alarm'), {...st, restPanel: 'weight'}, opts), /rest-reset/);
   const ch = {...st, sets: st.sets.map(x => ({...x, machineId: ''})), next: {...st.next, weight: 90, reps: 5, changed: true}};
-  assert.match(restScreenHTML(base('alarm'), ch, opts), /id="rest-reset">초기화<\/button><span class="rt-tag changed">바꿈/);
+  assert.match(restScreenHTML(base('alarm'), ch, opts), /바꿈 · 바꾸기/); // 5.13.31 다음 세트 칸에 '바꿈', 되돌리기는 다음 세트 창 안
+  assert.match(restScreenHTML(base('alarm'), {...ch, restPanel: 'weight'}, opts), /id="rest-reset">방금 세트 값으로 되돌리기/);
   const n = defaultNext(ch, {lastSession, db: base('alarm')});
   assert.equal(n.weight, 70); assert.equal(n.reps, 8); assert.equal(n.changed, false);
 });

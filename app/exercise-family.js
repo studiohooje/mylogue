@@ -13,6 +13,11 @@ export const EXERCISE_FAMILIES = Object.freeze([
  {name: '푸시업', items: [['기본', 'exercise:푸시업'], ['인클라인', 'exercise:인클라인 푸시업'], ['디클라인', 'exercise:디클라인 푸시업'], ['무릎', 'exercise:니 푸시업'], ['다이아몬드', 'exercise:다이아몬드 푸시업'], ['아처', 'exercise:아처 푸시업'], ['클랩', 'exercise:클랩 푸시업']]},
  {name: '바벨 데드리프트', items: [['컨벤셔널', 'exercise:데드리프트'], ['스모', 'exercise:스모 데드리프트'], ['루마니안', 'exercise:루마니안 데드리프트'], ['스티프 레그', 'exercise:스티프 레그 데드리프트'], ['디피싯', 'exercise:디피싯 데드리프트'], ['랙 풀', 'exercise:랙 풀'], ['트랩바', 'exercise:트랩바 데드리프트']]},
  {name: '덤벨 데드리프트', items: [['일반', 'exercise:덤벨 데드리프트'], ['스티프 레그', 'exercise:덤벨 스티프 레그 데드리프트'], ['루마니안', 'exercise:덤벨 루마니안 데드리프트'], ['스모', 'exercise:덤벨 스모 데드리프트']]},
+ /* 5.13.31 대표님: 머신에도 방식을 더 — 고르지 않아도 기록됨 */
+ {name: '가슴 받침 로우 머신', items: [['시티드', 'exercise:시티드 로우 머신'], ['프론트 로우', 'exercise:프론트 로우'], ['하이 로우', 'exercise:하이 로우 머신'], ['로우 로우', 'exercise:로우 로우 머신']]},
+ {name: '레그 익스텐션', items: [['양다리', 'exercise:레그 익스텐션'], ['한 다리', 'exercise:싱글 레그 레그 익스텐션']]},
+ {name: '힙 어덕션·어브덕션', items: [['안쪽(어덕션)', 'exercise:힙 어덕션'], ['바깥(어브덕션)', 'exercise:힙 어브덕션']]},
+ {name: '숄더 프레스 머신', items: [['머신', 'exercise:숄더 프레스 머신'], ['스미스', 'exercise:스미스 숄더 프레스']]},
  {name: '랫풀다운', items: [['와이드', 'exercise:랫풀다운'], ['클로즈그립', 'exercise:클로즈그립 랫풀다운'], ['언더그립', 'exercise:언더그립 랫풀다운'], ['비하인드 넥', 'exercise:비하인드 넥 풀다운'], ['머신', 'exercise:머신 랫풀다운'], ['원암 케이블', 'exercise:원암 케이블 랫풀다운']]},
  {name: '풀업', items: [['기본', 'exercise:풀업'], ['친업', 'exercise:친업'], ['뉴트럴 그립', 'exercise:뉴트럴 그립 풀업'], ['어시스트', 'exercise:어시스트 풀업']]},
  {name: '바벨 로우', items: [['기본', 'exercise:바벨 로우'], ['펜들레이', 'exercise:펜들레이 로우'], ['예이츠', 'exercise:예이츠 로우']]},

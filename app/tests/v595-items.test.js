@@ -585,3 +585,34 @@ test('5.13.29 예전 프론트 로우 머신 기록을 프론트 로우 종목�
   assert.equal(m.workouts[2], db.workouts[2], '진짜 T바 로우는 그대로');
   assert.equal(moveFrontRow(m), m, '두 번째는 바뀌는 것 없음');
 });
+
+test('5.13.31 머신 공식 이름(한글·영문)으로 찾아도 종목이 나오고, 헬스장 머신은 종목+머신 줄로', async () => {
+  const {searchExercises, EXERCISE_CATALOG} = await import('../catalog.js');
+  await import('../machines-catalog.js');
+  const ids = q => searchExercises(q).map(x => x.id);
+  assert.ok(ids('Wide Pulldown Rear').includes('exercise:와이드 풀다운'));
+  assert.ok(ids('와이드 풀다운 리어').includes('exercise:와이드 풀다운'));
+  assert.ok(ids('Front Row').includes('exercise:프론트 로우'));
+  const q = await import('../quick-entry.js');
+  const G = '헬스플러스', S = [{weight: 40, reps: 10, completed: true}];
+  const db = {settings: {gyms: [G]}, workouts: [{id: 'a', date: '2026-11-27', gymName: G, exercises: [{name: '와이드 풀다운', exerciseId: 'exercise:와이드 풀다운', machineId: 'bm:newtech-wellness:m-torture:wide-pulldown-rear', sets: S}]}], machines: [], meals: [], body: []};
+  const shared = {gymMachines: [{id: 'gx:1', modelId: 'bm:newtech-wellness:m-torture:wide-pulldown-rear', gymName: G}]};
+  const html = q.quickWorkoutHTML(db, {query: 'wide pulldown', sets: [], targets: [], live: true, workoutId: 'w', exerciseId: '', gymName: G, date: '2026-12-01'}, EXERCISE_CATALOG.map(x => ({...x})), shared, {});
+  assert.match(html, /data-q-ex="exercise:와이드 풀다운" data-q-mach="bm:newtech-wellness:m-torture:wide-pulldown-rear"[^>]*>.*?<strong>와이드 풀다운<\/strong>/s);
+});
+
+test('5.13.31 와이드 풀다운은 따로 기준 운동: 와이드 풀다운 머신은 이 종목에만, 지난 기록도 옮김', async () => {
+  const {resolveExercise} = await import('../catalog.js');
+  assert.equal(resolveExercise('와이드풀다운')?.id, 'exercise:와이드 풀다운');
+  const M = await import('../machines-catalog.js');
+  const G = 'G', shared = {gymMachines: ['wide-pulldown-rear', 'wide-pulldown-front', 'seated-row'].map((k, i) => ({id: `gx:${i}`, modelId: `bm:newtech-wellness:m-torture:${k}`, gymName: G}))};
+  assert.deepEqual(M.brandMachinesAt(shared, G, 'exercise:와이드 풀다운').map(m => m.id.split(':').pop()), ['wide-pulldown-rear', 'wide-pulldown-front']);
+  assert.ok(!M.brandMachinesAt(shared, G, 'exercise:머신 랫풀다운').some(m => /wide-pulldown/.test(m.id)));
+  const {moveOwnMachines} = await import('../domain.js');
+  const S = [{weight: 40, reps: 10, completed: true}];
+  const db = {workouts: [{id: 'a', date: '2026-11-27', exercises: [{name: '와이드 풀다운', exerciseId: 'exercise:머신 랫풀다운', machineId: 'bm:newtech-wellness:m-torture:wide-pulldown-rear', sets: S}, {name: '머신 랫풀다운', exerciseId: 'exercise:머신 랫풀다운', machineId: 'gm:lat-pulldown', sets: S}]}]};
+  const m = moveOwnMachines(db);
+  assert.equal(m.workouts[0].exercises[0].exerciseId, 'exercise:와이드 풀다운');
+  assert.equal(m.workouts[0].exercises[1].exerciseId, 'exercise:머신 랫풀다운');
+  assert.ok(M.machineNamesFor('exercise:와이드 풀다운').some(n => /Wide Pulldown Rear/.test(n)));
+});
