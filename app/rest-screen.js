@@ -214,7 +214,7 @@ export function webRestNotice(body){
     if (nativeNotif() || typeof document === 'undefined' || document.visibilityState !== 'hidden') return;
     try { if (JSON.parse(localStorage.getItem('mylogue.push') || '{}').hash) return; } catch {} /* 서버 알림이 오니 두 번 띄우지 않음 */
     if (!globalThis.Notification || Notification.permission !== 'granted') return;
-    const show = r => r?.showNotification ? r.showNotification('휴식 끝 · 마이로그', {body, tag: 'mylogue-rest', renotify: true, silent: true}) : new Notification('휴식 끝 · 마이로그', {body, silent: true});
+    const show = r => r?.showNotification ? r.showNotification('휴식 끝 · 마이로그', {body, tag: 'mylogue-rest', renotify: true, silent: true, icon: './icon-192.png', badge: './badge-96.png'/* 5.13.52: 앱이 직접 띄우는 휴식 알림도 작은 아이콘을 실루엣으로 */}) : new Notification('휴식 끝 · 마이로그', {body, silent: true});
     if (navigator.serviceWorker?.ready) navigator.serviceWorker.ready.then(show).catch(() => show(null)); else show(null);
   } catch {}
 }
