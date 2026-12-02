@@ -5,7 +5,7 @@ const at=h=>new Date(`2026-11-22T${h}:00`).toISOString();
 test('4.6.0 끼니 부르는 법: 번호 또는 시각 이름(같은 이름은 2부터 번호)',()=>{
  const g=['07:00','09:10','12:30','15:00','18:20','23:00'].map((h,i)=>({key:'k'+i,at:at(h)}));
  assert.deepEqual([...mealNames(g,'number').values()],['식사1','식사2','식사3','식사4','식사5','식사6']);
- assert.deepEqual([...mealNames(g,'slot').values()],['아침','아침 2','점심','간식','저녁','야식']);
+ assert.deepEqual([...mealNames(g,'slot').values()],['아침','간식','점심','간식','저녁','야식']); // 5.13.47 양도 봄: 같은 구간 작은 끼니 둘이면 큰 쪽(같으면 앞)이 아침, 나머지는 간식
  assert.equal(SLOT_OF(at('03:00')),'야식');
 });
 test('4.6.0 동기부여 문구: 시간대·근거·첫 기록·빈 자리',()=>{

@@ -3922,3 +3922,9 @@ main.open-ui>.mr-fold{margin-top:29px}
 
 /* 5.13.46 식사 수정: 이 식사 이름 고르기 */
 .qe-name-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.qe-name-row .chip{min-height:40px}
+/* 5.13.47 대표님 '먹었어요 오와 열': 시각 칸 폭을 고정(숫자마다 폭이 달라 버튼이 흔들림) + 버튼·시각·⋯ 사이 8px로 카드·얇은 줄 모두 같게 */
+.timeline-card-top .tl-right,.tl3-ev .tl-ev{gap:8px!important}
+.timeline-card-top .tl-right>time,.tl3-ev .tl-ev>time{flex:none;width:44px;text-align:right;margin:0!important;font-variant-numeric:tabular-nums}
+.tl-ev .tl-ok+time{margin-left:0!important}
+.timeline-card-top .tl-right>.tl-more,.tl3-ev .tl-ev>.tl-more{flex:none;width:32px;margin:0!important}
+.timeline-card-top .tl-right>.wmenu-wrap{flex:none;width:32px;margin:0!important;display:flex;justify-content:center}.timeline-card-top .tl-right>.wmenu-wrap>.wmenu-btn{width:32px;margin:0!important;padding:0!important}

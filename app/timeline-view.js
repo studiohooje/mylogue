@@ -25,10 +25,30 @@ const clock=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'�
 // 4.6.0 끼니 부르는 법(대표님: 7·9·12·15·18시처럼 여러 번 먹는 사람은 번호가 편함 → 처음 문답·설정에서 고름).
 // slot: 먹은 시각으로 아침(4~10:30)·점심(~14:30)·간식(~17)·저녁(~21)·야식. 같은 이름이 또 나오면 '간식 2'처럼 번호를 붙인다.
 export const SLOT_OF = at => { const d = new Date(at), m = Number.isNaN(d.getTime()) ? 720 : d.getHours()*60 + d.getMinutes(); return m>=240&&m<630 ? '아침' : m>=630&&m<870 ? '점심' : m>=870&&m<1020 ? '간식' : m>=1020&&m<1260 ? '저녁' : '야식'; };
-export function mealNames(groups = [], mode = 'number', picked = {}){
- const out = new Map(), seen = {};
- /* 5.13.46 대표님(김민규 님 요청): 식사 수정에서 고른 이름(아침·점심·간식·저녁·야식)이 있으면 그 식사만 그 이름 */
- groups.forEach((g, i) => { const own = picked?.[g.key]; if(mode!=='slot' && !own){ out.set(g.key, `식사${i+1}`); return; } const n = own || SLOT_OF(g.at); seen[n] = (seen[n]||0) + 1; out.set(g.key, seen[n]>1 ? `${n} ${seen[n]}` : n); });
+/* 5.13.47 대표님(사례 확인 후 확정): '이름으로'는 시각만 보지 않고 양도 본다.
+   구간 아침 04–10:30 · 점심 10:30–14:30 · 간식 14:30–17 · 저녁 17–21 · 야식 21–04, 큰 끼니 = 하루 목표의 15%(목표 없으면 300kcal) 이상.
+   아침·점심·저녁·야식 구간: 가장 큰 식사가 그 이름(양이 적어도), 큰 끼니가 둘 이상이면 시각 순서로 '저녁·저녁 2', 나머지 작은 건 간식.
+   간식 구간: 그날 점심이 없고 크면 '점심'(늦은 점심), 아니면 간식. 간식은 번호 없음. 예정 식사도 같게. 식사 수정에서 고른 이름이 늘 먼저. */
+const kcalOf = g => (g.items||[]).reduce((s, x) => s + (Number(x.calories)||0), 0);
+export function autoMealNames(groups = [], goal = 0){
+ const thr = Number(goal) > 0 ? Number(goal) * 0.15 : 300, out = new Map(), win = {};
+ for(const g of groups) (win[SLOT_OF(g.at)] ||= []).push(g);
+ const byTime = (a, b) => String(a.at).localeCompare(String(b.at));
+ for(const name of ['아침', '점심', '저녁', '야식']){
+  const list = (win[name]||[]).slice().sort(byTime); if(!list.length) continue;
+  const bigs = list.filter(g => kcalOf(g) >= thr);
+  if(bigs.length >= 2) bigs.forEach((g, i) => out.set(g.key, i ? `${name} ${i+1}` : name));
+  else { const top = list.reduce((a, g) => kcalOf(g) > kcalOf(a) ? g : a, list[0]); out.set(top.key, name); }
+  for(const g of list) if(!out.has(g.key)) out.set(g.key, '간식');
+ }
+ let lateLunch = !(win['점심']||[]).length;
+ for(const g of (win['간식']||[]).slice().sort(byTime)){ if(lateLunch && kcalOf(g) >= thr){ out.set(g.key, '점심'); lateLunch = false; } else out.set(g.key, '간식'); }
+ return out;
+}
+export function mealNames(groups = [], mode = 'number', picked = {}, goal = 0){
+ const out = new Map(), auto = mode === 'slot' ? autoMealNames(groups.filter(g => !picked?.[g.key]), goal) : null; // 직접 고른 식사는 빼고 나머지끼리
+ /* 5.13.46 식사 수정에서 고른 이름(아침·점심·간식·저녁·야식)이 있으면 그 식사만 그 이름 */
+ groups.forEach((g, i) => { const own = picked?.[g.key]; out.set(g.key, own || (auto ? auto.get(g.key) : `식사${i+1}`)); });
  return out;
 }
 // 4.7.0 헤일로 옆 '이번 주 n일 기록'(연속 기록 대신 — 하루 빠져도 끊기지 않는 말)
@@ -73,7 +93,7 @@ export function renderHomeTimeline(db,date,opts={}){
  const pf=prefsOf(db);
  // 4.12 운동 대략 소모 칼로리: 그날까지의 최근 체중으로
  const bw=[...(db.body||[])].filter(x=>x.weight&&String(x.date)<=date).sort((a,b)=>String(a.date).localeCompare(String(b.date))).at(-1)?.weight||null;
- const groups=mealGroups((db.meals||[]).filter(m=>m.date===date));const mealNm=mealNames(groups,pf.mealLabel,db.settings?.mealNames);const workouts=(db.workouts||[]).filter(w=>w.date===date);
+ const groups=mealGroups((db.meals||[]).filter(m=>m.date===date));const mealNm=mealNames(groups,pf.mealLabel,db.settings?.mealNames,db.settings?.calorieGoal);const workouts=(db.workouts||[]).filter(w=>w.date===date);
  /* 5.13.45 대표님: 타임라인 필터(기본 운동·식단만, 계정에 저장) + 영양제·음주·장 리듬·수치는 얇은 한 줄 */const tf=tlFilter(db);
  const events=[...(tf.meal?groups.map((g,i)=>({type:'meal',at:g.at,group:g,index:i+1})):[]),...(tf.workout?workouts.map(w=>({type:'workout',at:w.rest?'':when(w),workout:w})):[]),...schedRows(db,date,opts.events||[],groups,workouts,{next:opts.eventsNext||[],ddays:opts.ddays||[]}).filter(e=>schedShown(db,e)).map(e=>({type:'ev',at:evAt(e,date),ev:e})),...extraRows(db,date,opts.today||date).map(r=>({type:'x',at:r.at,html:r.html})),...(tf.coach?(opts.coach||[]):[]).map(x=>{const t=String(x.startAt||'').slice(11,16);return {type:'x',at:`${date}T${t}:00`,html:slimRow({cls:'tl3-coach',ico:'<i style="display:block;width:8px;height:8px;border-radius:50%;background:#ff9466"></i>',color:'#ff9466',title:'코치 수업',sub:x.trainerName||'',time:t,more:'data-page="calendar"'})}})].sort((a,b)=>a.at.localeCompare(b.at));
  const cards=events.map(item=>{if(item.type==='x')return item.html;if(item.type==='ev')return evRowHTML(item.ev);const kind=item.type==='meal'?'meal':item.workout?.rest?'rest':'workout';return tl3Wrap(kind,(()=>{
