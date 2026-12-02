@@ -36,7 +36,7 @@ test('불가리안 스플릿 스쿼트는 0kg부터 한 손 중량을 기록한�
 test('아틀라스는 척추기립근을 등과 구분하고 미표시 부위를 숨기지 않는다',()=>{
  const map=muscleMapHTML(['glutes','hamstrings'],['erectors','adductors']);
  assert.match(map,/척추기립근/);
- assert.match(map,/그림에 표시되지 않는 부위: 내전근/);
+ assert.match(anatomySvg([],['adductors'],{side:'front'}),/내전근 보조 타깃/); // 5.13.39 내전근도 그림에 그림
  assert.match(anatomySvg(['erectors'],[],{side:'back'}),/척추기립근 주 타깃/);
  assert.doesNotMatch(anatomySvg(['erectors'],[],{side:'front'}),/척추기립근 주 타깃/);
 });

@@ -3706,3 +3706,28 @@ main.open-ui>.mr-fold{margin-top:29px}
 /* 5.13.39 식사 시각 +30분·+1시간(대표님) — 좁으면 옮기기 칩 4개를 다음 줄에 고르게 */
 .qe-shift{display:flex;gap:6px}
 @media(max-width:650px){.qe-time-row{flex-wrap:wrap!important}.qe-shift{flex:1 1 100%}.qe-shift .chip{flex:1 1 0!important;justify-content:center}}
+/* 5.13.39 운동 상세: 근육 지도는 한 번(상자 하나만), 운동 칸은 위아래 18 · 줄 간격 같게(대표님: 줄·칸 간격) */
+.card.wd-map{padding:0!important;border:0!important;background:none!important;box-shadow:none!important}.card.wd-map .atlas-block{margin:0}
+.card.wd-ex h3{margin:0 0 4px!important}.card.wd-ex .ex-cues{margin:0 0 4px!important}
+.card.wd-ex .record{padding:10px 0!important;min-height:0!important}.card.wd-ex .record:last-child{padding-bottom:0!important;border-bottom:0!important}
+.card.wd-ex>.sub{margin:8px 0 0}
+.card.wd-map .anatomy-map{max-height:240px}
+/* 5.13.39 대표님: 타임라인 카드는 ⋯ 말고 아무 데나 누르면 그 화면(식단·운동)으로 */
+.timeline-card.tl-go{cursor:pointer}
+/* 5.13.40 타임라인 안 일정 줄 — 그날 기록이 메인이라 얇게(대표님) */
+.tl3-step.tl3-ev{padding-top:2px!important;padding-bottom:2px!important;cursor:pointer}
+.tl3-ev .tl3-body{padding-top:0!important;padding-bottom:0!important}
+.tl3-ev .tl3-axis{padding-top:0!important}
+.tl3-ev .tl3-ico{background:none!important;border:0!important;box-shadow:none!important;height:32px!important;display:grid!important;place-items:center}
+.tl3-ev .tl3-ico i{display:block;width:8px;height:8px;border-radius:50%}
+.tl-ev{display:flex;align-items:center;gap:8px;min-height:32px;min-width:0}
+.tl-ev b{font-size:14px;font-weight:700;color:#edf4f8;white-space:nowrap}
+.tl-ev small{font-size:12px;color:#aec4d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tl-ev time{margin-left:auto;flex:none;font-size:13px;font-weight:750;color:#a9bbce;font-variant-numeric:tabular-nums}
+.timeline-section .section-title{display:flex;align-items:center;justify-content:space-between}
+.tl-sched-link{background:none;border:0;padding:0 2px;min-height:44px;color:#7fe7dc;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.tl-ev time{margin-right:36px}
+/* 넓은 화면(타임라인 여러 칸)에선 일정 줄을 칸에 섞지 않고 맨 위에 얇은 줄로 모음 */
+@media(min-width:1000px){.timeline-list>.tl3-ev{grid-column:1/-1;order:-1;border-top:0!important}}
+.tl-ev .tl-ev-hide{flex:none;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0 2px;min-height:32px;color:#8796b3;font:inherit;font-size:12px;cursor:pointer}
+.tl-ev time.dd{color:#b8aaf2}

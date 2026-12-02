@@ -313,12 +313,14 @@ export function remoteFrom(full,baseline,rows,cursor=0){
 }
 /* 5.13.38 대표님(사용량 바로잡기): 같은 기기에서 창·탭을 여러 개 열면 창마다 동시에 기록을 맞춰(처음 쓰는 기기면 창마다 전체 775건) 읽기가 몇 배로 늘었다.
    → 한 기기에서는 한 번에 한 창만 맞추고, 나머지 창은 잠시 뒤 '바뀐 것만' 맞춘다 */
-export async function synchronize(db, save, choices={}) {
+export async function synchronize(db, save, choices={}, opts={}) {
   const locks=globalThis.navigator?.locks;
-  if(!locks?.request)return syncOnce(db,save,choices);
-  return locks.request('mylogue-sync',{ifAvailable:true},lock=>{if(!lock){const e=Error('다른 창에서 맞추는 중이에요.');e.busy=true;throw e}return syncOnce(db,save,choices)});
+  if(!locks?.request)return syncOnce(db,save,choices,opts);
+  return locks.request('mylogue-sync',{ifAvailable:true},lock=>{if(!lock){const e=Error('다른 창에서 맞추는 중이에요.');e.busy=true;throw e}return syncOnce(db,save,choices,opts)});
 }
-async function syncOnce(db, save, choices={}) {await fsReady();
+/* 5.13.40 대표님(사용량 획기적으로): pushOnly = 이 기기에서 바뀐 것만 보내고 서버에서 받지는 않는다(저장할 때마다 '최근 바뀐 것'을 다시 읽던 것 막기).
+   다른 기기가 같은 기록을 바꿨으면 보내기 트랜잭션의 리비전 확인에서 걸려(e.stale) 바로 받아 오기로 다시 맞춘다. 받아 오기는 앱을 열 때·돌아올 때만 */
+async function syncOnce(db, save, choices={}, {pushOnly=false}={}) {await fsReady();
   const user=auth?.currentUser;
   if(!user||user.uid!==storageAccount())throw Error('먼저 로그인해 주세요.');
   if(cloudState.approval!=='approved')throw Error('계정 이용 승인 후 동기화를 사용할 수 있어요.');
@@ -333,7 +335,7 @@ async function syncOnce(db, save, choices={}) {await fsReady();
      이제는 지난번 이후 바뀐 기록만 읽는다(서버 updatedAt 기준, 10분 겹쳐 읽기). 기준(baseline)이 없거나 7일이 지나면 한 번 전체. */
   const cursorKey=scopedKey('mylogue.cloud.cursor'),fullKey=scopedKey('mylogue.cloud.full-at'),cursor=Number(localStorage.getItem(cursorKey))||0,fullAt=Number(localStorage.getItem(fullKey))||0;
   /* 5.13.38 전체 다시 읽기 7일 → 30일(바뀐 것만 읽기가 서버 시각 기준이라 놓치는 건이 없고, 전체는 775건이 넘어 비쌈) */const full=!Object.keys(baseline).length||!cursor||Date.now()-fullAt>30*864e5;
-  const snapshot=meterSnap(await fsSDK.getDocsFromServer(full?collection:fsSDK.query(collection,fsSDK.where('updatedAt','>',fsSDK.Timestamp.fromMillis(cursor-10*60e3)))),full?'syncFull':'sync');
+  const skipPull=pushOnly&&!full;/* 겹쳐 읽기 10분 → 2분(서버 시각 기준이라 늦게 보이는 건 몇 초뿐) */const snapshot=skipPull?{forEach(){}}:meterSnap(await fsSDK.getDocsFromServer(full?collection:fsSDK.query(collection,fsSDK.where('updatedAt','>',fsSDK.Timestamp.fromMillis(cursor-2*60e3)))),full?'syncFull':'sync');
   const rows=[];snapshot.forEach(doc=>{const value=doc.data();rows.push({id:doc.id,revision:value.revision,payload:value.payload,t:value.updatedAt?.toMillis?.()})});
   const {remote,maxSeen}=remoteFrom(full,baseline,rows,cursor);
   /* 5.13.31 보류한 기록의 서버 값은 따로 기억해 둔다 — 바뀐 것만 읽어도 그 건의 서버 값을 놓치지 않게(안 그러면 이 기기 값이 몰래 덮어씀) */
@@ -360,7 +362,7 @@ async function syncOnce(db, save, choices={}) {await fsReady();
   for(const part of chunk(plan.writes,SYNC_CHUNK))await fsSDK.runTransaction(firestore,async tx=>{
     const refs=part.map(w=>fsSDK.doc(collection,w.key));
     const docs=await Promise.all(refs.map(ref=>tx.get(ref)));meter('syncTx',docs.length);
-    for(let i=0;i<docs.length;i++)if((docs[i].exists()?docs[i].data().revision:0)!==part[i].expectedRevision)throw Error('다른 기기에서 기록을 수정했어요. 다시 동기화하고 변경 내용을 확인해 주세요.');
+    for(let i=0;i<docs.length;i++)if((docs[i].exists()?docs[i].data().revision:0)!==part[i].expectedRevision)throw Object.assign(Error('다른 기기에서 기록을 수정했어요. 다시 동기화하고 변경 내용을 확인해 주세요.'),{stale:true});
     for(let i=0;i<refs.length;i++){
       const w=part[i];
       tx.set(refs[i],{revision:w.expectedRevision+1,payload:w.payload,updatedAt:fsSDK.serverTimestamp()});

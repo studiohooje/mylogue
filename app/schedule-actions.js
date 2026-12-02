@@ -81,6 +81,9 @@ export function schedClick(t){
   if(d.schedView){ $s.schedView = d.schedView === 'w' ? 'w' : 'm'; try{ localStorage.setItem('mylogue.schedView', $s.schedView); }catch{} $f.render(); return true; }
   if(d.schedWk){ $s.schedWk = addDays(mondayOf($s.schedWk || $s.selectedDate), Number(d.schedWk) * 7); $f.render(); return true; }
   if(d.dayact !== undefined){ const [date, id, v] = d.dayact.split('|'), t = $f.today(), list = actsOf($s.db).map(a => { if(a.id !== id) return a; const dates = Object.fromEntries(Object.entries(a.dates || {}).filter(([k]) => k >= t && k !== date)); if(v) dates[date] = v; return {...a, dates}; }); const sc0 = $s.db.settings?.schedule || {}, rot = sc0.rot; $s.db = $f.save(withSched($s.db, {acts: list, ...(rot?.addons?.length ? {rot: {...rot, addons: []}} : {})})); $f.render(); return true; }
+  /* 5.13.40 대표님: 생리 주기 — 타임라인에서 바로 숨기기, 다시 보이기는 설정 › 화면 */
+  if(d.periodHide !== undefined){ $s.db = $f.save(withSched($s.db, {hidePeriod: true})); $f.render(); $f.toast('타임라인에서 숨겼어요. 설정 › 화면에서 다시 보이게 할 수 있어요.'); return true; }
+  if(d.periodShow !== undefined){ $s.db = $f.save(withSched($s.db, {hidePeriod: !$s.db.settings?.schedule?.hidePeriod})); $f.render(); return true; }
   /* 5.13.39 그날만 부위 고르기 */
   if(d.onceOpen){ const ov = $s.db.settings?.schedule?.rot?.days?.[d.onceOpen] || ''; $s.onceDate = d.onceOpen; $s.onceParts = String(ov).startsWith('x:') ? ov.slice(2).split('·') : []; $f.render(); return true; }
   if(d.oncePart){ const x = d.oncePart, cur = $s.onceParts || []; $s.onceParts = x === '전신' ? (cur.includes('전신') ? [] : ['전신']) : cur.includes(x) ? cur.filter(y => y !== x) : [...cur.filter(y => y !== '전신'), x]; $f.render(); return true; }

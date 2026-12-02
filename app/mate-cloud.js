@@ -85,18 +85,26 @@ export async function listPosts(roomId, n = 80){
   const c = await firestoreContext(), fs = c.fs, key = `mylogue.mate.posts.${c.user.uid}.${roomId}`, col = fs.collection(c.db, 'rooms', roomId, 'posts');
   const conv = d => { const x = d.data(); return {id: d.id, ...x, takenAt: ms(x.takenAt), createdAt: ms(x.createdAt) || Date.now()}; };
   let cache = postCache.get(key); if(!cache) try{ cache = JSON.parse(globalThis.localStorage?.getItem(key) || 'null'); }catch{}
-  const fresh = cache && Array.isArray(cache.posts) && Date.now() - cache.full < 30 * 60e3;
+  /* 5.13.40 대표님(사용량 획기적으로): 방을 열 때마다 최근 20개(또는 80개)를 다시 받던 것 → 받은 글은 하루 동안 다시 쓰고, 새 글만 받는다. 최근 20개의 반응·삭제 맞추기는 10분에 한 번만 */
+  const fresh = cache && Array.isArray(cache.posts) && Date.now() - cache.full < 24 * 36e5;
   let posts;
   if(fresh){
     /* 5.13.39 새 글만 받으면 최근 글의 반응·삭제가 30분 동안 안 보였다 → 최근 20개는 서버 값으로 맞춘다 */
     const newest = Math.max(0, ...cache.posts.map(p => p.createdAt || 0));
+    if(Date.now() - (cache.recent || cache.full || 0) < 10 * 60e3){
+      const snap = meterSnap(await fs.getDocs(fs.query(col, fs.where('createdAt', '>', fs.Timestamp.fromMillis(newest)), fs.orderBy('createdAt', 'asc'), fs.limit(n))),'mate');
+      const add = snap.docs.map(conv), ids = new Set(add.map(p => p.id));
+      posts = [...cache.posts.filter(p => !ids.has(p.id)), ...add].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).slice(-n); cache = {...cache, posts};
+      postCache.set(key, cache); try{ globalThis.localStorage?.setItem(key, JSON.stringify(cache)); }catch{}
+      return posts;
+    }
     const snap = meterSnap(await fs.getDocs(fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(20))),'mate');
     const add = snap.docs.map(conv).reverse(), ids = new Set(add.map(p => p.id)), oldest = add[0]?.createdAt || 0;
-    if(add.length === 20 && oldest > newest){ posts = add; cache = {full: Date.now(), posts}; }
-    else { posts = [...cache.posts.filter(p => !ids.has(p.id) && !(p.createdAt >= oldest && add.length)), ...add].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).slice(-n); cache = {full: cache.full, posts}; }
+    if(add.length === 20 && oldest > newest){ posts = add; cache = {full: Date.now(), recent: Date.now(), posts}; }
+    else { posts = [...cache.posts.filter(p => !ids.has(p.id) && !(p.createdAt >= oldest && add.length)), ...add].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).slice(-n); cache = {full: cache.full, recent: Date.now(), posts}; }
   } else {
     const snap = meterSnap(await fs.getDocs(fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(n))),'mate');
-    posts = snap.docs.map(conv).reverse(); cache = {full: Date.now(), posts};
+    posts = snap.docs.map(conv).reverse(); cache = {full: Date.now(), recent: Date.now(), posts};
   }
   postCache.set(key, cache); try{ globalThis.localStorage?.setItem(key, JSON.stringify(cache)); }catch{}
   return posts;

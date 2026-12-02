@@ -147,11 +147,12 @@ export async function submitCatalogRequest(input,photos={},{id:fixedId=''}={}){
  return id;
 }
 
-export async function listCatalogRequests({admin=false}={}){
+/* 5.13.40 대표님(사용량 획기적으로): pendingOnly면 처리할 요청만(보통 0~몇 건) — 앱을 열 때마다 전체 요청(수백 건)을 받던 것을 막음 */
+export async function listCatalogRequests({admin=false,pendingOnly=false}={}){
  const ctx=await context();
  if(admin&&!isCatalogAdmin(ctx.user))throw Error('관리자 계정만 전체 요청을 볼 수 있어요.');
  const ref=ctx.db.collection(ctx.firestore,'catalogRequests');
- const query=admin?ref:ctx.db.query(ref,ctx.db.where('requesterUid','==',ctx.user.uid));
+ const query=admin?(pendingOnly?ctx.db.query(ref,ctx.db.where('status','in',['pending','in_review'])):ref):ctx.db.query(ref,ctx.db.where('requesterUid','==',ctx.user.uid));
  const snapshot=meterSnap(await ctx.db.getDocsFromServer(query),'catalog');
  return snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
 }

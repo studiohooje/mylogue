@@ -41,7 +41,7 @@ test('예정 기록: 미래 시각이면 planned, 합계·헤일로에서 빠지
  assert.equal(plannedMeals(db, D).totals.calories, 120);
  assert.equal(dayRecords(actualDB(db), D).length, 1);
  const html = renderHomeTimeline({...db, settings:{}}, D, {planned:plannedMeals(db, D).totals, plannedCount:1, showPlanned:false});
- assert.match(html, /timeline-card planned/);
+ assert.match(html, /timeline-card tl-go planned/);
  assert.match(html, /data-plan-confirm="meal:g1"/);
  assert.match(html, /plan-toggle/);
  assert.equal(planItems(db, Date.parse(`${D}T12:30:00`)).length, 0, '1시간 전에는 알림 없음');
