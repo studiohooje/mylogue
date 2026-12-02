@@ -3928,3 +3928,9 @@ main.open-ui>.mr-fold{margin-top:29px}
 .tl-ev .tl-ok+time{margin-left:0!important}
 .timeline-card-top .tl-right>.tl-more,.tl3-ev .tl-ev>.tl-more{flex:none;width:32px;margin:0!important}
 .timeline-card-top .tl-right>.wmenu-wrap{flex:none;width:32px;margin:0!important;display:flex;justify-content:center}.timeline-card-top .tl-right>.wmenu-wrap>.wmenu-btn{width:32px;margin:0!important;padding:0!important}
+/* 5.13.49 대표님(폰 화면): 버튼 없는 얇은 줄(먹은 영양제·수치·일정)도 시각·⋯를 오른쪽 끝 같은 세로줄에 — 글자가 짧으면 시각이 글자 뒤에 붙던 것 */
+.tl3-ev .tl-ev>small{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl3-ev .tl-ev>time{margin-left:auto!important}
+.tl3-ev .tl-ev>.tl-ok{margin-left:auto!important}
+.tl3-ev .tl-ev>small+.tl-ok,.tl3-ev .tl-ev>.tl-ok+time{margin-left:0!important}
+.tl3-ev .tl-ev>small+time{margin-left:0!important}
