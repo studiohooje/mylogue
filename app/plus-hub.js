@@ -1,7 +1,7 @@
 // 5.13.38 대표님(플러스 점검 C, 목업 확정): 분석 맨 위 '마이로그 플러스' 모음 칸.
 // '이번 주 한 장'(운동·식단 한 가지·지난주 제안 결과)은 항상 보이고, 도구 10개는 접었다 폈다(펼친 상태 기억).
 // 무료는 같은 자리에 미리보기와 열려 있는 도구만, 나머지는 회색 + '플러스'. 이 파일은 app.js를 import하지 않는다.
-import {exGrowth, dietCause} from './insight-engine.js';
+import {exGrowth, dietCause, weekFocus} from './insight-engine.js';
 import {actualDB, workoutTotals} from './domain.js';
 import {FEATURES, PRICE} from './plan.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -33,14 +33,14 @@ export function weekCard(db, today){
   const ws = (A.workouts || []).filter(w => !w.planned && !w.rest && w.date >= from && w.date <= today);
   const sets = ws.reduce((a, w) => a + (workoutTotals(w).sets || 0), 0), g = exGrowth(A, today), d = dietCause(A, today);
   const work = ws.length ? `운동 ${new Set(ws.map(w => w.date)).size}번 · ${sets}세트${g && /힘 \+/.test(g.title) ? ` — ${strip(g.title).split(',')[0]}` : ''}` : '';
-  const one = d?.detail?.find(x => x[0] === '이번 주 한 가지');
-  const diet = d ? `${strip(d.title).replace(/ — 가장 큰 몫은.*/, '')}${one ? ` → 이번 주 한 가지: ${one[1]}` : ''}` : '';
+  const diet = d ? strip(d.title).replace(/ — 가장 큰 몫은.*/, '') : '';
   return {work, diet, m: d?.m || null, from};
 }
 
 export function plusHubHTML({db = {}, today = '', plus = false, open = false, info = false, prev = null, can = () => true} = {}){
-  const wk = mondayOf(today), c = weekCard(db, today), res = plus ? suggestionResult(prev, c, wk) : null;
-  const lines = plus ? [c.work, c.diet, res?.text].filter(Boolean) : [c.work].filter(Boolean);
+  /* 5.13.41 대표님: '지난주 한 가지 → 결과'와 '이번 주 한 가지'는 여기 한 곳(식사 기록·단백질·운동·늦은 식사 중 하나, 기록만으로 정해져 기기마다 같음) */
+  const c = weekCard(db, today), f = plus ? weekFocus(actualDB(db), today) : null, nowOne = f?.detail?.find(x => x[0] === '이번 주 한 가지');
+  const lines = plus ? [c.work, c.diet, f && f.detail?.some(x => x[0] === '지난주 결과') ? f.title : '', nowOne ? `이번 주 한 가지: ${nowOne[1]}` : ''].filter(Boolean) : [c.work].filter(Boolean);
   const body = lines.length ? lines.map(l => `<span>${esc(l)}</span>`).join('') : '<span class="ph-empty">운동이나 식단을 며칠 남기면 이번 주 한 장이 만들어져요.</span>';
   const tools = HUB_TOOLS.map(([n, ic, key, f]) => { const ok = !f || can(f); return `<button type="button" class="ph-t${ok ? '' : ' lock'}" data-pg-sec="${key}"><i aria-hidden="true">${ic}</i><span>${esc(n)}${ok ? '' : '<small>플러스</small>'}</span></button>`; }).join('');
   const infoHTML = info ? `<div class="ph-info"><b>플러스에서 달라지는 것</b><ul>${FEATURES.map(f => `<li><span>${esc(f.name)}</span><small>무료 ${f.free === 0 ? '잠금' : f.free === Infinity ? '전부' : f.free + (f.ai ? '번' : '')} · 플러스 ${f.plus === Infinity ? '전부' : f.plus + (f.ai ? '번' : '')}</small></li>`).join('')}</ul><p class="hint">월 ${PRICE.monthly.toLocaleString('ko-KR')}원 예정 · 결제는 준비 중이라 지금은 운영자가 켜 드려요.</p></div>` : '';

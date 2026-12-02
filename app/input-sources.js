@@ -8,6 +8,12 @@ const KEY = () => scopedKey('mylogue.aiPhotoDay');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function read(){ try{ const v = JSON.parse(globalThis.localStorage?.getItem(KEY()) || 'null'); return v && v.date === today() ? v : {date: today(), used: 0}; }catch{ return {date: today(), used: 0}; } }
 export function photoQuota(plus = false){ const limit = plus ? PHOTO_PER_DAY.plus : PHOTO_PER_DAY.free, used = read().used; return {limit, used, left: Math.max(0, limit - used)}; }
+// 5.13.41 체중계 읽기: 사진 기록과 따로 하루 무료 2번·플러스 10번(서버 LIMIT_SCALE과 같게)
+export const SCALE_PER_DAY = {free: 2, plus: 10};
+const SKEY = () => scopedKey('mylogue.aiScaleDay');
+function readS(){ try{ const v = JSON.parse(globalThis.localStorage?.getItem(SKEY()) || 'null'); return v && v.date === today() ? v : {date: today(), used: 0}; }catch{ return {date: today(), used: 0}; } }
+export function scaleQuota(plus = false){ const limit = plus ? SCALE_PER_DAY.plus : SCALE_PER_DAY.free, used = readS().used; return {limit, used, left: Math.max(0, limit - used)}; }
+export function useScale(left = null){ const v = readS(); v.used = left == null ? v.used + 1 : Math.max(v.used + 1, scaleQuota().limit - left); try{ globalThis.localStorage?.setItem(SKEY(), JSON.stringify(v)); }catch{} return v.used; }
 export function usePhoto(){ const v = read(); v.used += 1; try{ globalThis.localStorage?.setItem(KEY(), JSON.stringify(v)); }catch{} return v.used; }
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));

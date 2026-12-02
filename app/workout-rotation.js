@@ -126,7 +126,7 @@ export function forecast(db, today, days = 14){
 export function rotPlanFor(db, date, today){
   const f = forecast(db, today, Math.max(14, Math.round((new Date(`${date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 864e5) + 1))[date];
   if(!f || f.none) return null;
-  if(f.off) return {title: '불가', parts: [], off: true, rest: true, from: 'rot'};
+  if(f.off) return {title: '못 가요', parts: [], off: true, rest: true, from: 'rot'};
   const s = f.slot;
   return {title: slotTitle(s), parts: s.rest ? [] : [...(s.parts || [])], rest: !!s.rest, items: s.items || [], addons: f.addons || [], from: 'rot', auto: !!s.auto};
 }

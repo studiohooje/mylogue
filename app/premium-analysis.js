@@ -91,8 +91,8 @@ export const weightDrivers = memo(function weightDrivers(db = {}, today){
   const out = [];
   for(const [label, test] of rules){
     const yes = days.filter(x => test(x) === true).map(x => x.res), no = days.filter(x => test(x) === false).map(x => x.res);
-    if(yes.length < 3 || no.length < 3) continue;
-    const delta = avg(yes) - avg(no); if(Math.abs(delta) < 0.05) continue;
+    /* 5.13.41 플러스 점검 B: 3번씩으로 결론 내던 것 → 각각 7번 이상, 0.1kg 미만 차이는 매일 흔들림이라 빼기 */if(yes.length < 7 || no.length < 7) continue;
+    const delta = avg(yes) - avg(no); if(Math.abs(delta) < 0.1) continue;
     out.push({label, delta, n: yes.length});
   }
   return {rows: out.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 4), days: days.length};
@@ -101,8 +101,8 @@ export const weightDrivers = memo(function weightDrivers(db = {}, today){
 export function driversHTML(r){
   const rows = r?.rows || [];
   const max = Math.max(0.3, ...rows.map(x => Math.abs(x.delta)));
-  const body = rows.length ? `<div class="pa-corr">${rows.map(x => `<div><span>${esc(x.label)}</span><i aria-hidden="true"><em style="${x.delta < 0 ? `right:50%;width:${Math.abs(x.delta) / max * 50}%;background:#6fd6a3` : `left:50%;width:${x.delta / max * 50}%;background:#f2a98a`}"></em></i><b class="${x.delta < 0 ? 'dn' : 'up'}">${sgn(x.delta)}kg</b><small>${x.n}번 · ${x.delta < 0 ? '다른 날보다 가벼웠어요' : '다른 날보다 무거웠어요 — 대부분 수분이라 2~3일이면 돌아와요'}</small></div>`).join('')}</div>` : `<p class="hint">체중과 식단·운동 기록이 같은 날에 더 쌓이면 보여 드려요(최근 8주, 다음 날 체중이 있는 날 ${r?.days || 0}일).</p>`;
-  return `<section class="section ttl-sec"><div class="section-title"><h3>무엇이 내 체중을 움직였나<i class="i-tip" tabindex="0" title="최근 8주 내 기록에서 찾은 관계예요. 다음 날 체중이 그 전 7일 평균보다 얼마나 달랐는지 비교했어요. 원인이라고 단정하진 않아요.">ⓘ</i></h3><span class="pa-badge plus-cap">✦ 플러스</span></div><div class="card pa-card"><p class="hint" style="margin-top:0">최근 8주 내 기록에서 찾은 관계예요. 다음 날 체중이 그 전 7일 평균보다 얼마나 달랐는지 비교했어요. 원인이라고 단정하진 않아요.</p>${body}</div></section>`;
+  const body = rows.length ? `<div class="pa-corr">${rows.map(x => `<div><span>${esc(x.label)}</span><i aria-hidden="true"><em style="${x.delta < 0 ? `right:50%;width:${Math.abs(x.delta) / max * 50}%;background:#6fd6a3` : `left:50%;width:${x.delta / max * 50}%;background:#f2a98a`}"></em></i><b class="${x.delta < 0 ? 'dn' : 'up'}">${sgn(x.delta)}kg</b><small>${x.n}번 · ${x.delta < 0 ? '다른 날보다 가벼웠어요' : '다른 날보다 무거웠어요'}</small></div>`).join('')}</div>` : `<p class="hint">체중과 식단·운동 기록이 같은 날에 더 쌓이면 보여 드려요(최근 8주, 다음 날 체중이 있는 날 ${r?.days || 0}일).</p>`;
+  return `<section class="section ttl-sec"><div class="section-title"><h3>무엇이 내 체중을 움직였나<i class="i-tip" tabindex="0" title="최근 8주 내 기록에서 찾은 관계예요. 다음 날 체중이 그 전 7일 평균보다 얼마나 달랐는지 비교했어요. 원인이라고 단정하진 않아요.">ⓘ</i></h3><span class="pa-badge plus-cap">✦ 플러스</span></div><div class="card pa-card">${body}</div></section>`;
 }
 
 // 이번 달 vs 지난 달(같은 날짜까지)

@@ -132,7 +132,7 @@ function cellLines(db, date, today) {
   /* 2026-11-29 리모델링: 한 것은 채운 칸(w·r), 예정은 점선 칸(p·pr·x·c·pm) */
   if (real.length) lines.push(['w', (real.map(w => w.title).filter(Boolean).join(' ') || daySummary(real)).replace(/웨이트\(([^)]*)\)/g, '$1').replace(/ \+ /g, ' '), '', '', `${real.reduce((a, w) => a + (w.exercises || []).length, 0)}종목`]);
   else if ((db.workouts || []).some(w => w.date === date && w.rest) || (db.settings?.restDates || []).includes(date)) lines.push(['r', '휴식', '', '', '의도적 휴식']);
-  else if (date >= today) { const p = planFor(db, date); if (p) { if (!(p.rest && (p.addons || []).length)) lines.push([p.off ? 'x' : p.rest ? 'pr' : 'p', p.off ? '불가' : p.closed ? `${p.title}·휴관` : p.title, '', '', p.off || p.rest ? '' : p.items?.length ? `루틴 ${p.items.length}종목` : p.from === 'rot' ? '부위만' : '']); for (const a of p.addons || []) lines.push(['c', a.title || a.kind || '유산소', ACT_COLOR[a.kind] || ACT_COLOR['유산소'], '', a.min ? `${a.min}분` : '']); } }
+  else if (date >= today) { const p = planFor(db, date); if (p) { if (!(p.rest && (p.addons || []).length)) lines.push([p.off ? 'x' : p.rest ? 'pr' : 'p', p.off ? '못 가요' : p.closed ? `${p.title}·휴관` : p.title, '', '', p.off || p.rest ? '' : p.items?.length ? `루틴 ${p.items.length}종목` : ''/* 5.13.41 '부위만'은 뜻을 알기 어려워 뺌(종목을 정한 날만 '루틴 n종목') */]); for (const a of p.addons || []) lines.push(['c', a.title || a.kind || '유산소', ACT_COLOR[a.kind] || ACT_COLOR['유산소'], '', a.min ? `${a.min}분` : '']); } }
   if (date >= today) { const pm = (db.meals || []).filter(m => m.date === date && m.planned); if (pm.length) { const g = mealGroups(pm); lines.push(['pm', `${g.length > 1 ? `식사 예정 ${g.length}` : '식사 예정'}`, '', '', `${Math.round(mealTotals(pm).calories).toLocaleString('ko-KR')}kcal`]); } }
   for (const e of eventsOn(db, date)) if (e.kind !== 'workout') lines.push(['e', e.kind === 'meal' && e.alcohol ? `${e.title}🍺` : e.kind === 'period' ? '생리' : e.title, e.color, !e.time, e.time || '', e.id]);
   return lines;
@@ -194,9 +194,9 @@ export function schedMenuHTML(db, today) {
 }
 const mondayOf = d => addDays(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7));
 export function weekViewHTML(db, start, today) {
-  const s0 = mondayOf(start), e0 = addDays(s0, 13); /* 이번 주와 다음 주(2주) — 예정이 앞으로 쌓이므로 */
+  const s0 = mondayOf(start), e0 = addDays(s0, 6); /* 5.13.41 대표님(전수검사): '주' 보기는 한 주(월~일). 다음 주는 › 로 */
   let rows = '';
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 7; i++) {
     const d = addDays(s0, i), dt = new Date(`${d}T12:00:00`), wd = dt.getDay(), ls = cellLines(db, d, today), tone = dayTone(d);
     rows += `<div class="wk2-r${d === today ? ' t' : ''}${d > today ? ' f' : ''}${tone ? ' ' + tone : ''}" data-calendar="${d}" role="button" tabindex="0"><span class="dt"><small>${WD[wd]}</small><b>${dt.getDate()}</b></span><span class="ln">${ls.length ? (ls.length > 4 ? ls.slice(0, 3) : ls).map(([k, t, c, , sub, id]) => `<span class="it"${id ? ` data-sched-ev="${esc(id)}" role="button" tabindex="0"` : ''}><span class="k2 ${k}"${(k === 'e' || k === 'c') && c ? ` style="--c:${c}"` : ''}>${esc(t)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}</span>`).join('') + (ls.length > 4 ? `<span class="it"><em>+${ls.length - 3}</em></span>` : '') : '<span class="it"><em>—</em></span>'}</span></div>`;
   }

@@ -284,3 +284,25 @@ test('인바디 결과지 읽기: 숫자만 골라 주고 못 읽으면 차감 �
   assert.equal(u.status, 422);
   assert.equal((await route(await post('inbody', {text: '사진 없음'}, tok), s.deps)).status, 400);
 });
+
+// 5.13.41 체중계 읽기: 숫자 하나, lb는 kg로, 못 읽으면 422+미차감, 무료 하루 2번(사진 기록과 따로), 알아보기(detect)는 체중계 아니면 조용히 false
+test('체중계 읽기: 숫자 하나·lb 변환·실패 미차감·무료 2번·알아보기는 따로', async () => {
+  resetKeyCache(); const s = setup({answer: () => '{"isScale":true,"kg":72.4,"unit":"kg","confidence":"high"}'}); s.deps.env.LIMIT_SCALE = '2/10'; s.deps.env.LIMIT_SCALE_DETECT = '10/20'; const tok = await token();
+  const r = await route(await post('scale', {images: [img('scale1')]}, tok), s.deps); const b = await r.json();
+  assert.equal(r.status, 200); assert.equal(b.scale.kg, 72.4); assert.equal(b.scale.isScale, true); assert.equal(b.left, 1);
+  assert.match(s.calls.at(-1).opts.system, /체중계/); assert.equal(s.calls.at(-1).opts.maxTokens, 80);
+  s.deps.callClaude = async (m, o) => ({text: '{"isScale":true,"kg":null,"unit":"kg","confidence":"low"}', stopReason: 'end_turn', model: o.model});
+  const blur = await route(await post('scale', {images: [img('blur')]}, tok), s.deps);
+  assert.equal(blur.status, 422); assert.match((await blur.json()).error, /다시 찍어/);
+  s.deps.callClaude = async (m, o) => ({text: '{"isScale":true,"kg":160,"unit":"lb","confidence":"medium"}', stopReason: 'end_turn', model: o.model});
+  const lb = await (await route(await post('scale', {images: [img('lb')]}, tok), s.deps)).json();
+  assert.equal(lb.scale.kg, 72.6); assert.equal(lb.scale.fromLb, true); assert.equal(lb.left, 0);
+  assert.equal((await route(await post('scale', {images: [img('third')]}, tok), s.deps)).status, 429, '무료 하루 2번');
+  s.deps.callClaude = async (m, o) => ({text: '{"isScale":false,"kg":null}', stopReason: 'end_turn', model: o.model});
+  const food = await route(await post('scale', {images: [img('food')], detect: true}, tok), s.deps); const fb = await food.json();
+  assert.equal(food.status, 200); assert.equal(fb.scale.isScale, false); assert.equal(fb.refunded, true);
+  s.deps.callClaude = async (m, o) => ({text: '{"isScale":true,"kg":71.9,"unit":"kg","confidence":"high"}', stopReason: 'end_turn', model: o.model});
+  const sc = await (await route(await post('scale', {images: [img('scale2')], detect: true}, tok), s.deps)).json();
+  assert.equal(sc.scale.isScale, true); assert.equal(sc.scale.kg, 71.9);
+  assert.equal((await route(await post('scale', {text: '사진 없음'}, tok), s.deps)).status, 400);
+});

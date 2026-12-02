@@ -15,7 +15,7 @@ test('음식 이름 묶기: 괄호를 빼고 전체 이름으로', () => {
   assert.equal(foodKey('고구마 (찐 것)'), '고구마');
   const ms = []; for(let i = 1; i <= 6; i++) ms.push({date: `2026-11-2${i}`, name: '고구마 (찐 것)', calories: 300, carbs: 120, protein: 3, fat: 1});
   const r = dietCause({meals: ms, settings: {calorieGoal: 2000, carbsGoal: 50, proteinGoal: 10, fatGoal: 50}}, '2026-11-27');
-  assert.match(r.title, /가장 큰 몫은 고구마/); assert.ok(!/것\)/.test(r.title)); assert.equal(r.detail[0][0], '이번 주 한 가지');
+  assert.match(r.title, /가장 큰 몫은 고구마/); assert.ok(!/것\)/.test(r.title)); assert.equal(r.detail[0][0], '줄여 보기'); // 5.13.41 '이번 주 한 가지'는 플러스 모음 한 곳으로
 });
 test('체중 반응은 양쪽 각 8일이 안 되면 단정하지 않는다', () => {
   const body = [], meals = [];

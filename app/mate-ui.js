@@ -25,6 +25,7 @@ import {pushSupported, pushOn, roomMuted, setRoomMute} from './push.js';
 import {APP_VERSION} from './install.js';
 import {MATE_MAX, MATE_MAX_PLUS, MATE_ROOMS_FREE, mateRoomsFull, mateRoomCap, MATE_KEEP_DAYS, sweepExpired, listRooms, getRoom, createRoom, createMateInvite, inviteLink, readMateInvite, joinRoom, leaveRoom, handOver, listPosts, watchPosts, addPost, deletePost, uploadPhoto, photoURL, photoBlob, syncMyShares, readShares, listProposals, propose, vote} from './mate-cloud.js';
 import {openChatWithPhoto} from './app-chat.js';
+import {aiRequest, aiConnected} from './ai-client.js';
 import {TAG_RE, tagProblem, loadMyTag, myTagCached, tagAvailable, setMyTag, inviteByTag, listDirectInvites, dropDirectInvite} from './mytag.js';
 import {newProfileEdit} from './profile.js';
 import {openAuth, authInlineHTML, rememberInvite, pendingInvite, clearPendingInvite} from './auth-ui.js';
@@ -152,7 +153,7 @@ function postHTML(p, r, cont = false){
   const bub = p.kind === 'text' ? `<div class="mate-bub mate-txt">${esc(p.text)}</div>`
     : `<div class="mate-bub mate-pic"><div class="mate-photo"><img alt="${esc(name)}님이 ${esc(hmOf(p.takenAt))}에 찍은 사진" data-mate-key="${esc(p.photoKey)}"></div>${p.rec ? `<div class="mate-rec">✓ ${esc(p.rec)}</div>` : ''}</div>`;
   const acts = mine ? `<div class="mate-acts">${p.kind !== 'text' && p.photoKind !== 'scale' ? `<button type="button" data-mate-tofood="${esc(p.id)}">식단으로 가져오기</button>` : ''}${/* 5.13.22 대표님: 내 사진만 저장 */p.photoKey ? `<button type="button" data-mate-save="${esc(p.id)}">저장</button>` : ''}<button type="button" data-mate-del="${esc(p.id)}">지우기</button></div>` : '';
-  return `<div class="mate-msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}${reactCounts(p.claps).length || !mine ? ' has-rx' : ''}" data-post-id="${esc(p.id)}">${who}<div class="mate-col">${nameBtn}<div class="mate-line"><div class="rx-host">${bub}${clapHTML(p, mine, r)}</div><time>${esc(hmOf(p.takenAt || p.createdAt))}</time></div>${acts}</div></div>`;
+  return `<div class="mate-msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}${reactCounts(p.claps).length || !mine ? ' has-rx' : ''}" data-post-id="${esc(p.id)}">${who}<div class="mate-col">${nameBtn}<div class="mate-line"><div class="rx-host">${bub}${clapHTML(p, mine, r)}</div><time>${esc(hmOf(p.takenAt || p.createdAt))}</time>${/* 5.13.41 대표님(목업 확정): 내 글의 가져오기·저장·지우기는 ⋯를 눌렀을 때만 */acts ? `<button type="button" class="mate-more" data-mate-more aria-label="이 글 메뉴">⋯</button>` : ''}</div>${acts}</div></div>`;
 }
 
 /* 5.13.34 대표님: 메이트 박수(누르면 켜고 다시 누르면 끄기, 내 글은 받은 수만) · 방 목록 '새 글'(마지막으로 본 뒤 올라온 글) */
@@ -245,10 +246,24 @@ function camView(){
   <div class="mate-modes">${modes.map(([k, l]) => `<button type="button" class="${s.mode === k ? 'on' : ''}" data-mate-mode="${k}">${l}</button>`).join('')}</div>
   <div class="mate-shutter-row"><span></span><button type="button" class="mate-shutter" data-mate-snap aria-label="찍기"></button><span></span></div></div>`;
 }
+/* 5.13.41 대표님(목업 C): '음식'으로 고르고 체중계를 찍었으면 알아보고 '체중계로 올릴까요?' — 작게 줄여 한 번만, 사용자 하루 횟수에서 빼지 않음(서버가 따로 셈) */
+async function detectScale(c){
+  if(!c || c.mode !== 'food' || !aiConnected() || !cloudState.user || !c.blob) return;
+  try{
+    const data = await $f.aiPhotoData(c.blob, 512);
+    const r = await aiRequest('scale', {images: [{media_type: 'image/jpeg', data}], detect: true});
+    if(st().cap === c && c.mode === 'food' && r?.scale?.isScale && r.scale.kg != null){ c.detect = {kg: r.scale.kg}; $f.render(); }
+  }catch{}
+}
+export function scaleAskHTML(c){
+  if(!c?.detect || c.mode !== 'food') return '';
+  const kg = Number(c.detect.kg).toFixed(1);
+  return `<div class="sc-dim" data-mate-scaleno></div><div class="sc-sheet" role="dialog" aria-label="체중계 사진 같아요"><h4>체중계 사진 같아요</h4><div class="sc-row"><img class="sc-shot" src="${esc(c.url)}" alt="찍은 사진"><div class="sc-val"><b>${kg}<small>kg</small></b><p>음식으로 고르고 찍었어요.<br>체중계로 올릴까요?</p></div></div><div class="sc-acts"><button type="button" class="ok" data-mate-scaleyes>체중계로 · ${kg}kg 기록</button><button type="button" data-mate-scaleno>음식 그대로</button></div></div>`;
+}
 function postSheet(){
   const s = st(), c = s.cap, rooms = s.rooms || [];
   const picks = rooms.map(r => `<button type="button" class="mate-pick ${c.to.includes(r.id) ? 'on' : ''}" data-mate-to="${esc(r.id)}" aria-pressed="${c.to.includes(r.id)}"><span class="ck">${c.to.includes(r.id) ? '✓' : ''}</span><span><b>${esc(r.name)}</b><small>${r.type === 'mine' ? '나만 봐요' : `${r.memberIds.length}명`}</small></span></button>`).join('');
-  const rec = c.mode === 'scale' ? `<label class="field">체중(kg)<input id="mate-kg" inputmode="decimal" placeholder="예: 75.0" autocomplete="off"></label><p class="hint">적으면 체중 기록에도 남아요(영구). 비우면 사진만.</p>`
+  const rec = c.mode === 'scale' ? `<label class="field">체중(kg)<input id="mate-kg" inputmode="decimal" placeholder="예: 75.0" autocomplete="off" value="${c.kg != null ? esc(Number(c.kg).toFixed(1)) : ''}"></label><p class="hint">적으면 체중 기록에도 남아요(영구). 비우면 사진만.</p>`
     : c.mode === 'food' ? `<p class="hint">먹은 것은 올린 뒤 사진의 '식단으로 가져오기'로 AI에게 맡기거나, 식사 기록에서 '메이트로그에서 가져오기'로 옮길 수 있어요.</p>` : '';
   return `<div class="mate-ov" data-mate-ovclose><div class="mate-sheet" role="dialog" aria-label="어디에 올릴까요"><div class="mate-sh"><b>찍은 사진 확인</b><button type="button" class="mate-ib" data-mate-capcancel aria-label="올리지 않고 닫기">✕</button></div>
   <img class="mate-prev mate-prev-big" src="${esc(c.url)}" alt="찍은 사진">
@@ -256,7 +271,7 @@ function postSheet(){
   <div class="mate-modes mate-capmodes" role="group" aria-label="사진 종류">${MODES.map(([k, l]) => `<button type="button" class="${c.mode === k ? 'on' : ''}" data-mate-capmode="${k}" aria-pressed="${c.mode === k}">${l}</button>`).join('')}</div>
   ${picks || '<p class="hint">먼저 방을 만들어 주세요.</p>'}
   ${rec ? `<div class="mate-card">${rec}</div>` : ''}
-  <div class="mate-capacts"><button type="button" class="button secondary" data-mate-retake ${s.busy ? 'disabled' : ''}>다시 찍기</button><button type="button" class="button" data-mate-upload ${c.to.length && !s.busy ? '' : 'disabled'}>${s.busy ? '올리는 중…' : c.to.length ? `${c.to.length}개 방에 올리기` : '방을 골라 주세요'}</button></div></div></div>`;
+  <div class="mate-capacts"><button type="button" class="button secondary" data-mate-retake ${s.busy ? 'disabled' : ''}>다시 찍기</button><button type="button" class="button" data-mate-upload ${c.to.length && !s.busy ? '' : 'disabled'}>${s.busy ? '올리는 중…' : c.to.length ? `${c.to.length}개 방에 올리기` : '방을 골라 주세요'}</button></div></div></div>${scaleAskHTML(c)}`;
 }
 function bars(m){
   const row = (l, c, v, g) => `<div class="mate-br"><span style="color:${c}">${l}</span><i><em style="width:${g ? Math.min(100, Math.round(v / g * 100)) : 0}%;background:${c}"></em></i></div>`;
@@ -462,6 +477,7 @@ async function quickShoot(){
   s.roomId = top.id; s.quick = true; s.mate = null; s.err = ''; s.view = 'cam'; s.mode = 'food'; /* 2026-11-28 대표님: 홈 바로 찍기는 마지막 종류가 아니라 늘 음식으로 시작(체중계·운동은 골라서) */ $f.render(); startCam();
 }
 export async function mateClick(t){
+  if(t.dataset?.mateMore !== undefined){ t.closest('.mate-msg')?.classList.toggle('acts-on'); return true; }
   if(!t?.closest) return false;
   const d = t.dataset || {}, s = st();
   if(d.matePlus !== undefined){ s.plus = s.plus ? null : 'menu'; $f.render(); return true; }
@@ -486,6 +502,8 @@ export async function mateClick(t){
   if(d.mateOpen){ try{ sessionStorage.setItem('mylogue.mateRoom', d.mateOpen); }catch{} s.roomId = d.mateOpen; s.view = 'room'; s.mate = null; $f.render(); loadRoom(d.mateOpen); return true; }
   if(d.mateCamclose !== undefined && s.quick){ stopCam(); s.quick = false; s.camErr = ''; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
   if(d.mateCamclose !== undefined){ stopCam(); s.view = 'room'; s.camErr = ''; $f.render(); fillPhotos(); return true; }
+  if(d.mateScaleyes !== undefined && s.cap?.detect){ const c = s.cap; c.kg = c.detect.kg; c.detect = null; c.mode = 'scale'; setMode('scale'); $f.render(); return true; }
+  if(d.mateScaleno !== undefined && s.cap){ s.cap.detect = null; $f.render(); return true; }
   if(d.mateCapmode && s.cap){ s.cap.mode = d.mateCapmode; setMode(d.mateCapmode); $f.render(); return true; }
   if(d.mateMode){ setMode(d.mateMode); const el = document.querySelectorAll('[data-mate-mode]'); el.forEach(b => b.classList.toggle('on', b.dataset.mateMode === s.mode)); return true; }
   if(d.mateSnap !== undefined){
@@ -498,6 +516,7 @@ export async function mateClick(t){
       const quick = s.quick; s.quick = false; if(quick) to = [s.roomId];
       s.cap = {...shot, mode: s.mode, url: URL.createObjectURL(shot.blob), to, quick}; s.view = 'room';
       $f.render();
+      detectScale(s.cap);
     }catch(e){ $f.toast(e.message); }
     return true;
   }

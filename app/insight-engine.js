@@ -23,7 +23,6 @@ const strength = w => (w.exercises || []).filter(e => e.kind !== 'cardio');
 const doneSets = e => (e.sets || []).filter(s => s.completed !== false && Number(s.weight) > 0);
 const topW = e => Math.max(0, ...doneSets(e).map(s => Number(s.weight)));
 const shortName = n => { const w = String(n).split(/\s+/).filter(x => !['머신', '레이즈'].includes(x)); return w.slice(-2).join(' ') || n; };
-const lastWord = n => String(n).split(/\s+/).at(-1);
 export const foodKey = n => String(n || '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/\s+/g, ' ').trim();
 
 function realWorkouts(db, from, to){ return (db.workouts || []).filter(w => !w.rest && !w.planned && w.status !== 'planned' && w.date >= from && w.date <= to).sort((a, b) => a.date.localeCompare(b.date)); }
@@ -33,13 +32,6 @@ function weekSets(db, today){
   return {m, week: ws.length >= 2};
 }
 function tiredParts(db, today){ return [...new Set(Object.entries(recoveryLeft(db, today)).filter(([, v]) => v >= 0.25).sort((a, b) => b[1] - a[1]).map(([id]) => REC_PART[id]).filter(Boolean))]; }
-
-// 종목별 처음 → 마지막 최고 무게(최근 28일, 2번 이상 한 종목)
-function growthRows(db, today){
-  const m = new Map();
-  for(const w of realWorkouts(db, add(today, -27), today)) for(const e of strength(w)){ const t = topW(e); if(!t) continue; const k = e.exerciseId || e.name; const g = m.get(k) || {name: e.name, part: partOf(e), xs: []}; g.xs.push({date: w.date, w: t}); m.set(k, g); }
-  return [...m.values()].filter(g => new Set(g.xs.map(x => x.date)).size >= 2).map(g => { const a = g.xs[0].w, b = g.xs.at(-1).w; return {...g, a, b, pct: (b - a) / a, days: Math.round((new Date(`${g.xs.at(-1).date}T12:00:00`) - new Date(`${g.xs[0].date}T12:00:00`)) / 864e5)}; });
-}
 
 // 1. 다음 운동: 운동 미리 입력의 차례(없으면 이번 주 가장 적게 한 회복된 부위) + 지난번 그 부위 종목으로 다음 세트 목표
 export function nextWorkout(db, today){
@@ -130,7 +122,7 @@ export function dietCause(db, today){
     const share = Math.round((by[top[0]] || 0) / n / 3);
     const wk = k => { const ds = days.filter(d => k ? d > add(today, -7) : d <= add(today, -7)); if(ds.length < 3) return null; return mealTotals(ms.filter(m => ds.includes(m.date)))[over[3]] / ds.length - over[2]; };
     const nowW = wk(true), prevW = wk(false);
-    detail = [['이번 주 한 가지', share >= (unit === 'kcal' ? 50 : 5) ? `${top[0]} 양을 3분의 1 줄이면 하루 약 ${share}${unit} 줄어요` : `${top[0]}${josa(top[0], '을', '를')} 한 끼만 다른 걸로 바꿔 보세요`]];
+    detail = [['줄여 보기', share >= (unit === 'kcal' ? 50 : 5) ? `${top[0]} 양을 3분의 1 줄이면 하루 약 ${share}${unit} 줄어요` : `${top[0]}${josa(top[0], '을', '를')} 한 끼만 다른 걸로 바꿔 보세요`]];
     if(nowW != null && prevW != null) detail.push(['지난주와 비교', `목표보다 ${prevW > 0 ? '+' : ''}${Math.round(prevW)}${unit} → 이번 주 ${nowW > 0 ? '+' : ''}${Math.round(nowW)}${unit}${nowW < prevW - (unit === 'kcal' ? 50 : 5) ? ' · 줄고 있어요' : nowW > prevW + (unit === 'kcal' ? 50 : 5) ? ' · 늘었어요' : ''}`]);
   } else if(goal.p && a.p < goal.p * 0.85) title = `단백질이 목표보다 하루 ${Math.round(goal.p - a.p)}g 적어요`;
   else title = '탄단지가 목표 안이에요';
@@ -154,6 +146,46 @@ export function weightReaction(db, today){
   return {k: 'react', label: '체중 반응', title, sub: [`${rows.length}일`, `탄수 ${thr}g 넘은 날 ${hi.length}일 ${sign(dh)}kg · 아닌 날 ${lo.length}일 ${sign(dl)}kg`, saltTxt, more].filter(Boolean).join(' · '), detail: [['읽는 법', '같이 나타난 것이라 원인이라고 단정할 수 없어요. 탄수·소금이 많은 날 뒤 체중은 대개 물·음식 무게라 며칠 안에 돌아와요.']], html: true};
 }
 
+/* 5.13.41 대표님(플러스 점검 B '지난주 제안 → 이번 주 결과'): 지난 두 주 기록만으로 정해지는 '한 주 한 가지'.
+   제안(그 주) = 그 전 주 기록에서 가장 키울 만한 한 가지(식사 기록한 날·단백질 채운 날·운동한 날·밤 9시 넘어 먹은 날), 결과 = 그 주 실제 숫자.
+   따로 저장하지 않아도 같은 기록이면 늘 같은 제안 — 기기·동기화와 상관없이 같다. 점수 말고 해낸 것만 칭찬 */
+const monOf = d => add(d, -((wdOf(d) + 6) % 7));
+export function weekStats(db, from){
+  const to = add(from, 6), meals = (db.meals || []).filter(m => !m.planned && m.date >= from && m.date <= to), byDay = {};
+  for(const m of meals) (byDay[m.date] ||= []).push(m);
+  const pg = Number(db.settings?.proteinGoal) || 0;
+  return {
+    meal: Object.keys(byDay).length,
+    protein: pg ? Object.values(byDay).filter(ms => mealTotals(ms).protein >= pg * 0.95).length : null,
+    work: new Set(realWorkouts(db, from, to).filter(w => (w.exercises || []).length).map(w => w.date)).size,
+    late: Object.values(byDay).filter(ms => ms.some(m => Number(String(m.loggedAt || '').slice(11, 13)) >= 21)).length,
+  };
+}
+const FOCUS = {meal: '식사 기록한 날', protein: '단백질 목표 채운 날', work: '운동한 날', late: '밤 9시 넘어 먹은 날'};
+export function focusFrom(s){
+  if(!s) return null;
+  if(s.meal < 5) return {key: 'meal', base: s.meal, target: Math.min(7, s.meal + 2)};
+  if(s.protein != null && s.protein < 5) return {key: 'protein', base: s.protein, target: Math.min(7, s.protein + 2)};
+  if(s.work < 3) return {key: 'work', base: s.work, target: s.work + 1};
+  if(s.late >= 3) return {key: 'late', base: s.late, target: s.late - 1};
+  if(s.work < 5) return {key: 'work', base: s.work, target: s.work + 1};
+  return null;
+}
+const focusText = f => f ? `${FOCUS[f.key]} ${f.base}일 → ${f.target}일` : '';
+const metFocus = (f, v) => f.key === 'late' ? v <= f.target : v >= f.target;
+export function weekFocus(db, today){
+  const cur = monOf(today), prev = add(cur, -7), prev2 = add(cur, -14);
+  const s2 = weekStats(db, prev2), s1 = weekStats(db, prev);
+  if(!s2.meal && !s2.work && !s1.meal && !s1.work) return null;
+  const was = focusFrom(s2), now = focusFrom(s1), detail = [];
+  let title;
+  if(was){ const v = s1[was.key] ?? 0, met = metFocus(was, v);
+    title = met ? `지난주 한 가지를 해냈어요 — ${FOCUS[was.key]} ${v}일` : `지난주 ${FOCUS[was.key]} ${v}일 · 해 보려던 건 ${was.target}일`;
+    detail.push(['지난주 한 가지', focusText(was)], ['지난주 결과', `${v}일${met ? ' · 해냈어요' : ''}`]);
+  } else title = now ? `이번 주 한 가지 — ${focusText(now)}` : '지난주 리듬이 좋아요';
+  if(now) detail.push(['이번 주 한 가지', focusText(now)]);
+  return {k: 'focus', label: '한 주 한 가지', title, detail};
+}
 export function insights(db, today){
   const A = actualDB(db), r = rotOf(A), f = r ? forecast(A, today, 14) : {}, d = Object.keys(f).sort().find(k => f[k].slot && !f[k].rest);
   const parts = d ? (f[d].slot.parts || []).flatMap(p => p === '이두' || p === '삼두' ? [p, '팔'] : [p]) : [];

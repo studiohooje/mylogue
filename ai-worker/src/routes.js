@@ -5,7 +5,7 @@ import {pushRoute, pushInbox} from './push.js';
 import {HttpError, verifyIdToken, googleKeys, useQuota, readInput, buildMessages, corsHeaders, SYSTEM, LIMITS} from './handler.js';
 import {mateRoute} from './mate.js';
 import {kakaoRoute} from './kakao.js';
-import {REVIEW_SYSTEM, CHAT_SYSTEM, RECIPE_SYSTEM, CONVERSE_SYSTEM, INSIGHT_SYSTEM, fakeAnswer, MACHINE_SYSTEM, INBODY_SYSTEM} from './prompts.js';
+import {REVIEW_SYSTEM, CHAT_SYSTEM, RECIPE_SYSTEM, CONVERSE_SYSTEM, INSIGHT_SYSTEM, fakeAnswer, MACHINE_SYSTEM, INBODY_SYSTEM, SCALE_SYSTEM} from './prompts.js';
 import {assertEnabled, assertBodySize, readJsonLimited, rateLimit, rejectDuplicate, useGlobalBudget, settleCost, safeNum, guardValue, GLOBAL_UID, MAX_OUTPUT_TOKENS} from './guards.js';
 // Fable H-1: 숫자 설정은 모두 safeNum으로(글자가 섞여도 꺼지지 않게)
 export const dailyLimit = env => safeNum(env.DAILY_LIMIT, 30);
@@ -32,8 +32,8 @@ async function readAccount(user, token, {projectId, fetchImpl, plusAll}) {
   return {approved, plus: approved && (plusAll || doc?.fields?.plan?.stringValue === 'plus'), admin: false};
 }
 // 기능별 하루 한도: LIMIT_X = "무료/플러스"
-export const FEATURES = Object.freeze({parse: 'DAILY_LIMIT', photo: 'LIMIT_PHOTO', review: 'LIMIT_REVIEW', chat: 'LIMIT_CHAT', recipe: 'LIMIT_RECIPE', insight: 'LIMIT_INSIGHT'});
-const FEATURE_NAME = {photo: '사진 기록', review: 'AI 주간 리뷰', chat: 'AI에게 묻기', recipe: '레시피 자동 분해', insight: 'AI 인사이트'};
+export const FEATURES = Object.freeze({parse: 'DAILY_LIMIT', photo: 'LIMIT_PHOTO', review: 'LIMIT_REVIEW', chat: 'LIMIT_CHAT', recipe: 'LIMIT_RECIPE', insight: 'LIMIT_INSIGHT', scale: 'LIMIT_SCALE', scaledetect: 'LIMIT_SCALE_DETECT'});
+const FEATURE_NAME = {scale: '체중계 읽기', scaledetect: '체중계 알아보기', photo: '사진 기록', review: 'AI 주간 리뷰', chat: 'AI에게 묻기', recipe: '레시피 자동 분해', insight: 'AI 인사이트'};
 const topic = w => { const c = String(w).slice(-1).charCodeAt(0); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '은' : '는'); };
 export function limitOf(env, feature, plus) {
   /* 5.13.38 대표님(플러스 점검 D): AI 입력(말·글)도 무료/플러스를 나눔 — LIMIT_PARSE='무료/플러스'(없으면 예전처럼 DAILY_LIMIT 하나) */if (feature === 'parse') { if (!env.LIMIT_PARSE) return dailyLimit(env); const [f, pl] = String(env.LIMIT_PARSE).split('/').map(v => safeNum(v, 0)); return plus ? pl : f; }
@@ -63,7 +63,7 @@ export async function useAttempt(db, uid, day, feature, limit) {
 // 4.27.0 전수검사 B-10: 사업계획의 'AI 원가 상한 1인 월 700원'을 코드로. 부를 때마다 기능별 추정 원가(COST_WON)를 월 누적에 더하고,
 // 상한(MONTHLY_COST_WON)을 넘으면 그 달은 AI를 부르지 않는다. 금액은 0.1원 단위 정수로 usage_feature(day=YYYY-MM, feature='cost')에 둔다.
 // 추정 원가는 공식 가격표 기반 계산(전수조사 보고서)이고, 실제 청구서와 비교해 wrangler.toml에서 고친다.
-export const DEFAULT_COST_WON = Object.freeze({parse: 2, photo: 2.5, chat: 2, recipe: 2, review: 40, insight: 4}) // 4.29.x 비용 예측 보고서(2026-11-25): Haiku 5.5 실제 1회 약 1.6~1.8원, 리뷰(Sonnet) 약 39원에 여유;
+export const DEFAULT_COST_WON = Object.freeze({parse: 2, photo: 2.5, chat: 2, recipe: 2, review: 40, insight: 4, scale: 1, scaledetect: 1}) // 4.29.x 비용 예측 보고서(2026-11-25): Haiku 5.5 실제 1회 약 1.6~1.8원, 리뷰(Sonnet) 약 39원에 여유;
 export function costOf(env, feature) {
   const table = {...DEFAULT_COST_WON};
   for (const part of String(env.COST_WON || '').split(',')) { const [k, v] = part.split(':').map(s => s.trim()); if (k in table && Number.isFinite(Number(v)) && Number(v) >= 0) table[k] = Number(v); }
@@ -133,7 +133,7 @@ export async function route(request, deps) {
       return reply(502, {error: '사진을 처리하지 못했어요. 잠시 뒤 다시 해 주세요.'});
     }
   }
-  if (request.method !== 'POST' || !['parse', 'review', 'chat', 'recipe', 'converse', 'me', 'insight', 'machine', 'inbody'].includes(path)) return reply(404, {error: '없는 주소예요.'});
+  if (request.method !== 'POST' || !['parse', 'review', 'chat', 'recipe', 'converse', 'me', 'insight', 'machine', 'inbody', 'scale'].includes(path)) return reply(404, {error: '없는 주소예요.'});
   try {
     if (origin && !allowed.includes(origin)) throw new HttpError(403, '허용되지 않은 곳에서 온 요청이에요.');
     // 4.29.x 불필요한 호출 막기 ①② — 로그인 확인·JSON 읽기 전에 값싼 것부터
@@ -154,7 +154,7 @@ export async function route(request, deps) {
     await rateLimit(env.DB, user.uid, now, env, {admin: acct.admin});
     if (path !== 'me') { const {now: _n, today: _t, ...same} = body || {}; await rejectDuplicate(env.DB, user.uid, await sha256(`${path}|${JSON.stringify(same)}`), now, env); }
     const callModel = deps.callModel || deps.callClaude;
-    const callAI = (messages, opts) => env.FAKE_AI === '1' ? Promise.resolve({text: fakeAnswer(opts.system === CONVERSE_SYSTEM ? 'converse' : opts.system === MACHINE_SYSTEM ? 'machine' : opts.system === INBODY_SYSTEM ? 'inbody' : opts.feature, opts.input) , stopReason: 'end_turn', model: 'fake'}) : callModel(messages, {...opts, maxTokens: opts.maxTokens || MAX_OUTPUT_TOKENS[opts.system === CONVERSE_SYSTEM ? 'converse' : opts.feature] || 1500});
+    const callAI = (messages, opts) => env.FAKE_AI === '1' ? Promise.resolve({text: fakeAnswer(opts.system === CONVERSE_SYSTEM ? 'converse' : opts.system === MACHINE_SYSTEM ? 'machine' : opts.system === INBODY_SYSTEM ? 'inbody' : opts.system === SCALE_SYSTEM ? 'scale' : opts.feature, opts.input) , stopReason: 'end_turn', model: 'fake'}) : callModel(messages, {...opts, maxTokens: opts.maxTokens || MAX_OUTPUT_TOKENS[opts.system === CONVERSE_SYSTEM ? 'converse' : opts.feature] || 1500});
     // 운영자 계정은 시험이 많아 시도·월 상한에서 뺀다(하루 한도는 그대로).
     // Fable M-1: 운영자도 시도 상한(하루 한도의 3배)은 지킨다 — 돌려받기를 끝없이 받아 무한히 부르지 않게. 월 상한만 운영자 예외.
     const guard = async (feature, limit) => { await useAttempt(env.DB, user.uid, day, feature, limit); if (acct.admin) return; await useMonthlyBudget(env.DB, user.uid, month, costOf(env, feature), monthlyCapWon(env)); };
@@ -224,6 +224,20 @@ export async function route(request, deps) {
       const got = r ? ['weight', 'bodyFatMass', 'skeletalMuscle', 'bmi', 'bodyFatPct', 'score', 'visceralFatLevel', 'bmr'].filter(k => r[k] != null).length : 0;
       if (!got) { await refundFeature(env.DB, user.uid, day, 'photo'); throw new HttpError(422, r?.note || '결과지 숫자를 읽지 못했어요. 결과지 전체가 정면으로 나오게 다시 찍어 주세요.'); }
       return reply(200, {inbody: r, model: out.model, left: quota.left});
+    }
+    // 5.13.41 체중계 읽기: 사진 한 장 → 체중 숫자 하나(앱이 '이 숫자 맞나요?'로 확인 후 저장). 하루 한도는 사진 기록과 따로(LIMIT_SCALE).
+    // detect: 메이트에서 '음식'으로 찍은 사진이 체중계인지 — 사용자 한도에서 빼지 않는 대신 따로 작은 한도(LIMIT_SCALE_DETECT). 못 읽으면 차감 안 함.
+    if (path === 'scale') {
+      const input = readInput({...body, text: ''}), detect = body?.detect === true, feature = detect ? 'scaledetect' : 'scale';
+      if (!input.images.length) throw new HttpError(400, '체중계 사진을 찍어 주세요.');
+      const limit = limitOf(env, feature, acct.plus), quota = await useFeature(env.DB, user.uid, day, feature, limit);
+      const content = [{type: 'image', source: {type: 'base64', media_type: input.images[0].media_type, data: input.images[0].data}}, {type: 'text', text: '이 사진이 체중계면 몸무게 숫자를 읽어 줘.'}];
+      const out = await call([{role: 'user', content}], {model, system: SCALE_SYSTEM, feature, input: {...input, feature: 'scale'}, effort: 'low', maxTokens: 80, limit});
+      let p = null; try { p = JSON.parse(String(out.text).match(/\{[\s\S]*\}/)?.[0] || ''); } catch {}
+      const lb = String(p?.unit || '').toLowerCase() === 'lb', raw = Number(p?.kg), kg = Number.isFinite(raw) ? Math.round((lb ? raw * 0.45359237 : raw) * 10) / 10 : null;
+      const r = {isScale: p?.isScale === true, kg: kg != null && kg >= 20 && kg <= 300 ? kg : null, confidence: ['high', 'medium', 'low'].includes(p?.confidence) ? p.confidence : 'low', fromLb: lb};
+      if (!r.isScale || r.kg == null) { await refundFeature(env.DB, user.uid, day, feature); if (detect) return reply(200, {scale: {...r, isScale: r.isScale && r.kg != null}, refunded: true}); throw new HttpError(422, r.isScale ? '숫자가 잘 안 보여요. 화면이 정면으로, 반사 없이 나오게 다시 찍어 주세요.' : '체중계 사진이 아닌 것 같아요. 체중계 숫자 화면을 찍어 주세요.'); }
+      return reply(200, {scale: r, model: out.model, left: quota.left});
     }
     // 5.4.5 기구 찾기: 사진 한 장 → 무슨 기구인지(기록은 만들지 않음). 사진 한도를 같이 쓴다.
     if (path === 'machine') {

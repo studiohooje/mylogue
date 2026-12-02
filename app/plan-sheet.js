@@ -15,7 +15,7 @@ const WD = '일월화수목금토', ORDER = [1, 2, 3, 4, 5, 6, 0];
 // 2026-11-29 대표님: 짜는 방식 세 개를 없앰 — 늘 순서대로 돌리고, 요일 칸만 순서→휴식→불가→각 묶음으로 고정
 export function dayOptions(st){ return ['', 'rest', 'off', ...st.slots.filter(s => !s.rest).map(s => s.id)]; }
 export function dayValue(st, wd){ return (st.off || []).includes(wd) ? 'off' : st.fixed?.[wd] || ''; }
-const dayLabel = (st, v) => v === 'off' ? '불가' : v === 'rest' ? '휴식' : v ? slotTitle(st.slots.find(s => s.id === v)) || '—' : '순서';
+const dayLabel = (st, v) => v === 'off' ? '못 가요' : v === 'rest' ? '휴식' : v ? slotTitle(st.slots.find(s => s.id === v)) || '—' : '순서';
 export function planSheetHTML(st){
   const sp = st.split === 'custom' ? '직접' : SPLITS.find(x => x.k === st.split)?.name || '직접';
   const splitRow = `<div class="pk-row"><span class="pk-l">분할</span><button type="button" class="pk-sel" data-rot-splitopen aria-expanded="${!!st.splitOpen}">${esc(sp)} <i aria-hidden="true">${st.splitOpen ? '▴' : '▾'}</i></button></div>${st.splitOpen ? `<div class="pk-sub"><div class="ps-chips">${SPLITS.map(x => `<button type="button" class="${st.split === x.k ? 'on' : ''}" data-rot-split="${x.k}">${x.name}</button>`).join('')}<button type="button" class="${st.split === 'custom' ? 'on' : ''}" data-rot-dup>지금 순서 한 번 더 붙이기</button></div></div>` : ''}`;

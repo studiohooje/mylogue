@@ -2894,7 +2894,7 @@ html.coach-theme .quick-choice:hover{border-color:#ff946666}
 .mate-pic .mate-photo{aspect-ratio:auto!important;width:auto!important;height:auto!important;background:none!important}
 .mate-pic .mate-photo img{display:block!important;width:auto!important;height:auto!important;max-width:min(210px,58vw)!important;max-height:280px!important;object-fit:cover!important;border-radius:12px!important}
 .mate-pic{width:auto!important;height:auto!important}
-.mate-line:has(.mate-pic)>time{display:none!important}
+/* 5.13.41 사진 글도 시각을 말풍선 옆 같은 자리에(목업 확정) */
 /* 2026-11-27 설정(목업 승인): 이름만 있는 작은 칸 두 줄씩 */
 .set-main{gap:8px!important}.set-main .set-tile{min-height:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px!important;padding:12px!important}.set-main .set-tile .set-ic{width:36px!important;height:36px!important;margin:0!important;flex:0 0 auto!important}.set-main .set-tile strong{font-size:14px!important;margin:0!important}
 .goal-sum{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px;border-radius:14px;border:1px solid #ffffff18;background:#ffffff08;color:#e8f1f8;text-align:left;margin-top:8px;cursor:pointer}.goal-sum b{display:block;font-size:16px}.goal-sum small{display:block;font-size:13px;color:#9fb6c9;margin-top:2px}.goal-sum em{font-style:normal;color:#8ce4e0;font-size:14px}
@@ -3731,3 +3731,60 @@ main.open-ui>.mr-fold{margin-top:29px}
 @media(min-width:1000px){.timeline-list>.tl3-ev{grid-column:1/-1;order:-1;border-top:0!important}}
 .tl-ev .tl-ev-hide{flex:none;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0 2px;min-height:32px;color:#8796b3;font:inherit;font-size:12px;cursor:pointer}
 .tl-ev time.dd{color:#b8aaf2}
+/* 5.13.41 체중계 찍어서 넣기(목업 A·B) */
+.b-scale-cam{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:-4px 0 0;background:none;border:0;color:#7fe7dc;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.b-scale-cam svg{width:18px;height:18px;flex:none}.b-scale-cam small{color:#8796b3;font-weight:500;font-size:12px}
+.b-scale-cam.off{color:#8796b3}
+.sc-dim{position:fixed;inset:0;background:rgba(4,8,16,.6);z-index:60}
+.sc-sheet{position:fixed;left:0;right:0;bottom:0;z-index:61;max-width:640px;margin:0 auto;background:#1b2740;border-top:1px solid #4b6286;border-radius:20px 20px 0 0;padding:20px 19px calc(24px + env(safe-area-inset-bottom,0px));color:#edf4f8}
+.sc-sheet h4{margin:0 0 14px;font-size:18px;font-weight:750}
+.sc-row{display:flex;align-items:center;gap:14px}
+.sc-shot{width:96px;height:96px;border-radius:12px;object-fit:cover;flex:none;background:#0f1828}
+.sc-val b{font-size:36px;font-weight:800;font-variant-numeric:tabular-nums}.sc-val b small{font-size:16px;color:#aec4d9;margin-left:4px}
+.sc-val p,.sc-msg{margin:4px 0 0;color:#aec4d9;font-size:13px;line-height:1.5;word-break:keep-all}
+.sc-acts{display:flex;gap:8px;margin-top:18px}
+.sc-acts button{flex:1;min-height:48px;border-radius:14px;font:inherit;font-size:15px;font-weight:700;border:1px solid #4b6286;background:#233150;color:#edf4f8;cursor:pointer}
+.sc-acts .ok{background:linear-gradient(120deg,#8ce4e0,#a9d4ee);color:#0d1626;border:0}
+/* 5.13.41 대표님(다음 세트 칸 목업 확정): 테두리 한 겹 — 바깥 카드 테두리 없애고, 지금 할 세트 상자만 옅은 실선. 끝난 세트는 회색 한 줄, ⋯는 작게, 횟수 칩은 상자 폭에 한 줄, 세트 완료는 상자 안 */
+.quick-current{border:0!important;background:transparent!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important;padding-top:4px!important}
+.quick-current .q-back{margin:0 0 6px!important;padding:6px 0!important;min-height:44px!important}
+.quick-current-head{margin-bottom:8px!important}
+.quick-set-line{padding:8px 4px!important;border-bottom:0!important;min-height:0!important}
+.quick-set-line strong{color:#a9bbce!important;font-weight:600!important}
+.quick-set-line .q-set-more{border:0!important;background:none!important;box-shadow:none!important;width:44px!important;height:36px!important;min-height:36px!important}
+.quick-overlay{border:1px solid rgba(127,231,220,.35)!important;border-style:solid!important;background:rgba(255,255,255,.03)!important}
+.quick-overlay.q-cur{margin-top:6px!important}
+.quick-overlay>.qs-reps{display:flex!important;flex-wrap:nowrap!important;overflow:visible!important;gap:6px!important;margin-top:10px!important;-webkit-mask-image:none!important;mask-image:none!important}
+.quick-overlay>.qs-reps .chip{flex:1 1 0!important;min-width:0!important;padding-left:0!important;padding-right:0!important;justify-content:center}
+.quick-overlay>.qs-save,.quick-overlay>.qs-edit-btns{margin-top:14px!important;width:100%}
+.quick-palette .quick-overlay.q-cur,.quick-overlay.q-cur{border:1px solid rgba(127,231,220,.35)!important;background:rgba(255,255,255,.03)!important}
+/* 5.13.41 일정 위 메뉴 3개: 2칸 격자라 오른쪽 아래가 비던 것 → 좁은 화면에선 3칸(아이콘 위·이름 아래) */
+@media(max-width:650px){.sc-menu.set-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}.sc-menu .set-tile{flex-direction:column!important;align-items:center!important;text-align:center!important;gap:6px!important;padding:12px 4px!important;min-height:0!important;border-bottom:0!important}.sc-menu .set-txt strong{font-size:14px!important;word-break:keep-all}.sc-menu .set-txt small{display:none!important}}
+/* 5.13.41 지난 식사 카드: 한 가지만 담기(＋) — 줄 오른쪽 끝 */
+.mv-card li{align-items:center}.mv-card .mv-one{margin-left:auto;flex:none;width:26px;height:24px;border-radius:7px;border:1px solid #3a4c72;background:#16223b;color:#7fe7dc;font:inherit;font-size:14px;font-weight:700;line-height:1;cursor:pointer;padding:0}
+
+/* 5.13.41 대표님(메이트 말풍선 목업 확정): 메신저처럼 — 사진은 조금 작게, 모든 글의 시각은 말풍선 옆 같은 자리, 반응은 말풍선 모서리, 내 글 메뉴는 ⋯로, 넓은 화면은 대화 폭 560 */
+.mate-pic{max-width:min(196px,56vw)!important;padding:3px!important}
+.mate-pic .mate-photo,.mate-photo{width:min(190px,52vw)!important}
+.mate-pic .mate-rec{max-width:min(190px,52vw)!important}
+.rx-host .rx-bar,.rx-host:has(>.mate-txt) .rx-bar{position:absolute!important;bottom:-14px!important;left:8px!important;right:auto!important;margin:0!important}
+.mate-msg.me .rx-host .rx-bar,.mate-msg.me .rx-host:has(>.mate-txt) .rx-bar{left:auto!important;right:8px!important}
+.mate-msg.has-rx{margin-bottom:16px}
+.mate-msg.has-rx .mate-acts{margin-top:18px}
+.mate-more{flex:none;width:28px;height:28px;min-height:28px;padding:0;border:0;border-radius:8px;background:none;color:#8193a8;font:inherit;font-size:16px;line-height:1;cursor:pointer;align-self:flex-end}
+.mate-msg .mate-acts{display:none}.mate-msg.acts-on .mate-acts{display:flex}
+@media(min-width:650px){.mate-page:has(.mate-msg){max-width:560px;margin-left:auto;margin-right:auto}}
+
+/* 5.13.41 백업에서 되돌리기(목업 확정) */
+.rs-pick{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:14px;border:1px dashed #7fe7dc66;background:#7fe7dc0d;color:#7fe7dc;font-size:15px;font-weight:700;cursor:pointer}
+.rs-pick svg{width:20px;height:20px}
+.rs-err{margin:10px 2px 0;color:#ffb4c0;font-size:13px;line-height:1.5;word-break:keep-all}
+.rs-sum{border:1px solid #4b6286;border-radius:14px;padding:14px 16px;background:#16223b}
+.rs-sum b{display:block;font-size:15px;margin-bottom:6px}
+.rs-sum ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:4px 12px;font-size:14px;color:#cfd9e6;font-variant-numeric:tabular-nums}
+.rs-sum li span{color:#8796b3;margin-right:6px}
+.rs-note{margin:10px 2px 0;color:#aec4d9;font-size:13px;line-height:1.5;word-break:keep-all}
+.rs-acts{display:flex;gap:8px;margin-top:14px}
+.rs-acts button{flex:1;min-height:48px;border-radius:14px;font:inherit;font-size:15px;font-weight:700;border:1px solid #4b6286;background:#233150;color:#edf4f8;cursor:pointer}
+.rs-acts .danger{background:#5a2a3a;border-color:#a8465980;color:#ffd6de}
+.meal-del{justify-self:center;min-height:44px;color:#ff9fae!important;font-weight:600}
