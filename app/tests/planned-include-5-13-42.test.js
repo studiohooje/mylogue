@@ -9,6 +9,7 @@ test('더 나은 선택은 예정 식사도 보고 "예정"이라 표시', () =>
   const r = betterChoices(meals, '2026-12-02', search);
   assert.equal(r.from.planned, true);
   assert.match(betterChoicesHTML(r), /예정 치킨 900kcal 대신/);
+  assert.match(betterChoicesHTML(r), /아직 먹기 전이에요/); assert.doesNotMatch(betterChoicesHTML(r), /오늘 먹은 건/);
 });
 test('오늘 뭐 먹지 머리에 예정 n끼 포함', () => {
   assert.match(whatToEatHTML({mood: 'balance', place: 'out'}, {kcal: 800, protein: 30, planned: 2}, {ready: false}), /예정 2끼 포함/);
