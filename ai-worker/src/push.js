@@ -47,7 +47,8 @@ export class RestTimer {
     if (j.test) { await this.state.storage.delete('job'); await deliver(this.env, j.hash, {id: `test-${j.at}`, title: '알림 시험 · 마이로그', body: j.body, tag: 'mylogue-test', url: './#settings', ttl: 300}); return; }
     if (j.supp) { /* 5.13.45 대표님: 영양제 묶음 — 그 시각에 한 번, '먹었어요'를 안 눌렀으면 30분 뒤 한 번 더, 그 뒤로는 울리지 않음. 매일 반복 */
       if (j.phase !== 'follow') {
-        await deliver(this.env, j.hash, {id: `supp-${j.supp}-${j.at}`, title: '영양제 · 마이로그', body: j.body, tag: `mylogue-supp-${j.supp}`, url: `./#supp-${j.supp}`, ttl: 1800});
+        /* 5.13.51 대표님: 그 시각 전에 이미 '먹었어요'를 눌렀으면(doneAt = 오늘 그 회차) 알림을 아예 안 보냄 — 30분 뒤 알림도 같은 표시로 건너뜀 */
+        if (Number(j.doneAt) !== Number(j.at)) await deliver(this.env, j.hash, {id: `supp-${j.supp}-${j.at}`, title: '영양제 · 마이로그', body: j.body, tag: `mylogue-supp-${j.supp}`, url: `./#supp-${j.supp}`, ttl: 1800});
         const next = {...j, phase: 'follow', base: j.at, at: j.at + 30 * 60_000}; await this.state.storage.put('job', next); await this.state.storage.setAlarm(next.at); return;
       }
       if (Number(j.doneAt) !== Number(j.base)) await deliver(this.env, j.hash, {id: `supp-${j.supp}-${j.at}`, title: '영양제 · 마이로그', body: `아직이에요 · ${j.body}`, tag: `mylogue-supp-${j.supp}`, url: `./#supp-${j.supp}`, ttl: 1800});

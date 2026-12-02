@@ -3933,3 +3933,6 @@ main.open-ui>.mr-fold{margin-top:29px}
 .tl3-ev .tl-ev>.tl-ok{margin-left:auto!important}
 .tl3-ev .tl-ev>small+.tl-ok,.tl3-ev .tl-ev>.tl-ok+time{margin-left:0!important}
 .tl3-ev .tl-ev>small+time{margin-left:0!important}
+
+/* 5.13.51 대표님: 얇은 줄(영양제·일정·수치) 아이콘을 조금 더 작게(28→24, 너무 작지 않게) — 가운데 축은 그대로 */
+.tl3-slim .tl3-ico{width:24px!important;height:24px!important;min-width:24px}.tl3-slim .tl3-ico svg{width:13px;height:13px}

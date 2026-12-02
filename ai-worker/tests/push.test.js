@@ -93,4 +93,8 @@ test('5.13.45 영양제 알림: 시각에 한 번, 안 누르면 30분 뒤 한 �
   await t.alarm(); assert.equal(sent, 3);
   await t.fetch(new Request('https://supp/done', {method: 'POST', body: JSON.stringify({done: true, doneAt: at + 864e5})}));
   await t.alarm(); assert.equal(sent, 3, '먹었어요를 눌렀으면 30분 뒤는 안 보냄'); assert.equal(alarm, at + 2 * 864e5);
+  // 5.13.51 대표님: 시각 전에 미리 먹었으면 그 회차 알림 자체를 안 보냄(30분 뒤도)
+  await t.fetch(new Request('https://supp/done', {method: 'POST', body: JSON.stringify({done: true, doneAt: at + 2 * 864e5})}));
+  await t.alarm(); assert.equal(sent, 3, '미리 먹었으면 제시각 알림 없음'); await t.alarm(); assert.equal(sent, 3, '30분 뒤도 없음'); assert.equal(alarm, at + 3 * 864e5);
+  await t.alarm(); assert.equal(sent, 4, '다음 날은 다시 울림');
 });
