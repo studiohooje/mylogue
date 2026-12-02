@@ -96,9 +96,9 @@ const spark = vals => { if(vals.length < 2) return ''; const lo = Math.min(...va
 
 export function recapHTML(r){
   if(!r) return '';
-  const tons = v => v >= 1000 ? `${n1(v / 1000)}t` : `${Math.round(v)}kg`;
+  const tons = v => v >= 1000 ? `${n1(v / 1000)}톤` : `${Math.round(v)}kg`;
   const c = r.star ? STARS[r.star] : null;
-  const top = c ? `<div class="mr-top"><div class="mr-sky">${haloSky(r.star, {halos: r.halos, w: 176, h: 176, pad: 10})}</div><div><small>${r.month}월 · 헤일로 ${r.halos}개</small><h3>${esc(c.ko)}${r.done ? '를<br><em>완성했어요</em>' : '를<br><em>그리는 중이에요</em>'}</h3><p>${esc(c.story)}</p></div></div>`
+  const top = c ? `<div class="mr-top"><div class="mr-sky">${haloSky(r.star, {halos: r.halos, w: 176, h: 176, pad: 10})}</div><div>${r.done ? '' : `<small>${r.month}월 ${r.endDay}일(말일)에 완성돼요 · 지금까지 ${r.todayDay}일</small>`}<h3>${esc(c.ko)}${r.done ? '를<br><em>완성했어요</em>' : '를<br><em>그리는 중이에요</em>'}</h3><p>${esc(c.story)}</p></div></div>`
     : `<div class="mr-top mr-empty"><p>헤일로를 하나 채우면 이달의 첫 별이 떠요.</p></div>`;
   const body = r.weight ? `<div class="mr-card"><h4>몸 <span>${r.fat || r.mus ? '체중 · 인바디' : '체중'}</span></h4><div class="mr-row"><div class="mr-kpi"><b>${sign(r.weight.to - r.weight.from)}<small>kg</small></b><small>${n1(r.weight.from)}<i class="mr-ar">→</i>${n1(r.weight.to)}kg</small></div>${spark(r.weight.series)}</div>${r.fat || r.mus ? `<p>${r.fat ? `체지방률 <b>${sign(r.fat.to - r.fat.from)}%p</b>` : ''}${r.fat && r.mus ? ', ' : ''}${r.mus ? `골격근 <b>${sign(r.mus.to - r.mus.from)}kg</b>` : ''}</p>` : ''}</div>` : '';
   const maxW = Math.max(1, ...r.weeks);
@@ -107,7 +107,7 @@ export function recapHTML(r){
   const prs = r.prs.length ? `<section class="mr-ach"><h4>이달의 업적</h4><div class="mr-pr">${r.prs.map(x => `<div><i aria-hidden="true">🥇</i><span><b>${esc(x.name)} ${n1(x.max)}kg</b><small>${md(x.maxDate)}</small></span><strong>+${n1(x.gain)}kg<span>${x.prev ? '이전 최고보다' : '이달 처음보다'}</span></strong></div>`).join('')}${r.bestRun ? `<div><i aria-hidden="true">🏃</i><span><b>${n1(r.bestRun.km)}km · ${r.bestRun.min}분</b><small>${md(r.bestRun.date)} · 가장 빠른 러닝</small></span><strong>${r.bestRun.text}<span>/km</span></strong></div>` : ''}</div></section>` : '';
   const ms = r.milestones.length ? `<section class="mr-ach"><h4>이달의 마일스톤</h4><div class="mr-ms">${r.milestones.map(m => `<div><span class="d">${md(m.date)}</span><b>${esc(m.title)}</b>${m.sub ? `<small>${esc(m.sub)}</small>` : ''}</div>`).join('')}</div></section>` : '';
   const end = r.done ? `<p class="mr-end"><b>${r.month}월의 나, 정말 잘했어요.</b></p>` : '';
-  return `<section class="section card mr" aria-label="${r.month}월 리캡"><div class="mr-head"><b>${r.month}월 리캡</b><span class="mr-due">${r.done ? '완성' : `${r.month}월 ${r.endDay}일(말일)에 완성돼요 · 지금까지 ${r.todayDay}일`}</span></div>${top}<div class="mr-cols"><div class="mr-col">${body}${diet}</div><div class="mr-col">${work}</div></div>${prs || ms ? `<div class="mr-cols"><div class="mr-col">${prs}</div><div class="mr-col">${ms}</div></div>` : ''}${end}</section>`;
+  return `<section class="section card mr" aria-label="${r.month}월 리캡">${/* 5.13.44 전수검사(4번 중16): 접힌 버튼이 이미 'N월 리캡·별자리·헤일로'라 안쪽 제목 줄은 뺌 */c ? '' : `<div class="mr-head"><b>${r.month}월 리캡</b><span class="mr-due">${r.done ? '완성' : `${r.month}월 ${r.endDay}일(말일)에 완성돼요 · 지금까지 ${r.todayDay}일`}</span></div>`}${top}<div class="mr-cols"><div class="mr-col">${body}${diet}</div><div class="mr-col">${work}</div></div>${prs || ms ? `<div class="mr-cols"><div class="mr-col">${prs}</div><div class="mr-col">${ms}</div></div>` : ''}${end}</section>`;
 }
 
 // 2026-11-28 대표님: 분석의 접힌 리캡 버튼 — 별자리 대신 한 달 동안 차오르는 달(말일에 보름달), 제목은 'N월 리캡'이 주인공

@@ -37,12 +37,22 @@ export class RestTimer {
   async fetch(request) {
     const j = await request.json();
     if (j.cancel) { await this.state.storage.deleteAll(); await this.state.storage.deleteAlarm(); return new Response('ok'); }
+    /* 5.13.45 영양제: '먹었어요'를 누르면 그 회차의 30분 뒤 알림은 보내지 않음(알람은 그대로) */
+    if (j.done) { const cur = await this.state.storage.get('job'); if (cur) { cur.doneAt = Number(j.doneAt) || 0; await this.state.storage.put('job', cur); } return new Response('ok'); }
     await this.state.storage.put('job', j); await this.state.storage.setAlarm(j.at);
     return new Response('ok');
   }
   async alarm() {
     const j = await this.state.storage.get('job'); if (!j) return;
     if (j.test) { await this.state.storage.delete('job'); await deliver(this.env, j.hash, {id: `test-${j.at}`, title: '알림 시험 · 마이로그', body: j.body, tag: 'mylogue-test', url: './#settings', ttl: 300}); return; }
+    if (j.supp) { /* 5.13.45 대표님: 영양제 묶음 — 그 시각에 한 번, '먹었어요'를 안 눌렀으면 30분 뒤 한 번 더, 그 뒤로는 울리지 않음. 매일 반복 */
+      if (j.phase !== 'follow') {
+        await deliver(this.env, j.hash, {id: `supp-${j.supp}-${j.at}`, title: '영양제 · 마이로그', body: j.body, tag: `mylogue-supp-${j.supp}`, url: `./#supp-${j.supp}`, ttl: 1800});
+        const next = {...j, phase: 'follow', base: j.at, at: j.at + 30 * 60_000}; await this.state.storage.put('job', next); await this.state.storage.setAlarm(next.at); return;
+      }
+      if (Number(j.doneAt) !== Number(j.base)) await deliver(this.env, j.hash, {id: `supp-${j.supp}-${j.at}`, title: '영양제 · 마이로그', body: `아직이에요 · ${j.body}`, tag: `mylogue-supp-${j.supp}`, url: `./#supp-${j.supp}`, ttl: 1800});
+      const next = {...j, phase: 'main', at: Number(j.base) + 864e5, doneAt: 0}; delete next.base; await this.state.storage.put('job', next); await this.state.storage.setAlarm(next.at); return;
+    }
     if (j.meal) { /* 5.13.36 식사 기록 알림: 매일 같은 시각(앱이 그 끼니를 적으면 다음 날로 다시 맡김) */
       await deliver(this.env, j.hash, {id: `meal-${j.meal}-${j.at}`, title: '식사 기록 · 마이로그', body: j.body, tag: `mylogue-meal-${j.meal}`, url: './#food', ttl: 3600});
       const next = {...j, at: j.at + 864e5}; await this.state.storage.put('job', next); await this.state.storage.setAlarm(next.at); return;
@@ -100,6 +110,17 @@ export async function pushRoute(path, request, {env, user, token, fetchImpl = fe
     const at = Number(body.at); if (!(at > now && at < now + 2 * 864e5)) throw new HttpError(400, '알림 시각을 확인해 주세요.');
     const label = {breakfast: '아침', lunch: '점심', dinner: '저녁'}[meal];
     await stub.fetch('https://meal/set', {method: 'POST', body: JSON.stringify({hash: body.hash, at, meal, body: `${label} 기록 잊지 않으셨죠? 기억나는 것만 적어도 돼요.`})});
+    return {ok: true};
+  }
+  if (path === 'push/supp') { /* 5.13.45 영양제 묶음 알림(묶음마다 기기당 하나, 매일 반복 + 30분 뒤 한 번) */
+    await mine(body.hash);
+    const id = String(body.id || ''); if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) throw new HttpError(400, '묶음을 확인해 주세요.');
+    if (!env.REST_TIMER) throw new HttpError(503, '알림 예약이 아직 연결되지 않았어요.');
+    const stub = env.REST_TIMER.get(env.REST_TIMER.idFromName(`${body.hash}:supp:${id}`));
+    if (body.cancel) { await stub.fetch('https://supp/cancel', {method: 'POST', body: JSON.stringify({cancel: true})}); return {ok: true}; }
+    if (body.done) { await stub.fetch('https://supp/done', {method: 'POST', body: JSON.stringify({done: true, doneAt: Number(body.doneAt) || 0})}); return {ok: true}; }
+    const at = Number(body.at); if (!(at > now && at < now + 2 * 864e5)) throw new HttpError(400, '알림 시각을 확인해 주세요.');
+    await stub.fetch('https://supp/set', {method: 'POST', body: JSON.stringify({hash: body.hash, at, supp: id, phase: 'main', body: String(body.body || '영양제 먹을 시간이에요').slice(0, 120)})});
     return {ok: true};
   }
   if (path === 'push/mute') {

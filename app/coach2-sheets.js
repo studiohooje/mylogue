@@ -2,6 +2,7 @@
 import * as D from './coach2-data.js';
 import {esc, tip, whoLine, fmtWon} from './coach2-ui.js';
 import {MOVES, AREAS} from './pilates.js';
+import {qrSVG} from './coach.js';
 
 export const sheet = (title, inner, cls = '') => `<div class="modal-backdrop quick-palette coach-sheet c2-sheet ${cls}" data-c2-bg><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><h2>${esc(title)}</h2><button type="button" class="close" data-c2-close aria-label="닫기">✕</button></div><div class="cs-body">${inner}</div></div></div>`;
 const seg = (name, opts, cur) => `<div class="c2-seg2">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${esc(v)}" ${String(cur) === String(v) ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>`;
@@ -147,9 +148,20 @@ export function reactSheet(data, c, date) {
 // ---------- ⋯ 더 보기 ----------
 export function moreSheet(c) {
   return sheet(c.name, `<button type="button" class="cl-ghost c2-wide" data-c2-preview="${c.id}">회원 화면 미리보기</button>
-  <button type="button" class="cl-ghost c2-wide" disabled>초대 링크</button><p class="c2-grey">곧 열려요 · 지금은 회원 기록을 직접 적어요</p>
+  ${c.linked ? '<p class="c2-grey">마이로그와 연결돼 있어요</p>' : `<button type="button" class="cl-ghost c2-wide c2-on" data-c2-invite="${c.id}">회원 초대하기</button><p class="c2-grey">회원이 마이로그에서 코드를 넣으면 기록이 이어져요</p>`}
   <button type="button" class="cl-ghost c2-wide" disabled>다른 코치에게 인계</button><p class="c2-grey">곧 열려요</p>
   <button type="button" class="text-button c2-danger" data-c2-end="${c.id}">${c.stage === 'ended' ? '다시 활성' : '수업 끝난 회원으로'}</button>`);
+}
+
+// ---------- 5.13.44 대표님(목업 확정): 회원 초대 — 코드·링크·보내기·QR ----------
+export const inviteUrl = code => `https://mylogue.fit/?invite=${code}`;
+export function inviteSheet(c, {qr = false} = {}) {
+  const code = String(c.inviteCode || ''), url = inviteUrl(code), until = c.inviteExpires ? D.md(String(c.inviteExpires).slice(0, 10)) : '';
+  return sheet(`${c.name} 님 초대`, `<div class="c2-inv"><div class="c2-mcard c2-code"><small>초대 코드</small><b>${esc(code.slice(0, 4))} ${esc(code.slice(4))}</b><p>${until ? `${until}까지 쓸 수 있어요` : '7일 동안 쓸 수 있어요'}</p></div>
+  <div class="c2-invrow"><button type="button" class="cl-ghost" data-c2-copy="${esc(url)}">링크 복사</button><button type="button" class="cl-ghost" data-c2-share="${esc(url)}">보내기</button><button type="button" class="cl-ghost${qr ? ' on' : ''}" data-c2-qr aria-pressed="${qr}">QR</button></div>
+  ${qr ? `<div class="c2-qr" aria-label="초대 QR">${qrSVG(url)}</div>` : ''}
+  <div class="c2-mcard"><b>연결되면 코치님이 보는 것</b><p>회원이 켠 것만 보여요 · 처음엔 모두 꺼져 있어요(수업 기록은 늘 함께)</p></div>
+  <p class="c2-grey">회원은 마이로그 설정 › 코치에서 코드를 넣거나, 링크를 눌러 바로 연결해요.</p></div>`);
 }
 
 // ---------- 회원 화면 미리보기(마이로그 쪽) ----------

@@ -1,4 +1,6 @@
 // 4.17.0 목표 페이즈(대표님 2026-11-23): 다이어트·린매스업·바디 리컴포지션·벌크업·유지.
+/* 5.13.44 전수검사(하 30): 날짜는 다른 곳처럼 '12/1 화', 해가 다르면 '2027/2/23 화' */
+const md = d => { const x = new Date(`${d}T12:00:00`); if (isNaN(x)) return String(d || ''); return `${x.getFullYear() !== new Date().getFullYear() ? x.getFullYear() + '/' : ''}${x.getMonth() + 1}/${x.getDate()} ${'일월화수목금토'[x.getDay()]}`; };
 // 유형마다 다른 질문으로 목표치와 기간을 정하고, 매일의 체중·인바디 변화에 맞춰 조용히 제안한다. 끝나면 '페이즈 회고'.
 // 저장: settings.phase(진행 중 하나), settings.phaseHistory(끝난 것). 설정 동기화 칸을 그대로 쓴다.
 import {shareButtonsHTML} from './share-cards.js';
@@ -14,14 +16,14 @@ const sign = n => `${n > 0 ? '+' : ''}${r1(n)}`;
 
 // 유형: 질문(fields), 식단 목표 방향(goal: 식단 문답의 lose/maintain/gain), 기본 칼로리 차이(delta)
 export const PHASE_TYPES = [
-  {id: 'diet', name: '다이어트', short: '체지방을 줄여요', goal: 'lose', weeks: [8, 12, 16], fields: [['loseKg', '몇 kg 감량이 목표예요?', 'kg', 1, 40, 0.5], ['fatPct', '목표 체지방률(선택)', '%', 5, 50, 0.5, true]]},
+  {id: 'diet', name: '다이어트', short: '체지방을 줄여요', goal: 'lose', weeks: [8, 12, 16], fields: [['loseKg', '몇 kg 감량이 목표예요?', 'kg', 1, 40, 0.5], ['fatPct', '목표 체지방률', '%', 5, 50, 0.5, true]]},
   {id: 'leanbulk', name: '린매스업', short: '체지방은 거의 그대로, 근육을 천천히', goal: 'gain', weeks: [12, 16, 24], fields: [['gainKg', '몇 kg 늘리는 게 목표예요?', 'kg', 0.5, 15, 0.5], ['fatCap', '체지방률이 이 아래면 좋겠어요', '%', 8, 35, 0.5, true]]},
   // 4.18.0 대표님: 한국에선 '상승 다이어트'라고도 부른다
-  {id: 'recomp', name: '상승 다이어트(리컴프)', short: '체중은 비슷하게, 지방↓ 근육↑', goal: 'maintain', weeks: [12, 16, 24], fields: [['fatPct', '목표 체지방률', '%', 5, 45, 0.5], ['muscleKg', '골격근량 몇 kg 늘리기(선택)', 'kg', 0.3, 10, 0.1, true]]},
+  {id: 'recomp', name: '상승 다이어트(리컴프)', short: '체중은 비슷하게, 지방↓ 근육↑', goal: 'maintain', weeks: [12, 16, 24], fields: [['fatPct', '목표 체지방률', '%', 5, 45, 0.5], ['muscleKg', '골격근량 몇 kg 늘리기', 'kg', 0.3, 10, 0.1, true]]},
   {id: 'bulk', name: '벌크업', short: '체중과 힘을 확실하게 늘려요', goal: 'gain', weeks: [8, 12, 16], fields: [['gainKg', '몇 kg 늘리는 게 목표예요?', 'kg', 1, 25, 0.5]]},
   {id: 'maintain', name: '유지', short: '지금 몸을 지키며 생활 리듬 만들기', goal: 'maintain', weeks: [4, 8, 12], fields: [['rangeKg', '이 범위 안이면 유지(±kg)', 'kg', 0.5, 5, 0.5]]},
   // 4.18.0 목표 종류 더하기(대표님: 세 가지뿐이면 너무 적다)
-  {id: 'peak', name: '바디프로필·대회 준비', short: '날짜를 정해 짧고 굵게 체지방을 줄여요', goal: 'lose', weeks: [8, 12, 16], fields: [['loseKg', '몇 kg 감량이 목표예요?', 'kg', 1, 30, 0.5], ['fatPct', '목표 체지방률(선택)', '%', 5, 40, 0.5, true]]},
+  {id: 'peak', name: '바디프로필·대회 준비', short: '날짜를 정해 짧고 굵게 체지방을 줄여요', goal: 'lose', weeks: [8, 12, 16], fields: [['loseKg', '몇 kg 감량이 목표예요?', 'kg', 1, 30, 0.5], ['fatPct', '목표 체지방률', '%', 5, 40, 0.5, true]]},
   {id: 'gainweight', name: '체중 늘리기', short: '마른 체형, 먹는 양부터 늘려요', goal: 'gain', weeks: [8, 12, 16], fields: [['gainKg', '몇 kg 늘리는 게 목표예요?', 'kg', 1, 20, 0.5]]},
   {id: 'reverse', name: '리버스 다이어트', short: '감량을 마친 뒤 칼로리를 천천히 올려요', goal: 'maintain', weeks: [4, 6, 8], fields: [['startDeficit', '지금 유지보다 하루 몇 kcal 적게 먹고 있어요?', 'kcal', 100, 1000, 50], ['rangeKg', '이만큼 늘면 속도를 늦출게요(kg)', 'kg', 0.5, 4, 0.5]]},
   {id: 'dietbreak', name: '다이어트 휴식', short: '감량 중 1~2주 유지 칼로리로 쉬어 가요', goal: 'maintain', weeks: [1, 2], fields: [['rangeKg', '이 범위 안이면 괜찮아요(±kg)', 'kg', 0.5, 3, 0.5]]},
@@ -207,7 +209,7 @@ export function phaseRecap(db, phase, endDate) {
 }
 export function recapHTML(r) {
   const row = (k, v) => v == null ? '' : `<div class="onb-row"><span>${k}</span><b>${v}</b></div>`;
-  return `<div class="phase-recap"><p class="onb-q">${esc(r.type)} 페이즈 회고</p><p class="onb-s">${r.start} ~ ${r.end} · ${r.weeks}주</p><div class="onb-sum">${row('기록한 날', `${r.recordDays}일`)}${row('운동한 날', `${r.workoutDays}일`)}${row('체중(7일 평균)', r.weightChange == null ? null : `${sign(r.weightChange)}kg`)}${row('체지방률', r.fatChange == null ? null : `${sign(r.fatChange)}%p`)}${row('골격근량', r.muscleChange == null ? null : `${sign(r.muscleChange)}kg`)}</div><p class="hint">${r.workoutDays >= r.weeks * 2 ? '꾸준히 움직인 페이즈였어요.' : r.recordDays >= r.weeks * 4 ? '기록을 꾸준히 남긴 페이즈였어요.' : '끝까지 온 것 자체가 한 페이즈를 마친 거예요.'}</p></div>`;
+  return `<div class="phase-recap"><p class="onb-q">${esc(r.type)} 페이즈 회고</p><p class="onb-s">${md(r.start)} ~ ${md(r.end)} · ${r.weeks}주</p><div class="onb-sum">${row('기록한 날', `${r.recordDays}일`)}${row('운동한 날', `${r.workoutDays}일`)}${row('체중(7일 평균)', r.weightChange == null ? null : `${sign(r.weightChange)}kg`)}${row('체지방률', r.fatChange == null ? null : `${sign(r.fatChange)}%p`)}${row('골격근량', r.muscleChange == null ? null : `${sign(r.muscleChange)}kg`)}</div><p class="hint">${r.workoutDays >= r.weeks * 2 ? '꾸준히 움직인 페이즈였어요.' : r.recordDays >= r.weeks * 4 ? '기록을 꾸준히 남긴 페이즈였어요.' : '끝까지 온 것 자체가 한 페이즈를 마친 거예요.'}</p></div>`;
 }
 export function endPhase(settings, recap, today) {
   const p = settings.phase; if (!p) return settings;
@@ -248,7 +250,7 @@ export function phaseWizardHTML(st, db, today) {
     const tips = DONE_TIPS[DIET_LIKE.has(s.type.id) ? 'lose' : GAIN_LIKE.has(s.type.id) ? 'gain' : s.type.id === 'recomp' ? 'recomp' : s.type.id === 'reverse' ? 'reverse' : 'hold'];
     const goal = goalText(s.phase);
     return `<button type="button" class="ph-done" data-ph-done aria-label="정리 화면 닫기"><span class="ph-done-mark" aria-hidden="true">✓</span><span class="ph-done-title">${esc(s.type.name)} 페이즈를<br>시작했어요</span>
-    <span class="ph-done-list"><span><b>기간</b><span><span class="nb">${esc(s.phase.start)} ~ ${esc(s.phase.end)}</span> <span class="nb">· ${s.weeks}주</span></span></span>${goal ? `<span><b>목표</b><span>${esc(goal)}</span></span>` : ''}${st.kcal ? `<span><b>하루 목표</b><span>${Number(st.kcal).toLocaleString('ko-KR')}kcal로 맞췄어요</span></span>` : '<span><b>식단 목표</b><span>설정 › 식단 목표에서 맞출 수 있어요</span></span>'}</span>
+    <span class="ph-done-list"><span><b>기간</b><span><span class="nb">${esc(md(s.phase.start))} ~ ${esc(md(s.phase.end))}</span> <span class="nb">· ${s.weeks}주</span></span></span>${goal ? `<span><b>목표</b><span>${esc(goal)}</span></span>` : ''}${st.kcal ? `<span><b>하루 목표</b><span>${Number(st.kcal).toLocaleString('ko-KR')}kcal로 맞췄어요</span></span>` : '<span><b>식단 목표</b><span>설정 › 식단 목표에서 맞출 수 있어요</span></span>'}</span>
     <span class="ph-done-sub">앞으로 이렇게 함께 볼게요</span><span class="ph-done-tips">${tips.map(t => `<span>${esc(t)}</span>`).join('')}</span>
     <span class="ph-done-cheer">하루하루보다 흐름이 중요해요. 기록만 이어 가면 충분해요. 화이팅!</span><span class="ph-done-tap">화면을 누르면 닫혀요</span></button>`;
   }

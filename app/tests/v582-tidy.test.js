@@ -17,7 +17,7 @@ test('체중 변화: 줄어든 값은 하이픈(-)이 아니라 빼기(−)', ()
 test('달력 칸 이름: 4~6글자 낱말만 가운데 줄바꿈 자리', () => {
  assert.equal(calLabel('필라테스'), '필라<wbr>테스');
  assert.equal(calLabel('하체'), '하체');
- assert.equal(calLabel('러닝·유산소'), '러닝·유산소');
+ assert.equal(calLabel('러닝·유산소'), '러닝·<wbr>유산소'); // 5.13.44 ·에서 줄바꿈 자리
  assert.equal(calLabel('인바디측정센터방문'), '인바디측정센터방문');
  assert.equal(calLabel('회사 송년회 <약속>'), '회사 송년회 &lt;약<wbr>속&gt;');
 });

@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {tlFilter, schedShown, extraRows, dayLog, nextAt, supps, tlCount} from '../extras.js';
+import {renderHomeTimeline} from '../timeline-view.js';
+
+// 5.13.45 대표님: 타임라인 필터(기본 운동·식단만), 영양제 묶음, 음주, 장 리듬(테스터) — 저장은 설정 안
+const D = '2026-12-02';
+const sp = {items: [{id: 'i1', name: '크레아틴'}, {id: 'i2', name: '베타알라닌'}, {id: 'i3', name: '유산균'}], combos: [{id: 'c2', time: '09:30', items: ['i1', 'i2'], remind: true}, {id: 'c1', time: '07:00', items: ['i3']}]};
+test('필터 기본값: 운동·식단만, 일정은 꺼짐(소분류로 켜기)', () => {
+  const f = tlFilter({settings: {}});
+  assert.equal(f.workout, true); assert.equal(f.meal, true); assert.equal(f.meds, false); assert.equal(f.schedAll, false);
+  assert.equal(schedShown({settings: {}}, {kind: 'measure'}), false);
+  assert.equal(schedShown({settings: {timelineFilter: {sched: {measure: true}}}}, {kind: 'measure'}), true);
+  assert.equal(schedShown({settings: {timelineFilter: {schedAll: true}}}, {kind: 'etc'}), true);
+  assert.equal(tlCount({settings: {}}), 2);
+});
+test('영양제: 켜고 필터도 켜면 얇은 줄, 오늘 안 먹은 건 예정 + 먹었어요, 먹은 건 그대로, 지난날 안 먹은 건 안 보임', () => {
+  const db = {settings: {extraTracks: ['meds'], supps: sp, timelineFilter: {meds: true}, [`xlog:${D}`]: {supp: {c1: {at: '07:05', taken: ['i3']}}}}};
+  const rows = extraRows(db, D, D);
+  assert.equal(rows.length, 2);
+  const late = rows.find(r => r.html.includes('크레아틴'));
+  assert.match(late.html, /is-plan/); assert.match(late.html, /data-xs-take="c2"/); assert.match(late.html, /plan-badge/); assert.match(late.html, /tl-more/);
+  const done = rows.find(r => r.html.includes('유산균')); assert.doesNotMatch(done.html, /data-xs-take/); assert.equal(done.at, `${D}T07:05:00`);
+  assert.equal(extraRows(db, D, '2026-12-03').filter(r => r.html.includes('크레아틴')).length, 0, '지난날 안 먹은 묶음은 숨김');
+  assert.equal(extraRows({settings: {...db.settings, timelineFilter: {}}}, D, D).length, 0, '필터를 끄면 안 보임');
+  assert.equal(extraRows({settings: {...db.settings, extraTracks: []}}, D, D).length, 0, '기록 항목을 끄면 안 보임');
+});
+test('장 리듬은 테스터가 아니면 안 보이고, 음주는 줄 하나', () => {
+  const db = {settings: {extraTracks: ['drink'], labs: {bowel: true}, timelineFilter: {drink: true, bowel: true}, [`xlog:${D}`]: {drink: [{id: 'd1', time: '20:00', kind: '소주', amount: 4, unit: '잔'}], bowel: [{id: 'b1', time: '15:00', amount: '보통', help: '아니요', notes: []}]}}};
+  const rows = extraRows(db, D, D);
+  assert.equal(rows.length, 1); assert.match(rows[0].html, /소주 4잔/);
+  assert.deepEqual(dayLog(db, D).bowel.map(x => x.time), ['15:00'], '기록 자체는 남아 있음');
+});
+test('타임라인: 필터로 식단을 끄면 식사 카드가 빠지고, 영양제 줄이 시간 순서로 낌', () => {
+  const meal = {id: 'm1', date: D, slot: '아침', name: '오트밀', servingQty: 1, servingUnit: '회', calories: 300, loggedAt: `${D}T08:00:00`};
+  const db = {meals: [meal], workouts: [], body: [], settings: {extraTracks: ['meds'], supps: sp, timelineFilter: {meds: true}}};
+  const html = renderHomeTimeline(db, D, {today: D});
+  assert.ok(html.indexOf('유산균') < html.indexOf('오트밀') && html.indexOf('오트밀') < html.indexOf('크레아틴'));
+  assert.match(html, /data-xs-open="filter"/);
+  const off = renderHomeTimeline({...db, settings: {...db.settings, timelineFilter: {meds: true, meal: false}}}, D, {today: D});
+  assert.doesNotMatch(off, /오트밀/);
+});
+test('알림 다음 시각: 지났으면 내일', () => {
+  const now = new Date(2026, 11, 2, 10, 0, 0);
+  assert.equal(new Date(nextAt('09:30', now)).getDate(), 3);
+  assert.equal(new Date(nextAt('12:30', now)).getHours(), 12);
+  assert.deepEqual(supps({settings: {supps: sp}}).combos.map(c => c.id), ['c1', 'c2'], '시각 순서');
+});

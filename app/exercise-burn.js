@@ -13,7 +13,7 @@ export const MET_TABLE = [
  ['HIIT',7.0,'고강도인터벌 hiit'],['타바타',11.0,'버피 tabata'],['에어로빅',7.3,'에어로빅댄스'],['줌바',6.5,'zumba 댄스피트니스'],['파워 요가',4.0,'파워요가'],['노르딕 워킹',4.3,'노르딕워킹'],['아쿠아로빅',5.3,'수중에어로빅 아쿠아'],['맨몸 서킷',6.0,'홈트 서킷트레이닝 홈트레이닝'],
 ];
 export const STRENGTH_MET = 3.5;
-export const BURN_NOTE = '체중·운동 시간·종목 평균값(2024 Compendium)으로 계산한 추정치예요. 실제와 20% 넘게 차이 날 수 있어요.';
+export const BURN_NOTE = '체중·운동 시간·종목 평균값으로 계산한 추정치예요. 실제와 20% 넘게 차이 날 수 있어요.';
 const key = t => String(t||'').toLocaleLowerCase('ko').replace(/\s/g,'');
 const INDEX = new Map(); for(const [name, met, al, approx] of MET_TABLE){ for(const k of [name, ...String(al).split(' ')]) if(k && !INDEX.has(key(k))) INDEX.set(key(k), {name, met, approx:!!approx}); }
 export function metFor(name){

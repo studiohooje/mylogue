@@ -81,7 +81,7 @@ export const QUESTIONS = [
 ];
 
 const LABELS = {
- tracks:{workout:'운동', meal:'식단', body:'몸'},
+ tracks:{workout:'운동', meal:'식단', body:'수치'},
  level:{new:'이제 시작', mid:'1년 미만', pro:'꾸준히'},
  workoutMode:{set:'실시간 입력', after:'운동 후 입력', guide:'계획하고 안내 따라가기'},
  mealMode:{exact:'음식과 양까지 정확히', simple:'끼니만 간단히', photo:'사진 먼저(곧 제공)', off:'식단 기록 안 함'},
@@ -186,7 +186,7 @@ export function applyPrefClick(db, target){
 export function modeChipHTML(db, kind){
  const p = prefsOf(db);
  const label = kind==='workout' ? shortLabel('workoutMode', effectiveWorkoutMode(p)) : shortLabel('mealMode', effectiveMealMode(p));
- return `<button type="button" class="mode-chip" data-page="settings" data-pref-jump="1" aria-label="기록 방식 바꾸기: 지금 ${label}">${kind==='workout'?'운동':'식단'} 기록 방식 · ${h(label)} ▾</button>`;
+ return `<button type="button" class="mode-chip" data-page="settings" data-pref-jump="1" aria-label="기록 방식 바꾸기: 지금 ${label}">${kind==='workout'?'운동':'식단'} 기록 방식 · ${h(label)} ›</button>`;
 }
 
 // ── 운동: 다 끝나고 한 번에 ──

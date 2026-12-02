@@ -9,16 +9,16 @@ const esc = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;'
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 export const PLACE_KINDS = ['헬스장','필라테스','요가','크로스핏','클라이밍','기타'];
-const KIND_ICON = {'헬스장':'🏋','필라테스':'🧘','요가':'🪷','크로스핏':'⚡','클라이밍':'🧗','기타':'📍'};
+const KIND_ICON = {'집':'🏠','헬스장':'🏋','필라테스':'🧘','요가':'🪷','크로스핏':'⚡','클라이밍':'🧗','기타':'📍'};
 
 // 장소별 누적 방문(그 장소에서 운동한 날의 수, 예정·휴식 제외)
 export function placeStats(db={}){
  const kinds = db.settings?.placeKinds || {}, names = [...new Set([...(db.settings?.gyms||[]), ...(db.workouts||[]).map(w => w.gymName).filter(Boolean)])];
- return names.map(name => { const days = new Set((db.workouts||[]).filter(w => w.gymName===name && !w.planned && !w.rest).map(w => w.date)); const last = [...days].sort().at(-1) || ''; return {name, kind:kinds[name] || '헬스장', visits:days.size, last}; }).sort((a, b) => b.visits-a.visits || a.name.localeCompare(b.name, 'ko'));
+ return names.map(name => { const days = new Set((db.workouts||[]).filter(w => w.gymName===name && !w.planned && !w.rest).map(w => w.date)); const last = [...days].sort().at(-1) || ''; return {name, kind:kinds[name] || (name === '홈트레이닝' ? '집' : '헬스장')/* 5.13.44 전수검사(운동 중18) */, visits:days.size, last}; }).sort((a, b) => b.visits-a.visits || a.name.localeCompare(b.name, 'ko'));
 }
 export function placesHTML(db, {open=false}={}){
  const list = placeStats(db);
- return `<section class="section wp-places"><div class="section-title"><h3>내 운동 장소</h3><button type="button" class="text-button" data-place-toggle>${open?'닫기':'＋ 장소 추가'}</button></div>${open?`<form id="place-form" class="place-form"><input name="name" required maxlength="40" placeholder="예: 안산 짐박스, 필라테스 ○○"><select name="kind">${PLACE_KINDS.map(k => `<option>${k}</option>`).join('')}</select><button class="button small">추가</button></form>`:''}<div class="place-grid">${list.length?list.map(p => `<article class="place-card"><span class="place-kind" aria-hidden="true">${KIND_ICON[p.kind]||'📍'}</span><div class="place-text"><b>${esc(p.name)}</b><small>${esc(p.kind)}${p.last?` · 최근 ${esc(p.last.slice(5).replace('-','/'))}`:''}</small></div><div class="place-count"><strong>${p.visits}</strong><small>회</small></div></article>`).join(''):'<p class="hint">헬스장·필라테스·요가처럼 다니는 곳을 등록하면 누적 방문 횟수를 세어 드려요.</p>'}</div></section>`;
+ return `<section class="section wp-places"><div class="section-title"><h3>내 운동 장소</h3><button type="button" class="text-button" data-place-toggle>${open?'닫기':'＋ 장소 추가'}</button></div>${open?`<form id="place-form" class="place-form"><input name="name" required maxlength="40" placeholder="예: 안산 짐박스, 필라테스 ○○"><select name="kind">${PLACE_KINDS.map(k => `<option>${k}</option>`).join('')}</select><button class="button small">추가</button></form>`:''}<div class="place-grid">${list.length?list.map(p => `<article class="place-card"><span class="place-kind" aria-hidden="true">${KIND_ICON[p.kind]||'📍'}</span><div class="place-text"><b>${esc(p.name)}</b><small>${esc(p.kind)}${p.last?` · 최근 ${esc(p.last.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/'))}`:''}</small></div><div class="place-count"><strong>${p.visits}</strong><small>일</small>${/* 5.13.44 전수검사(운동 하19): 운동한 날 수라 '일' */''}</div></article>`).join(''):'<p class="hint">헬스장·필라테스·요가처럼 다니는 곳을 등록하면 누적 방문 횟수를 세어 드려요.</p>'}</div></section>`;
 }
 
 // 이번 주(월~일) 흐름

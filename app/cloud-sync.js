@@ -25,6 +25,7 @@ export async function refreshApproval(){await fsReady();
     cloudState.approval=snapshot.exists()?snapshot.data().status:'not_applied';
     cloudState.plan=snapshot.exists()&&snapshot.data().plan==='plus'?'plus':'free';
     cloudState.coach=snapshot.exists()&&snapshot.data().coach===true;
+    cloudState.tester=snapshot.exists()&&snapshot.data().tester===true;
     cloudState.approvalError='';
   }catch(error){cloudState.approval='unknown';cloudState.approvalError=error.message||'상태 확인 실패'}
   saveAccountCache();
@@ -40,7 +41,7 @@ export function readAccountCache(uid){
 }
 export function saveAccountCache(){
   const uid = auth?.currentUser?.uid; if(!uid || cloudState.approval === 'unknown' || !cloudState.consentLoaded) return;
-  try{ localStorage.setItem(ACCOUNT_CACHE(uid), JSON.stringify({approval: cloudState.approval, plan: cloudState.plan, coach: !!cloudState.coach, consent: cloudState.consent, at: Date.now()})); }catch{}
+  try{ localStorage.setItem(ACCOUNT_CACHE(uid), JSON.stringify({approval: cloudState.approval, plan: cloudState.plan, coach: !!cloudState.coach, tester: !!cloudState.tester, consent: cloudState.consent, at: Date.now()})); }catch{}
 }
 // 뒤에서 서버 확인: 읽기에 성공한 값만 바꾸고(실패하면 기억한 값 유지), 바뀌었으면 화면을 다시 그린다.
 export async function refreshAccountInBackground(){
@@ -108,6 +109,12 @@ export async function reviewApplicants(uids,status){await fsReady();
   return cloudState.applicants;
 }
 // 4.17.0 플러스 전환(관리자 전용): 계정 문서의 plan을 바꾼다. 결제가 붙으면 같은 칸을 결제 기록이 채운다.
+// 5.13.45 관리자가 테스터(실험실) 켜고 끄기
+export async function setAccountTester(uid,on){await fsReady();
+  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 테스터를 바꿀 수 있어요.');
+  await fsSDK.updateDoc(profileRef(uid),{tester:!!on,testerBy:auth.currentUser.uid,testerAt:fsSDK.serverTimestamp(),updatedAt:fsSDK.serverTimestamp()});
+  return listApplicants();
+}
 // 5.0.2 관리자가 코치 권한 켜고 끄기
 export async function setAccountCoach(uid,on){await fsReady();
   if(!isAdminUser(auth?.currentUser))throw Error('관리자만 코치 권한을 바꿀 수 있어요.');
@@ -151,7 +158,7 @@ export async function initializeCloud() {
     // 실제 권한은 서버 규칙이 다시 확인하므로 화면을 먼저 그려도 안전하다.
     const cached = readAccountCache(auth.currentUser?.uid);
     if (cached) {
-      Object.assign(cloudState, {approval: cached.approval, plan: cached.plan === 'plus' ? 'plus' : 'free', coach: cached.coach === true, consent: cached.consent || null, consentLoaded: true, approvalError: ''});
+      Object.assign(cloudState, {approval: cached.approval, plan: cached.plan === 'plus' ? 'plus' : 'free', coach: cached.coach === true, tester: cached.tester === true, consent: cached.consent || null, consentLoaded: true, approvalError: ''});
       setTimeout(() => { refreshAccountInBackground().catch(() => {}); }, 0);
     } else if (auth.currentUser) {
       await Promise.race([fsInit, new Promise((_, reject) => { timeout = setTimeout(() => reject(Error('timeout')), 8000); })]);

@@ -23,8 +23,23 @@ export const PG_ICON = {
   sliders: P('M5 7h9M18 7h1M5 17h3M12 17h7') + '<circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/>',
   chat: P('M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16h0a2 2 0 0 1-2-2z'),
   photo: '<rect x="3.5" y="6" width="17" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/>' + P('M8.5 6l1.5-2h4l1.5 2'),
+  /* 5.13.44 아이콘 통일: 그림 범위가 24칸 한가운데(12,12)에 오게 그림 */
+  scale: '<rect x="4.5" y="4.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>' + P('M8.5 11a3.5 3.5 0 0 1 7 0M12 11l1.6-2'),
+  sheet: P('M6.5 3.5h11v17h-11zM9.5 8h5M9.5 11.5h5M9.5 15h3'),
+  timer: '<circle cx="12" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="2"/>' + P('M12 13V9.5M10 3.5h4'),
+  pill: P('M5.6 13.6l8-8a3.9 3.9 0 0 1 5.5 5.5l-8 8a3.9 3.9 0 0 1-5.5-5.5zM9.6 9.6l5.5 5.5'),
+  drink: P('M7 3.5h10l-1 6.5a4 4 0 0 1-8 0zM12 14v6.5M8.5 20.5h7M7.5 7h9'),
+  gut: P('M3.5 12c1.6-3 3.2-3 4.8 0s3.2 3 4.8 0 3.2-3 4.8 0'),
+  filter: P('M4 6h16M7 12h10M10 18h4'),
+  bell: P('M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14zM10 20.5h4'),
+  link: P('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'),
+  pen: P('M5 19h4l10-10a2.1 2.1 0 0 0-3-3L6 16v3zM14.5 7.5l2 2'),
+  past: P('M5.2 12a6.8 6.8 0 1 0 2-4.8M5 4.5v3.2h3.2M12 8.5V12l2.5 1.5'),
   file: P('M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 13h5M10 16.5h5'),
 };
+
+/* 5.13.44 대표님 '아이콘 삐뚤어짐 더블체크': 그림 범위 가운데를 24칸의 (12,12)에 맞춤(잰 값만큼 옮김, 0.5칸 넘던 것) */
+for (const [k, dx, dy] of [['method', -0.75, -1], ['bowl', 0, 0.5], ['flag', 0.5, -0.5], ['bars', -0.5, -0.5], ['spark', 0, 1.5], ['cal', 0, 0.5], ['heart', 0, -1.03], ['photo', 0, 0.5], ['file', -0.5, 0]]) PG_ICON[k] = `<g transform="translate(${dx} ${dy})">${PG_ICON[k]}</g>`;
 
 // list: [[key, icon, title, desc]] — key는 'page:이름'
 export function moreTilesHTML(list){

@@ -1,6 +1,7 @@
 // 5.4.0 대표님(2026-11-26): 식사·운동 입력 창의 '도움받기' 갈래 — 코치 제안 · 메이트로그 · AI 사진 분석.
 // 쓸 수 없는 갈래도 숨기지 않고 회색으로 보여 준다(왜 안 되는지 한 줄). AI 사진은 하루 횟수(무료/플러스)를 보여 준다.
 // 이 파일은 app.js를 import하지 않는다.
+import {PG_ICON} from './page-more.js';
 import {scopedKey} from './storage-scope.js';
 
 export const PHOTO_PER_DAY = {free: 3, plus: 20};
@@ -26,7 +27,7 @@ export function helpOptionsHTML(opts){
 // recent: [{id, title, date, targets, exCount}], routines: [{id, title, trainerName, items:[{name}]}]
 export function workSourceHTML({src = 'self', open = '', fresh = true, recent = [], routines = [], classes = [], photo = {limit: 3, left: 3}, find = null} = {}){
   const tab = src === 'coach' ? 'help' : src;
-  const tabs = [['past', '↻', '지난 운동에서', ''], ['help', '✦', '도움받기', '코치 · AI 기구 찾기'], ['self', '✎', '직접 고르기', '']];/* 2026-11-27 대표님: 도움받기 안에 무엇이 있는지만 보이게 */
+  const tabs = [['past', 'past', '지난 운동에서', ''], ['help', 'spark', '도움받기', '코치 · AI 기구 찾기'], ['self', 'pen', '직접 고르기', '']];/* 2026-11-27 대표님: 도움받기 안에 무엇이 있는지만 보이게 */
   const md = d => `${Number(String(d).slice(5, 7))}/${Number(String(d).slice(8, 10))}`;
   let body = '';
   /* 5.13.39 대표님: 지난 운동을 누르면 그날 종목이 주르륵 → 하나를 골라 지금 운동에 넣기(통째로 복사 아님) */
@@ -37,7 +38,7 @@ export function workSourceHTML({src = 'self', open = '', fresh = true, recent = 
   ]);
   if(src === 'coach') body = `<button type="button" class="text-button mi-back" data-q-wsrc="help">‹ 도움받기</button><div class="hs-list">${classes.map(w => `<button type="button" class="hs-opt" data-q-wclass="${esc(w.id)}"><span class="hs-ico" aria-hidden="true">📋</span><span class="hs-t"><b>${esc(md(w.date))} 수업 그대로</b><small>${esc(w.title || '코치 수업')} · ${w.exCount}종목 · 무게는 혼자용으로 -10%</small></span><i aria-hidden="true">›</i></button>`).join('')}${routines.map(r => `<button type="button" class="hs-opt" data-q-wroutine="${esc(r.id)}"><span class="hs-ico" aria-hidden="true">🏋</span><span class="hs-t"><b>${esc(r.title || '코치 루틴')}</b><small>${esc((r.items || []).map(x => x.name).slice(0, 4).join(' · '))}${(r.items || []).length > 4 ? ` 외 ${r.items.length - 4}` : ''} · ${esc(r.trainerName || '코치')} 코치님</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>`;
   if(src === 'help' && find) body = machineFindHTML(find) + body;
-  return `<section class="mi-src ws-src"><div class="mi-tabs" role="tablist" aria-label="운동 넣는 방법">${tabs.map(([k, ic, t, sub]) => `<button type="button" role="tab" class="${k === tab ? 'on' : ''}" aria-selected="${k === tab}" data-q-wsrc="${k}"><i aria-hidden="true">${ic}</i><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>${body}</section>`;
+  return `<section class="mi-src ws-src"><div class="mi-tabs" role="tablist" aria-label="운동 넣는 방법">${tabs.map(([k, ic, t, sub]) => `<button type="button" role="tab" class="${k === tab ? 'on' : ''}" aria-selected="${k === tab}" data-q-wsrc="${k}"><i aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON[ic]||''}</svg></i><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>${body}</section>`;
 }
 
 // 5.4.5 대표님: 운동 '도움받기'의 사진 = 기록이 아니라 '이게 무슨 기구인지' 찾는 도구

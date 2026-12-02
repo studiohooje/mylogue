@@ -21,5 +21,8 @@ test('5.0.2 관리자가 코치 권한·플러스를 준다', {skip: !host}, asy
     await assertSucceeds(updateDoc(doc(admin, 'users', 'co1'), {coach: true, coachBy: ADMIN, coachAt: serverTimestamp(), updatedAt: serverTimestamp()}));
     await assertSucceeds(updateDoc(doc(admin, 'users', 'co1'), {plan: 'plus', planBy: ADMIN, planAt: serverTimestamp(), updatedAt: serverTimestamp()}));
     await assertSucceeds(inv(), '코치 권한 뒤에는 코치 기능');
+    // 5.13.45 테스터: 관리자만 켜고, 본인은 못 켬
+    await assertFails(updateDoc(doc(co, 'users', 'co1'), {tester: true, testerBy: 'co1', testerAt: serverTimestamp(), updatedAt: serverTimestamp()}), '스스로 테스터 불가');
+    await assertSucceeds(updateDoc(doc(admin, 'users', 'co1'), {tester: true, testerBy: ADMIN, testerAt: serverTimestamp(), updatedAt: serverTimestamp()}));
   } finally { await env.cleanup(); }
 });

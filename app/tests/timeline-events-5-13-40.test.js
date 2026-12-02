@@ -20,7 +20,7 @@ test('운동 계획은 운동을 기록하면, 인바디는 그날 몸 기록이
 });
 
 test('타임라인: 일정 줄은 시간 순서로 끼고, 시간 없는 건 맨 위, 누르면 일정 화면', () => {
-  const db = {meals: [meal('12:00')], workouts: [], body: [], settings: {}};
+  const db = {meals: [meal('12:00')], workouts: [], body: [], settings: {timelineFilter: {schedAll: true}}}; // 5.13.45 일정은 기본 꺼짐 → 필터에서 켠 상태
   const html = renderHomeTimeline(db, D, {events: [ev('meal', '회식', '19:00', {note: '강남'}), ev('measure', '인바디 측정')]});
   assert.match(html, /data-page="calendar">일정 ›/);
   const a = html.indexOf('인바디 측정'), b = html.indexOf('제육볶음'), c = html.indexOf('회식');
@@ -38,6 +38,7 @@ test('D-day는 날짜가 남아 있으면 매일 맨 위 가장 가까운 1개, 
 
 test('생리 주기: 숨기기 버튼, 설정에서 숨기면 안 보임', () => {
   const p = {...ev('period', '생리'), day: 2};
-  assert.match(renderHomeTimeline({meals: [], workouts: [], settings: {}}, D, {events: [p]}), /data-period-hide/);
+  assert.match(renderHomeTimeline({meals: [], workouts: [], settings: {timelineFilter: {sched: {period: true}}}}, D, {events: [p]}), /data-period-hide/);
+  assert.doesNotMatch(renderHomeTimeline({meals: [], workouts: [], settings: {}}, D, {events: [p]}), /data-period-hide/, '5.13.45 기본은 일정 꺼짐');
   assert.equal(schedRows({settings: {schedule: {hidePeriod: true}}}, D, [p]).length, 0);
 });

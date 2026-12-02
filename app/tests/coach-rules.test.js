@@ -66,3 +66,34 @@ test('4.0.0 코치 모드 규칙: 마스터끼리만, 연동·범위·초안·�
   await assertFails(updateDoc(doc(b,'links',linkId),{status:'active',updatedAt:serverTimestamp()}));
  }finally{await env.cleanup()}
 });
+
+// 5.13.44 대표님(코치–회원 연결): 승인된 일반 회원(코치 권한 없음)도 코드로 연결·범위·회신. 코치 일은 여전히 코치 권한만
+test('5.13.44 일반 승인 회원도 초대 코드로 연결', {skip:!host}, async()=>{
+ const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
+ const [h,p]=host.split(':');
+ const env=await initializeTestEnvironment({projectId:'mylogue-coach-member-test',firestore:{host:h,port:Number(p),rules}});
+ const D='member-d', E='pending-e';
+ try{
+  await env.withSecurityRulesDisabled(async x=>{const f=x.firestore();await setDoc(doc(f,'users',D),{uid:D,status:'approved'});await setDoc(doc(f,'users',E),{uid:E,status:'pending'});});
+  const a=env.authenticatedContext(A,{email:'studiohooje@gmail.com'}).firestore();
+  const d=env.authenticatedContext(D,{email:'d@example.test',email_verified:true}).firestore();
+  const e=env.authenticatedContext(E,{email:'e@example.test',email_verified:true}).firestore();
+  const exp=Timestamp.fromDate(new Date(Date.now()+7*864e5));
+  await assertSucceeds(setDoc(doc(a,'invites','MEMB2345'),{code:'MEMB2345',trainerUid:A,trainerName:'코치',clientId:'c9',expiresAt:exp,usedBy:'',createdAt:serverTimestamp()}));
+  // 일반 회원은 초대를 만들 수 없다(코치 일)
+  await assertFails(setDoc(doc(d,'invites','DDDD2345'),{code:'DDDD2345',trainerUid:D,trainerName:'나',clientId:'x',expiresAt:exp,usedBy:'',createdAt:serverTimestamp()}));
+  // 승인 전 계정은 코드도 못 읽는다
+  await assertFails(getDoc(doc(e,'invites','MEMB2345')));
+  await assertSucceeds(getDoc(doc(d,'invites','MEMB2345')));
+  const linkId=`${A}_${D}`;
+  const link={trainerUid:A,memberUid:D,trainerName:'코치',memberName:'디',clientId:'c9',inviteCode:'MEMB2345',status:'active',scope:{sessions:true,workouts:false,diet:true,body:false},shared:{},pt:{},schedule:[],consentAt:serverTimestamp(),warnedMemberAt:serverTimestamp(),createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+  const bat=writeBatch(d);bat.update(doc(d,'invites','MEMB2345'),{usedBy:D});bat.set(doc(d,'links',linkId),link);
+  await assertSucceeds(bat.commit());
+  await assertSucceeds(getDocs(query(collection(d,'links'),where('memberUid','==',D))));
+  await assertSucceeds(updateDoc(doc(d,'links',linkId),{scope:{sessions:true,workouts:true,diet:true,body:true},updatedAt:serverTimestamp()}));
+  // 회원이 코치 칸(회차)을 바꿀 수는 없다
+  await assertFails(updateDoc(doc(d,'links',linkId),{pt:{total:99},updatedAt:serverTimestamp()}));
+  await assertSucceeds(setDoc(doc(d,'sessionAcks',`${A}_s9_${D}`),{trainerUid:A,memberUid:D,memberName:'디',sessionId:'s9',draftId:'t-9',result:'confirmed',edits:'',feedback:{},ptDeduct:true,createdAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(d,'links',linkId),{status:'ended',endedAt:serverTimestamp(),endedBy:D,updatedAt:serverTimestamp()}));
+ }finally{await env.cleanup()}
+});

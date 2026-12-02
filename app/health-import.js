@@ -52,7 +52,7 @@ export function healthPreviewHTML(cands, esc = s => String(s), {auto = false} = 
 // 설정 카드: 웹에서는 안내만, 안드로이드 앱에서는 연결 버튼
 export function healthSettingsHTML({native = false, status = '', granted = null, auto = false} = {}) {
   const head = '<h3>삼성 헬스 · 헬스 커넥트</h3>';
-  if (!native) return `<section class="section card hc-card">${head}<p class="hint">안드로이드 앱에서 걸음 수와 체중을 가져올 수 있어요. 가져온 값은 확인을 누른 것만 기록돼요.</p></section>`;
+  if (!native) return `<section class="section card hc-card">${head}<div class="actions"><button type="button" class="button" disabled>헬스 커넥트 연결</button></div><p class="hint">안드로이드 앱에서만 쓸 수 있어요.</p></section>`; // 5.13.44 전수검사(하 40): 회색 + 이유 한 줄
   if (status === 'unsupported') return `<section class="section card hc-card">${head}<p class="hint">이 기기(안드로이드 8 미만)에서는 쓸 수 없어요.</p></section>`;
   if (status === 'update' || status === 'unavailable') return `<section class="section card hc-card">${head}<p class="hint">헬스 커넥트 앱을 ${status === 'update' ? '업데이트' : '설치'}하면 쓸 수 있어요. 삼성 헬스 설정에서 헬스 커넥트와 연결해 두세요.</p></section>`;
   const on = granted && (granted.steps || granted.weight);

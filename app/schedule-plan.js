@@ -41,7 +41,7 @@ export function schedOf(db) {
 export function withSched(db, patch) { return {...db, settings: {...db.settings, schedule: {...(db.settings?.schedule || {}), ...patch}}}; }
 
 // 좁은 달력 칸: 띄어쓰기 없는 4~6글자 낱말은 가운데서 줄바꿈(필라테/스 → 필라/테스)
-export const calLabel = t => String(t).split(' ').map(w => { const a = [...w]; return a.length < 4 || a.length > 6 || w.includes('·') ? esc(w) : `${esc(a.slice(0, a.length >> 1).join(''))}<wbr>${esc(a.slice(a.length >> 1).join(''))}`; }).join(' ');
+export const calLabel = t => String(t).split(' ').map(w => { const a = [...w]; return w.includes('·') ? w.split('·').map(esc).join('·<wbr>')/* 5.13.44 전수검사: '가슴·…'으로 잘리던 분할 이름을 ·에서 두 줄로 */ : a.length < 4 || a.length > 6 ? esc(w) : `${esc(a.slice(0, a.length >> 1).join(''))}<wbr>${esc(a.slice(a.length >> 1).join(''))}`; }).join(' ');
 
 export function cleanEvent(raw = {}) {
   const kind = kindOf(raw.kind).k, date = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || '')) ? raw.date : null;
@@ -202,7 +202,7 @@ export function weekViewHTML(db, start, today) {
   }
   return `<section class="section sc-cal"><div class="section-title mc-head"><span class="mc-arw"><button type="button" data-sched-wk="-1" aria-label="이전 주">‹</button><b>${md(s0)} – ${md(e0)}</b><button type="button" data-sched-wk="1" aria-label="다음 주">›</button></span>${today < s0 || today > e0 ? '<button type="button" class="text-button mc-today" data-sched-today>오늘</button>' : ''}</div>${legend}<div class="wk2">${rows}</div></section>`;
 }
-const legend = '<div class="sc-leg"><span><i class="lg-d"></i>한 것</span><span><i class="lg-p"></i>예정</span></div>';
+const legend = '<div class="sc-leg"><span class="lg-dots"><s class="b"></s>체중<s class="m"></s>식사<s class="w"></s>운동</span><span><i class="lg-d"></i>한 것</span><span><i class="lg-p"></i>예정</span></div>';/* 5.13.44 전수검사: 날짜 옆 점 뜻 */
 export function schedulePageHTML(db, selected, today, {coachHTML = '', view = 'm', weekStart = ''} = {}) {
   const glp = db.settings?.preferences?.glp1 && !schedOf(db).events.some(e => e.kind === 'med') ? `<section class="section card sk-ask"><span>💉 GLP-1 주사일을 일정에도 등록할까요?</span><button type="button" class="sk-btn" data-sched-glp>등록</button></section>` : '';
   const head = `<div class="page-head sc-hd"><div><h2>일정</h2></div><span class="sc-seg" role="group" aria-label="보기">${[['m', '월'], ['w', '주']].map(([k, l]) => `<button type="button" class="${view === k ? 'on' : ''}" aria-pressed="${view === k}" data-sched-view="${k}">${l}</button>`).join('')}</span></div>`;

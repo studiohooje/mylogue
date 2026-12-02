@@ -82,6 +82,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (s.kind === 'report' && c) return S.reportSheet(d, c, D.changeReport(d, c, {today: today()}), st, role());
     if (s.kind === 'react' && c) return S.reactSheet(d, c, s.date);
     if (s.kind === 'more' && c) return S.moreSheet(c);
+    if (s.kind === 'invite' && c && c.inviteCode) return S.inviteSheet(c, s);
     if (s.kind === 'preview' && c) return S.memberPreview(d, c, n);
     return '';
   }
@@ -159,6 +160,15 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (has('c2Newclient')) { open('client', {clientId: ''}); return true; }
     if (has('c2Editclient')) { open('client', {clientId: ds.c2Editclient}); return true; }
     if (has('c2More')) { open('more', {clientId: ds.c2More}); return true; }
+    /* 5.13.44 회원 초대: 살아 있는 코드가 있으면 그대로, 없으면 새로(7일) */
+    if (has('c2Invite')) { const c = d.clients.find(x => x.id === ds.c2Invite); if (!c) return true;
+      const alive = c.inviteCode && c.inviteExpires && new Date(c.inviteExpires) > new Date();
+      if (!alive) { let r; try { r = demo() || !cloud?.createInvite ? {code: 'DEMO2345', expiresAt: new Date(Date.now() + 7 * 864e5).toISOString()} : await cloud.createInvite({clientId: c.id, trainerName: trainerName()}); } catch (e) { toast(`초대 코드를 만들지 못했어요. ${e.message || ''}`); return true; }
+        put({clients: d.clients.map(x => x.id === c.id ? {...x, inviteCode: r.code, inviteExpires: r.expiresAt} : x)}); }
+      open('invite', {clientId: c.id}); return true; }
+    if (has('c2Qr')) { st.sheet = {...st.sheet, qr: !st.sheet?.qr}; render(); return true; }
+    if (has('c2Copy')) { try { await navigator.clipboard.writeText(ds.c2Copy); toast('링크를 복사했어요.'); } catch { toast(ds.c2Copy); } return true; }
+    if (has('c2Share')) { const text = `${trainerName()} 코치예요. 마이로그에서 이 링크를 열면 저와 연결돼요.`; try { if (navigator.share) { await navigator.share({title: '마이로그 코치 연결', text, url: ds.c2Share}); return true; } } catch { return true; } try { await navigator.clipboard.writeText(`${text} ${ds.c2Share}`); toast('보낼 글을 복사했어요. 카톡에 붙여 넣어 주세요.'); } catch { toast(ds.c2Share); } return true; }
     if (has('c2Preview')) { open('preview', {clientId: ds.c2Preview}); return true; }
     if (has('c2End')) { const id = ds.c2End; put({clients: d.clients.map(c => c.id === id ? {...c, stage: c.stage === 'ended' ? 'active' : 'ended'} : c)}); close(); return true; }
     if (has('c2Report')) { st.repNote = ''; open('report', {clientId: ds.c2Report}); return true; }

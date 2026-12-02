@@ -13,7 +13,7 @@ import {myTagCached,loadMyTag,tagAvailable,setMyTag} from './mytag.js';
 import {QUESTIONS,prefsOf,withPrefs,onboardingPick,onboardingMove,newOnboarding,finishOnboarding,skipOnboarding,applyPrefClick,emptyAfterWorkout,afterWorkoutFromLast,readAfterWorkoutForm} from './prefs.js';
 import {emptyPlan,planFromWorkout,planFromRoutine,readPlanForm,completeSet,skipExercise,finishRun,addRest,endRest,editCurrent,current as guideCurrent,scheduleRestAlert,cancelRestAlert} from './guide.js';
 import {addGymPlace,removeGym,centerFor} from './places.js';
-import {cloudState,cloudLogin,cloudLogout,synchronize,refreshApproval,applyForAccess,reviewApplicant,reviewApplicants,setAccountPlan,setAccountCoach,deleteAccount} from './cloud-sync.js';
+import {cloudState,cloudLogin,cloudLogout,synchronize,refreshApproval,applyForAccess,reviewApplicant,reviewApplicants,setAccountPlan,setAccountCoach,setAccountTester,deleteAccount} from './cloud-sync.js';
 import {planItems} from './admin-panel.js';
 import {scopedKey} from './storage-scope.js';
 import {gymKeyOf,levelToKg,convertLoad} from './gym-machines.js';
@@ -171,9 +171,9 @@ export function quickClick(t){
   if(t.dataset.qOrdmv&&s.planDraft){const [i,d]=t.dataset.qOrdmv.split(':').map(Number),a=[...s.planDraft.items],k=i+d;if(k>=0&&k<a.length){[a[i],a[k]]=[a[k],a[i]];s.planDraft={...s.planDraft,items:a,same:false}}$f.render();return true}
   if(t.dataset.qOrddel&&s.planDraft){const a=s.planDraft.items.filter((_,i)=>i!==Number(t.dataset.qOrddel));s.planDraft={...s.planDraft,items:a,same:false};$f.render();return true}
   if(t.dataset.qPlanlist){const ids=t.dataset.qPlanlist.split('|').filter(Boolean);if(!ids.length)return true;if(t.dataset.qPlanname){const p=planFor($s.db,s.date);s.targets=planTargets(p);s.planUsed=t.dataset.qPlanname;s.planAsked=true}s.queue=ids.slice(1);s.planKeys=ids;s.planPraised=false;if(s.planDraft)s.planDraft={...s.planDraft,editing:false};t={dataset:{qEx:ids[0]},id:'',planStart:true}}
-  if(t.id==='q-longrest'){s.lr=s.lr?null:{reason:'부상',to:''};$f.render();return true}
+  if(t.id==='q-longrest'){s.lr=s.lr?null:{reason:'',to:''}/* 5.13.44 전수검사(운동 하14): 이유를 미리 고르지 않음 */;$f.render();return true}
   if(t.dataset.qLrReason&&s.lr){s.lr={...s.lr,reason:t.dataset.qLrReason,to:document.getElementById('q-lr-to')?.value||s.lr.to};$f.render();return true}
-  if(t.id==='q-longrest-save'&&s.lr){const to=document.getElementById('q-lr-to')?.value||null;$s.db=$f.save(startLongRest($s.db,{from:s.date,to,reason:s.lr.reason}));s.lr=null;$s.sheetDirty=false;$s.modal=null;$f.render();$f.toast('장기 휴식을 시작했어요. 이 기간엔 운동 칸이 헤일로와 연속에서 빠져요.');return true}
+  if(t.id==='q-longrest-save'&&s.lr){const to=document.getElementById('q-lr-to')?.value||null;$s.db=$f.save(startLongRest($s.db,{from:s.date,to,reason:s.lr.reason||'기타'}));s.lr=null;$s.sheetDirty=false;$s.modal=null;$f.render();$f.toast('장기 휴식을 시작했어요. 이 기간엔 운동 칸이 헤일로와 연속에서 빠져요.');return true}
   if(t.id==='q-longrest-end'){$s.db=$f.save(endLongRest($s.db,s.date));$f.render();$f.toast('장기 휴식을 끝냈어요.');return true}
   if(t.id==='q-rest'){if(s.sets.length){$f.toast('기록 중인 세트가 있어요. 먼저 저장하거나 지워 주세요.');return true}if(($s.db.workouts||[]).some(w=>w.rest&&w.date===s.date)){$f.toast('이 날은 이미 휴식일이에요.');return true}if(!canRest($s.db,s.date)){$f.render();return true}const rest=cleanWorkout({date:s.date,rest:true,title:'의도적 휴식',exercises:[],loggedAt:new Date(`${s.date}T06:00:00`).toISOString()});$s.db=$f.save({...$s.db,workouts:[...$s.db.workouts,rest]});$s.sheetDirty=false;$s.modal=null;$f.render();$f.toast('의도적 휴식을 기록했어요. 오늘의 헤일로에 반영돼요.');return true}
   if(t.dataset.sgEx){s.sgEx=s.sgEx===t.dataset.sgEx?null:t.dataset.sgEx;s.sgBrand=null;$f.render();return true}
@@ -336,6 +336,10 @@ export async function cloudClick(target){
   const match=/^cloud-plan-(plus|free)-([A-Za-z0-9:_-]+)$/.exec(id);
   if(!match)throw Error('계정을 확인해 주세요.');
   await setAccountPlan(match[2],match[1]);$f.render();const who=cloudState.applicants.find(a=>a.uid===match[2])?.email||'이 계정';$f.toast(match[1]==='plus'?`${who} 플러스 켜짐`:`${who} 플러스 꺼짐`);return true;
+ }
+ if(id.startsWith('cloud-tester-')){
+  const m=/^cloud-tester-(on|off)-([A-Za-z0-9:_-]+)$/.exec(id);if(!m)throw Error('계정을 확인해 주세요.');
+  await setAccountTester(m[2],m[1]==='on');$f.render();const a=cloudState.applicants.find(x=>x.uid===m[2]);const who=a?.email||a?.name||'이 계정';$f.toast(m[1]==='on'?`${who} 테스터 켜짐`:`${who} 테스터 꺼짐`);return true;
  }
  if(id.startsWith('cloud-coach-')){
   const m=/^cloud-coach-(on|off)-([A-Za-z0-9:_-]+)$/.exec(id);if(!m)throw Error('계정을 확인해 주세요.');

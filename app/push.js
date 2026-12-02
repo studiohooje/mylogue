@@ -66,3 +66,16 @@ export async function syncMealPush(enabled = {}, nextAt){
   }
   try{ localStorage.setItem(MKEY, JSON.stringify(out)); }catch{}
 }
+
+// 5.13.45 영양제 묶음 알림: 켠 묶음은 서버에 맡기고(시각·이름이 바뀔 때만), 끈 묶음은 취소. 서버가 매일 그 시각 + 안 누르면 30분 뒤 한 번.
+const SKEY = 'mylogue.push.supp';
+export async function syncSuppPush(list = []){
+  if(!pushOn()) return;
+  let prev = {}; try{ prev = JSON.parse(localStorage.getItem(SKEY) || '{}') || {}; }catch{}
+  const h = st().hash, out = {...prev}, want = new Map(list.map(x => [x.id, x]));
+  for(const [id, x] of want){ if(prev[id] !== x.sig){ try{ await call('push/supp', {hash: h, id, at: x.at, body: x.body}); out[id] = x.sig; }catch(e){ console.warn(e?.message || e); } } }
+  for(const id of Object.keys(prev)) if(!want.has(id)){ try{ await call('push/supp', {hash: h, id, cancel: true}); delete out[id]; }catch{} }
+  try{ localStorage.setItem(SKEY, JSON.stringify(out)); }catch{}
+}
+// '먹었어요'를 누르면 그 회차(오늘 그 시각)의 30분 뒤 알림은 보내지 않게
+export async function suppDonePush(id, doneAt){ if(!pushOn()) return; let prev = {}; try{ prev = JSON.parse(localStorage.getItem(SKEY) || '{}') || {}; }catch{} if(!prev[id]) return; await call('push/supp', {hash: st().hash, id, done: true, doneAt}); }

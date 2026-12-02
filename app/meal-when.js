@@ -1,6 +1,7 @@
 // 4.26.0 대표님 지시: 식사도 운동처럼 처음에 '언제 먹은 것인지'를 고른다.
 // 방금 먹은 것(지금 · 정각 · −10분·−30분·−1시간) / 전에 먹은 것(오늘·어제·그제 + 시각 칩) / 앞으로 먹을 것 미리(예정 → 하루 칼로리·탄단지 미리 계산).
 // 이 파일은 app.js를 import하지 않는다.
+import {PG_ICON} from './page-more.js';
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const todayStr = (now = new Date()) => ymd(now);
@@ -50,9 +51,9 @@ const hm12 = t => { const [h, m] = t.split(':').map(Number); return `${h < 12 ? 
 // 운동 기록의 '어떻게 기록할까요?'(실시간 입력 / 한 번에 입력 / 의도적 휴식)와 같은 틀
 export function mealWhenChooserHTML(){
  return `<div class="quick-flow q-live-start q-meal-start">
-<button type="button" class="q-live-card live" data-q-when="now"><span class="q-live-ico" aria-hidden="true">⏱</span><span><b>방금 먹은 것</b></span></button>
-<button type="button" class="q-live-card" data-q-when="past"><span class="q-live-ico" aria-hidden="true">✎</span><span><b>전에 먹은 것</b></span></button>
-<button type="button" class="q-live-card alt" data-q-when="plan"><span class="q-live-ico" aria-hidden="true">▦</span><span><b>먹을 것 미리</b></span></button></div>`;
+<button type="button" class="q-live-card live" data-q-when="now"><span class="q-live-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON.timer}</svg></span><span><b>방금 먹은 것</b></span></button>
+<button type="button" class="q-live-card" data-q-when="past"><span class="q-live-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON.pen}</svg></span><span><b>전에 먹은 것</b></span></button>
+<button type="button" class="q-live-card alt" data-q-when="plan"><span class="q-live-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON.cal}</svg></span><span><b>먹을 것 미리</b></span></button></div>`;
 }
 
 export function mealWhenBarHTML(s, now = new Date()){

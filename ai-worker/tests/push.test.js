@@ -78,3 +78,19 @@ test('식사 기록 알림: 끼니마다 맡기고 알람이 울리면 보내고
   await t.alarm();
   assert.equal(sent, 1); assert.equal(inbox[0].tag, 'mylogue-meal-lunch'); assert.equal(alarm, 1000 + 864e5);
 });
+
+test('5.13.45 영양제 알림: 시각에 한 번, 안 누르면 30분 뒤 한 번, 누르면 30분 뒤는 안 보냄, 다음 날로', async () => {
+  const k = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']).then(async p => { const j = await crypto.subtle.exportKey('jwk', p.privateKey); return JSON.stringify({kty: 'EC', crv: 'P-256', x: j.x, y: j.y, d: j.d}); });
+  const store = new Map(); let alarm = 0, sent = 0;
+  const subs = new Map([['h1', {uid: 'u', endpoint: 'https://fcm.googleapis.com/x/1'}]]), inbox = [];
+  const DB = {prepare: sql => ({bind: (...a) => ({first: async () => sql.startsWith('SELECT endpoint') ? subs.get(a[0]) : null, run: async () => { if (sql.startsWith('INSERT OR REPLACE INTO push_inbox')) inbox.push({tag: a[5], body: a[4]}); return {}; }, all: async () => ({results: []})})})};
+  globalThis.fetch = async () => { sent++; return {ok: true, status: 201}; };
+  const t = new RestTimer({storage: {put: async (x, v) => store.set(x, v), get: async x => store.get(x), delete: async x => store.delete(x), deleteAll: async () => store.clear(), setAlarm: async a => { alarm = a; }, deleteAlarm: async () => { alarm = 0; }}}, {DB, VAPID_JWK: k});
+  const at = 1_000_000;
+  await t.fetch(new Request('https://supp/set', {method: 'POST', body: JSON.stringify({hash: 'h1', at, supp: 'c1', phase: 'main', body: '크레아틴 · 베타알라닌'})}));
+  await t.alarm(); assert.equal(sent, 1); assert.equal(alarm, at + 30 * 60_000);
+  await t.alarm(); assert.equal(sent, 2, '안 눌렀으면 30분 뒤 한 번 더'); assert.match(inbox[1].body, /아직이에요/); assert.equal(alarm, at + 864e5, '그 뒤로는 다음 날');
+  await t.alarm(); assert.equal(sent, 3);
+  await t.fetch(new Request('https://supp/done', {method: 'POST', body: JSON.stringify({done: true, doneAt: at + 864e5})}));
+  await t.alarm(); assert.equal(sent, 3, '먹었어요를 눌렀으면 30분 뒤는 안 보냄'); assert.equal(alarm, at + 2 * 864e5);
+});

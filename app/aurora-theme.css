@@ -3795,3 +3795,124 @@ main.open-ui>.mr-fold{margin-top:29px}
 .mate-end{position:absolute;right:4px;top:-52px;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #4b5f8c;background:#1d2a44f2;color:#e8eef8;box-shadow:0 6px 18px #0009;cursor:pointer}
 .mate-end[hidden]{display:none}
 .mate-end svg{width:20px;height:20px}
+
+/* 5.13.44 전수검사: 분할 이름은 ·에서 두 줄까지, 점 뜻 설명 */
+.mc-cal .e.w,.mc-cal .e.p,.mc-cal .e.pr{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all}
+.sc-leg{flex-wrap:wrap;row-gap:4px}
+.sc-leg .lg-dots{gap:4px}.sc-leg .lg-dots s{width:6px;height:6px;border-radius:50%;margin-left:4px}.sc-leg .lg-dots s:first-child{margin-left:0}
+.sc-leg .lg-dots s.b{background:#f2a98a}.sc-leg .lg-dots s.m{background:#8fc9f2}.sc-leg .lg-dots s.w{background:#8ce4e0}
+
+/* 5.13.44 전수검사(하 28·46): 작은 글자 버튼은 보이는 크기 그대로, 누르는 칸만 44px로 넓힘 */
+.wd-goal,[data-goal-weight-open],.sk-btn,.phase-badge.empty{position:relative}
+.wd-goal::after,[data-goal-weight-open]::after,.sk-btn::after,.phase-badge.empty::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
+/* 5.13.44 전수검사(식단 중18): 저섭취 안부 카드 안쪽 여백 */
+.ds-low{padding:14px 16px!important;border-radius:16px}
+.ds-low .day-ask-btns button{white-space:nowrap}
+/* 5.13.44 전수검사(식단 하8): 담은 음식 ×·± 누르는 칸 44px, ×는 + 와 조금 떨어지게 */
+.qp-qty .qp-step{width:44px!important;height:44px!important}
+[data-q-remove-food]{min-width:44px!important;min-height:44px!important;margin-left:6px}
+/* 5.13.44 전수검사(수치 중20·21): 특이사항 칸을 다른 카드처럼 둥글게, 측정 기록 수정·지우기 버튼 44px·지우기는 붉게 */
+.wflags{border:1px solid #ffffff1f;border-radius:14px;padding:10px 12px 12px;margin:0;min-width:0}
+.wflags legend{padding:0 6px}
+.wflags input[type=checkbox]{outline:none;box-shadow:none}
+.rec-acts{display:inline-flex;gap:6px}
+.rec-acts button{min-height:44px!important;min-width:56px;padding:0 12px!important;border-radius:12px;border:1px solid #4b6286;background:#233150;color:#edf4f8;font:inherit;font-size:14px!important;font-weight:600;cursor:pointer}
+.rec-acts [data-delete]{background:#5a2a3a;border-color:#a8465980;color:#ffd6de}
+/* 5.13.44 전수검사(메이트 하7): 대시보드 라벨·날짜 머리 12px 하한 */
+.md-lb,.md-hd,.md-per,.md-br,.md-nx{font-size:12px!important}
+.md-lb{line-height:14px}
+
+/* 5.13.44 대표님(목업 확정): 식단 기록 칸 — 기록한 날 크게, 점수 작게 */
+.df-rec{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 8px;margin:6px 0 10px}
+.df-rec b{font-size:32px;font-weight:800;color:#8ce4e0;font-variant-numeric:tabular-nums;line-height:1.1}
+.df-rec small{font-size:14px;color:#a9bbce}
+.df-rec p{grid-column:1/-1;margin:0;font-size:13px;color:#8796b3;font-variant-numeric:tabular-nums}
+.meal-foot{display:flex;gap:8px;padding:10px 0 2px}.meal-foot .button{flex:1;min-height:44px;border-radius:12px}
+/* 5.13.44 대표님(1280 목업 확정): 넓은 화면 — 식단 두 칸, 홈 타임라인은 시간 순 한 줄 */
+.food-cols,.fc-l,.fc-r{display:contents}
+@media(min-width:1000px){
+ .food-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-items:start}
+ .fc-l,.fc-r{display:block;min-width:0}
+ .fc-r .set-grid{grid-template-columns:1fr 1fr!important}
+ .timeline-list{grid-template-columns:1fr!important;max-width:720px;margin-left:auto!important;margin-right:auto!important}
+ .timeline-list>*{border-top:0!important}
+ .timeline-section>.section-title{max-width:720px;margin-left:auto;margin-right:auto}
+ .timeline-list time{font-size:17px!important}
+}
+/* 5.13.44 대표님(아이콘 목업 확정): 플러스 도구 아이콘 — 선 아이콘을 칸 한가운데(svg는 block, 칸은 grid 가운데) */
+.ph-t i.ph-ic{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#8ce4e0,#b8aaf2);color:#14203a;font-size:0;line-height:0;padding:0}
+.ph-t i.ph-ic svg{display:block;width:20px;height:20px}
+.ph-t.lock i.ph-ic{opacity:.55}
+/* 5.13.44 아이콘 통일: 수치·인바디 고르기, 식사·운동 넣는 방법 탭 — svg는 block으로 칸 한가운데 */
+.q-live-ico{line-height:0}.q-live-ico svg{display:block;width:22px;height:22px}
+.mi-tabs i{display:inline-grid;place-items:center;line-height:0;font-style:normal}.mi-tabs i svg{display:block;width:18px;height:18px}
+
+/* 5.13.44 대표님(코치–회원 연결 목업 확정): 회원 초대 시트 */
+.c2-on{border-color:#ff9a5a!important;color:#ffd2b3!important;background:#3a2418!important}
+.c2-inv{display:grid;gap:12px;padding:4px 0 8px}
+.c2-code{text-align:center}.c2-code small{display:block;color:#c9a48a;font-size:13px}.c2-code b{display:block;font-size:30px;letter-spacing:.12em;color:#ffd2b3;margin:6px 0 2px;font-variant-numeric:tabular-nums}.c2-code p{margin:0;color:#a99484;font-size:13px}
+.c2-invrow{display:grid;grid-template-columns:1fr 1fr 64px;gap:8px}.c2-invrow button{min-height:44px}.c2-invrow button.on{border-color:#ff9a5a}
+.c2-qr{justify-self:center;width:180px;padding:10px;border-radius:14px;background:#fff}.c2-qr svg{display:block;width:100%;height:auto}
+
+/* 5.13.44 아이콘 통일: AI로 입력 고르기 */
+.aim-icon{display:grid;place-items:center;line-height:0;font-size:0}.aim-icon svg{display:block;width:22px;height:22px}
+
+/* 5.13.45 대표님(목업 확정): 타임라인 — 식단·운동이 주인공, 나머지는 얇은 한 줄(위아래 여유·가운데), 모든 줄 ⋯, 예정 표시·버튼 통일 */
+.tl-head-acts{display:flex;align-items:center;gap:10px;margin-left:auto}
+.tl-filter{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border-radius:999px;border:1px solid #ffffff26;background:#ffffff0a;color:#cfd9e6;font:inherit;font-size:13px;font-weight:600;cursor:pointer;position:relative}.tl-filter::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+.tl-filter svg{width:16px;height:16px;display:block}.tl-filter b{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#8ce4e0;color:#14203a;font-size:11px}
+.tl-gut-link{background:none;border:0;padding:0 2px;min-height:44px;color:#c9a265;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.tl3-step.tl3-ev{padding-top:6px!important;padding-bottom:6px!important}
+.tl3-ev .tl3-axis{display:flex;align-items:center;align-self:stretch}
+.tl3-ev .tl3-body{display:flex;align-items:center}
+.tl3-ev .tl-ev{min-height:44px;width:100%}
+.tl3-ev .tl-ev time{margin-right:0!important}
+.tl3-ev .tl-ev .tl-more{flex:none}
+.tl3-slim .tl3-ico{width:28px!important;height:28px!important;min-width:28px;margin:0 auto;border-radius:50%;display:grid!important;place-items:center;color:var(--mc)!important;background:color-mix(in srgb,var(--mc) 12%,transparent)!important;border:1px solid color-mix(in srgb,var(--mc) 35%,transparent)!important}
+.tl3-slim .tl3-ico svg{width:16px;height:16px;display:block}
+.tl3-gut .tl-ev b{color:#ecd3a3}
+.tl-ok{flex:none;min-height:32px;padding:0 12px!important;border-radius:999px!important;border:0!important;background:#3b3466!important;color:#cfc4ff!important;font:inherit;font-size:13px!important;font-weight:700!important;cursor:pointer;text-decoration:none!important}
+.tl-ev .tl-ok{margin-left:auto}.tl-ev .tl-ok+time{margin-left:8px}
+.timeline-card-top .tl-right{display:flex;align-items:center;gap:8px}
+/* 예정: 내용은 흐리게 + 같은 '예정' 배지 + 아이콘 원 점선, 버튼만 선명 */
+.timeline-card.planned{opacity:1!important;border-style:solid!important}
+.timeline-card.planned>*:not(.timeline-card-top),.timeline-card.planned .timeline-card-top>:first-child,.timeline-card.planned .tl-right time,.timeline-card.planned .tl-right .tl-more{opacity:.55}
+.tl3-step:has(.timeline-card.planned) .tl3-ico,.tl3-slim.is-plan .tl3-ico{border:1.5px dashed currentColor!important;background:none!important}
+.tl3-slim.is-plan .tl-ev>b,.tl3-slim.is-plan .tl-ev>small,.tl3-slim.is-plan .tl-ev>time{opacity:.55}
+/* 5.13.45 선택 기록·실험실 창(목업 확정) */
+.xs-body{display:grid;gap:14px;padding:4px 2px 14px}
+.xs-body h4{margin:0;font-size:14px;color:#a9bbce;font-weight:600}.xs-body h4 small{font-weight:400;color:#7f8eab;margin-left:6px}
+.xs-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.xs-chips>button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #4b6286;background:#1b2640;color:#e8eef8;font:inherit;font-size:15px;cursor:pointer}
+.xs-chips>button.on{border-color:#8ce4e0;background:#1d3a44;color:#e9fffb;font-weight:700}
+.xs-chips>button.more{border-style:dashed;color:#8ce4e0}
+.xs-chips>button.tag{min-height:36px;border-radius:999px;border:0;background:#ffffff10}.xs-chips>button.tag em{font-style:normal;color:#7f8eab;margin-left:4px}
+.xs-gut .xs-chips>button.on{border-color:#c9a265;background:#c9a26526;color:#f3dcae}
+.xs-sub{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-radius:12px;background:#ffffff06;border:1px solid #ffffff12}
+.xs-sub button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #3b4c74;background:none;color:#cfd9e6;font:inherit;font-size:14px;cursor:pointer}.xs-sub button.on{border-color:#8ce4e0;color:#8ce4e0}
+.xs-note{margin:0}.xs-warn{margin:0;color:#ffb4c0}
+.xs-combo{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:14px;border:1px solid #3b4c74;background:#1b2640;color:#e8eef8;font:inherit;text-align:left;cursor:pointer}
+.xs-combo time{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}.xs-combo span{font-size:14px;color:#cfd9e6;line-height:1.4;word-break:keep-all}
+.xs-combo i{color:#7f8eab;line-height:0}.xs-combo i.on{color:#9fd8b2}.xs-combo i svg{width:20px;height:20px;display:block}
+.xs-add{min-height:44px;border-radius:12px;border:1px dashed #4b6286;background:none;color:#8ce4e0;font:inherit;font-size:14px;cursor:pointer}
+.xs-input{width:100%;min-height:48px;border-radius:12px;border:1px solid #4b6286;background:#121b30;color:#e8eef8;font:inherit;font-size:16px;padding:0 12px;box-sizing:border-box}
+.xs-newrow{display:flex;gap:8px}.xs-newrow .xs-input{flex:1}.xs-mini{flex:none;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #4b6286;background:#233150;color:#e8eef8;font:inherit;font-size:14px;cursor:pointer}
+.xs-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 14px;border-radius:14px;border:1px solid #3b4c74;background:#1b2640;color:#e8eef8;font:inherit;text-align:left;cursor:pointer;width:100%}
+.xs-row small{display:block;color:#8796b3;font-size:12px;margin-top:2px}.xs-row b{font-size:15px}
+.xs-tester{margin:0 0 12px}.xs-go{color:#8ce4e0;font-size:18px}
+.xs-sw{width:44px;height:26px;border-radius:13px;background:#33415f;position:relative;flex:none}.xs-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#c9d2e3;transition:left .15s}.xs-sw.on{background:#8ce4e0}.xs-sw.on::after{left:21px;background:#14203a}
+.xs-chk{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #3b4c74;background:#1b2640;color:#7f8eab;font:inherit;font-size:15px;text-align:left;cursor:pointer;text-decoration:line-through}
+.xs-chk i{width:22px;height:22px;border-radius:7px;border:2px solid #4b6286;display:grid;place-items:center;font-style:normal;font-size:14px}
+.xs-chk.on{color:#e8eef8;text-decoration:none}.xs-chk.on i{border-color:#9fd8b2;background:#9fd8b2;color:#14203a}
+.xs-step{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:10px}.xs-step button{height:52px;border-radius:14px;border:1px solid #426481;background:#1d3b56;color:#e7f4ff;font-size:22px;cursor:pointer}.xs-step b{text-align:center;font-size:30px;font-variant-numeric:tabular-nums}.xs-step b small{font-size:15px;color:#a9bbce;margin-left:4px}
+.xs-time input{min-height:44px;border-radius:12px;border:1px solid #4b6286;background:#121b30;color:#e8eef8;font:inherit;font-size:16px;padding:0 10px}
+.xs-save{min-height:52px;border-radius:14px;border:0;background:linear-gradient(135deg,#8ce4e0,#b8aaf2);color:#14203a;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.xs-gut .xs-save{background:linear-gradient(135deg,#d8b67c,#b8894e);color:#2a1d0c}
+.xs-del{color:#ff9aac!important;justify-self:center;min-height:44px}.xs-link{justify-self:center;min-height:44px}
+
+/* 5.13.45 리캡 E안: 카드 아래 점(지금 달은 길게), 옆으로 밀어 넘김 */
+.mr-wrap{flex-direction:column!important;gap:0!important;touch-action:pan-y}
+.mr-dots{display:flex;justify-content:center;gap:2px;padding:6px 0 0}
+.mr-dots button{width:22px;height:22px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+.mr-dots button::before{content:"";width:6px;height:6px;border-radius:3px;background:#ffffff33;transition:width .15s}
+.mr-dots button.on::before{width:18px;background:#e9d79a}

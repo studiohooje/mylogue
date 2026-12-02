@@ -144,12 +144,14 @@ function tile(series, k, s, big){
  const tips = series.map(x => x[k]==null ? `<span class="d">${md(x.date)}</span><b>기록 없음</b>` : `<span class="d">${md(x.date)}</span><b>${n0(x[k])}${unit}</b>${lo!=null?`<span class="s">${x[k]<lo?'범위보다 아래':x[k]>hi?'범위보다 위':'범위 안'}</span>`:''}${k==='score'&&x.parts?.protein!=null?`<span class="d">${partsOf(x.parts).map(([pk, pl]) => `${pl} ${x.parts[pk]}`).join(' · ')}</span>`:goal?`<span class="d">목표의 ${Math.round(x[k]/goal*100)}%</span>`:''}`);
  const wk = Math.round(n/7), dateL = n<=7 ? md(series[0].date) : `${wk}주 전`, dateR = n<=7 ? '이 날' : '이번 주';
  const chart = rec.length ? lineChart({vals, lo, hi, color:c, h:big ? (k==='score' ? 96 : 124) : 70, tips, dateL:big?dateL:'', dateR:big?dateR:'', label:`${label} ${n}일 그래프`}) : k==='score' ? (live ? '<p class="hint df-empty">하루가 끝나면 점수가 쌓여요.</p>' : '') : '<p class="hint df-empty">이 기간에는 기록이 없어요.</p>';
- const head = `<div class="df-tt"><span class="df-nm"><i></i>${label}</span>${goal?`<span class="df-goal">목표 ${n0(goal)}${unit}</span>`:''}</div>`;
+ /* 5.13.44 대표님(목업 확정): 식단은 점수보다 '기록했느냐' — 기록한 날을 크게, 점수는 작은 한 줄 */
+ const recDays = series.filter(x => x.calories != null).length, span = n<=7 ? '이번 주' : n<=31 ? '최근 한 달' : '최근 석 달';
+ const head = `<div class="df-tt"><span class="df-nm"><i></i>${k==='score'?'식단 기록':label}</span>${goal?`<span class="df-goal">목표 ${n0(goal)}${unit}</span>`:''}</div>`;
  const value = k==='score'
-  ? (v==null ? `<div class="df-tv"><b>—</b><small>${STATUS_WORD[last.status] || (Number(s.calorieGoal) ? '이 날 기록이 없어요' : '목표 칼로리를 정하면 점수가 나와요')}</small></div>` : `<div class="df-tv"><b>${v}</b><small>점</small><span class="df-word">${last.status==='live'?'지금까지 · 진행 중':scoreWord(v)}</span></div>`)
+  ? `<div class="df-rec"><b>${recDays}일</b><small>${span} 중 기록한 날</small><p>${v==null ? (STATUS_WORD[last.status] || (Number(s.calorieGoal) ? '이 날 점수 없음' : '목표 칼로리를 정하면 점수가 나와요')) : `식단 점수 ${v}점${last.status==='live'?' · 진행 중':''}`}${hit!=null&&done.length?` · 80점 넘은 날 ${hit}일`:''}</p></div>`
   : (()=>{/* 5.3.0 전수 검사: 오늘 숫자는 위 '하루 누적'에 있으니 여기선 기간 평균 */const base=(done&&done.length?done:rec).filter(x=>x!=null),av=base.length?base.reduce((a,b)=>a+b,0)/base.length:null;return `<div class="df-tv"><b>${av==null?'—':n0(av)}</b><small>${unit} · 평균${av!=null&&goal?` · 목표의 ${Math.round(av/goal*100)}%`:''}</small></div>`})();
  const parts = k==='score' && last.parts?.protein!=null ? `<div class="df-parts" aria-label="이 날 점수 구성">${partsOf(last.parts).map(([pk]) => `<i style="width:${last.parts[pk]}%;background:${color(pk)}"></i>`).join('')}</div><div class="df-pl">${partsOf(last.parts).map(([pk, pl, mx]) => `<span style="--pc:${color(pk)}">${pl} ${last.parts[pk]}/${mx}</span>`).join('')}</div>` : '';
- const hitRow = hit!=null && done.length ? `<div class="df-hit"><span>${k==='score'?'80점 이상':'범위 안'} ${hit}/${done.length}일${live?'':''}</span><span class="df-hbar"><i style="width:${Math.round(hit/done.length*100)}%"></i></span></div>` : '';
+ const hitRow = k!=='score' && hit!=null && done.length ? `<div class="df-hit"><span>${k==='score'?'80점 이상':'범위 안'} ${hit}/${done.length}일${live?'':''}</span><span class="df-hbar"><i style="width:${Math.round(hit/done.length*100)}%"></i></span></div>` : '';
  return `<div class="df-tile${big?' big':''}" style="--c:${c}">${head}${value}${parts}${chart}${hitRow}</div>`;
 }
 

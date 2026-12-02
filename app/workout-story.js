@@ -78,7 +78,7 @@ export function prCards(db, date, limit = 12) {
 const spark = s => { const v = s.filter(x => x != null); if (v.length < 2) return ''; const lo = Math.min(...v), hi = Math.max(...v), span = hi - lo || 1; const pts = s.map((x, i) => x == null ? null : `${(i * 100 / 7).toFixed(1)},${(26 - (x - lo) / span * 22).toFixed(1)}`).filter(Boolean); return `<svg class="pr-spark" viewBox="0 0 100 30" aria-hidden="true"><polyline points="${pts.join(' ')}"/></svg>`; };
 export function prGalleryHTML(db, date) {
   const c = prCards(db, date); if (!c.length) return '';
-  return `<section class="section pr-gallery"><h3 class="section-title">내 최고 기록 <small>많이 한 종목부터 · 이번 주에 넘은 기록은 앞에</small></h3><div class="pr-scroll">${c.map(x => `<article class="pr-tile${x.fresh ? ' fresh' : ''}">${exArtHTML(x, 'ex-art-md', {fallback: true})}<p class="pr-name">${esc(x.name)}</p><p class="pr-best"><b>${fmt(x.best)}</b>kg × ${x.bestReps}회</p>${spark(x.series)}<small>${x.fresh ? '이번 주 새 기록' : `${esc(x.bestDate.slice(5).replace('-', '/'))} 달성`} · ${x.sessions}일</small></article>`).join('')}</div></section>`;
+  return `<section class="section pr-gallery"><h3 class="section-title">내 최고 기록</h3><div class="pr-scroll">${c.map(x => `<article class="pr-tile${x.fresh ? ' fresh' : ''}">${exArtHTML(x, 'ex-art-md', {fallback: true})}<p class="pr-name">${esc(x.name)}</p><p class="pr-best"><b>${fmt(x.best)}</b>kg × ${x.bestReps}회</p>${spark(x.series)}<small>${x.fresh ? '이번 주 새 기록' : `${esc(x.bestDate.slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/'))} 달성`} · ${x.sessions}번 했어요</small></article>`).join('')}</div></section>`;
 }
 
 // ⑤ 성장 한 줄(4주 전과 비교, 늘어난 것만)과 다음에 해 볼 무게(제안일 뿐)

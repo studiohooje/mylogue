@@ -146,7 +146,7 @@ function roomsView(){
   const dir = (s.direct || []).map(d => `<div class="mate-card mate-direct"><b>@${esc(d.fromTag || '메이트')} 님이 '${esc(d.roomName)}'에 초대했어요</b><div class="mate-row"><button type="button" class="button" data-mate-dirok="${esc(d.id)}">보고 들어가기</button><button type="button" class="button secondary" data-mate-dirno="${esc(d.id)}">거절</button></div></div>`).join('');
   return `${head('메이트', myTagCached() ? `@${myTagCached()}` : '사진으로 함께 기록해요', {right: `<button type="button" class="mate-ib mate-add${st().plus ? ' on' : ''}" data-mate-plus aria-label="방 만들기·초대 코드" aria-expanded="${!!st().plus}">＋ 방</button>`})}${plusPopHTML()}${/* 5.0.5 대표님: 마이태그는 메이트 전용이 아니라 전체 프로필 — 메이트 첫 화면에서 크게 권하지 않고, 맨 아래 작은 한 줄만 */''}${dir}
   ${s.loading === 'rooms' && !s.rooms ? '<p class="hint">방을 불러오는 중…</p>' : ''}
-  ${ordBar}${rows || (s.rooms ? `<div class="mate-empty"><b>아직 방이 없어요</b><p class="hint">내 방(나만 보는 사진 기록)이나 친구 방을 만들고, 초대 링크로 메이트를 불러 보세요.</p><button type="button" class="button" data-mate-go="create">방 만들기</button></div>` : '')}
+  ${ordBar}${rows || (s.rooms ? `<div class="mate-empty"><b>아직 방이 없어요</b><p class="hint">위 ‘＋ 방’에서 내 방(나만 보는 사진 기록)이나 친구 방을 만들고, 초대 링크로 메이트를 불러 보세요.</p></div>${/* 5.13.44 전수검사(메이트 하4): 같은 일을 하는 버튼 두 개 → 위 ＋ 방 하나 */''}` : '')}
   ${/* 2026-11-28 대표님: 설명 문구 빼기 — 마이태그를 아직 안 정했을 때만 한 줄 */myTagCached() ? '' : '<p class="mate-foot">마이태그는 <button type="button" class="text-button" data-mate-tagedit>프로필</button>에서 정해요</p>'}`;
 }
 function postHTML(p, r, cont = false){

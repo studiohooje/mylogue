@@ -103,7 +103,7 @@ export async function route(request, deps) {
   if (request.method === 'GET' && path === 'health') return reply(200, {ok: true, fake: env.FAKE_AI === '1'});
   // 5.13.34 서버 알림(웹 푸시). 받은 알림함은 기기 열쇠로만(로그인 없이 서비스워커가 가져감)
   if (request.method === 'GET' && path === 'push/inbox') return reply(200, {items: await pushInbox(new URL(request.url).searchParams.get('h'), env)});
-  if (request.method === 'POST' && ['push/subscribe', 'push/unsubscribe', 'push/rest', 'push/mate', 'push/mute', 'push/meal', 'push/test'].includes(path)) {
+  if (request.method === 'POST' && ['push/subscribe', 'push/unsubscribe', 'push/rest', 'push/mate', 'push/mute', 'push/meal', 'push/supp', 'push/test'].includes(path)) {
     try {
       if (origin && !allowed.includes(origin)) throw new HttpError(403, '허용되지 않은 곳에서 온 요청이에요.');
       const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');

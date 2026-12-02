@@ -25,6 +25,11 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  const st = {diet:null, plan:null, mplan:'', open:'', form:'', send:null, week:0, book:null, assess:'', tab:'', day:'', passEdit:'', holdOpen:'', report:'', reportNote:''};
  const member = {code:'', agree:false, scope:{}, busy:false, msg:''};
  const visible = () => coachAllowed(user());
+ /* 5.13.44 대표님(코치–회원 연결): 회원 쪽은 로그인한 누구나. 서버 읽기를 아끼려고 앱을 켤 때는 코치이거나 연동한 적 있는 사람만 불러온다 */
+ const LINKED_KEY = 'mylogue.coachLinked'; let autoTried = false;
+ const memberOK = () => !!user() || coachDemo();
+ const linkedBefore = () => { try{ return localStorage.getItem(LINKED_KEY)==='1'; }catch{ return false; } };
+ const markLinked = v => { try{ v ? localStorage.setItem(LINKED_KEY, '1') : localStorage.removeItem(LINKED_KEY); }catch{} };
  const active = () => visible() && on;
  const data = () => coachData(getDB());
  const put = patch => save(withCoach(getDB(), patch));
@@ -33,7 +38,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  const sendState = () => st.send || (st.send = emptySend(today()));
  // 코치로그 v2(시제품): 오늘·회원·일정·코치 설정은 coach2.js가 그린다. 샘플은 로컬 ?coach=demo 에서만 넣는다.
  const v2 = createV2({data, put, render, toast, setPage, getPage, demo: () => !user() && coachDemo(), startLive: ctx => startCoachLive(ctx), links: () => links, trainerName: () => trainerName(),
-  cloud: {updateLink: cloud.updateLink, sendSessionTo: cloud.sendSessionTo, syncSchedule: () => syncSchedule(), postToRoom: async (l, text) => { const mc = await import('./mate-cloud.js'); const rid = await mc.ensureCoachRoom(l); await mc.addPost(rid, {kind:'text', text:String(text).slice(0, 500)}); }}});
+  cloud: {createInvite: cloud.createInvite, updateLink: cloud.updateLink, sendSessionTo: cloud.sendSessionTo, syncSchedule: () => syncSchedule(), postToRoom: async (l, text) => { const mc = await import('./mate-cloud.js'); const rid = await mc.ensureCoachRoom(l); await mc.addPost(rid, {kind:'text', text:String(text).slice(0, 500)}); }}});
 
  /* 5.4.0 D15: 연동된 회원에게는 연동 문서(links.mealPlans)로 보낸다. 회원은 식사 창 '코치 제안'에서 쓴다 */
  function pushPlans(c){ if(!c?.linkId || demo()) return; const plans = (c.mealPlans||[]).slice(-12).map(p => ({...p, sentAt:p.sentAt||new Date().toISOString()}));
@@ -43,7 +48,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  function planSheet(){ if(coachMeal()) return ''; if(st.plan?.mode==='routine'){ const c = data().clients.find(x => x.id===st.plan.clientId); return sheetHTML(`개인 운동 루틴 · ${c?.name||''}`, planSheetHTML(data(), st.plan, {client:c, today:today()})); } if(st.diet){ const c = data().clients.find(x => x.id===st.diet.clientId); return sheetHTML(st.diet.mode?`${({day:'하루 식단표',combo:'끼니별 조합',single:'한 끼만 콕'})[st.diet.mode]} · ${c?.name||''}`:`식단 제안 · ${c?.name||''}`, dietSheetHTML(st.diet, {client:c})); } if(!st.plan) return ''; const d = data(), c = d.clients.find(x => x.id===st.plan.clientId); return sheetHTML(`수업 계획 · ${c?.name||''}`, planSheetHTML(d, st.plan, {client:c, today:today()})); }
  function planToExercises(items){ return (items||[]).map(it => it.kind==='웨이트' ? {name:it.name, kind:'strength', sets:Array.from({length:Math.max(1, Math.min(10, Number(it.sets)||3))}, () => ({weight:Number(it.weight)||0, unit:'kg', reps:Number(it.reps)||0}))} : {name:it.name, kind:'cardio', part:it.kind==='필라테스'?'필라테스':'', sessionType:it.kind, durationMin:Number(it.min)||null, note:it.memo||'', sets:[]}); }
  async function refresh({quiet=true}={}){
-  if(!visible() || demo() || busy) return;
+  if(!(visible() || memberOK()) || demo() || busy) return;
   busy = true;
   try{
    links = await cloud.listLinks();
@@ -58,6 +63,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
    if(mineAsTrainer.length){ acks = await cloud.listAcks(); const r = applyAcks(d, acks); if(r.changed){ put({clients:r.clients, sessions:r.sessions}); syncPT(r.clients).catch(() => {}); } { d = data(); const r2 = applyAcks2(d, acks); if(r2.changed) put({clients:r2.clients, sessions:r2.sessions}); } if(r.changed){ const n = acks.filter(a => !d.seen[a.id]).length; if(n && !quiet) toast(`회원 회신 ${n}건이 도착했어요.`); } }
    // 회원: 동의한 범위의 요약만 올린다(한 세션에 한 번)
    for(const l of links.filter(x => x.memberMine && x.status==='active')){ const sc = l.scope||{}; if(!(sc.workouts||sc.diet||sc.body) || sharedPushed.has(l.id)) continue; sharedPushed.add(l.id); cloud.updateLink(l.id, {shared:sharedSummary(getDB(), sc, today())}).catch(() => {}); }
+   markLinked(links.some(x => x.memberMine && x.status==='active'));
    loaded = true;
   }catch(e){ console.error('코치 연동 불러오기', e); }
   finally{ busy = false; render(); }
@@ -80,7 +86,8 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
   return coachDashHTML(d, {today:t, links, warn});
  }
  const settingsTop = () => active() ? v2.settingsTop() : '';
- const settingsMember = () => visible() && !active() ? memberCoachHTML(links, member) : '';
+ const settingsMember = () => { if(!memberOK() || active()) return ''; if(!loaded && !busy && !autoTried && user()){ autoTried = true; refresh(); }/* 실패해도 다시 그릴 때마다 부르지 않게 한 번만 */ return memberCoachHTML(links, member); };
+ const bootLoad = () => visible() || linkedBefore();
  // 회원 일정에 코치 예약 표시
  const memberSchedule = date => links.filter(l => l.memberMine && l.status==='active').flatMap(l => (l.schedule||[]).filter(x => String(x.startAt).slice(0,10)===date).map(x => ({...x, trainerName:l.trainerName})));
  const fixPage = page => { if(!visible()) return COACH_PAGES.includes(page) ? 'home' : page; if(active() && !COACH_PAGES.includes(page) && page!=='settings' && page!=='ai-inbox') return 'coach-dash'; if(!active() && COACH_PAGES.includes(page)) return 'home'; return page; };
@@ -286,7 +293,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
   return false;
  }
  // ?invite=코드 링크로 들어오면 내 코치 칸에 채운다(마스터 계정만)
- function takeInvite(code){ if(!visible() || !/^[A-Z2-9]{8}$/.test(String(code||'').toUpperCase())) return false; member.code = String(code).toUpperCase(); on = false; return true; }
+ function takeInvite(code){ if(!memberOK() || !/^[A-Z2-9]{8}$/.test(String(code||'').toUpperCase())) return false; member.code = String(code).toUpperCase(); on = false; return true; }
  return {visible, active, refresh, headerExtra, headerClass, addMealPlan(ids, plan){ const d = data(); const cs = d.clients.filter(c => ids.includes(c.id)); if(!cs.length) return; put({clients:d.clients.map(c => ids.includes(c.id) ? {...c, mealPlans:[...(c.mealPlans||[]), plan].slice(-12)} : c)}); for(const c of cs) pushPlans({...c, mealPlans:[...(c.mealPlans||[]), plan].slice(-12)}); st.open = cs[0].id; st.tab = 'diet'; setPage('coach-clients'); toast(cs[0].memberUid ? `${cs[0].name} 님에게 식단 제안을 보냈어요.` : '식단 제안을 저장했어요. 미가입 회원은 \'글로 복사\'로 보내요.'); },
  allowed(){ return visible(); },
  formInput(t){
@@ -304,5 +311,5 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  memberRoutines(){ return links.filter(l => l.memberMine && l.status==='active').flatMap(l => (l.routines||[]).map(r => ({...r, trainerName:l.trainerName}))).concat(globalThis.__mylogueDemoRoutines||[]); },
  memberPlans(){ return links.filter(l => l.memberMine && l.status==='active').flatMap(l => (l.mealPlans||[]).map(p => ({...p, trainerName:l.trainerName}))).concat(globalThis.__mylogueDemoPlans||[]); },
  sendFromLive(v){ v2.fromLive(v); },
- navItems, pageHTML, settingsTop, settingsMember, memberSchedule, fixPage, click, submit, change, takeInvite, get loaded(){ return loaded; }};
+ navItems, bootLoad, pageHTML, settingsTop, settingsMember, memberSchedule, fixPage, click, submit, change, takeInvite, get loaded(){ return loaded; }};
 }

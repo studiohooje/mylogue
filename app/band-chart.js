@@ -27,6 +27,7 @@ export function lineChart({vals, line, lo = null, hi = null, color, h = 120, tip
  let g = '', ylab = '';
  if(grid){
   const span = b - a, step = span < 3 ? 0.5 : span < 8 ? 1 : span < 20 ? 2 : 5;
+  a = Math.floor(a/step)*step; b = Math.ceil(b/step)*step; // 5.13.44 전수검사(수치 중7): 맨 위·아래 눈금이 기록 바깥에 오게(점이 축 밖에 찍히지 않게)
   for(let v = Math.ceil(a/step)*step; v <= b; v += step){ g += `<line x1="0" x2="100" y1="${f(y(v))}" y2="${f(y(v))}" stroke="#fff" stroke-opacity=".07" vector-effect="non-scaling-stroke"/>`; ylab += `<span style="top:${f(y(v))}px">${Number.isInteger(v) ? v : v.toFixed(1)}</span>`; }
   if(!at) for(let i = n-1; i > 0; i -= 7) g += `<line x1="${f(x(i))}" x2="${f(x(i))}" y1="0" y2="${h}" stroke="#fff" stroke-opacity=".06" vector-effect="non-scaling-stroke"/>`;
  }
