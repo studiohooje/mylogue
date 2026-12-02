@@ -16,6 +16,7 @@ export const MORE_EXERCISES = [
  ['디클라인 체스트 프레스 머신','가슴','머신',['chest','triceps'],['shoulders']],
  ['아이소래터럴 체스트 프레스','가슴','머신',['chest','triceps'],['shoulders'],{aliases:['해머 체스트 프레스','와이드 체스트 프레스']}],
  ['케이블 크로스오버','가슴','케이블',['chest'],['shoulders'],{aliases:['크로스오버']}],
+ ['케이블 딥스','가슴','케이블',['chest','triceps'],['shoulders'],{aliases:['케이블 딥','스탠딩 케이블 딥스','케이블 딥 프레스']}], // 5.13.48 대표님: 케이블로 하는 딥스(양쪽 위 도르래, 손잡이를 아래로 밀어 내림)
  ['로우 투 하이 케이블 플라이','가슴','케이블',['chest','shoulders'],[],{aliases:['로우 케이블 플라이','어퍼 체스트 케이블 플라이']}],
  ['스미스 벤치프레스','가슴','스미스',['chest','triceps'],['shoulders']],
  ['스미스 인클라인 프레스','가슴','스미스',['chest','shoulders'],['triceps']],

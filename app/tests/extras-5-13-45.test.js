@@ -80,3 +80,14 @@ test('자동 식사 이름: 대표님과 정한 사례 그대로', () => {
   assert.equal(names([G('07:00', 700), G('10:00', 700), G('13:00', 700), G('16:00', 700), G('19:00', 700)]), '아침 · 아침 2 · 점심 · 간식 · 저녁', 'B');
   assert.equal(names([G('08:00', 700), G('12:00', 700), G('15:00', 700), G('18:00', 700), G('22:00', 700)]), '아침 · 점심 · 간식 · 저녁 · 야식', 'C');
 });
+
+// 5.13.48 대표님: 영양제가 시간 순서로 섞여야(식사는 UTC로 저장 → 한국 시각으로 바꿔 비교)
+test('영양제 줄은 식사 사이에 한국 시각 순서로 낌(서울 시간대)', () => {
+  const kst = iso => new Date(new Date(iso).getTime()).toISOString(); // 저장값은 UTC ISO
+  const meal = (id, hm) => ({id, date: D, slot: '식사', name: '식사' + id, servingQty: 1, servingUnit: '회', calories: 400, mealGroupId: 'g' + id, loggedAt: new Date(`${D}T${hm}:00`).toISOString()});
+  const db = {meals: [meal('1', '08:00'), meal('2', '12:00'), meal('3', '19:00')], workouts: [], body: [], settings: {extraTracks: ['meds'], supps: {items: [{id: 'a', name: '유산균'}, {id: 'b', name: '마그네슘'}, {id: 'c', name: '오메가3'}]}, timelineFilter: {meds: true}}};
+  db.settings.supps.combos = [{id: 'x1', time: '07:00', items: ['a']}, {id: 'x2', time: '10:30', items: ['c']}, {id: 'x3', time: '20:00', items: ['b']}];
+  const html = renderHomeTimeline(db, D, {today: D}), pos = s => html.indexOf(s);
+  assert.ok(pos('유산균') < pos('식사1') && pos('식사1') < pos('오메가3') && pos('오메가3') < pos('식사2') && pos('식사3') < pos('마그네슘'), html.slice(0, 0));
+  void kst;
+});

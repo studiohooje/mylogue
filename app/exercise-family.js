@@ -57,7 +57,7 @@ export const EXERCISE_FAMILIES = Object.freeze([
  {name: '라잉 트라이셉스 익스텐션', items: [['바벨', 'exercise:스컬 크러셔'], ['EZ바', 'exercise:EZ바 스컬 크러셔']]},
  {name: '오버헤드 익스텐션', items: [['덤벨', 'exercise:오버헤드 트라이셉스 익스텐션'], ['원암 덤벨', 'exercise:원암 덤벨 오버헤드 익스텐션'], ['케이블', 'exercise:케이블 오버헤드 익스텐션']]},
  {name: '킥백', items: [['덤벨', 'exercise:덤벨 킥백'], ['케이블', 'exercise:케이블 트라이셉스 킥백']]},
- {name: '딥스', items: [['기본', 'exercise:딥스'], ['어시스트', 'exercise:어시스트 딥스'], ['벤치', 'exercise:벤치 딥스'], ['머신', 'exercise:트라이셉스 딥 머신']]},
+ {name: '딥스', items: [['기본', 'exercise:딥스'], ['어시스트', 'exercise:어시스트 딥스'], ['벤치', 'exercise:벤치 딥스'], ['머신', 'exercise:트라이셉스 딥 머신'], ['케이블', 'exercise:케이블 딥스']]},
  {name: '크런치', items: [['기본', 'exercise:크런치'], ['케이블', 'exercise:케이블 크런치'], ['머신', 'exercise:앱도미널 크런치 머신'], ['디클라인', 'exercise:디클라인 크런치'], ['리버스', 'exercise:리버스 크런치'], ['바이시클', 'exercise:바이시클 크런치']]},
  {name: '레그 레이즈', items: [['누워서', 'exercise:레그 레이즈'], ['행잉', 'exercise:행잉 레그 레이즈'], ['행잉 니', 'exercise:행잉 니 레이즈'], ['캡틴스 체어', 'exercise:캡틴스 체어 니 레이즈']]},
  {name: '플랭크', items: [['기본', 'exercise:플랭크'], ['사이드', 'exercise:사이드 플랭크'], ['코펜하겐', 'exercise:코펜하겐 플랭크']]},

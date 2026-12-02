@@ -3,7 +3,7 @@
 // 기존 settings.gyms(이름 목록)는 그대로 쓰고, settings.gymPlaces[이름]에 위치 정보를 더한다.
 
 // JavaScript 키는 공개용 키다. 카카오 콘솔에 등록한 도메인(공개 웹, localhost:4173, Android https://localhost)에서만 동작한다.
-export const KAKAO_JS_KEY = '396ad721e8133dfca78b69df7818af03';
+export const KAKAO_JS_KEY = '43d996e71761cbcd90bf2b780e357d8e'; // 5.13.48 지금 '마이로그' 카카오 앱(ID 1666305)의 JavaScript 키 — 예전 키(396ad…)는 mylogue.fit이 등록되지 않은 다른 앱 것이었음
 export const DEFAULT_CENTER = {lat:37.5666, lng:126.9784}; // 서울시청
 
 const h = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

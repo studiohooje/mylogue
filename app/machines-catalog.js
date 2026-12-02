@@ -131,7 +131,7 @@ const ALSO = {
  '레그 컬':['leg-curl-seated','leg-curl-lying','leg-curl-standing','leg-curl-kneeling'], '카프 레이즈':['calf-standing','calf-seated','donkey-calf','smith'],
  '랫풀다운':['lat-pulldown-iso'], '클로즈그립 랫풀다운':['lat-pulldown'], '언더그립 랫풀다운':['lat-pulldown'], '원암 케이블 랫풀다운':['lat-pulldown','cable-station'],
  '원암 케이블 로우':['seated-row','cable-station'], '시티드 케이블 로우':['cable-station'],
- '케이블 플라이':['cable-crossover'], '로우 투 하이 케이블 플라이':['cable-crossover'], '케이블 체스트 프레스':['cable-crossover'],
+ '케이블 플라이':['cable-crossover'], '로우 투 하이 케이블 플라이':['cable-crossover'], '케이블 체스트 프레스':['cable-crossover'], '케이블 딥스':['cable-crossover'] /* 5.13.48 양쪽 위 도르래 */,
  '케이블 크런치':CABLE, '케이블 킥백':CABLE, '케이블 힙 어브덕션':CABLE, '케이블 리어 델트 플라이':['cable-crossover','rear-delt'], '케이블 프론트 레이즈':CABLE,
  '케이블 컬':CABLE, '로프 푸시다운':['cable-pushdown','cable-station'], '원암 케이블 푸시다운':['cable-pushdown','cable-station'], '케이블 푸시다운':['cable-station'],
  /* 5.13.29 대표님: 케이블로 암 풀다운하려는데 풀오버 머신만 나왔다 */'스트레이트 암 풀다운':[...CABLE,'lat-pulldown'], '프론트 로우':['row-iso'], '와이드 풀다운':['lat-pulldown-iso'], '케이블 트라이셉스 익스텐션':CABLE, '케이블 우드찹':CABLE, '팔로프 프레스':CABLE, '페이스 풀':CABLE, '케이블 레터럴 레이즈':['cable-crossover'],
@@ -150,7 +150,7 @@ export const genericMachine = id => byId.get(id) || brandById.get(id) || (String
 // 2026-11-27 대표님: 양팔이 따로 움직이는 머신(원판 한쪽 기준 무게)인지 — 세트 칸 안내와 저장(총 무게 ×2)이 같은 판단을 쓰게. 내 머신·헬스장 머신은 고른 움직임, 없으면 바탕 머신 종류
 export const pairLever = m => !!m && m.gymSpec?.sided !== 'iso' && (m.spec?.sided || genericMachine(m.id)?.spec?.sided) === 'pair';
 // 2026-11-27 대표님: 무게판이 둘인 케이블(뉴텍 멀티 풀리)은 양쪽 손잡이를 같이 쓰는 종목만 '한쪽 무게판 값'(크로스오버·플라이 등). 페이스 풀·푸시다운·컬처럼 한 줄이면 적은 값 그대로
-export const CABLE_TWO = new Set(['exercise:케이블 크로스오버','exercise:케이블 플라이','exercise:로우 투 하이 케이블 플라이','exercise:인클라인 케이블 플라이','exercise:케이블 체스트 프레스','exercise:케이블 리어 델트 플라이','exercise:케이블 Y 레이즈']);
+export const CABLE_TWO = new Set(['exercise:케이블 딥스','exercise:케이블 크로스오버','exercise:케이블 플라이','exercise:로우 투 하이 케이블 플라이','exercise:인클라인 케이블 플라이','exercise:케이블 체스트 프레스','exercise:케이블 리어 델트 플라이','exercise:케이블 Y 레이즈']);
 const loadOf = m => m?.load || genericMachine(m?.baseId)?.load || genericMachine(m?.id)?.load || '';
 // 한쪽 무게로 적고 총 무게를 ×2로 보는가(머신 + 종목)
 export function perSideFor(m, ex){
