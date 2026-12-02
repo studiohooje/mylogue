@@ -3727,8 +3727,7 @@ main.open-ui>.mr-fold{margin-top:29px}
 .timeline-section .section-title{display:flex;align-items:center;justify-content:space-between}
 .tl-sched-link{background:none;border:0;padding:0 2px;min-height:44px;color:#7fe7dc;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .tl-ev time{margin-right:36px}
-/* 넓은 화면(타임라인 여러 칸)에선 일정 줄을 칸에 섞지 않고 맨 위에 얇은 줄로 모음 */
-@media(min-width:1000px){.timeline-list>.tl3-ev{grid-column:1/-1;order:-1;border-top:0!important}}
+/* 5.13.50 대표님(노트북): 넓은 화면에서 얇은 줄(영양제·수치·일정)을 맨 위로 모으던 규칙 삭제 — 타임라인은 이제 한 줄이라 시각 순서대로 섞여야 함 */
 .tl-ev .tl-ev-hide{flex:none;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0 2px;min-height:32px;color:#8796b3;font:inherit;font-size:12px;cursor:pointer}
 .tl-ev time.dd{color:#b8aaf2}
 /* 5.13.41 체중계 찍어서 넣기(목업 A·B) */
