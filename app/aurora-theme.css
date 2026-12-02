@@ -3916,3 +3916,9 @@ main.open-ui>.mr-fold{margin-top:29px}
 .mr-dots button{width:22px;height:22px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
 .mr-dots button::before{content:"";width:6px;height:6px;border-radius:3px;background:#ffffff33;transition:width .15s}
 .mr-dots button.on::before{width:18px;background:#e9d79a}
+
+/* 5.13.46 타임라인 머리: 캡슐 없는 글자 버튼(일정 ›과 같은 모양) */
+.tl-filter{border:0!important;background:none!important;padding:0 2px!important;min-height:44px;color:#cfd9e6!important;font-size:14px!important}.tl-filter::after{content:none!important}
+
+/* 5.13.46 식사 수정: 이 식사 이름 고르기 */
+.qe-name-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.qe-name-row .chip{min-height:40px}

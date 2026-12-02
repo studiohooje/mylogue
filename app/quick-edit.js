@@ -23,7 +23,7 @@ export function quickMealState(db, date, key){
  const g = mealGroups((db.meals||[]).filter(m => m.date===date)).find(x => x.key===key);
  if(!g) return null;
  const first = g.items[0];
- return {key, date, newDate:date, slot:first.slot||'식사', time:hhmm(g.at), origTime:hhmm(g.at), rows:g.items.map(m => ({id:m.id, name:m.name, unit:m.servingUnit||'회', origUnit:m.servingUnit||'회', alt:altUnits(db, m), qty:m.servingQty, base:{qty:m.servingQty, ...Object.fromEntries(NUT.map(k=>[k, m[k]]))}, removed:false}))};
+ return {key, date, newDate:date, slot:first.slot||'식사', name:(db.settings?.mealNames||{})[key]||'', time:hhmm(g.at), origTime:hhmm(g.at), rows:g.items.map(m => ({id:m.id, name:m.name, unit:m.servingUnit||'회', origUnit:m.servingUnit||'회', alt:altUnits(db, m), qty:m.servingQty, base:{qty:m.servingQty, ...Object.fromEntries(NUT.map(k=>[k, m[k]]))}, removed:false}))};
 }
 export const stepFor = unit => MASS.has(unit) ? 10 : 0.5;
 // 4.26.0 대표님 지시: 식사 수정의 단위 칸에는 '그 음식에 실제로 맞는 단위'만. 무게를 알 때만 g ↔ 팩처럼 바꾸고 양도 함께 환산한다.
@@ -49,7 +49,7 @@ export function rowTotals(row){ const unitChanged = row.origUnit && row.unit && 
 export function readQuickMeal(st, root){
  if(!root) return st;
  const v = id => root.querySelector('#'+id)?.value;
- st.newDate = v('qm-date') || st.newDate; st.time = v('qm-time') || st.time;
+ st.newDate = v('qm-date') || st.newDate; st.time = v('qm-time') || st.time; const nm = root.querySelector('#qm-name'); if(nm) st.name = nm.value;
  st.rows.forEach((r, i) => { const q = Number(v(`qm-qty-${i}`)), u = v(`qm-unit-${i}`), prev = r.qty; if(u && u!==r.unit){ const c = convertQty(r, r.qty, r.unit, u); r.unit = u; if(c!=null) r.qty = c; } if(Number.isFinite(q) && q>0 && q!==Number(prev)) r.qty = q; });
  return st;
 }
@@ -58,6 +58,7 @@ export function mealDiff(st){ const q = st.rows.filter(r => !r.removed && Number
 export function quickMealHTML(st){
  const live = st.rows.filter(r => !r.removed), tot = live.reduce((s, r) => { const t = rowTotals(r); for(const k of NUT) s[k] += t[k]||0; return s; }, {calories:0,carbs:0,protein:0,fat:0});
  return `<div class="qe"><div class="qe-meta qe-when">${qeDateBar(st.newDate)}<input id="qm-date" type="hidden" value="${h(st.newDate)}"><div class="qe-time-row"><input id="qm-time" class="qe-time" type="time" data-no-when value="${h(st.time)}" aria-label="먹은 시각"><button type="button" class="chip" data-qm-shift="now">지금</button><span class="qe-shift" role="group" aria-label="시각 옮기기"><button type="button" class="chip" data-qm-shift="-60">−1시간</button><button type="button" class="chip" data-qm-shift="-30">−30분</button><button type="button" class="chip" data-qm-shift="30">+30분</button><button type="button" class="chip" data-qm-shift="60">+1시간</button></span></div></div>
+<div class="qe-name-row" role="group" aria-label="이 식사 이름"><input type="hidden" id="qm-name" value="${h(st.name||'')}">${[['', '시각대로'], ['아침', '아침'], ['점심', '점심'], ['간식', '간식'], ['저녁', '저녁'], ['야식', '야식']].map(([v, l]) => `<button type="button" class="chip${(st.name||'')===v ? ' active' : ''}" data-qm-name="${v}" aria-pressed="${(st.name||'')===v}">${l}</button>`).join('')}</div>
 <ul class="qe-rows">${st.rows.map((r, i) => { const t = rowTotals(r); return `<li class="qe-row${r.removed?' removed':''}">${r.removed ? `<span class="qe-name"><s>${h(r.name)}</s> <small>빼기로 함</small></span><button type="button" class="text-button" data-qm-undo="${i}">되돌리기</button>` : `<div class="qe-name"><b>${h(r.name)}</b><small>${fmt(t.calories)}kcal</small>${(() => { const is = foodIssue({servingQty:r.qty, servingUnit:r.unit, ...t}); return is ? `<small class="qe-warn">⚠ ${h(is.text)}</small>` : ''; })()}</div><div class="qe-step"><button type="button" class="qe-btn" data-qm-step="${i}" data-d="-1" aria-label="${h(r.name)} 줄이기">−</button><input id="qm-qty-${i}" type="number" inputmode="decimal" min="0.1" step="any" value="${h(r.qty)}" aria-label="${h(r.name)} 양">${unitChoices(r).length>1?`<select id="qm-unit-${i}" class="qe-unit-sel" aria-label="${h(r.name)} 단위">${unitChoices(r).map(u => `<option value="${h(u)}" ${u===r.unit?'selected':''}>${h(u)}${u!==r.origUnit&&!MASS.has(u)?'':''}</option>`).join('')}</select>`:`<span class="qe-unit-fixed" aria-label="${h(r.name)} 단위">${h(r.unit)}</span>`}<button type="button" class="qe-btn" data-qm-step="${i}" data-d="1" aria-label="${h(r.name)} 늘리기">＋</button></div><div class="qe-row-actions"><button type="button" class="text-button" data-meal-edit="${h(r.id)}">영양값 고치기</button><button type="button" class="text-button qe-del" data-qm-remove="${i}">빼기</button></div>`}</li>`; }).join('')}</ul>
 <p class="qe-total">이 식사 <b>${fmt(tot.calories)}kcal</b> · 탄${fmt(tot.carbs)}g 단${fmt(tot.protein)}g 지${fmt(tot.fat)}g<i class="i-tip" tabindex="0" title="양을 바꾸면 칼로리·탄단지도 같은 비율로 바뀌어요. 단위는 무게를 아는 음식만 바꿀 수 있어요. 음식 이름이나 영양값 자체는 '영양값 고치기'에서 고쳐요.">ⓘ</i></p>
 <div class="actions qe-actions"><button type="button" class="button qm-save-btn" id="qm-save">저장</button><button type="button" class="button secondary" id="qm-add">음식 추가</button><button type="button" class="text-button qe-del" id="qm-delete-all">이 식사 지우기</button></div></div>`;
@@ -78,7 +79,8 @@ export function applyQuickMeal(db, st){
  if(fixes.length){ const now = new Date().toISOString(), fixR = fixes.filter(z => z.replace), fixA = fixes.filter(z => !z.replace);
   foods = (db.foods||[]).filter(f => !fixR.some(z => z.name===f.name && z.to===(f.servingUnit||'회'))).map(f => { const x = fixR.find(z => z.name===f.name && z.from===(f.servingUnit||'회')); if(!x) return f; const {unitGrams, ...rest} = f; return {...rest, servingUnit:x.to, ...x.per, updatedAt:now}; });
   for(const x of fixA){ const src = foods.find(f => f.name===x.name && (f.servingUnit||'회')===x.from); if(!src || foods.some(f => f.name===x.name && (f.servingUnit||'회')===x.to)) continue; const {unitGrams, id, ...rest} = src; foods = [...foods, {...rest, id:`f-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,6)}`, servingQty:1, servingUnit:x.to, ...x.per, createdAt:now, updatedAt:now}]; } }
- return {...db, foods, meals:[...(db.meals||[]).filter(m => !ids.has(m.id)), ...kept]};
+ const finalKey = kept[0]?.mealGroupId || st.key, names = {...(db.settings?.mealNames||{})}; delete names[st.key]; if(st.name && finalKey) names[finalKey] = st.name; else delete names[finalKey];
+ return {...db, foods, meals:[...(db.meals||[]).filter(m => !ids.has(m.id)), ...kept], settings:{...db.settings, mealNames:names}};
 }
 
 // ── 운동 ──

@@ -46,3 +46,20 @@ test('알림 다음 시각: 지났으면 내일', () => {
   assert.equal(new Date(nextAt('12:30', now)).getHours(), 12);
   assert.deepEqual(supps({settings: {supps: sp}}).combos.map(c => c.id), ['c1', 'c2'], '시각 순서');
 });
+
+// 5.13.46 대표님(김민규 님): 식사 수정에서 고른 이름은 그 식사만
+import {mealNames, mealGroups} from '../timeline-view.js';
+import {quickMealState, applyQuickMeal} from '../quick-edit.js';
+test('식사 이름: 고르면 그 식사만(17시 간식), 안 고르면 그대로', () => {
+  const m = (id, t, g) => ({id, date: D, slot: '식사', name: '구운란', servingQty: 1, servingUnit: '회', calories: 75, mealGroupId: g, loggedAt: `${D}T${t}:00`});
+  const db = {meals: [m('a', '09:00', 'g1'), m('b', '17:00', 'g2'), m('c', '19:30', 'g3')], foods: [], settings: {}};
+  const st = quickMealState(db, D, 'g2'); assert.equal(st.name, '');
+  st.name = '간식';
+  const next = applyQuickMeal(db, st);
+  assert.equal(next.settings.mealNames.g2, '간식');
+  const groups = mealGroups(next.meals.filter(x => x.date === D));
+  assert.deepEqual([...mealNames(groups, 'slot', next.settings.mealNames).values()], ['아침', '간식', '저녁']);
+  assert.deepEqual([...mealNames(groups, 'number', next.settings.mealNames).values()], ['식사1', '간식', '식사3']);
+  const back = quickMealState(next, D, 'g2'); assert.equal(back.name, '간식'); back.name = '';
+  assert.equal(applyQuickMeal(next, back).settings.mealNames.g2, undefined, '시각대로로 되돌리면 지움');
+});

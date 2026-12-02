@@ -63,8 +63,9 @@ export function extraRows(db, date, today){
   return out;
 }
 // 타임라인 머리 오른쪽: 필터 · (일정 ›) · 장 리듬 ›
-export const headerExtrasHTML = db => `<button type="button" class="tl-filter" data-xs-open="filter" aria-label="타임라인에 보일 것">${svg('filter')}필터<b>${tlCount(db)}</b></button>`;
-export const headerBowelHTML = db => labOn(db, 'bowel') ? '<button type="button" class="tl-gut-link" data-xs-open="bowel">장 리듬 ›</button>' : '';
+/* 5.13.46 대표님: 캡슐 없이 글자로, 순서는 +장 리듬 · 필터 · 일정 › */
+export const headerExtrasHTML = db => `<button type="button" class="tl-filter" data-xs-open="filter" aria-label="타임라인에 보일 것 고르기">필터</button>`;
+export const headerBowelHTML = db => labOn(db, 'bowel') ? '<button type="button" class="tl-gut-link" data-xs-open="bowel" aria-label="장 리듬 남기기">+장 리듬</button>' : '';
 
 // ── 입력 메뉴에 더할 항목 ──
 export const inputMenuItems = db => [...(extraOn(db, 'drink') ? [['drink', '음주', 'drink']] : []), ...(extraOn(db, 'meds') ? [['supps', '영양제', 'pill']] : []), ...(labOn(db, 'bowel') ? [['bowel', '장 리듬', 'gut']] : [])];
@@ -81,8 +82,9 @@ const DRINK_KINDS = ['소주', '맥주', '와인', '막걸리', '하이볼', '�
 export function extrasModal(wrap){
   const x = $s.xs || {}, db = $s.db, today = $f.today();
   if(x.kind === 'filter'){ const f = tlFilter(db), on = k => f[k] ? 'on' : '';
-    const rec = [['workout', '운동'], ['meal', '식단'], ['body', '수치'], ...(extraOn(db, 'meds') ? [['meds', '약·영양제']] : []), ...(extraOn(db, 'drink') ? [['drink', '음주']] : []), ...(labOn(db, 'bowel') ? [['bowel', '장 리듬']] : [])];
-    return wrap('타임라인에 보일 것', `<div class="xs-body"><h4>기록</h4><div class="xs-chips">${rec.map(([k, t]) => `<button type="button" class="${on(k)}" data-xs-tf="${k}" aria-pressed="${!!f[k]}">${t}</button>`).join('')}</div><h4>일정</h4><div class="xs-chips"><button type="button" class="${f.schedAll ? 'on' : ''}" data-xs-tf="schedAll" aria-pressed="${f.schedAll}">일정 전체</button><button type="button" class="more" data-xs-schedmore aria-expanded="${!!x.more}">더 보기 ${x.more ? '⌃' : '⌄'}</button></div>${x.more ? `<div class="xs-sub">${SCHED_SUBS.map(([k, t]) => { const v = f.schedAll || !!f.sched[k]; return `<button type="button" class="${v ? 'on' : ''}" data-xs-tfs="${k}" aria-pressed="${v}">${t}</button>`; }).join('')}</div>` : ''}<h4>그 밖에</h4><div class="xs-chips"><button type="button" class="${on('coach')}" data-xs-tf="coach" aria-pressed="${f.coach}">코치 수업</button></div><p class="hint xs-note">고른 것은 계정에 저장돼요. 다른 기기에서도 같아요.</p></div>`, 'xs-sheet');
+    const rec = [['workout', '운동'], ['meal', '식단'], ['body', '수치'], ['meds', '약·영양제'], ['drink', '음주'], ...(isTester() ? [['bowel', '장 리듬']] : [])]; /* 5.13.46 대표님: 필터에서 늘 보이게 — 아직 안 켠 기록이면 누를 때 같이 켬 */
+    const shown = k => !!f[k] && (k === 'meds' || k === 'drink' ? extraOn(db, k) : k === 'bowel' ? labOn(db, 'bowel') : true);
+    return wrap('타임라인에 보일 것', `<div class="xs-body"><h4>기록</h4><div class="xs-chips">${rec.map(([k, t]) => `<button type="button" class="${shown(k) ? 'on' : ''}" data-xs-tf="${k}" aria-pressed="${shown(k)}">${t}</button>`).join('')}</div><h4>일정</h4><div class="xs-chips"><button type="button" class="${f.schedAll ? 'on' : ''}" data-xs-tf="schedAll" aria-pressed="${f.schedAll}">일정 전체</button><button type="button" class="more" data-xs-schedmore aria-expanded="${!!x.more}">더 보기 ${x.more ? '⌃' : '⌄'}</button></div>${x.more ? `<div class="xs-sub">${SCHED_SUBS.map(([k, t]) => { const v = f.schedAll || !!f.sched[k]; return `<button type="button" class="${v ? 'on' : ''}" data-xs-tfs="${k}" aria-pressed="${v}">${t}</button>`; }).join('')}</div>` : ''}<h4>그 밖에</h4><div class="xs-chips"><button type="button" class="${on('coach')}" data-xs-tf="coach" aria-pressed="${f.coach}">코치 수업</button></div><p class="hint xs-note">고른 것은 계정에 저장돼요. 다른 기기에서도 같아요.</p></div>`, 'xs-sheet');
   }
   if(x.kind === 'supps'){ const sp = supps(db);
     return wrap('약·영양제', `<div class="xs-body">${sp.combos.map(c => `<button type="button" class="xs-combo" data-xs-combo="${esc(c.id)}"><time>${esc(c.time)}</time><span>${esc(comboNames(sp, c).join(' · ') || '비어 있어요')}</span><i class="${c.remind ? 'on' : ''}" aria-label="${c.remind ? '알림 켜짐' : '알림 꺼짐'}">${svg('bell')}</i></button>`).join('') || '<p class="hint">먹는 시각마다 묶음을 만들어 두면, 그 시각에 한 번에 먹었어요를 누를 수 있어요.</p>'}<button type="button" class="xs-add" data-xs-combo="new">＋ 묶음 더하기</button><p class="hint xs-note">종이 켜진 묶음은 그 시각에 알려 드려요. 안 누르면 30분 뒤 한 번 더.</p></div>`, 'xs-sheet');
@@ -118,10 +120,13 @@ const readTime = () => { const v = document.getElementById('xs-time')?.value; re
 export async function extrasClick(t){
   const d = t.dataset || {}, x = $s.xs || {}, db = $s.db, today = $f.today();
   if(d.xsOpen !== undefined){ openXs(d.xsOpen, {id: d.xsId || '', date: d.xsDate || ''}); return true; }
-  if(d.xsExtra){ const cur = db.settings?.extraTracks || [], on = !cur.includes(d.xsExtra); setSettings({extraTracks: on ? [...cur, d.xsExtra] : cur.filter(k => k !== d.xsExtra)}); if(d.xsExtra === 'meds') syncSupps(); $f.render(); $f.toast(on ? `${d.xsExtra === 'meds' ? '약·영양제' : '음주'}를 켰어요. 입력 메뉴에서 남길 수 있어요.` : '껐어요. 남긴 기록은 그대로 있어요.'); return true; }
-  if(d.xsLab){ const labs = {...(db.settings?.labs || {})}; labs[d.xsLab] = !labs[d.xsLab]; setSettings({labs}); $f.render(); return true; }
+  if(d.xsExtra){ const cur = db.settings?.extraTracks || [], on = !cur.includes(d.xsExtra); setSettings({extraTracks: on ? [...cur, d.xsExtra] : cur.filter(k => k !== d.xsExtra), ...(on ? {timelineFilter: {...(db.settings?.timelineFilter || {}), [d.xsExtra]: true}} : {})})/* 5.13.46 켜면 타임라인에도 바로 보이게 */; if(d.xsExtra === 'meds') syncSupps(); $f.render(); $f.toast(on ? `${d.xsExtra === 'meds' ? '약·영양제' : '음주'}를 켰어요. 입력 메뉴에서 남길 수 있어요.` : '껐어요. 남긴 기록은 그대로 있어요.'); return true; }
+  if(d.xsLab){ const labs = {...(db.settings?.labs || {})}; labs[d.xsLab] = !labs[d.xsLab]; setSettings({labs, ...(labs[d.xsLab] ? {timelineFilter: {...(db.settings?.timelineFilter || {}), [d.xsLab]: true}} : {})}); $f.render(); return true; }
   // 필터
-  if(d.xsTf){ const f = {...(db.settings?.timelineFilter || {})}, cur = tlFilter(db); f[d.xsTf] = !cur[d.xsTf]; setSettings({timelineFilter: f}); $f.render(); return true; }
+  if(d.xsTf){ const f = {...(db.settings?.timelineFilter || {})}, cur = tlFilter(db), k = d.xsTf;
+    if((k === 'meds' || k === 'drink') && !extraOn(db, k)){ f[k] = true; setSettings({timelineFilter: f, extraTracks: [...(db.settings?.extraTracks || []), k]}); if(k === 'meds') syncSupps(); $f.render(); $f.toast(k === 'meds' ? '약·영양제 기록을 켰어요. 입력 메뉴 › 영양제에서 묶음을 만들어요.' : '음주 기록을 켰어요. 입력 메뉴 › 음주에서 남겨요.'); return true; }
+    if(k === 'bowel' && !labOn(db, 'bowel')){ f[k] = true; setSettings({timelineFilter: f, labs: {...(db.settings?.labs || {}), bowel: true}}); $f.render(); return true; }
+    f[k] = !cur[k]; setSettings({timelineFilter: f}); $f.render(); return true; }
   if(d.xsTfs){ const f = {...(db.settings?.timelineFilter || {})}, cur = tlFilter(db), sched = {...cur.sched}; if(cur.schedAll){ for(const [k] of SCHED_SUBS) sched[k] = true; f.schedAll = false; } sched[d.xsTfs] = !sched[d.xsTfs]; f.sched = sched; setSettings({timelineFilter: f}); $f.render(); return true; }
   if(d.xsSchedmore !== undefined){ $s.xs = {...x, more: !x.more}; $f.render(); return true; }
   // 먹었어요(묶음 통째로)
