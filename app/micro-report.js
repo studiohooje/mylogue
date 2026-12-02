@@ -12,7 +12,7 @@ export const MICRO_INFO = {
 };
 export function microReport(db, today, days = 7) {
   const end = new Date(`${today}T12:00:00`), dates = [...Array(days)].map((_, i) => ymd(new Date(end - (days - 1 - i) * DAY)));
-  const meals = (db.meals || []).filter(m => !m.planned && dates.includes(m.date));
+  const meals = (db.meals || []).filter(m => (!m.planned || m.date === today) && dates.includes(m.date));
   const recDays = new Set(meals.map(m => m.date)).size;
   if (!recDays) return null;
   const kcalTotal = meals.reduce((a, m) => a + (Number(m.calories) || 0), 0), kcalDay = kcalTotal / recDays;
@@ -37,7 +37,7 @@ const fmt = n => Number(n).toLocaleString('ko-KR');
 const STATUS = {high: '참고선보다 많아요', near: '참고선 근처예요', ok: '참고선 안이에요', low: '참고선보다 적어요', unknown: '값이 있는 음식이 적어 판단하기 어려워요'};
 // 무료: 오늘 한 줄(나트륨·당류), 플러스: 주간 전체
 export function microTodayLine(db, today) {
-  const ms = (db.meals || []).filter(m => !m.planned && m.date === today);
+  const ms = (db.meals || []).filter(m => m.date === today);
   const s = ms.filter(m => Number.isFinite(m.sodium)).reduce((a, m) => a + m.sodium, 0), g = ms.filter(m => Number.isFinite(m.sugar)).reduce((a, m) => a + m.sugar, 0);
   return ms.length ? `오늘 나트륨 ${fmt(Math.round(s))}mg · 당류 ${Math.round(g)}g (값이 있는 음식 기준)` : '';
 }

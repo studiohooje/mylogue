@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {betterChoices, betterChoicesHTML} from '../plus-tools.js';
+import {whatToEatHTML} from '../what-to-eat.js';
+// 5.13.42 대표님: 오늘 뭐 먹지·더 나은 선택은 오늘 등록한 예정 식사를 늘 포함
+test('더 나은 선택은 예정 식사도 보고 "예정"이라 표시', () => {
+  const meals = [{date: '2026-12-02', name: '치킨', calories: 900, protein: 40, planned: true}];
+  const search = () => [{name: '오븐 치킨', calories: 500, protein: 45, servingUnit: '인분'}];
+  const r = betterChoices(meals, '2026-12-02', search);
+  assert.equal(r.from.planned, true);
+  assert.match(betterChoicesHTML(r), /예정 치킨 900kcal 대신/);
+});
+test('오늘 뭐 먹지 머리에 예정 n끼 포함', () => {
+  assert.match(whatToEatHTML({mood: 'balance', place: 'out'}, {kcal: 800, protein: 30, planned: 2}, {ready: false}), /예정 2끼 포함/);
+  assert.doesNotMatch(whatToEatHTML({mood: 'balance', place: 'out'}, {kcal: 800, protein: 30}, {ready: false}), /예정/);
+});

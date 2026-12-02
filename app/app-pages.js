@@ -108,9 +108,9 @@ function pageSecs(page,force){
   food:[
    ...(today?[
     ['food:wte','bowl','오늘 뭐 먹지','남은 칼로리·단백질에 맞는 메뉴',()=>wteHTML()],
-    ['food:better','swap','더 나은 선택','비슷하지만 더 나은 선택',()=>{const bc=foodDBReady()?betterChoices(A.meals,$f.today(),searchFoodDB):null,lim=planCan('better-choice')?3:1;return betterChoicesHTML(bc,{limit:lim,lock:plusLockHTML('better-choice',$s.esc)})}],
+    ['food:better','swap','더 나은 선택','비슷하지만 더 나은 선택',()=>{const bc=foodDBReady()?betterChoices($s.db.meals,$f.today(),searchFoodDB):null,lim=planCan('better-choice')?3:1;return betterChoicesHTML(bc,{limit:lim,lock:plusLockHTML('better-choice',$s.esc)})}],
     ['food:sit','flag','상황 대비 플랜','회식·여행·명절 미리 준비',()=>situationHTML($s.sitSt,{full:planCan('situation'),lock:plusLockHTML('situation',$s.esc)})],
-    ['food:micro','bars','영양 심화 리포트','나트륨·당류·포화지방·식이섬유',()=>planCan('micro-report')?microReportHTML(microReport(A,$f.today())):microReportHTML(null,{locked:plusLockHTML('micro-report',$s.esc),today:microTodayLine(A,$f.today())})],
+    ['food:micro','bars','영양 심화 리포트','나트륨·당류·포화지방·식이섬유',()=>planCan('micro-report')?microReportHTML(microReport($s.db,$f.today())):microReportHTML(null,{locked:plusLockHTML('micro-report',$s.esc),today:microTodayLine($s.db,$f.today())})],
    ]:[]),
    /* 5.13.36 목업 E */['food:remind','bell','식사 기록 알림','평소 식사 시간이 지나도 기록이 없으면 한 번',()=>notifySettingsHTML({mealOnly:true})],
    ['food:state','status','하루 기록 상태','다 남겼는지·일부만인지 표시',()=>dietControls()],

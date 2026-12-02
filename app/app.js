@@ -410,7 +410,7 @@ async function checkBridge(force=false){if(!cloudState.user||$s.aiBridge.checkin
 
 
 // 4.17.0 오늘 남은 걸로 뭐 먹지: 목표 - 오늘 먹은 양
-function remainToday(){const s=$s.db.settings||{},kg=Number(s.calorieGoal)||0,pg=Number(s.proteinGoal)||(kg&&s.proteinPctGoal?Math.round(kg*s.proteinPctGoal/100/4):0),t=mealTotals(actualDB($s.db).meals.filter(m=>m.date===today()&&!m.planned));return {kcal:kg?kg-(t.calories||0):600,protein:pg?Math.max(0,pg-(t.protein||0)):30}}
+function remainToday(){const s=$s.db.settings||{},kg=Number(s.calorieGoal)||0,pg=Number(s.proteinGoal)||(kg&&s.proteinPctGoal?Math.round(kg*s.proteinPctGoal/100/4):0),/* 5.13.42 대표님: 오늘 등록한 예정 식사도 늘 포함 */ms=($s.db.meals||[]).filter(m=>m.date===today()),t=mealTotals(ms);return {kcal:kg?kg-(t.calories||0):600,protein:pg?Math.max(0,pg-(t.protein||0)):30,planned:new Set(ms.filter(m=>m.planned).map(m=>m.mealGroupId||m.id)).size}}
 
 
 

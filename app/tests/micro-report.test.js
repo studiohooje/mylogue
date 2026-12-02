@@ -9,7 +9,7 @@ const db = {settings: {nutritionProfile: {sex: 'female'}}, meals: [
   meal('2026-11-22', '김치찌개', 300, {sodium: 1400, sugar: 3, satFat: 3, fiber: 3}),
   meal('2026-11-23', '샐러드', 300, {sodium: 300, sugar: 6, satFat: 1, fiber: 6}),
   meal('2026-11-23', '프랜차이즈 버거', 600, {sodium: 1100, sugar: 9, satFat: 9}),
-  meal('2026-11-23', '계획', 999, {planned: true, sodium: 9999}),
+  meal('2026-11-22', '계획', 999, {planned: true, sodium: 9999}), // 지난날 확정 안 한 예정은 뺌
 ]};
 test('하루 평균·참고선·많이 준 음식', () => {
   const r = microReport(db, '2026-11-23');
@@ -25,4 +25,10 @@ test('값이 적으면 판단 안 함, 화면 표기', () => {
   assert.equal(microReport({meals: []}, '2026-11-23'), null);
   assert.match(microTodayLine(db, '2026-11-23'), /나트륨 1,400mg · 당류 15g/);
   assert.match(microReportHTML(null, {locked: '<p>잠금</p>', today: '오늘 줄'}), /오늘 줄.*잠금/s);
+});
+// 5.13.42 대표님: 오늘 등록한 예정 식사는 늘 포함
+test('오늘 예정 식사는 포함', () => {
+  const d = {meals: [meal('2026-11-23', '버거', 600, {sodium: 1000}), meal('2026-11-23', '예정 라면', 500, {planned: true, sodium: 1800})]};
+  assert.equal(microReport(d, '2026-11-23').items.sodium.perDay, 2800);
+  assert.match(microTodayLine(d, '2026-11-23'), /나트륨 2,800mg/);
 });

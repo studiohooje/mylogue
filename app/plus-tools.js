@@ -44,7 +44,7 @@ export function situationHTML(st, {full = true, lock = ''} = {}) {
 // ③ 더 나은 선택 제안: 오늘 먹은 것 중 열량이 큰 음식 → 같은 계열에서 덜 짜거나 단백질이 많거나 열량이 낮은 대안
 const FAMILY = /치킨|피자|버거|라면|짜장|짬뽕|떡볶이|김밥|덮밥|비빔밥|국밥|찌개|파스타|샐러드|샌드위치|돈까스|돈가스|볶음밥|냉면|우동|커피|라떼|빵|케이크|아이스크림|과자|도시락/;
 export function betterChoices(meals, today, search, limit = 3) {
-  const todays = (meals || []).filter(m => m.date === today && !m.planned && Number(m.calories) > 150);
+  const todays = (meals || []).filter(m => m.date === today && Number(m.calories) > 150);
   const target = todays.sort((a, b) => b.calories - a.calories).find(m => FAMILY.test(m.name));
   if (!target) return null;
   const fam = target.name.match(FAMILY)[0];
@@ -63,9 +63,9 @@ export function betterChoices(meals, today, search, limit = 3) {
   }
   const seen = new Set();
   const list = scored.sort((a, b) => b.score - a.score).filter(x => { const k = x.name.replace(/\s*[·(].*$/, ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, limit);
-  return list.length ? {from: {name: target.name, kcal: Math.round(base.kcal)}, list: list.filter(x => x.score > 0)} : null;
+  return list.length ? {from: {name: target.name, kcal: Math.round(base.kcal), planned: !!target.planned}, list: list.filter(x => x.score > 0)} : null;
 }
 export function betterChoicesHTML(r, {limit = 3, lock = ''} = {}) {
   if (!r || !r.list?.length) return `<section class="section card plus-better"><p class="hint">${r ? `${esc(r.from.name)}보다 확실히 나은 음식을 아직 못 찾았어요.` : '오늘 먹은 것 중에서 바꿔 볼 만한 음식을 아직 못 찾았어요. 식사를 남기면 비슷하지만 더 가벼운 음식을 골라 드려요.'}</p></section>`;
-  return `<section class="section card plus-better"><div class="section-title"><h3>더 나은 선택</h3><small>${esc(r.from.name)} ${r.from.kcal}kcal 대신</small></div><ul class="better-list">${r.list.slice(0, limit).map(x => `<li><b>${esc(x.name)}</b><span>${x.kcal}kcal · 단 ${x.protein}g</span><small>${esc(x.why)}</small></li>`).join('')}</ul>${r.list.length > limit ? lock : ''}<p class="hint">오늘 먹은 건 그대로 괜찮아요. 다음에 같은 게 당길 때 참고만 해요.</p></section>`;
+  return `<section class="section card plus-better"><div class="section-title"><h3>더 나은 선택</h3><small>${r.from.planned ? '예정 ' : ''}${esc(r.from.name)} ${r.from.kcal}kcal 대신</small></div><ul class="better-list">${r.list.slice(0, limit).map(x => `<li><b>${esc(x.name)}</b><span>${x.kcal}kcal · 단 ${x.protein}g</span><small>${esc(x.why)}</small></li>`).join('')}</ul>${r.list.length > limit ? lock : ''}<p class="hint">오늘 먹은 건 그대로 괜찮아요. 다음에 같은 게 당길 때 참고만 해요.</p></section>`;
 }

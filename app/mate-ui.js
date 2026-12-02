@@ -88,7 +88,7 @@ async function loadRoom(id){
     const fresh = await getRoom(id); if(!fresh){ s.err = '방을 찾지 못했어요. 나갔거나 지워졌을 수 있어요.'; s.view = 'rooms'; s.rooms = null; await loadRooms(true); return; }
     s.rooms = [withCoachScope(fresh), ...(s.rooms || []).filter(r => r.id !== id)];
     const [posts, props] = await Promise.all([listPosts(id), fresh.type === 'friends' ? listProposals(id) : Promise.resolve([])]);
-    s.posts[id] = posts; s.props[id] = props; s.err = ''; markSeen(id); loadDash(s.rooms[0]);
+    s.posts[id] = posts; s.props[id] = props; s.err = ''; s.seenMark = {...(s.seenMark || {}), [id]: SEEN()[id] || 0}; markSeen(id); loadDash(s.rooms[0]);
     /* 5.13.39 방을 연 동안 새 글이 바로 오게(다른 방·화면으로 가면 끊음) */
     try{ watchStop?.(); }catch{} watchStop = null;
     watchPosts(id, Math.max(Date.now() - 5000, ...posts.map(p => p.createdAt || 0)), (got, gone) => {
@@ -99,7 +99,7 @@ async function loadRoom(id){
     }).then(stop => { if(s.roomId === id) watchStop = stop; else stop(); }).catch(e => console.warn(e));
     sweepExpired(id).catch(() => {});
   }catch(e){ s.err = e.message || '방을 불러오지 못했어요.'; }
-  s.loading = ''; $f.render(); scrollFeedEnd(); fillPhotos();
+  s.loading = ''; $f.render(); scrollFeedSeen(); fillPhotos();
 }
 /* 5.13.8 대표님: 방을 열면 무조건 맨 아래(가장 최근). 사진이 늦게 떠서 화면이 길어져도 6초 동안은 다시 맨 아래로 — 직접 손가락·휠로 움직이면 멈춤 */
 let stickTill = 0;
@@ -108,6 +108,10 @@ const feedEnd = () => { const f = document.querySelector('.mate-feed'); if(!f) r
 globalThis.addEventListener?.('wheel', () => { stickTill = 0; }, {passive: true});
 globalThis.addEventListener?.('touchmove', () => { stickTill = 0; }, {passive: true});
 function scrollFeedEnd(){ stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(feedEnd); globalThis.setTimeout?.(feedEnd, 60); }
+/* 5.13.42 대표님: 방을 열면 마지막으로 본 곳('여기까지 봤어요')에서, 아래 ↓ 버튼으로 가장 최근까지 */
+function scrollFeedSeen(){ const go = () => { const m = document.querySelector('.mate-seen'); if(m) m.scrollIntoView({block: 'start'}); else feedEnd(); endBtn(); }; if(!document.querySelector?.('.mate-seen')) return scrollFeedEnd(); globalThis.requestAnimationFrame?.(go); globalThis.setTimeout?.(go, 60); }
+const endBtn = () => { const b = document.querySelector?.('.mate-end'); if(!b) return; const se = document.scrollingElement, far = se && se.scrollHeight - se.scrollTop - innerHeight > 320; b.hidden = !far; };
+globalThis.addEventListener?.('scroll', () => globalThis.requestAnimationFrame?.(endBtn), {passive: true});
 // 사진은 받아서 blob 주소로(로그인 토큰이 필요). 한 번 받은 사진은 이 실행 동안 다시 받지 않는다.
 export function fillPhotos(){
   globalThis.requestAnimationFrame?.(() => {
@@ -221,8 +225,8 @@ async function loadDash(r, force = false){
 function roomView(){
   const s = st(), r = roomById(s.roomId); if(!r) return roomsView();
   const posts = s.posts[r.id] || [], props = (s.props[r.id] || []).filter(p => p.status === 'open');
-  let lastDay = '', feed = '';
-  let prev = null; for(const p of posts){ const at = p.takenAt || p.createdAt, d = dayOf(at); let cont = !!prev && prev.uid === p.uid && at - (prev.takenAt || prev.createdAt) < 10 * 60_000; if(d !== lastDay){ feed += `<div class="mate-day"><span>${esc(d)}</span></div>`; lastDay = d; cont = false; } feed += postHTML(p, r, cont); prev = p; }
+  let lastDay = '', feed = '', seenShown = false; const seenAt = (s.seenMark || {})[r.id] || 0;
+  let prev = null; for(const p of posts){ const at = p.takenAt || p.createdAt, d = dayOf(at); let cont = !!prev && prev.uid === p.uid && at - (prev.takenAt || prev.createdAt) < 10 * 60_000; if(seenAt && !seenShown && prev && (p.createdAt || 0) > seenAt && p.uid !== me()){ feed += '<div class="mate-seen"><span>여기까지 봤어요</span></div>'; seenShown = true; } if(d !== lastDay){ feed += `<div class="mate-day"><span>${esc(d)}</span></div>`; lastDay = d; cont = false; } feed += postHTML(p, r, cont); prev = p; }
   const sub = r.type === 'coach' ? coachScopeSub(r) : r.type === 'mine' ? '내 방 · 나만 봐요' : `${r.memberIds.length}명 · ${MATE_KINDS.filter(k => r.scope[k]).map(k => MATE_KIND_LABEL[k]).join('·') || '기록 비공개'}${MATE_KINDS.some(k => r.scope[k]) ? ' 공개' : ''}`;
   const top = head(r.name, sub, {back: 'rooms', right: `<button type="button" class="mate-ib" data-mate-go="settings" aria-label="방 설정">⋯</button>`});
   const chat = chatHTML(r, props, posts, feed);
@@ -237,7 +241,7 @@ function chatHTML(r, props, posts, feed){
   const s = st();
   return `${props.map(p => proposalHTML(p, r)).join('')}${r.type === 'coach' ? coachPinsHTML(r) : ''}
   <div class="mate-feed" aria-live="polite">${posts.length >= 40 && (s.more||{})[r.id] !== false ? `<button type="button" class="text-button mate-older" data-mate-older ${s.olderBusy ? 'disabled' : ''}>${s.olderBusy ? '불러오는 중…' : '이전 대화 더 보기'}</button>` : ''}${s.loading === 'room' && !posts.length ? '<p class="hint">불러오는 중…</p>' : feed || `<div class="mate-empty"><b>첫 사진을 찍어 보세요</b><p class="hint">체중계 숫자, 먹은 것 포장지, 운동한 순간을 찍어 남겨요. 찍은 시각이 사진에 새겨져요.</p></div>`}</div>
-  <form class="mate-compose" data-mate-form="say"><button type="button" class="mate-shoot" data-mate-go="cam" aria-label="사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button><input id="mate-say" maxlength="500" placeholder="메시지 보내기" aria-label="메시지" autocomplete="off" enterkeyhint="send"><button type="submit" class="mate-send" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
+  <form class="mate-compose" data-mate-form="say"><button type="button" class="mate-end" data-mate-end aria-label="가장 최근으로" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="mate-shoot" data-mate-go="cam" aria-label="사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button><input id="mate-say" maxlength="500" placeholder="메시지 보내기" aria-label="메시지" autocomplete="off" enterkeyhint="send"><button type="submit" class="mate-send" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
 }
 function camView(){
   const s = st(), modes = MODES;
@@ -477,6 +481,7 @@ async function quickShoot(){
   s.roomId = top.id; s.quick = true; s.mate = null; s.err = ''; s.view = 'cam'; s.mode = 'food'; /* 2026-11-28 대표님: 홈 바로 찍기는 마지막 종류가 아니라 늘 음식으로 시작(체중계·운동은 골라서) */ $f.render(); startCam();
 }
 export async function mateClick(t){
+  if(t.dataset?.mateEnd !== undefined){ scrollFeedEnd(); t.hidden = true; return true; }
   if(t.dataset?.mateMore !== undefined){ t.closest('.mate-msg')?.classList.toggle('acts-on'); return true; }
   if(!t?.closest) return false;
   const d = t.dataset || {}, s = st();
@@ -619,3 +624,10 @@ export async function mateSubmit(form){
 export function mateBootHash(){ if(ready()) loadMyTag().then(t => { const nk = $s.db?.settings?.profile?.nickname || ''; if(t && nk !== t) $s.db = $f.save({...$s.db, settings: {...$s.db.settings, profile: {...($s.db.settings?.profile || {}), nickname: t}}}); $f.render(); }).catch(() => {}); const m = /^#mate-([A-Z2-9]{8})$/i.exec(globalThis.location?.hash || ''); if(m){ openMateJoin(m[1].toUpperCase()); return true; } const p = pendingInvite(); if(p){ if(ready()) clearPendingInvite(); openMateJoin(p); return true; } return false; }
 // 로그인·승인이 끝난 뒤 초대 화면을 다시 불러온다
 export function mateAfterLogin(){ const s = st(); if(s.view === 'join' && s.join?.code && !s.join.inv) openMateJoin(s.join.code); }
+
+/* 5.13.42 대표님: 반응 고르기·누가 눌렀는지 창은 다른 곳을 누르면 그냥 닫힘(안 보냄) */
+globalThis.document?.addEventListener?.('click', e => {
+  const s = $s.mate; if(!s || !(s.rxOpen || s.rxWho)) return;
+  if(e.target.closest?.('.rx-tray,.rx-who,[data-mate-rxopen],[data-mate-rxwho]')) return;
+  s.rxOpen = ''; s.rxWho = ''; $f.render();
+}, true);

@@ -3788,3 +3788,10 @@ main.open-ui>.mr-fold{margin-top:29px}
 .rs-acts button{flex:1;min-height:48px;border-radius:14px;font:inherit;font-size:15px;font-weight:700;border:1px solid #4b6286;background:#233150;color:#edf4f8;cursor:pointer}
 .rs-acts .danger{background:#5a2a3a;border-color:#a8465980;color:#ffd6de}
 .meal-del{justify-self:center;min-height:44px;color:#ff9fae!important;font-weight:600}
+
+/* 5.13.42 메이트: '여기까지 봤어요' 줄과 가장 최근으로 ↓ */
+.mate-seen{justify-self:stretch;display:flex;align-items:center;gap:10px;margin:12px 0 6px;font-size:12px;color:#7fe7dc;scroll-margin-top:96px}
+.mate-seen:before,.mate-seen:after{content:"";flex:1;height:1px;background:#7fe7dc55}
+.mate-end{position:absolute;right:4px;top:-52px;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #4b5f8c;background:#1d2a44f2;color:#e8eef8;box-shadow:0 6px 18px #0009;cursor:pointer}
+.mate-end[hidden]{display:none}
+.mate-end svg{width:20px;height:20px}
