@@ -43,7 +43,7 @@ export function programRoutines(p, uid) {
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 export function programHTML(st, {lock = ''} = {}) {
   const chips = (key, list, cur) => `<div class="chip-row pb-seg">${list.map(([v, l]) => `<button type="button" class="chip ${String(cur) === String(v) ? 'active' : ''}" data-pb-${key}="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`;
-  const head = '<section class="section card pb"><div class="section-title"><h3>운동 프로그램 자동 설계</h3><small>고르면 바로 만들어져요</small></div>';
+  const head = '<section class="section card pb"><div class="section-title"><h3>프로그램 자동 설계</h3><small>고르면 바로 만들어져요</small></div>';
   if (lock) return head + lock + '</section>';
   const p = buildProgram(st);
   return `${head}<p class="hint">목표</p>${chips('goal', GOALS, st.goal)}<p class="hint">운동 경력</p>${chips('level', LEVELS, st.level)}<p class="hint">일주일에</p>${chips('days', [[2, '2일'], [3, '3일'], [4, '4일'], [5, '5일']], st.days)}<p class="hint">어디서 · 한 번에</p>${chips('place', PLACES, st.place)}${chips('minutes', [[45, '45분'], [60, '60분']], st.minutes)}

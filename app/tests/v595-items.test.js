@@ -153,7 +153,7 @@ test('5.12.0 메이트 대시보드: 30일 요약·식단 5단계 색·운동 �
   assert.equal(mealSummary(db, '2026-11-29').d30[29], 100);
   assert.equal(bodySummary(db, '2026-11-29').w30[29], 80);
   assert.deepEqual([95, 85, 75, 65, 50, null].map(scoreTone), ['s5', 's4', 's3', 's2', 's1', '']);
-  assert.deepEqual([workTone('', false), workTone('', true), workTone('r'), workTone('l')], ['s1', '', 'rs', 'lr']);
+  assert.deepEqual([workTone('', false), workTone('', true), workTone('r'), workTone('l')], ['', '', 'rs', 'lr']);
   const h = mateDashHTML([{uid: 'u', name: '김문현', color: '#fff', share: {body: {locked: true}, meal: mealSummary(db, '2026-11-29'), work: w}}], {today: '2026-11-29'});
   assert.match(h, /체중 비공개/); assert.match(h, /김문현/);
 });

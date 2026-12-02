@@ -29,13 +29,11 @@ export function sideOptions(machine){
 // 2026-11-27 대표님: 머신·케이블·덤벨 종목은 양쪽 함께가 기본이고 한쪽씩(한 손·한 다리)도 고를 수 있게. 이름부터 한쪽인 종목·바벨·맨몸은 제외
 // 전수 점검(2026-11-27): 한쪽씩이 말이 안 되는 것(덤벨 하나를 두 손으로·두 발로만 하는 머신·바 하나 잡는 케이블)과
 // 한쪽 전용 종목이 따로 있는 것(원암 덤벨 로우·싱글 레그 프레스 등 — 같은 운동이 두 갈래로 쌓이지 않게)은 뺀다
-const NO_SINGLE = new Set(["고블릿 스쿼트","케틀벨 고블릿 스쿼트","덤벨 풀오버","덤벨 스퀴즈 프레스","덤벨 힙 쓰러스트","스모 스쿼트","덤벨 스모 데드리프트","케틀벨 데드리프트","파머스 워크","덤벨 레그 컬","덤벨 스쿼트","덤벨 프론트 스쿼트","덤벨 데드리프트","덤벨 루마니안 데드리프트","덤벨 스티프 레그 데드리프트",
- "덤벨 로우","덤벨 벤치프레스","덤벨 트라이셉스 익스텐션",
- "레그 프레스","수평 레그 프레스","버티컬 레그 프레스","레그 익스텐션","핵 스쿼트","브이 스쿼트","벨트 스쿼트","파워 스쿼트","펜듈럼 스쿼트","리버스 핵 스쿼트","힙 쓰러스트 머신","힙 어브덕션","힙 어덕션","어시스트 풀업","어시스트 딥스","트라이셉스 딥 머신","앱도미널 크런치 머신","시티드 백 익스텐션 머신","머신 슈러그","리버스 하이퍼","글루트 햄 레이즈","체스트 서포티드 T바 로우","풀오버 머신","랫풀다운",
- "케이블 크런치","케이블 풀스루","케이블 업라이트 로우","비하인드 넥 풀다운","클로즈그립 랫풀다운","언더그립 랫풀다운","와이드 그립 시티드 로우","시티드 케이블 로우","로프 해머 컬","로프 푸시다운","케이블 푸시다운","케이블 플라이","케이블 크로스오버"]);
+/* 5.13.39 대표님: 건건이 말고 한쪽으로 할 수 있는 건 다 — 처음엔 양쪽 함께, 한 번 고르면 다음에도 그대로. 여기엔 몸 구조상 한쪽이 안 되는 것(한 기구를 두 손·두 발로)만 남김 */
+const NO_SINGLE = new Set(["고블릿 스쿼트","케틀벨 고블릿 스쿼트","덤벨 풀오버","덤벨 스퀴즈 프레스","덤벨 힙 쓰러스트","스모 스쿼트","덤벨 스모 데드리프트","케틀벨 데드리프트","파머스 워크","덤벨 레그 컬","덤벨 스쿼트","덤벨 프론트 스쿼트","덤벨 데드리프트","덤벨 루마니안 데드리프트","덤벨 스티프 레그 데드리프트","핵 스쿼트","브이 스쿼트","벨트 스쿼트","파워 스쿼트","펜듈럼 스쿼트","리버스 핵 스쿼트","힙 쓰러스트 머신","힙 어브덕션","힙 어덕션","어시스트 풀업","어시스트 딥스","트라이셉스 딥 머신","앱도미널 크런치 머신","시티드 백 익스텐션 머신","머신 슈러그","리버스 하이퍼","글루트 햄 레이즈","체스트 서포티드 T바 로우","풀오버 머신","케이블 크런치","케이블 풀스루","케이블 업라이트 로우","비하인드 넥 풀다운","클로즈그립 랫풀다운","언더그립 랫풀다운","와이드 그립 시티드 로우","로프 해머 컬","로프 푸시다운"]);
 const YES_SINGLE = new Set(["케틀벨 스윙","오버헤드 트라이셉스 익스텐션"]);
 /* 5.13.15 대표님: 페이스 풀처럼 두 손으로 한 손잡이(로프·바)를 당기는 운동은 기구가 양쪽 케이블이어도 '한쪽씩'이 없다 */
-const BOTH_GRIP = /페이스\s?풀|로프|스트레이트\s?바|이지\s?바|ez\s?바|랫\s?풀\s?다운|와이드\s?풀다운|시티드\s?로우|케이블\s?크런치|풀\s?스루|업라이트\s?로우/i;
+const BOTH_GRIP = /페이스\s?풀|로프|스트레이트\s?바|이지\s?바|ez\s?바|와이드\s?풀다운|케이블\s?크런치|풀\s?스루|업라이트\s?로우/i;
 export function canSingle(ex, machine){
   if (ex && (NO_SINGLE.has(ex.name) || (BOTH_GRIP.test(ex.name || '') && !/원암|원 암|싱글|한쪽|한 손/.test(ex.name || '')))) return false;
   if (sideOptions(machine).length) return true;
@@ -97,7 +95,7 @@ export function restScreenHTML(db, s, {selected, machine, catalog = [], recent =
   /* 5.1.0 방금 한 세트(고치기) — 다음 세트 준비와 완전히 따로 */const lastCard = last ? `<div class="rt-last"><span><small>방금 한 세트</small><b>${doneHere}세트 · ${lt(last)} × ${last.reps}회${setSideTag(last)}${last.type === '웜업' ? ' <em class="q-wm-tag warm">웜업</em>' : ''}</b></span><button type="button" class="button small secondary" data-rest-panel="fix">고치기</button></div>` : '';
   const summary = `<div class="rt-summary"><div><b>${same ? `${esc(nextEx?.name || '')} · ${doneHere + 1}세트` : `다음 운동 · ${esc(nextEx?.name || '')}`} ${kindTag}</b><small>${same ? lt(n) : `${fmt(n.weight)}${unitText(n.unit)}`} × ${n.reps}회${setSideTag(n)}</small></div>${tag}</div>`;
   /* 2026-11-27 대표님(목업 승인): 휴식 화면 설명 줄·같은 말 반복 뺌 */
-  const fire = `<button type="button" class="rt-fire" id="rest-go"><span class="rt-fire-ico" aria-hidden="true">🔥</span><span><b>휴식 끝, 다음 세트 시작</b></span></button>`;
+  const fire = `<button type="button" class="rt-fire" id="rest-go"><span class="rt-fire-ico" aria-hidden="true">🔥</span><span><b>${mode === 'off' ? '다음 세트 시작' : '휴식 끝, 다음 세트 시작'}</b></span></button>`;
   /* 5.13.31 대표님(목업 확정): 초시계 양옆에 같은 모양 두 칸 — 왼쪽 실선 '방금 한 세트'(누르면 고치기), 오른쪽 점선 '다음 세트'(누르면 무게·횟수·다른 운동).
      시간 설정은 한 줄(−10초·1분·1분30초·2분·3분·+10초). 아래 따로 있던 방금 세트·다음 세트·바꾸기 줄은 칸 안으로 */
   const capL = last ? `<button type="button" class="rt-cap" data-rest-panel="fix" aria-label="방금 한 ${doneHere}세트 고치기"><small>방금 한 세트</small><b>${doneHere}세트</b><span>${lt(last)} × ${last.reps}회${setSideTag(last)}</span>${last.type === '웜업' ? '<em class="q-wm-tag warm">웜업</em>' : ''}<i>고치기 ›</i></button>` : '<span class="rt-cap empty"></span>';

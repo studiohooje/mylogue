@@ -19,7 +19,7 @@ function plugin() {
 export async function signInNativeGoogle() {
   const result = await plugin().signInWithGoogle({skipNativeAuth:true, useCredentialManager:true});
   const idToken = result?.credential?.idToken;
-  if (typeof idToken !== 'string' || !idToken) throw Error('Google 인증 결과를 확인하지 못했습니다. 다시 로그인해 주세요.');
+  if (typeof idToken !== 'string' || !idToken) throw Error('Google 인증 결과를 확인하지 못했어요. 다시 로그인해 주세요.');
   return {idToken};
 }
 

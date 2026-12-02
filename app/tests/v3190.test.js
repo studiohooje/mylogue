@@ -31,6 +31,6 @@ test('식단 화면 목표 카드와 수정 창', () => {
  assert.match(card, /체중 × 2/); assert.match(card, /최근 체중 73\.4kg 기준/);
  const form = macroPlanFormHTML(planFromSettings(s), 73.4);
  assert.match(form, /data-mp-mode="protein:perKg"[^>]*aria-pressed="true"/);
- assert.match(form, /data-mp-preset=/); assert.match(form, /class="ai-magic ai-suggest" id="gw-open"/);
+ assert.match(form, /data-mp-preset=/); assert.match(form, /class="button secondary mp-suggest" id="gw-open"/);
  assert.match(macroPlanCardHTML({}, null), /아직 목표가 없어요/);
 });

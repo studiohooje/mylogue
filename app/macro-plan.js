@@ -36,7 +36,7 @@ export function computeMacroPlan(plan, weight){
  for(const [k, label] of MACROS){
   const r = rules[k]||{mode:'rest', value:1}, v = Math.max(0, Number(r.value)||0);
   if(r.mode==='rest') continue;
-  if(r.mode==='perKg' && !(weight>0)){ err.push(`${label}을(를) 체중 대비로 계산하려면 체중 기록이 필요해요.`); g[k] = 0; continue; }
+  if(r.mode==='perKg' && !(weight>0)){ err.push(`${label}을 체중 대비로 계산하려면 체중 기록이 필요해요.`); g[k] = 0; continue; }
   g[k] = r.mode==='ratio' ? kcal*v/100/KCAL[k] : r.mode==='perKg' ? v*weight : v;
   used += g[k]*KCAL[k];
  }
@@ -81,13 +81,13 @@ export function planStatus(plan, weight){
 export function planStatusHTML(st){
  const {c, goal, fixed, ratio, rest, fixedPct, left, pctOf, fixes} = st;
  const lines = [];
- if(fixed.length) lines.push(`${fixed.map(([k, label]) => `${label} ${n0(c.g[k])}g`).join(' · ')}이 목표의 <b>${Math.round(fixedPct)}%</b>예요. 남은 <b>${Math.max(0, Math.round(100 - fixedPct))}%</b>(${n0(Math.max(0, goal*(100 - fixedPct)/100))} kcal)를 나머지 영양소가 나눠요.`);
+ if(fixed.length) lines.push(`${fixed.map(([k, label]) => `${label} ${n0(c.g[k])}g`).join(' · ')}이 목표의 <b>${Math.round(fixedPct)}%</b>예요.${fixedPct < 99 ? ` 남은 <b>${Math.round(100 - fixedPct)}%</b>(${n0(goal*(100 - fixedPct)/100)} kcal)를 나머지 영양소가 나눠요.` : ''}`);
  if(rest.length){
-  if(left < -0.5) lines.push(`<span class="mp-bad">정해 둔 값만으로 목표를 <b>${Math.round(-left)}%</b> 넘어요. 값을 줄이거나 목표 칼로리를 올려 주세요.</span>`);
+  if(left < -1.5) lines.push(`<span class="mp-bad">정해 둔 값만으로 목표를 <b>${Math.round(-left)}%</b> 넘어요. 값을 줄이거나 목표 칼로리를 올려 주세요.</span>`);
   else lines.push(`${rest.map(([, l]) => l).join('·')}(나머지)가 남은 <b>${Math.round(rest.reduce((a, [k]) => a + pctOf(k), 0))}%</b>를 자동으로 채워요. <span class="mp-ok">✓ 합계가 목표와 맞아요</span>`);
  } else if(ratio.length || fixed.length){
   const sumTxt = ratio.length ? `${ratio.map(([k, l]) => `${l} ${Math.round(pctOf(k))}%`).join(' + ')} = <b>${Math.round(st.ratioSum)}%</b>` : '';
-  if(Math.abs(left) < 0.5) lines.push(`${sumTxt} <span class="mp-ok">✓ 합계가 목표와 딱 맞아요</span>`);
+  if(Math.abs(left) < 1.5) lines.push(`${sumTxt} <span class="mp-ok">✓ 합계가 목표와 딱 맞아요</span>`);
   else lines.push(`${sumTxt}${sumTxt?' → ':''}<span class="mp-bad">${left>0 ? `<b>${Math.round(left)}%</b> 남아요` : `<b>${Math.round(-left)}%</b> 넘어요`}</span> · 아래 버튼으로 한 번에 맞출 수 있어요.`);
  }
  /* 2026-11-27: 맞을 땐 설명 없이(합계 줄의 ✓로), 넘치거나 모자랄 때만 이유 */
@@ -140,9 +140,9 @@ export function macroPlanCardHTML(settings={}, weight){
 export function macroPlanFormHTML(plan, weight){
  const c = computeMacroPlan(plan, weight), st = planStatus(plan, weight), gp = k => Math.round(st.pctOf(k));
  const row = ([k, label]) => { const r = plan.rules?.[k]||{mode:'rest', value:1}; const unit = r.mode==='ratio' ? '%' : r.mode==='perKg' ? 'g/kg' : r.mode==='grams' ? 'g' : '몫'; return `<div class="mp-row m-${k}"><div class="mp-row-head"><span class="dot"></span><b>${label}</b><span class="mp-result">${n0(c.g[k])}g · ${gp(k)}%</span></div><div class="seg mp-modes" role="group" aria-label="${label} 정하는 방식">${MODES.map(([m, ml]) => `<button type="button" class="${r.mode===m?'active':''}" data-mp-mode="${k}:${m}" aria-pressed="${r.mode===m}">${ml}</button>`).join('')}</div>${r.mode==='rest'&&MACROS.filter(([x]) => (plan.rules?.[x]?.mode||'rest')==='rest').length<2?'':`<label class="mp-val"><input type="number" inputmode="decimal" step="0.1" min="0" data-mp-value="${k}" value="${esc(r.value)}" aria-label="${label} 값"><span>${unit}</span></label>`}${r.mode==='perKg'&&!weight?'<small class="hint">체중 기록이 필요해요</small>':''}</div>`; };
- return `<form id="macro-plan-form" class="mp-form"><button type="button" class="ai-magic ai-suggest" id="gw-open"><span class="ai-magic-glow" aria-hidden="true"></span><span class="ai-magic-icon" aria-hidden="true">✦</span><span class="ai-magic-text"><b>AI에게 목표 제안받기</b></span></button><label class="field">목표 칼로리(kcal)<input type="number" inputmode="numeric" min="800" max="6000" step="10" data-mp-kcal value="${esc(plan.calorieGoal)}"></label>
- <div class="mp-presets"><small>빠른 선택</small>${PRESETS.map(p => `<button type="button" class="chip" data-mp-preset="${p.id}" title="${esc(p.label)}">${esc(SHORT[p.id]||p.label)}</button>`).join('')}</div>
+ return `<form id="macro-plan-form" class="mp-form"><button type="button" class="button secondary mp-suggest" id="gw-open">추천받아 정하기</button><label class="field">목표 칼로리(kcal)<input type="number" inputmode="numeric" min="800" max="6000" step="10" data-mp-kcal value="${esc(plan.calorieGoal)}"></label>
+ <div class="mp-presets"><small>빠른 선택</small>${PRESETS.map(p => { const need = !(weight>0) && Object.values(p.rules).some(r => r.mode==='perKg'); return `<button type="button" class="chip" data-mp-preset="${p.id}" title="${esc(p.label)}"${need?' disabled':''}>${esc(SHORT[p.id]||p.label)}</button>`; }).join('')}${!(weight>0) ? '<small class="mp-need">고단백·저탄수는 체중을 한 번 남기면 쓸 수 있어요.</small>' : ''}</div>
  ${MACROS.map(row).join('')}
  <div class="mp-sum"><div class="mplan-bar" aria-hidden="true">${MACROS.map(([k]) => `<i class="m-${k}" style="width:${c.pct[k]}%"></i>`).join('')}</div><p>합계 <b>${n0(c.total)} kcal</b> · 목표 ${n0(c.goal)} kcal${c.errors.length || Math.abs(c.total - c.goal) > 5 ? '' : ' <b class="mp-ok">✓</b>'}</p>${planStatusHTML(st)}${c.errors.filter(e => !/^탄단지 합계|^비율 합계|^정해 둔 영양소만으로/.test(e)).map(e => `<p class="mp-err">${esc(e)}</p>`).join('')}</div>
- <div class="actions"><button class="button" type="submit" ${c.errors.length?'disabled':''}>이 목표로 저장</button></div></form>`;
+ <div class="actions"><button class="button" type="submit">이 목표로 저장</button></div>${c.errors.length?'<p class="hint mp-why">위 빨간 줄을 맞추면 저장돼요. 버튼 하나로 맞출 수 있어요.</p>':''}</form>`;
 }

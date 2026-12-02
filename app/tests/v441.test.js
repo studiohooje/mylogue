@@ -34,7 +34,7 @@ test('점검 C-6: 기름·버터 소량은 정상, 1mL 40kcal는 이상',()=>{
 test('점검 C-9: 식사를 다 지운 날은 미기록',()=>{assert.equal(dietState({meals:[],dayStates:{'2026-11-22':'partial'}},'2026-11-22'),'unrecorded')});
 test('점검 C-2: 첫 인바디 알림은 체중을 기록하는 사람에게만, 날짜 없는 키로 한 번',()=>{
  assert.equal(reminderItems({body:[],settings:{}},'2026-11-22').length,0);
- const r=reminderItems({body:[{date:'2026-11-22',weight:80}],settings:{}},'2026-11-22');assert.equal(r.length,1);assert.equal(r[0].key,'remind:inbody-first');
+ /* 5.13.39 첫날엔 안 묻고 일주일 뒤부터 */assert.equal(reminderItems({body:[{date:'2026-11-22',weight:80}],settings:{}},'2026-11-22').length,0);const r=reminderItems({body:[{date:'2026-11-15',weight:80},{date:'2026-11-22',weight:80}],settings:{}},'2026-11-22');assert.equal(r.length,1);assert.equal(r[0].key,'remind:inbody-first');
 });
 import {validateDraftRecords,findDuplicate} from '../ai-drafts.js';
 test('점검 C-13: 모두 확정 때 이 기기 기록 + 방금 확정한 기록으로 중복을 잡는다',()=>{

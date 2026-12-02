@@ -208,7 +208,7 @@ export function yearRecapHTML(r, {open = false} = {}) {
   if (r.bestMonth) lines.push(`가장 꾸준했던 달은 <b>${r.bestMonth.m}월</b>(${r.bestMonth.n}일)이에요.`);
   if (r.fav.length) lines.push(`가장 많이 한 운동은 ${r.fav.map(([n, c]) => `<b>${esc(n)}</b>(${c}번)`).join(', ')}.`);
   if (r.prs) lines.push(`새 기록을 세운 날이 <b>${r.prs}일</b>이에요.`);
-  if (r.firsts.length) lines.push(`처음 해낸 것: ${r.firsts.slice(0, 4).map(f => `<b>${esc(f.name)}</b>`).join(', ')}.`);
+  if (r.firsts.length) lines.push(`처음 해낸 것: ${[...new Set(r.firsts.map(f => f.name))].slice(0, 4).map(n => `<b>${esc(n)}</b>`).join(', ')}.`);
   if (r.km >= 1) lines.push(`달리고 걸은 거리 <b>${fmt(r.km, 1)}km</b>.`);
   return `<details class="section card year-recap"${open ? ' open' : ''}><summary><b>${r.year}년 돌아보기</b><small>움직인 날 ${r.days}일</small></summary><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul><p class="hint">숫자보다, 이만큼 이어 온 게 대단해요.</p>${shareButtonsHTML('year')}</details>`;
 }

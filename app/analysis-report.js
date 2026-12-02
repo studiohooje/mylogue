@@ -120,6 +120,6 @@ export function drawShareCard(r){
  x.fillStyle = '#8ce4e0'; x.font = font(200); x.fillText(r.month.volume >= 1000 ? `${(r.month.volume/1000).toFixed(1)}t` : `${Math.round(r.month.volume)}kg`, 540, 640);
  const suv = Math.round(r.month.volume/2000); x.fillStyle = '#edf4f8'; x.font = font(52, 600); if(suv >= 1) x.fillText(`= 중형 SUV ${suv}대`, 540, 760);
  x.fillStyle = '#a9bbce'; x.font = font(44, 600); x.fillText(`새 기록 ${r.month.prs}개 · 운동 ${r.monthDays}일`, 540, 900); if(r.month.topEx) x.fillText(`가장 많이 한 운동 ${r.month.topEx}`, 540, 970);
- x.fillStyle = '#7f93ab'; x.font = font(34, 400); x.fillText('기록이 쉬워지면, 변화가 보입니다.', 540, 1240);
+ x.fillStyle = '#7f93ab'; x.font = font(34, 400); x.fillText('기록이 쉬워지면, 변화가 보예요.', 540, 1240);
  return c;
 }

@@ -6,9 +6,9 @@ import {EXERCISE_CATALOG} from './catalog.js';
 export function copyMeals(db,fromDate,toDate,slot=''){
  if(!validDate(fromDate)||!validDate(toDate)||fromDate===toDate)throw Error('서로 다른 복사 날짜를 선택해 주세요.');
  const source=(db.meals||[]).filter(m=>m.date===fromDate&&(!slot||m.slot===slot));
- if(!source.length)throw Error('복사할 식사 기록이 없습니다.');
+ if(!source.length)throw Error('복사할 식사 기록이 없어요.');
  const items=source.filter(m=>!(db.meals||[]).some(x=>x.copyKey===`${m.id}:${toDate}`)).map(m=>cleanMeal({...m,id:uid(),date:toDate,copyKey:`${m.id}:${toDate}`,createdAt:undefined,updatedAt:undefined}));
- if(!items.length)throw Error('이미 복사한 식사입니다.');
+ if(!items.length)throw Error('이미 복사한 식사예요.');
  return {...db,meals:[...db.meals,...items],dayStates:{...db.dayStates,[toDate]:'partial'}};
 }
 export function createRecipe(name,meals){
@@ -45,14 +45,14 @@ export function recommendWorkout(db,date){
  for(const e of w.exercises||[]){if(e.kind==='cardio')continue;const complete=(e.sets||[]).filter(s=>s.completed!==false&&s.type!=='워밍업');if(!complete.length)continue;history.push({w,e,complete,age});
  const primary=e.primaryMuscleIds?.length?e.primaryMuscleIds:EXERCISE_CATALOG.find(x=>x.id===e.exerciseId||x.name===e.name)?.primaryMuscleIds||[];
  for(const s of complete){if(s.rpe==null)missingRPE++;const effort=s.rpe==null?1:Math.max(.5,Math.min(1.25,s.rpe/8));for(const [ids,factor] of [[primary,1],[e.secondaryMuscleIds||[],.5]])for(const id of ids){const load=loads.get(id)||{muscleId:id,score:0,sets:0,lastDate:w.date};load.score+=factor*effort*Math.exp(-age/3);load.sets+=factor;if(w.date>load.lastDate)load.lastDate=w.date;loads.set(id,load);}}}}
- const base={date,missing,loads:[...loads.values()].map(x=>({...x,score:round(x.score),level:x.score>=6?'부담 큼':'보통'})),canIncrease:false,note:'최근 14일 완료 본세트 × 주근육 1·보조근육 0.5 × RPE/8(0.5~1.25) × exp(-경과일/3). 실제 회복이나 건강 상태를 측정한 값이 아닙니다. 제안은 수정하거나 건너뛸 수 있습니다.'};
+ const base={date,missing,loads:[...loads.values()].map(x=>({...x,score:round(x.score),level:x.score>=6?'부담 큼':'보통'})),canIncrease:false,note:'최근 14일 완료 본세트 × 주근육 1·보조근육 0.5 × RPE/8(0.5~1.25) × exp(-경과일/3). 실제 회복이나 건강 상태를 측정한 값이 아니에요. 제안은 수정하거나 건너뛸 수 있어요.'};
  if(missingRPE)missing.push(`RPE 없는 세트 ${missingRPE}개`);
- if(checkin?.pain)return {...base,status:'hold',reason:'통증·부상 우려가 입력되어 중량·세트 제안을 보류합니다.',suggestions:[]};
- if(!history.length)return {...base,status:'insufficient',reason:'최근 14일의 완료 세트 기록이 부족합니다. 직접 운동을 선택해 주세요.',suggestions:[]};
+ if(checkin?.pain)return {...base,status:'hold',reason:'통증·부상 우려가 입력되어 중량·세트 제안을 보류해요.',suggestions:[]};
+ if(!history.length)return {...base,status:'insufficient',reason:'최근 14일의 완료 세트 기록이 부족해요. 직접 운동을 선택해 주세요.',suggestions:[]};
  const low=checkin&&(checkin.energy!=null&&checkin.energy<=2||checkin.sleep!=null&&checkin.sleep<=2||checkin.soreness!=null&&checkin.soreness>=4);
- if(low)return {...base,status:'light',reason:'오늘 수면·에너지·근육통 입력을 반영해 증량을 보류합니다. 휴식 또는 직접 낮춘 강도를 선택하세요.',suggestions:[]};
+ if(low)return {...base,status:'light',reason:'오늘 수면·에너지·근육통 입력을 반영해 증량을 보류해요. 휴식 또는 직접 낮춘 강도를 선택하세요.',suggestions:[]};
  const candidates=[...EXERCISE_CATALOG,...(db.customExercises||[])].filter(e=>e.kind!=='cardio'&&e.primaryMuscleIds?.length).map(e=>({...e,load:e.primaryMuscleIds.reduce((n,id)=>n+(loads.get(id)?.score||0),0)})).sort((a,b)=>a.load-b.load);
  const seen=new Set(),suggestions=[];
- for(const e of candidates){if(seen.has(partOf(e)))continue;seen.add(partOf(e));const prior=history.filter(x=>(x.e.exerciseId||x.e.name)===(e.id||e.name)).sort((a,b)=>a.age-b.age)[0];suggestions.push({exerciseId:e.id,name:e.name,part:e.part,load:round(e.load),machineId:prior?.e.machineId||null,sets:prior?prior.complete.slice(0,3).map(s=>({...s,id:uid(),completed:false})):[],reason:prior?`${prior.w.date} 기록 ${prior.complete.length}세트를 참고한 동일 중량 초안입니다.`:'이 종목의 최근 기록이 없어 중량을 제안하지 않습니다.'});if(suggestions.length===3)break;}
- return {...base,status:missing.length?'limited':'ready',reason:missing.length?'오늘 상태 또는 RPE가 부족해 증량 없이 참고 후보만 표시합니다.':'최근 부위별 기록과 오늘 상태를 반영한 후보입니다. 중량은 마지막 기록을 유지합니다.',suggestions};
+ for(const e of candidates){if(seen.has(partOf(e)))continue;seen.add(partOf(e));const prior=history.filter(x=>(x.e.exerciseId||x.e.name)===(e.id||e.name)).sort((a,b)=>a.age-b.age)[0];suggestions.push({exerciseId:e.id,name:e.name,part:e.part,load:round(e.load),machineId:prior?.e.machineId||null,sets:prior?prior.complete.slice(0,3).map(s=>({...s,id:uid(),completed:false})):[],reason:prior?`${prior.w.date} 기록 ${prior.complete.length}세트를 참고한 동일 중량 초안이에요.`:'이 종목의 최근 기록이 없어 중량을 제안하지 않아요.'});if(suggestions.length===3)break;}
+ return {...base,status:missing.length?'limited':'ready',reason:missing.length?'오늘 상태 또는 RPE가 부족해 증량 없이 참고 후보만 표시해요.':'최근 부위별 기록과 오늘 상태를 반영한 후보예요. 중량은 마지막 기록을 유지해요.',suggestions};
 }

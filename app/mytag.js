@@ -42,7 +42,7 @@ export async function tagAvailable(t){
   if(p === 'case'){
     const vs = tagVariants(t), c = await firestoreContext(), free = [];
     for(const x of vs){ const s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'tags', x)),'tag'); if(!s.exists() || s.data().uid === c.user.uid) free.push(x); }
-    return {ok: false, msg: free.length ? `${free.join(', ')}(으)로 입력이 가능합니다.` : '이 글자로는 쓸 수 있는 꼴이 없어요. 다른 태그를 적어 주세요.', options: free};
+    return {ok: false, msg: free.length ? `쓸 수 있는 꼴: ${free.join(', ')}` : '이 글자로는 쓸 수 있는 꼴이 없어요. 다른 태그를 적어 주세요.', options: free};
   }
   if(p) return {ok: false, msg: p};
   const c = await firestoreContext(), s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'tags', tagKey(t))),'tag');

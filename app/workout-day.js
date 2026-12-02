@@ -87,7 +87,7 @@ export function workoutDayHTML(db, date, {today = date, goal = 3, open = '', wei
  const mins = times.length > 1 ? (+times.at(-1).slice(0, 2) * 60 + +times.at(-1).slice(3)) - (+times[0].slice(0, 2) * 60 + +times[0].slice(3)) : 0;
  const kcal = ws.map(w => burn(w, weight)?.kcal).filter(v => v != null).reduce((a, b) => a + b, null);
  const parts = setsByPart(ws.flatMap(w => w.exercises || []));
- const line = [`${exs.length}종목`, tot.volume ? `볼륨 ${n0(tot.volume / 1000)}t` : '', times.length ? `${times[0]}–${times.at(-1)}${mins ? `(${mins}분)` : ''}` : '', kcal != null ? `약 ${Math.round(kcal)}kcal` : ''].filter(Boolean).join(' · ');
+ const line = [`${exs.length}종목`, tot.volume ? `볼륨 ${tot.volume >= 1000 ? `${n0(tot.volume / 1000)}t` : `${Math.round(tot.volume)}kg`}` : '', times.length ? `${times[0]}–${times.at(-1)}${mins ? `(${mins}분)` : ''}` : '', kcal != null ? `약 ${Math.round(kcal)}kcal` : ''].filter(Boolean).join(' · ');
  const tip = date === today ? overreachNote(db, date) : '', [tipB, ...tipR] = tip.split('. ');
  const title = [...new Set(ws.map(workoutTitle))].join(' + '), gym = [...new Set(ws.map(w => w.gymName).filter(Boolean))].join(' · ');
  return `<div class="wd-title"><h3>${head}<span class="wd-parts">${esc(title)}</span></h3><span class="wd-tr">${gym ? `<small>${esc(gym)}</small>` : ''}${ws.map(w => workoutMenuHTML(w, db)).join('')}</span></div>

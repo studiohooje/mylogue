@@ -66,6 +66,6 @@ export function betterChoices(meals, today, search, limit = 3) {
   return list.length ? {from: {name: target.name, kcal: Math.round(base.kcal)}, list: list.filter(x => x.score > 0)} : null;
 }
 export function betterChoicesHTML(r, {limit = 3, lock = ''} = {}) {
-  if (!r) return '';
-  return `<section class="section card plus-better"><div class="section-title"><h3>다음에 골라 볼 만한 것</h3><small>${esc(r.from.name)} ${r.from.kcal}kcal 대신</small></div><ul class="better-list">${r.list.slice(0, limit).map(x => `<li><b>${esc(x.name)}</b><span>${x.kcal}kcal · 단 ${x.protein}g</span><small>${esc(x.why)}</small></li>`).join('')}</ul>${r.list.length > limit ? lock : ''}<p class="hint">오늘 먹은 건 그대로 괜찮아요. 다음에 같은 게 당길 때 참고만 해요.</p></section>`;
+  if (!r || !r.list?.length) return `<section class="section card plus-better"><p class="hint">${r ? `${esc(r.from.name)}보다 확실히 나은 음식을 아직 못 찾았어요.` : '오늘 먹은 것 중에서 바꿔 볼 만한 음식을 아직 못 찾았어요. 식사를 남기면 비슷하지만 더 가벼운 음식을 골라 드려요.'}</p></section>`;
+  return `<section class="section card plus-better"><div class="section-title"><h3>더 나은 선택</h3><small>${esc(r.from.name)} ${r.from.kcal}kcal 대신</small></div><ul class="better-list">${r.list.slice(0, limit).map(x => `<li><b>${esc(x.name)}</b><span>${x.kcal}kcal · 단 ${x.protein}g</span><small>${esc(x.why)}</small></li>`).join('')}</ul>${r.list.length > limit ? lock : ''}<p class="hint">오늘 먹은 건 그대로 괜찮아요. 다음에 같은 게 당길 때 참고만 해요.</p></section>`;
 }

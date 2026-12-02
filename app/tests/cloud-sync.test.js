@@ -44,7 +44,7 @@ test('cloud roundtrip retains stable IDs and map/list types',()=>{
 });
 test('duplicate identifiers and oversized payload refuse upload',()=>{
  const db=emptyDB();const body=cleanBody({id:'b1',date:'2026-11-04',weight:70});db.body=[body,body];assert.throws(()=>cloudRecords(db),/중복/);
- db.body=[{...body,note:'x'.repeat(800001)}];assert.throws(()=>cloudRecords(db),/너무 큽니다/);
+ db.body=[{...body,note:'x'.repeat(800001)}];assert.throws(()=>cloudRecords(db),/너무 커요/);
 });
 test('canonical payload comparison ignores property insertion order',()=>{
  assert.equal(stableJSON({a:1,b:{c:2,d:3}}),stableJSON({b:{d:3,c:2},a:1}));

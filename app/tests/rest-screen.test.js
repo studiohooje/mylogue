@@ -25,7 +25,7 @@ test('시간만 재기: 목표·알림 없음, 휴식 시간 고르기 없음', 
 });
 test('사용 안 하기: 타이머 없이 다음 세트 준비만, 문구는 바로 다음 운동 고르기', () => {
   const h = restScreenHTML(base('off'), st, opts);
-  assert.doesNotMatch(h, /rt-dial/); assert.match(h, /rt-cap next/); assert.match(h, /휴식 끝, 다음 세트 시작/);
+  assert.doesNotMatch(h, /rt-dial/); assert.match(h, /rt-cap next/); assert.match(h, />다음 세트 시작</);
   assert.equal(restMode({settings: {}}), 'alarm');
 });
 test('5.1.0 다음 세트 기본값: 방금 한 세트 그대로, 방금이 웜업이면 일반 세트 갈래(지난 기록의 마지막 일반 세트)', () => {

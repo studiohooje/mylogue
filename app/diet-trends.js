@@ -143,7 +143,7 @@ function tile(series, k, s, big){
  const hit = lo!=null ? done.filter(x => x>=lo && x<=hi).length : null;
  const tips = series.map(x => x[k]==null ? `<span class="d">${md(x.date)}</span><b>기록 없음</b>` : `<span class="d">${md(x.date)}</span><b>${n0(x[k])}${unit}</b>${lo!=null?`<span class="s">${x[k]<lo?'범위보다 아래':x[k]>hi?'범위보다 위':'범위 안'}</span>`:''}${k==='score'&&x.parts?.protein!=null?`<span class="d">${partsOf(x.parts).map(([pk, pl]) => `${pl} ${x.parts[pk]}`).join(' · ')}</span>`:goal?`<span class="d">목표의 ${Math.round(x[k]/goal*100)}%</span>`:''}`);
  const wk = Math.round(n/7), dateL = n<=7 ? md(series[0].date) : `${wk}주 전`, dateR = n<=7 ? '이 날' : '이번 주';
- const chart = rec.length ? lineChart({vals, lo, hi, color:c, h:big ? (k==='score' ? 96 : 124) : 70, tips, dateL:big?dateL:'', dateR:big?dateR:'', label:`${label} ${n}일 그래프`}) : '<p class="hint df-empty">이 기간에는 기록이 없어요.</p>';
+ const chart = rec.length ? lineChart({vals, lo, hi, color:c, h:big ? (k==='score' ? 96 : 124) : 70, tips, dateL:big?dateL:'', dateR:big?dateR:'', label:`${label} ${n}일 그래프`}) : k==='score' ? (live ? '<p class="hint df-empty">하루가 끝나면 점수가 쌓여요.</p>' : '') : '<p class="hint df-empty">이 기간에는 기록이 없어요.</p>';
  const head = `<div class="df-tt"><span class="df-nm"><i></i>${label}</span>${goal?`<span class="df-goal">목표 ${n0(goal)}${unit}</span>`:''}</div>`;
  const value = k==='score'
   ? (v==null ? `<div class="df-tv"><b>—</b><small>${STATUS_WORD[last.status] || (Number(s.calorieGoal) ? '이 날 기록이 없어요' : '목표 칼로리를 정하면 점수가 나와요')}</small></div>` : `<div class="df-tv"><b>${v}</b><small>점</small><span class="df-word">${last.status==='live'?'지금까지 · 진행 중':scoreWord(v)}</span></div>`)

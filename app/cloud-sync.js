@@ -82,13 +82,13 @@ export async function applyForAccess(consent){await fsReady();
   return refreshApproval();
 }
 export async function listApplicants(){await fsReady();
-  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 신청 목록을 볼 수 있습니다.');
+  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 신청 목록을 볼 수 있어요.');
   const snapshot=meterSnap(await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users')),'admin');
   cloudState.applicants=snapshot.docs.map(doc=>({uid:doc.id,...doc.data()}));
   return cloudState.applicants;
 }
 export async function reviewApplicant(uid,status){await fsReady();
-  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 가입을 승인할 수 있습니다.');
+  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 가입을 승인할 수 있어요.');
   if(!uid||!['pending','approved','rejected'].includes(status))throw Error('신청 상태를 확인해 주세요.');
   await fsSDK.updateDoc(profileRef(uid),{status,reviewerUid:auth.currentUser.uid,reviewedAt:fsSDK.serverTimestamp(),updatedAt:fsSDK.serverTimestamp()});
   return markReviewed([uid],status);
@@ -101,7 +101,7 @@ export function markReviewed(uids,status,list=cloudState.applicants){
 }
 // 대기 중인 여러 계정을 한 번에(400건씩 나눠 일괄 저장)
 export async function reviewApplicants(uids,status){await fsReady();
-  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 가입을 승인할 수 있습니다.');
+  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 가입을 승인할 수 있어요.');
   const list=[...new Set((uids||[]).filter(u=>typeof u==='string'&&/^[A-Za-z0-9]+$/.test(u)))];
   if(!list.length||!['approved','rejected'].includes(status))throw Error('처리할 신청을 확인해 주세요.');
   for(let i=0;i<list.length;i+=400){const b=fsSDK.writeBatch(firestore);for(const uid of list.slice(i,i+400))b.update(profileRef(uid),{status,reviewerUid:auth.currentUser.uid,reviewedAt:fsSDK.serverTimestamp(),updatedAt:fsSDK.serverTimestamp()});await b.commit();markReviewed(list.slice(i,i+400),status)}
@@ -110,16 +110,17 @@ export async function reviewApplicants(uids,status){await fsReady();
 // 4.17.0 플러스 전환(관리자 전용): 계정 문서의 plan을 바꾼다. 결제가 붙으면 같은 칸을 결제 기록이 채운다.
 // 5.0.2 관리자가 코치 권한 켜고 끄기
 export async function setAccountCoach(uid,on){await fsReady();
-  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 코치 권한을 바꿀 수 있습니다.');
+  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 코치 권한을 바꿀 수 있어요.');
   await fsSDK.updateDoc(profileRef(uid),{coach:!!on,coachBy:auth.currentUser.uid,coachAt:fsSDK.serverTimestamp(),updatedAt:fsSDK.serverTimestamp()});
   return listApplicants();
 }
 export async function setAccountPlan(uid,plan){await fsReady();
-  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 플러스를 바꿀 수 있습니다.');
+  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 플러스를 바꿀 수 있어요.');
   if(!uid||!['free','plus'].includes(plan))throw Error('플랜을 확인해 주세요.');
   await fsSDK.updateDoc(profileRef(uid),{plan,planBy:auth.currentUser.uid,planAt:fsSDK.serverTimestamp(),updatedAt:fsSDK.serverTimestamp()});
   return listApplicants();
 }
+const EMU = (() => { try { const h = location.hostname; if(!['localhost', '127.0.0.1'].includes(h)) return false; if(new URLSearchParams(location.search).has('emu')) sessionStorage.setItem('mylogue.emu', '1'); return sessionStorage.getItem('mylogue.emu') === '1'; } catch { return false; } })();
 export async function initializeCloud() {
   if (!firebaseConfig || typeof window === 'undefined') return;
   let timeout;
@@ -137,11 +138,13 @@ export async function initializeCloud() {
       ? {persistence:authSDK.indexedDBLocalPersistence}
       // 4.18.0 대표님: 웹에서 자꾸 로그아웃됨 → 탭 세션 저장(browserSession: 브라우저를 닫으면 로그아웃)을 기기 저장으로. 로그아웃은 직접 누를 때만.
       : {persistence:[authSDK.indexedDBLocalPersistence,authSDK.browserLocalPersistence],popupRedirectResolver:authSDK.browserPopupRedirectResolver});
+    /* 5.13.38 시험 전용: 이 컴퓨터(localhost)에서 ?emu=1 로 열면 실제 서버가 아니라 파이어베이스 에뮬레이터(가짜 서버)에 붙는다. 배포된 사이트에서는 절대 켜지지 않음 */
+    if(EMU){authSDK.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});cloudState.emu=true}
     await Promise.race([auth.authStateReady(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('auth timeout')),15000)})]);
     clearTimeout(timeout);
     cloudState.user=auth.currentUser;
     setStorageAccount(auth.currentUser?.uid || '');
-    const fsInit = fsImport.then(m => { fsSDK = m; firestore = fsSDK.getFirestore(app); fsReadyResolve(true); });
+    const fsInit = fsImport.then(m => { fsSDK = m; firestore = fsSDK.getFirestore(app); if(EMU) try{ fsSDK.connectFirestoreEmulator(firestore, '127.0.0.1', 8080); }catch{} fsReadyResolve(true); });
     fsInit.catch(() => fsReadyResolve(false));
     // 5.0.6 속도(대표님 '획기적으로'): 예전엔 첫 화면 전에 서버 읽기 2번(승인·동의)을 차례로, 각각 최대 4초 기다렸다(로그인한 사람은 매번 1~8초 '기록을 여는 중').
     // 지난번 확인한 상태를 기기에 기억해 두고 그걸로 바로 그린 뒤, 서버 확인은 뒤에서 한다. 기억이 없으면(처음 이 기기) 둘을 동시에 기다린다.
@@ -162,9 +165,9 @@ export async function initializeCloud() {
   } catch {
     fsReadyResolve(false);
     if(!auth?.currentUser&&!hadAccountOnDevice()){cloudState.error='';cloudState.offline=true;return}
-    cloudState.error='계정 상태를 확인하지 못해 기록 화면을 잠갔습니다. 기존 기록은 보존되어 있습니다. 앱을 다시 열어 주세요.';
+    cloudState.error='계정 상태를 확인하지 못해 기록 화면을 잠갔어요. 기존 기록은 보존되어 있어요. 앱을 다시 열어 주세요.';
     const root=document.getElementById('app');
-    if(root){root.innerHTML='<main class="card" style="margin:24px"><h2>계정 확인이 필요합니다</h2><p>계정 상태를 확인하지 못해 기록 화면을 잠갔습니다. 기존 기록은 그대로 보존되어 있습니다.</p><button class="button" id="cloud-boot-retry">다시 시도</button></main>';document.getElementById('cloud-boot-retry')?.addEventListener('click',()=>location.reload());}
+    if(root){root.innerHTML='<main class="card" style="margin:24px"><h2>계정 확인이 필요해요</h2><p>계정 상태를 확인하지 못해 기록 화면을 잠갔어요. 기존 기록은 그대로 보존되어 있어요.</p><button class="button" id="cloud-boot-retry">다시 시도</button></main>';document.getElementById('cloud-boot-retry')?.addEventListener('click',()=>location.reload());}
     throw Error(cloudState.error);
   }
   finally { clearTimeout(timeout); }
@@ -244,13 +247,15 @@ export async function autoApprove(){
 export async function cloudLogout() { if(cloudState.native)await signOutNativeGoogle();if(auth)await authSDK.signOut(auth);location.reload(); }
 // 4.11.0 계정 삭제: 본인 확인(Google 다시 로그인) → 서버 기록·검토함 초안·계정 문서 삭제 → 이 기기의 이 계정 기록 삭제 → 로그인 계정 삭제.
 // 하나라도 실패하면 거기서 멈추고 알린다(다시 누르면 남은 것부터 이어서 지운다).
-export async function deleteAccount({onStep=()=>{}}={}){await fsReady();
+export async function deleteAccount({onStep=()=>{},password=''}={}){await fsReady();
   const user=auth?.currentUser;
   if(!user)throw Error('로그인한 계정만 삭제할 수 있어요.');
   if(isAdminUser(user))throw Error('관리자 계정은 앱에서 삭제할 수 없어요.');
   onStep('본인 확인');
   try{
     if(cloudState.native){const {idToken}=await signInNativeGoogle();await authSDK.reauthenticateWithCredential(user,authSDK.GoogleAuthProvider.credential(idToken))}
+    else if(user.providerData?.some(p=>p.providerId==='password')){if(!password)throw Error('본인 확인을 위해 비밀번호를 적어 주세요.');try{await authSDK.reauthenticateWithCredential(user,authSDK.EmailAuthProvider.credential(user.email,password))}catch(e){if(/wrong-password|invalid-credential/.test(String(e?.code||'')))throw Error('비밀번호가 맞지 않아요.');throw e}}
+    else if(!user.providerData?.some(p=>p.providerId==='google.com')){/* 카카오(맞춤 토큰): 팝업 재확인이 없어 최근 로그인만 받는다 */const last=Date.parse(user.metadata?.lastSignInTime||'');if(!(Date.now()-last<5*60e3))throw Error('본인 확인을 위해 로그아웃 후 다시 로그인하고 5분 안에 지워 주세요.')}
     else{const p=new authSDK.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account',login_hint:user.email||''});await authSDK.reauthenticateWithPopup(user,p)}
   }catch(e){if(String(e?.code||'').includes('user-mismatch'))throw Error('지금 로그인한 계정과 다른 Google 계정을 골랐어요. 같은 계정으로 다시 해 주세요.');if(String(e?.code||'').includes('popup-closed')||String(e?.code||'').includes('cancelled'))throw Error('본인 확인을 취소해서 삭제하지 않았어요.');throw e}
   const uid=user.uid;
@@ -288,7 +293,7 @@ export function syncMetadata() {
     const value=JSON.parse(raw);
     if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!validRecordKey(k))||Object.values(value).some(x=>!x||!Number.isInteger(x.revision)||x.revision<1||!(x.payload===null||typeof x.payload==='string')))throw Error();
     return value;
-  }catch{throw Error('동기화 기준 기록이 손상됐습니다. 원본을 보존하고 복구가 필요합니다.');}
+  }catch{throw Error('동기화 기준 기록이 손상됐어요. 원본을 보존하고 복구가 필요해요.');}
 }
 // 4.27.0 DAT-04: 한 번에 보낼 기록 수(트랜잭션 쓰기 한도 500 아래로)
 export const SYNC_CHUNK=400;
@@ -316,12 +321,12 @@ export async function synchronize(db, save, choices={}) {
 async function syncOnce(db, save, choices={}) {await fsReady();
   const user=auth?.currentUser;
   if(!user||user.uid!==storageAccount())throw Error('먼저 로그인해 주세요.');
-  if(cloudState.approval!=='approved')throw Error('계정 이용 승인 후 동기화를 사용할 수 있습니다.');
+  if(cloudState.approval!=='approved')throw Error('계정 이용 승인 후 동기화를 사용할 수 있어요.');
   const scope=storageAccount(), current=cloudRecords(db), baseline=syncMetadata();
   const originalRaw=localStorage.getItem(STORAGE_KEY), originalBaseline=localStorage.getItem(scopedKey('mylogue.cloud.baseline'));
-  if(originalRaw!==getLoadedRaw())throw Error('다른 탭에서 기록이 변경됐습니다. 페이지를 새로 열고 다시 동기화해 주세요.');
+  if(originalRaw!==getLoadedRaw())throw Error('다른 탭에서 기록이 변경됐어요. 페이지를 새로 열고 다시 동기화해 주세요.');
   const checkLocal=()=>{
-    if(localStorage.getItem(STORAGE_KEY)!==originalRaw||localStorage.getItem(scopedKey('mylogue.cloud.baseline'))!==originalBaseline||localStorage.getItem(RESTORE_PENDING_KEY))throw Error('다른 탭에서 기록이 변경됐습니다. 페이지를 새로 열고 다시 동기화해 주세요.');
+    if(localStorage.getItem(STORAGE_KEY)!==originalRaw||localStorage.getItem(scopedKey('mylogue.cloud.baseline'))!==originalBaseline||localStorage.getItem(RESTORE_PENDING_KEY))throw Error('다른 탭에서 기록이 변경됐어요. 페이지를 새로 열고 다시 동기화해 주세요.');
   };
   const collection=fsSDK.collection(firestore,'users',scope,'records');
   /* 5.13.14 대표님: 사용자 두 명인데 하루 무료 읽기(5만)를 다 씀 — 저장할 때마다 기록 전체(수백 건)를 읽었다.
@@ -355,13 +360,13 @@ async function syncOnce(db, save, choices={}) {await fsReady();
   for(const part of chunk(plan.writes,SYNC_CHUNK))await fsSDK.runTransaction(firestore,async tx=>{
     const refs=part.map(w=>fsSDK.doc(collection,w.key));
     const docs=await Promise.all(refs.map(ref=>tx.get(ref)));meter('syncTx',docs.length);
-    for(let i=0;i<docs.length;i++)if((docs[i].exists()?docs[i].data().revision:0)!==part[i].expectedRevision)throw Error('다른 기기에서 기록을 수정했습니다. 다시 동기화하고 변경 내용을 확인해 주세요.');
+    for(let i=0;i<docs.length;i++)if((docs[i].exists()?docs[i].data().revision:0)!==part[i].expectedRevision)throw Error('다른 기기에서 기록을 수정했어요. 다시 동기화하고 변경 내용을 확인해 주세요.');
     for(let i=0;i<refs.length;i++){
       const w=part[i];
       tx.set(refs[i],{revision:w.expectedRevision+1,payload:w.payload,updatedAt:fsSDK.serverTimestamp()});
     }
   });
-  if(auth.currentUser?.uid!==scope||storageAccount()!==scope)throw Error('계정이 변경되어 로컬 반영을 중단했습니다.');
+  if(auth.currentUser?.uid!==scope||storageAccount()!==scope)throw Error('계정이 변경되어 로컬 반영을 중단했어요.');
   checkLocal();
   save(next);
   const mergedBaseline={...remote};
@@ -376,7 +381,7 @@ async function syncOnce(db, save, choices={}) {await fsReady();
 }
 // 4.15.0 관리로그(베타 동안 관리자 전체 열람·수정 — 대표님 결정 2026-11-23, 정식 서비스 때 '허락받은 동안만'으로 전환 예정)
 // 모든 수정은 같은 트랜잭션 안에서 users/{uid}/accessLog/{기록키}__r{리비전}을 남긴다(보안 규칙이 강제). 고치기 전 내용도 함께 저장해 되돌릴 수 있다.
-const adminUser=()=>{const u=auth?.currentUser;if(!isAdminUser(u))throw Error('관리자만 관리로그를 쓸 수 있습니다.');return u};
+const adminUser=()=>{const u=auth?.currentUser;if(!isAdminUser(u))throw Error('관리자만 관리로그를 쓸 수 있어요.');return u};
 export async function adminLoadUser(uid){await fsReady();
   adminUser();
   if(!uid)throw Error('계정을 골라 주세요.');
@@ -398,7 +403,7 @@ export async function adminWriteRecord(uid,key,payload,action,reason){await fsRe
   try{
     return await fsSDK.runTransaction(firestore,async tx=>{
       const cur=await tx.get(ref),rev=cur.exists()?cur.data().revision:0,next=rev+1,before=cur.exists()?(cur.data().payload??null):null;
-      if(action==='create'&&cur.exists()&&before!==null)throw Error('이미 있는 기록입니다. 수정으로 바꿔 주세요.');
+      if(action==='create'&&cur.exists()&&before!==null)throw Error('이미 있는 기록이에요. 수정으로 바꿔 주세요.');
       tx.set(fsSDK.doc(firestore,'users',uid,'accessLog',`${key}__r${next}`),{adminUid:u.uid,adminEmail:u.email||'',action,recordId:key,revision:next,reason:String(reason).slice(0,300),before,after:payload,at:fsSDK.serverTimestamp()});
       tx.set(ref,{revision:next,payload,updatedAt:fsSDK.serverTimestamp()});
       return next;
@@ -425,7 +430,7 @@ export async function uploadReadMeter(force=false){
 }
 // 관리자: 그날 모든 사용자·기기의 읽기 수
 export async function adminReadMeters(day){await fsReady();
-  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 볼 수 있습니다.');
+  if(!isAdminUser(auth?.currentUser))throw Error('관리자만 볼 수 있어요.');
   const users=cloudState.applicants.length?cloudState.applicants:await listApplicants();const rows=[];
   for(const u of users){try{const snap=meterSnap(await fsSDK.getDocsFromServer(fsSDK.query(fsSDK.collection(firestore,'users',u.uid,'readMeter'),fsSDK.where('day','==',day))),'admin');snap.forEach(d=>rows.push({uid:u.uid,email:u.email||u.uid,...d.data()}))}catch(e){console.warn(e)}}
   return rows.sort((a,b)=>(b.total||0)-(a.total||0));

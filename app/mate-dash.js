@@ -11,7 +11,7 @@ export const COLORS = ['#8ce4e0', '#f2a98a', '#72a8ff', '#f5c84b', '#c9b8ff', '#
 // 식단 점수 5단계: 90~100 진한 청록, 80~89 연한 청록, 70~79 노랑, 60~69 주황, 60 미만 빨강
 export const scoreTone = v => v == null ? '' : typeof v === 'string' ? ({o: 'so', f: 'sf', p: 'sp', c: 'sc'})[v] || '' : v >= 90 ? 's5' : v >= 80 ? 's4' : v >= 70 ? 's3' : v >= 60 ? 's2' : 's1';
 // 운동 칸: 했다 / 의도적 휴식 / 장기 휴식 / 지난 날인데 기록 없음(가장 낮은 색) / 오늘 아직
-export const workTone = (s, isToday) => s === 'w' ? 'w' : s === 'r' ? 'rs' : s === 'l' ? 'lr' : isToday ? '' : 's1';
+export const workTone = (s, isToday) => s === 'w' ? 'w' : s === 'r' ? 'rs' : s === 'l' ? 'lr' : ''; // 5.13.39 안 한 날은 빨강 대신 빈칸(점수 말고 칭찬)
 
 // 옛 버전 요약(30일 칸 없음)도 읽히게 맞춘다
 export function normalizeShare(sh = {}, today){
@@ -23,7 +23,7 @@ export function normalizeShare(sh = {}, today){
   return {days, body: b, meal: m, work: w, w30, s30, k30, lock: {body: !!b.locked, meal: !!m.locked, work: !!w.locked}, empty: {body: !!b.empty, meal: !!m.empty, work: !!w.empty}};
 }
 const chg = (w, n) => { const a = w.slice(-n).filter(v => v != null); if(a.length < 2) return ''; const d = r1(a[a.length - 1] - a[0]); return `<em class="${d < 0 ? 'dn' : d > 0 ? 'up' : ''}">${d < 0 ? '▼' : d > 0 ? '▲' : ''}${Math.abs(d)}</em>`; };
-const ini = n => /^[가-힣]{3}$/.test(n) ? n[1] : String(n || '·').slice(0, 1).toUpperCase();
+const ini = n => String(n || '·').slice(0, 1).toUpperCase(); // 5.13.39 대화 칸과 같은 첫 글자
 const off = t => `<p class="md-off">${t}</p>`;
 // 먹은 양은 진하게, 먹을 예정인 양은 이어서 흐리게(목표 넘으면 막대 끝까지)
 const seg = (eat, plan, goal, c) => { const a = goal ? Math.min(100, eat / goal * 100) : 0, b = goal ? Math.min(100 - a, (plan || 0) / goal * 100) : 0; return `<b style="width:${a}%;background:${c}"></b>${b > 0 ? `<b class="pl" style="left:${a}%;width:${b}%;background:${c}"></b>` : ''}`; };
@@ -89,5 +89,5 @@ export function mateDashHTML(members, {today, n = 7, tab = 'body', open = '', wm
   return `<div class="md">
    <div class="md-bar"><span class="md-pers" role="group" aria-label="기간">${[7, 30].map(k => `<button type="button" class="${n === k ? 'on' : ''}" aria-pressed="${n === k}" data-mate-dn="${k}">${k}일</button>`).join('')}</span></div>
    <div class="md-grid">${cards || '<p class="hint">불러오는 중…</p>'}</div>
-   ${ps.length ? compare(ps, tab, n, days, wmode) : ''}</div>`;
+   ${ps.length ? compare(ps, /* 5.13.39 고른 탭이 아무도 공유 안 하면 공유하는 첫 탭으로 */ps.some(p => !p.x.lock[tab === 'work' ? 'work' : tab]) ? tab : (['work', 'meal', 'body'].find(k => ps.some(p => !p.x.lock[k])) || tab), n, days, wmode) : ''}</div>`;
 }

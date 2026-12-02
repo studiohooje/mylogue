@@ -88,11 +88,12 @@ export async function listPosts(roomId, n = 80){
   const fresh = cache && Array.isArray(cache.posts) && Date.now() - cache.full < 30 * 60e3;
   let posts;
   if(fresh){
+    /* 5.13.39 새 글만 받으면 최근 글의 반응·삭제가 30분 동안 안 보였다 → 최근 20개는 서버 값으로 맞춘다 */
     const newest = Math.max(0, ...cache.posts.map(p => p.createdAt || 0));
-    const snap = meterSnap(await fs.getDocs(fs.query(col, fs.where('createdAt', '>', fs.Timestamp.fromMillis(newest)), fs.orderBy('createdAt', 'desc'), fs.limit(n))),'mate');
-    const add = snap.docs.map(conv), ids = new Set(add.map(p => p.id));
-    posts = [...cache.posts.filter(p => !ids.has(p.id)), ...add.reverse()].slice(-n);
-    cache = {full: cache.full, posts};
+    const snap = meterSnap(await fs.getDocs(fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(20))),'mate');
+    const add = snap.docs.map(conv).reverse(), ids = new Set(add.map(p => p.id)), oldest = add[0]?.createdAt || 0;
+    if(add.length === 20 && oldest > newest){ posts = add; cache = {full: Date.now(), posts}; }
+    else { posts = [...cache.posts.filter(p => !ids.has(p.id) && !(p.createdAt >= oldest && add.length)), ...add].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).slice(-n); cache = {full: cache.full, posts}; }
   } else {
     const snap = meterSnap(await fs.getDocs(fs.query(col, fs.orderBy('createdAt', 'desc'), fs.limit(n))),'mate');
     posts = snap.docs.map(conv).reverse(); cache = {full: Date.now(), posts};
@@ -128,7 +129,20 @@ export async function addPost(roomId, {kind = 'photo', text = '', photoKey = '',
 /* 5.13.34 박수 → 5.13.37 반응: 내 반응만 바꾸기(문자열 = 반응, false = 없음) */
 export async function toggleClap(roomId, postId, v){
   const c = await firestoreContext(), fs = c.fs;
-  await fs.updateDoc(fs.doc(c.db, 'rooms', roomId, 'posts', postId), {[`claps.${c.user.uid}`]: typeof v === 'string' ? v : !!v});
+  const val = typeof v === 'string' ? v : !!v;
+  await fs.updateDoc(fs.doc(c.db, 'rooms', roomId, 'posts', postId), {[`claps.${c.user.uid}`]: val});
+  /* 5.13.39 기기 저장분에도 내 반응을 남긴다(새로 고침하면 사라지던 문제) */
+  for(const [k, cache] of postCache) if(k.endsWith(`.${roomId}`)){ const p = cache.posts.find(x => x.id === postId); if(p){ p.claps = {...(p.claps || {}), [c.user.uid]: val}; try{ globalThis.localStorage?.setItem(k, JSON.stringify(cache)); }catch{} } }
+}
+/* 5.13.39 방을 열어 둔 동안 새 글·그 글의 반응을 바로 받는다(지금 이후 글만 → 처음엔 읽기 0) */
+export async function watchPosts(roomId, sinceMs, onPosts){
+  const c = await firestoreContext(), fs = c.fs, key = `mylogue.mate.posts.${c.user.uid}.${roomId}`, col = fs.collection(c.db, 'rooms', roomId, 'posts');
+  return fs.onSnapshot(fs.query(col, fs.where('createdAt', '>', fs.Timestamp.fromMillis(sinceMs)), fs.orderBy('createdAt', 'asc'), fs.limit(50)), snap => {
+    const got = snap.docs.map(d => { const x = d.data(); return {id: d.id, ...x, takenAt: ms(x.takenAt), createdAt: ms(x.createdAt) || Date.now()}; });
+    const gone = snap.docChanges().filter(ch => ch.type === 'removed').map(ch => ch.doc.id);
+    const cache = postCache.get(key); if(cache){ const ids = new Set([...got.map(p => p.id), ...gone]); cache.posts = [...cache.posts.filter(p => !ids.has(p.id)), ...got].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); try{ globalThis.localStorage?.setItem(key, JSON.stringify(cache)); }catch{} }
+    onPosts(got, gone);
+  }, e => console.warn('메이트 실시간 받기 멈춤', e?.code || e));
 }
 /* 5.13.8 자동 삭제를 없앤 대신: 계정을 지우면 내가 메이트 방에 올린 사진·글도 모두 지운다(사진 파일까지) */
 export async function deleteMyMatePosts(){

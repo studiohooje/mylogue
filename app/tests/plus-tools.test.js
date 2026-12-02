@@ -22,6 +22,6 @@ test('더 나은 선택: 같은 계열에서 덜 먹거나 단백질 더', () =>
   const search = q => q === '치킨' ? foods : [];
   const r = betterChoices([{date: '2026-11-23', name: '후라이드 치킨', calories: 900, protein: 50, servingUnit: '인분'}], '2026-11-23', search);
   assert.equal(r.from.name, '후라이드 치킨'); assert.ok(r.list.length >= 1); assert.ok(r.list.every(x => x.kcal < 900));
-  assert.match(betterChoicesHTML(r, {limit: 1, lock: '<p>잠금</p>'}), /다음에 골라 볼 만한 것/);
+  assert.match(betterChoicesHTML(r, {limit: 1, lock: '<p>잠금</p>'}), /더 나은 선택/);
   assert.equal(betterChoices([{date: '2026-11-23', name: '사과', calories: 95}], '2026-11-23', search), null);
 });

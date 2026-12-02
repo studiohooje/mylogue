@@ -147,8 +147,8 @@ export function reactSheet(data, c, date) {
 // ---------- ⋯ 더 보기 ----------
 export function moreSheet(c) {
   return sheet(c.name, `<button type="button" class="cl-ghost c2-wide" data-c2-preview="${c.id}">회원 화면 미리보기</button>
-  <button type="button" class="cl-ghost c2-wide" disabled>초대 링크</button><p class="c2-grey">시제품에서는 꺼짐</p>
-  <button type="button" class="cl-ghost c2-wide" disabled>다른 코치에게 인계</button><p class="c2-grey">본 앱 연결 때</p>
+  <button type="button" class="cl-ghost c2-wide" disabled>초대 링크</button><p class="c2-grey">곧 열려요 · 지금은 회원 기록을 직접 적어요</p>
+  <button type="button" class="cl-ghost c2-wide" disabled>다른 코치에게 인계</button><p class="c2-grey">곧 열려요</p>
   <button type="button" class="text-button c2-danger" data-c2-end="${c.id}">${c.stage === 'ended' ? '다시 활성' : '수업 끝난 회원으로'}</button>`);
 }
 

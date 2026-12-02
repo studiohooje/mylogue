@@ -49,7 +49,7 @@ export const forecast = memo(function forecast(db = {}, today){
 });
 
 export function forecastHTML(f, {today} = {}){
-  if(!f) return `<section class="section ttl-sec"><div class="section-title"><h3>목표 도달 예측<i class="i-tip" tabindex="0" title="최근 4주 흐름을 그대로 이어 그린 거예요. 범위는 넓게 잡았고 확정이 아니에요.">ⓘ</i></h3></div><div class="card pa-card"><p class="hint">체중계 체중이 최근 4주에 8번 넘게 있으면, 지금 흐름으로 앞으로 5주를 그려 드려요.</p></div></section>`;
+  if(!f) return `<section class="section ttl-sec"><div class="section-title"><h3>목표 도달 예측<i class="i-tip" tabindex="0" title="최근 4주 흐름을 그대로 이어 그린 거예요. 범위는 넓게 잡았고 확정이 아니에요.">ⓘ</i></h3></div><div class="card pa-card"><p class="hint">체중을 4주에 8번 넘게 재면, 지금 흐름으로 앞으로 5주를 그려 드려요.</p></div></section>`;
   const W = 360, H = 150, ahead = 35, n = f.series.length + ahead, X = i => 6 + i * (W - 12) / (n - 1);
   const futEnd = f.now + f.slope * ahead, spread = Math.max(0.6, Math.abs(f.slope) * ahead * 0.5);
   const vals = [...f.series.map(p => p.v).filter(v => v != null), futEnd - spread, futEnd + spread, ...(f.goal ? [f.goal] : [])];

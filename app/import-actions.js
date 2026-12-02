@@ -15,6 +15,6 @@ export function importClick(t){
 export async function importChange(t){
  if(t.id!=='imp-file')return false;
  const file=t.files?.[0];if(!file)return true;
- try{const text=await file.text();const raw=/\.csv$/i.test(file.name)||/^[^{[]*[,]/.test(text.split(/\r?\n/)[0]||'')&&!/^\s*[{[]/.test(text)?rawRecordsFromCSV(text):rawRecordsFromText(text);if(!raw.length)throw Error('파일에서 기록을 찾지 못했어요. 서식의 머리글(첫 줄)을 그대로 써 주세요.');Object.assign(st(),{plan:buildImport(raw,{label:file.name.slice(0,40)}),choice:{}});$f.render()}catch(e){$f.toast(e.message||'파일을 읽지 못했어요.')}
+ try{const text=await file.text();if(/"type"\s*:\s*"(mylogue|myweightlog)\.backup"/.test(text.slice(0,4000)))throw Error('이 파일은 마이로그 백업 파일이에요. 설정 › 백업·복원의 ‘기록 파일 복원’에서 넣어 주세요.');const raw=/\.csv$/i.test(file.name)||/^[^{[]*[,]/.test(text.split(/\r?\n/)[0]||'')&&!/^\s*[{[]/.test(text)?rawRecordsFromCSV(text):rawRecordsFromText(text);if(!raw.length)throw Error('파일에서 기록을 찾지 못했어요. 서식의 머리글(첫 줄)을 그대로 써 주세요.');Object.assign(st(),{plan:buildImport(raw,{label:file.name.slice(0,40)}),choice:{}});$f.render()}catch(e){$f.toast(e.message||'파일을 읽지 못했어요.')}
  return true;
 }

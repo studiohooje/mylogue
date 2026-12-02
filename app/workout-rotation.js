@@ -104,6 +104,8 @@ export function forecast(db, today, days = 14){
     /* 5.13.4 대표님: 일정에서 그날만 바꾸기 — 휴식·못 감이면 차례가 그대로 남아 뒤 날이 하루씩 밀리고, 다른 묶음이면 그 묶음을 당겨 온다 */
     if(ov === 'off'){ out[d] = {off: true, ov: true}; run = 0; continue; }
     if(ov === 'rest'){ slot = {rest: true, id: 'rest', ov: true}; if(q[0]?.rest){ q.shift(); fill(); } }
+    /* 5.13.39 대표님: 루틴에 없는 부위를 그날만(일회성) — 'x:전신', 'x:이두·삼두'. 차례는 쓰지 않아 뒤 날이 하루씩 밀린다 */
+    else if(typeof ov === 'string' && ov.startsWith('x:')){ slot = {id: ov, parts: ov.slice(2).split('·').filter(Boolean), items: [], ov: true, once: true}; }
     else if(ov && r.slots.some(s => s.id === ov)){ const i = q.findIndex(s => s.id === ov); slot = i >= 0 ? q.splice(i, 1)[0] : r.slots.find(s => s.id === ov); fill(); slot = {...slot, ov: true}; }
     else if(fx === 'rest'){ slot = {rest: true, id: 'rest', fixed: true}; }
     else if(r.mode !== 'order' && fx){ slot = r.slots.find(s => s.id === fx) || null; }

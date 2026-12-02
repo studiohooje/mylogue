@@ -43,6 +43,8 @@ function growthRows(db, today){
 
 // 1. 다음 운동: 운동 미리 입력의 차례(없으면 이번 주 가장 적게 한 회복된 부위) + 지난번 그 부위 종목으로 다음 세트 목표
 export function nextWorkout(db, today){
+  /* 5.13.39 운동 기록도 분할도 없으면 근거 없는 추천을 하지 않는다 */
+  if(!rotOf(db) && !(db.workouts || []).some(w => !w.planned && !w.rest && (w.exercises || []).length)) return null;
   let title = '', parts = [];
   if(rotOf(db)){ const f = forecast(db, today, 14), d = Object.keys(f).sort().find(k => f[k].slot && !f[k].rest); if(d){ title = slotTitle(f[d].slot); parts = f[d].slot.parts || []; } }
   const tired = tiredParts(db, today), {m} = weekSets(db, today);

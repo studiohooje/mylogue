@@ -98,11 +98,13 @@ export async function authSubmit(form){
   const a = st() || ($s.auth = {mode: 'email-in'});
   const v = id => document.getElementById(id)?.value || '';
   a.email = v('auth-email'); a.msg = ''; a.ok = false;
-  if(kind === 'up' && v('auth-pw') !== v('auth-pw2')){ a.msg = '비밀번호가 서로 달라요.'; $f.render(); return true; }
+  // 다시 그리면 칸이 새로 만들어져 값이 사라지므로 먼저 읽어 둔다
+  const pw = v('auth-pw'), pw2 = v('auth-pw2'), name = v('auth-name');
+  if(kind === 'up' && pw !== pw2){ a.msg = '비밀번호가 서로 달라요.'; $f.render(); return true; }
   a.busy = true; $f.render();
   try {
-    if(kind === 'in') await emailSignIn({email: a.email, password: v('auth-pw')});
-    else if(kind === 'up') await emailSignUp({email: a.email, password: v('auth-pw'), name: v('auth-name')});
+    if(kind === 'in') await emailSignIn({email: a.email, password: pw});
+    else if(kind === 'up') await emailSignUp({email: a.email, password: pw, name});
     else { await emailReset(a.email); a.ok = true; a.msg = '메일을 보냈어요. 메일의 링크에서 새 비밀번호를 정한 뒤 로그인해 주세요.'; }
   } catch(e){ a.msg = e.message || '처리하지 못했어요.'; }
   a.busy = false; $f.render();

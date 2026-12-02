@@ -10,7 +10,7 @@ export const round=(n,p=1)=>Math.round((n+Number.EPSILON)*10**p)/10**p;
 const cleanAIEvidence=raw=>{if(!raw||typeof raw!=='object')return null;const source=String(raw.source||'').slice(0,160),sourceUrl=String(raw.sourceUrl||raw.url||'').slice(0,600),servingBasis=String(raw.servingBasis||'').slice(0,160),note=String(raw.note||'').slice(0,500);return source||sourceUrl||servingBasis||note?{source,sourceUrl,servingBasis,note}:null};
 // 4.23.0 체중이 흔들릴 만한 일(선택): 나만의 유지칼로리 계산에서 그날 체중을 덜 믿거나, 몸 상태가 바뀐 날부터 다시 센다
 /* 5.1.0 대표님: '체중 관련 특이사항', 회식 대신 짠 음식·과식·음주를 따로 */export const BODY_FLAGS=[['salty','짠 음식'],['overeat','과식'],['alcohol','음주'],['period','생리 중'],['sick','아픔'],['med','약 용량 바뀜'],['creatine','크레아틴 시작']];
-export function cleanBody(raw){const date=String(raw.date??'').trim();if(!validDate(date))throw Error('측정일을 확인해 주세요.');const out={id:raw.id||uid(),date,weight:number(raw.weight),bodyFatPct:number(raw.bodyFatPct),skeletalMuscle:number(raw.skeletalMuscle),waistCm:number(raw.waistCm),bodyFatMass:number(raw.bodyFatMass),bmi:number(raw.bmi),score:number(raw.score),visceralFatLevel:number(raw.visceralFatLevel),bmr:number(raw.bmr),note:String(raw.note??'').trim(),source:String(raw.source??'manual').slice(0,40),...(['scale','inbody'].includes(raw.measure)?{measure:raw.measure}:{}),...(f=>f.length?{flags:f}:{})(BODY_FLAGS.map(x=>x[0]).filter(k=>(Array.isArray(raw.flags)&&raw.flags.includes(k))||raw['wf_'+k]==='on'||raw['wf_'+k]===true)),createdAt:raw.createdAt||raw.updatedAt||new Date().toISOString(),updatedAt:raw.updatedAt||new Date().toISOString()};for(const k of ['weight','bodyFatPct','skeletalMuscle','waistCm','bodyFatMass','bmi','score','visceralFatLevel','bmr'])if(out[k]!==null&&out[k]<0)throw Error(`${k} 값은 음수가 될 수 없습니다.`);/* 4.27.0 전수검사 C-11: 체중 0·7·700kg 같은 오타가 목표·소모 칼로리·페이즈 계산으로 번졌다 */if(out.weight!==null&&(out.weight<20||out.weight>400))throw Error('체중은 20~400kg 사이로 적어 주세요.');if(out.bodyFatPct!==null&&out.bodyFatPct>100)throw Error('체지방률은 100% 이하여야 합니다.');if(out.weight===null&&out.bodyFatPct===null&&out.skeletalMuscle===null&&out.waistCm===null)throw Error('체중, 체지방률, 골격근량, 허리둘레 중 하나를 입력해 주세요.');return out}
+export function cleanBody(raw){const date=String(raw.date??'').trim();if(!validDate(date))throw Error('측정일을 확인해 주세요.');const out={id:raw.id||uid(),date,weight:number(raw.weight),bodyFatPct:number(raw.bodyFatPct),skeletalMuscle:number(raw.skeletalMuscle),waistCm:number(raw.waistCm),bodyFatMass:number(raw.bodyFatMass),bmi:number(raw.bmi),score:number(raw.score),visceralFatLevel:number(raw.visceralFatLevel),bmr:number(raw.bmr),note:String(raw.note??'').trim(),source:String(raw.source??'manual').slice(0,40),...(['scale','inbody'].includes(raw.measure)?{measure:raw.measure}:{}),...(f=>f.length?{flags:f}:{})(BODY_FLAGS.map(x=>x[0]).filter(k=>(Array.isArray(raw.flags)&&raw.flags.includes(k))||raw['wf_'+k]==='on'||raw['wf_'+k]===true)),createdAt:raw.createdAt||raw.updatedAt||new Date().toISOString(),updatedAt:raw.updatedAt||new Date().toISOString()};for(const k of ['weight','bodyFatPct','skeletalMuscle','waistCm','bodyFatMass','bmi','score','visceralFatLevel','bmr'])if(out[k]!==null&&out[k]<0)throw Error(`${k} 값은 음수가 될 수 없어요.`);/* 4.27.0 전수검사 C-11: 체중 0·7·700kg 같은 오타가 목표·소모 칼로리·페이즈 계산으로 번졌다 */if(out.weight!==null&&(out.weight<20||out.weight>400))throw Error('체중은 20~400kg 사이로 적어 주세요.');if(out.bodyFatPct!==null&&out.bodyFatPct>100)throw Error('체지방률은 100% 이하여야 해요.');if(out.weight===null&&out.bodyFatPct===null&&out.skeletalMuscle===null&&out.waistCm===null)throw Error('체중, 체지방률, 골격근량, 허리둘레 중 하나를 입력해 주세요.');return out}
 export const fixBrandName=(name,source)=>{const s=String(name??'').trim();if(source!=='food-db'||!s.includes(' · '))return s;const i=s.lastIndexOf(' · '),b=s.slice(i+3).trim(),n=s.slice(0,i).replace(/ · /g,' ').trim();return b&&n?(n.startsWith(b)?n:`${b} ${n}`):s};
 export function cleanMeal(raw){
  const date=String(raw.date??'');if(!validDate(date))throw Error('식사 날짜를 확인해 주세요.');
@@ -23,7 +23,7 @@ export function cleanMeal(raw){
  const aiEstimate={estimated:estimate.estimated===true,caloriesMin,caloriesMax,basis:String(estimate.basis||'').slice(0,160),note:String(estimate.note||'').slice(0,500)};
  for(const key of ['carbs','protein','fat']){const min=number(estimate[`${key}Min`]),max=number(estimate[`${key}Max`]);if(min!==null&&min<0||max!==null&&max<0||min!==null&&max!==null&&min>max)throw Error('추정 탄단지 범위를 확인해 주세요.');aiEstimate[`${key}Min`]=min;aiEstimate[`${key}Max`]=max}
  const out={id:raw.id||uid(),date,...(raw.planned===true?{planned:true}:{}),slot:String(raw.slot||'식사'),mealGroupId:String(raw.mealGroupId||''),loggedAt:String(raw.loggedAt||raw.createdAt||new Date().toISOString()),name,servingQty,servingUnit,...(number(raw.unitGrams)>0&&!MASS.has(servingUnit)?{unitGrams:number(raw.unitGrams)}:{}),source:String(raw.source||'manual').slice(0,40),copyKey:String(raw.copyKey||''),calories:number(raw.calories),carbs:number(raw.carbs),protein:number(raw.protein),fat:number(raw.fat),...microOf(raw),aiEstimate,aiEvidence:cleanAIEvidence(raw.aiEvidence),note:String(raw.note??'').trim(),createdAt:raw.createdAt||raw.updatedAt||new Date().toISOString(),updatedAt:raw.updatedAt||new Date().toISOString()};
- for(const k of ['calories','carbs','protein','fat'])if(out[k]!==null&&out[k]<0)throw Error(`${k} 값은 음수가 될 수 없습니다.`);return out
+ for(const k of ['calories','carbs','protein','fat'])if(out[k]!==null&&out[k]<0)throw Error(`${k} 값은 음수가 될 수 없어요.`);return out
 }
 // 4.17.0 미량영양소: 0 이상 숫자만, 없으면 칸 자체를 두지 않음(빈 값은 0이 아님)
 export const microOf=raw=>{const o={};for(const k of ['sugar','fiber','satFat','sodium']){const n=number(raw?.[k]);if(n!==null&&n>=0&&n<100000)o[k]=Math.round(n*10)/10}return o};
@@ -34,7 +34,7 @@ export function cleanFoodPreset(raw){
  const out={id:raw.id||uid(),name,servingQty,servingUnit,...(number(raw.unitGrams)>0&&!MASS.has(servingUnit)?{unitGrams:number(raw.unitGrams)}:{}),source:String(raw.source||'manual').slice(0,40),calories:number(raw.calories),carbs:number(raw.carbs),protein:number(raw.protein),fat:number(raw.fat),...microOf(raw)};
  out.aiEvidence=cleanAIEvidence(raw.aiEvidence);
  if(raw.aiEstimate?.estimated===true){const estimate={estimated:true,basis:String(raw.aiEstimate.basis||'').slice(0,160),note:String(raw.aiEstimate.note||'').slice(0,500)};for(const key of ['calories','carbs','protein','fat']){const min=number(raw.aiEstimate[`${key}Min`]),max=number(raw.aiEstimate[`${key}Max`]);if(min!==null&&min<0||max!==null&&max<0||min!==null&&max!==null&&min>max)throw Error(`추정 ${key} 범위를 확인해 주세요.`);estimate[`${key}Min`]=min;estimate[`${key}Max`]=max}out.aiEstimate=estimate}
- for(const k of ['calories','carbs','protein','fat'])if(out[k]!==null&&out[k]<0)throw Error('영양값은 음수가 될 수 없습니다.');
+ for(const k of ['calories','carbs','protein','fat'])if(out[k]!==null&&out[k]<0)throw Error('영양값은 음수가 될 수 없어요.');
  if(['calories','carbs','protein','fat'].every(k=>out[k]===null))throw Error('영양값을 하나 이상 입력해 주세요.');
  return out;
 }
@@ -45,7 +45,7 @@ export function cleanExercise(raw){
  const w2=v=>v==null?null:Math.round(v*100)/100;// 4.3.1 중량은 소수점 둘째 자리까지(대표님: 18.1436948 같은 값 금지)
  const sets=(raw.sets??[]).map(s=>({id:s.id||uid(),weight:w2(number(s.weight)),unit:s.unit||'kg',originalWeight:w2(number(s.originalWeight??s.weight)),originalUnit:s.originalUnit||s.unit||'kg',targetWeight:w2(number(s.targetWeight)),targetReps:number(s.targetReps),targetUnit:s.targetUnit||s.unit||'kg',reps:number(s.reps),type:String(s.type||'본세트'),rpe:number(s.rpe),completed:s.completed!==false,...(s.done===true?{done:true}:{}),...(number(s.barKg)!==null&&number(s.barKg)>=0?{barKg:number(s.barKg)}:{}),...(number(s.levelKg)!==null&&number(s.levelKg)>=0?{levelKg:number(s.levelKg),...(s.levelEst===true?{levelEst:true}:{})}:{}),/* 4.21.0 방식(한쪽씩)·이 세트 전에 쉰 초 */...(s.side==='single'||s.side==='both'||s.side==='alt'?{side:s.side}:{}),...(number(s.restSec)!==null&&number(s.restSec)>0&&number(s.restSec)<36000?{restSec:Math.round(number(s.restSec))}:{}),completedAt:String(s.completedAt||'')}));
  if(kind==='strength'&&!sets.length)throw Error('세트를 하나 이상 입력해 주세요.');
- for(const s of sets){if(s.originalWeight===null||s.originalWeight<0||!UNITS.includes(s.originalUnit))throw Error('원래 중량과 단위를 확인해 주세요.');if(!UNITS.includes(s.targetUnit)||s.targetWeight!==null&&s.targetWeight<0||s.targetReps!==null&&(s.targetReps<0||!Number.isInteger(s.targetReps)))throw Error('목표 중량·반복·단위를 확인해 주세요.');if(!UNITS.includes(s.unit))throw Error('중량 단위는 kg·lb·숫자 단계 중 하나여야 합니다.');if(s.weight===null||s.reps===null||s.weight<0||s.reps<0||!Number.isInteger(s.reps))throw Error('중량과 반복 횟수를 확인해 주세요.');if(s.rpe!==null&&(s.rpe<0||s.rpe>10))throw Error('RPE는 0~10 사이여야 합니다.')}
+ for(const s of sets){if(s.originalWeight===null||s.originalWeight<0||!UNITS.includes(s.originalUnit))throw Error('원래 중량과 단위를 확인해 주세요.');if(!UNITS.includes(s.targetUnit)||s.targetWeight!==null&&s.targetWeight<0||s.targetReps!==null&&(s.targetReps<0||!Number.isInteger(s.targetReps)))throw Error('목표 중량·반복·단위를 확인해 주세요.');if(!UNITS.includes(s.unit))throw Error('중량 단위는 kg·lb·숫자 단계 중 하나여야 해요.');if(s.weight===null||s.reps===null||s.weight<0||s.reps<0||!Number.isInteger(s.reps))throw Error('중량과 반복 횟수를 확인해 주세요.');if(s.rpe!==null&&(s.rpe<0||s.rpe>10))throw Error('RPE는 0~10 사이여야 해요.')}
  const moves=kind==='cardio'?cleanMoves(raw.moves):[];
  if(kind==='cardio'&&durationMin===null&&distanceKm===null&&!moves.length)throw Error('유산소 시간 또는 거리를 입력해 주세요.');
  const known=EXERCISE_CATALOG.find(x=>x.id===raw.exerciseId)||EXERCISE_CATALOG.find(x=>x.name===name)||findExercise(name);
@@ -58,7 +58,7 @@ export function cleanExercise(raw){
 }
 function workoutLoggedAt(raw,date){const t=String(raw.loggedAtTime||'').trim();if(/^\d{2}:\d{2}$/.test(t)){const d=new Date(`${date}T${t}:00`);if(!Number.isNaN(d.getTime()))return d.toISOString()}const v=String(raw.loggedAt||'');if(v&&!Number.isNaN(new Date(v).getTime())){if(raw.loggedAtTime===undefined&&!v.startsWith(date)){const o=new Date(v),d=new Date(`${date}T${String(o.getHours()).padStart(2,'0')}:${String(o.getMinutes()).padStart(2,'0')}:00`);return d.toISOString()}return v}return ''}
 // 3.18.0 rest:true = 의도적 휴식(종목 없이 저장, 헤일로에서는 운동을 채운 날로 본다)
-export function cleanWorkout(raw){const date=String(raw.date??'');if(!validDate(date))throw Error('운동 날짜를 확인해 주세요.');const rest=raw.rest===true,recalled=raw.recalled===true;const exercises=rest?[]:(raw.exercises??[]).map(cleanExercise);if(!rest&&!recalled&&raw.planned!==true&&!exercises.length)throw Error('운동 종목을 하나 이상 입력해 주세요.');const duration=number(raw.duration);if(duration!==null&&duration<0)throw Error('운동 시간은 음수가 될 수 없습니다.');const condition=number(raw.condition);if(condition!==null&&(condition<1||condition>5))throw Error('컨디션은 1~5 사이여야 합니다.');return {id:raw.id||uid(),sourceDraftId:String(raw.sourceDraftId||''),date,...(rest?{rest:true}:{}),...(recalled&&!rest?{recalled:true}:{}),...(raw.planned===true?{planned:true}:{}),title:String(raw.title||(rest?'의도적 휴식':'오늘의 운동')).trim(),gymName:String(raw.gymName||'').trim(),/* 4.19.0 오늘 할 운동(큰 종류·부위·기구) */...(Array.isArray(raw.targets)&&raw.targets.length?{targets:[...new Set(raw.targets.map(x=>String(x).trim().slice(0,30)).filter(Boolean))].slice(0,20)}:{}),duration,condition,exercises,note:String(raw.note??'').trim(),loggedAt:workoutLoggedAt(raw,date),/* 4.27.0 전수검사 DAT-07: 헬스 연동 걷기의 출처·걸음 수를 남겨야 다시 가져올 때 같은 날을 알아본다(지워지면 중복으로 들어왔다) */...(raw.source==='health'?{source:'health'}:{}),...(Number(raw.healthSteps)>0?{healthSteps:Math.round(Number(raw.healthSteps))}:{}),createdAt:raw.createdAt||raw.updatedAt||new Date().toISOString(),updatedAt:raw.updatedAt||new Date().toISOString()}}
+export function cleanWorkout(raw){const date=String(raw.date??'');if(!validDate(date))throw Error('운동 날짜를 확인해 주세요.');const rest=raw.rest===true,recalled=raw.recalled===true;const exercises=rest?[]:(raw.exercises??[]).map(cleanExercise);if(!rest&&!recalled&&raw.planned!==true&&!exercises.length)throw Error('운동 종목을 하나 이상 입력해 주세요.');const duration=number(raw.duration);if(duration!==null&&duration<0)throw Error('운동 시간은 음수가 될 수 없어요.');const condition=number(raw.condition);if(condition!==null&&(condition<1||condition>5))throw Error('컨디션은 1~5 사이여야 해요.');return {id:raw.id||uid(),sourceDraftId:String(raw.sourceDraftId||''),date,...(rest?{rest:true}:{}),...(recalled&&!rest?{recalled:true}:{}),...(raw.planned===true?{planned:true}:{}),title:String(raw.title||(rest?'의도적 휴식':'오늘의 운동')).trim(),gymName:String(raw.gymName||'').trim(),/* 4.19.0 오늘 할 운동(큰 종류·부위·기구) */...(Array.isArray(raw.targets)&&raw.targets.length?{targets:[...new Set(raw.targets.map(x=>String(x).trim().slice(0,30)).filter(Boolean))].slice(0,20)}:{}),duration,condition,exercises,note:String(raw.note??'').trim(),loggedAt:workoutLoggedAt(raw,date),/* 4.27.0 전수검사 DAT-07: 헬스 연동 걷기의 출처·걸음 수를 남겨야 다시 가져올 때 같은 날을 알아본다(지워지면 중복으로 들어왔다) */...(raw.source==='health'?{source:'health'}:{}),...(Number(raw.healthSteps)>0?{healthSteps:Math.round(Number(raw.healthSteps))}:{}),createdAt:raw.createdAt||raw.updatedAt||new Date().toISOString(),updatedAt:raw.updatedAt||new Date().toISOString()}}
 // 4.3.0 무게·부피 단위(g·ml)는 영양값을 100당으로 본다. 그 밖의 단위(개·팩·스쿱…)는 1단위당.
 export const MASS=new Set(['g','ml','mL']);
 // 4.4.1 점검 C-16: 100당/1단위당 판단은 이 두 함수로만. L·kg·cc·대문자는 저장할 때 g·ml로 바꾼다.
@@ -82,7 +82,7 @@ export function setLoadText(ex={},s={},fmt=v=>String(v)){const w=Number(s.weight
 export const setSideTag=s=>SIDE_TEXT[s?.side]?' · '+SIDE_TEXT[s.side]:'';
 export const setReps=(ex={},s={})=>(s.reps||0)*(ex.repBasis==='per-side'||((ex.weightBasis!=='per-hand'||ex.handCount!==2)&&ex.repBasis!=='per-side'&&(s.side==='single'||s.side==='alt'))?2:1);
 export function workoutTotals(w){let volume=0,reps=0,sets=0,best1RM=0,cardioMinutes=0,distanceKm=0;const parts={};for(const ex of w.exercises||[]){if(ex.kind==='cardio'){cardioMinutes+=ex.durationMin||0;distanceKm+=ex.distanceKm||0;continue}for(const s of ex.sets||[]){if(s.completed===false)continue;const v=setVolume(ex,s);volume+=v;reps+=setReps(ex,s);sets++;if(s.type!=='웜업')best1RM=Math.max(best1RM,estimate1RM(setWeightKg(s),s.reps||0));{const p=partOf(ex);parts[p]=(parts[p]||0)+v}}}return {volume:round(volume),reps,sets,exercises:w.exercises?.length||0,best1RM,parts,cardioMinutes:round(cardioMinutes),distanceKm:round(distanceKm,2)}}
-export const emptyDB=()=>({schemaVersion:VERSION,body:[],meals:[],foods:[],workouts:[],routines:[],machines:[],customExercises:[],favorites:[],recipes:[],dayStates:{},checkins:{},settings:{calorieGoal:2200,carbsGoal:250,proteinGoal:150,fatGoal:70,barbellWeightKg:20,workoutTitles:[],gyms:[]}});
+export const emptyDB=()=>({schemaVersion:VERSION,body:[],meals:[],foods:[],workouts:[],routines:[],machines:[],customExercises:[],favorites:[],recipes:[],dayStates:{},checkins:{},settings:{calorieGoal:2200,carbsGoal:250,proteinGoal:150,fatGoal:67,barbellWeightKg:20,workoutTitles:[],gyms:[]}});
 export const LB_TO_KG=0.45359237;
 // 4.7.0 무게 표시: kg·lb, 그리고 'level' = 머신에 kg 없이 숫자(핀 번호·단계)만 적힌 경우. 단계는 kg로 바꿀 수 없어 볼륨·1RM에서 뺀다.
 export const UNITS=['kg','lb','level'];
@@ -94,7 +94,7 @@ export const setWeightKg=s=>{
 };
 export function convertSetUnit(set,newUnit){
  if(set?.unit==='level')throw Error('숫자 단계로 적은 무게는 kg·lb로 바꿀 수 없어요.');
- if(!['kg','lb'].includes(newUnit))throw Error('중량 단위는 kg 또는 lb여야 합니다.');
+ if(!['kg','lb'].includes(newUnit))throw Error('중량 단위는 kg 또는 lb여야 해요.');
  const originalWeight=number(set.originalWeight??set.weight),originalUnit=set.originalUnit||set.unit||'kg';
  if(originalWeight===null||originalWeight<0||!['kg','lb'].includes(originalUnit))throw Error('원래 중량과 단위를 확인해 주세요.');
  const kg=originalWeight*(originalUnit==='lb'?LB_TO_KG:1);
@@ -115,7 +115,7 @@ export function cleanCustomExercise(raw){
  return {id:raw.id||uid(),name,part:String(raw.part||'기타').slice(0,20),kind:raw.kind==='cardio'?'cardio':'strength',equipment:String(raw.equipment||'기타').slice(0,20),aliases:cleanIds(raw.aliases),baseExerciseId:base?base.id:'',...exerciseTargets(raw,name,base),targetSource:cleanIds(raw.primaryMuscleIds).length?'user':'auto',anatomyMapVersion:1};
 }
 export function cleanCheckin(raw){
- const out={};for(const k of ['sleep','energy','soreness']){const n=number(raw[k]);if(n!==null&&(n<1||n>5))throw Error('컨디션은 1~5 사이여야 합니다.');out[k]=n;}
+ const out={};for(const k of ['sleep','energy','soreness']){const n=number(raw[k]);if(n!==null&&(n<1||n>5))throw Error('컨디션은 1~5 사이여야 해요.');out[k]=n;}
  if(![undefined,null,'',true,false,'true','false'].includes(raw.pain))throw Error('통증 여부를 확인해 주세요.');out.pain=raw.pain===true||raw.pain==='true'?true:raw.pain===false||raw.pain==='false'?false:null;out.note=String(raw.note||'');return out;
 }
 export function dietState(db,date){
@@ -131,8 +131,8 @@ export const keepDay=(db,date)=>db?.dayStates?.[date]?{[date]:db.dayStates[date]
 export function setDietState(db,date,state){
  if(!validDate(date)||!['partial','complete','fasting','unrecorded'].includes(state))throw Error('식단 상태를 확인해 주세요.');
  const meals=(db.meals||[]).filter(x=>x.date===date);
- if(state==='unrecorded'&&meals.length)throw Error('식사 기록이 있는 날은 미기록으로 지정할 수 없습니다.');
- if(state==='complete'&&!meals.length)throw Error('식사 기록이 없습니다. 단식이라면 단식을 선택해 주세요.');
+ if(state==='unrecorded'&&meals.length)throw Error('식사 기록이 있는 날은 미기록으로 지정할 수 없어요.');
+ if(state==='complete'&&!meals.length)throw Error('식사 기록이 없어요. 단식이라면 단식을 선택해 주세요.');
  return {...db,dayStates:{...db.dayStates,[date]:state}};
 }
 // 4.27.0 전수검사 DAT-01: 예전엔 기록 1건만 형식이 틀려도 전체가 '읽을 수 없음'이 되어 앱 전체 저장이 잠겼다.
@@ -145,7 +145,7 @@ const quarantineSig=q=>{if(q.id!=null&&q.id!=='')return `${q.kind}|id|${q.id}`;t
 export const ISO_BASES=['gm:leg-press-iso','gm:chest-press-iso','gm:chest-press-wide','gm:incline-press-iso','gm:decline-press','gm:lat-pulldown-iso','gm:row-iso','gm:low-row','gm:high-row','gm:shoulder-press-iso'];
 export function repairIsoWeights(db){const iso=new Set((db.machines||[]).filter(m=>ISO_BASES.includes(m.baseId)).map(m=>m.id));if(!iso.size)return 0;let n=0;for(const w of db.workouts||[])for(const e of w.exercises||[])if(e.kind!=='cardio'&&iso.has(e.machineId)&&!(e.weightBasis==='per-hand'&&e.handCount===2)){e.weightBasis='per-hand';e.handCount=2;n++}return n}
 export function normalizeDB(raw,{lenient=false}={}){
- if(!raw||typeof raw!=='object'||raw.schemaVersion!==VERSION)throw Error('지원하지 않는 백업 형식입니다.');
+ if(!raw||typeof raw!=='object'||raw.schemaVersion!==VERSION)throw Error('지원하지 않는 백업 형식이에요.');
  const db=emptyDB(),bad=[],list=k=>{if(raw[k]!=null&&!Array.isArray(raw[k])){if(lenient){bad.push({kind:k,raw:raw[k],reason:'목록 형식 아님'});return []}throw Error(k+' 백업 목록을 확인해 주세요.')}return raw[k]||[]};
  const each=(k,fn)=>list(k).flatMap(x=>{if(!lenient)return [fn(x)];try{return [fn(x)]}catch(e){bad.push({kind:k,raw:x,reason:String(e?.message||e).slice(0,120)});return []}});
  db.body=each('body',cleanBody);db.meals=each('meals',cleanMeal);db.foods=each('foods',cleanFoodPreset);db.workouts=each('workouts',cleanWorkout);
@@ -164,7 +164,7 @@ export function normalizeDB(raw,{lenient=false}={}){
  {const gp=cleanGymPlaces(db.settings);if(Object.keys(gp).length)db.settings.gymPlaces=gp;else delete db.settings.gymPlaces;}
  return db;
 }
-export function importBody(raw){if(!['mylogue.body','myweightlog.body'].includes(raw?.type)||raw?.version!==1)throw Error('마이로그 인바디 파일이 아닙니다.');return cleanBody({...raw.measurement,source:'import'})}
+export function importBody(raw){if(!['mylogue.body','myweightlog.body'].includes(raw?.type)||raw?.version!==1)throw Error('마이로그 인바디 파일이 아니에요.');return cleanBody({...raw.measurement,source:'import'})}
 export function bodyImportFile(measurement){return {type:'mylogue.body',version:1,measurement:cleanBody(measurement)}}
 
 // 3.18.0 예정 기록(아직 먹지·하지 않음)은 합계·헤일로·분석에서 뺀다. 확정하면 planned가 사라진다.

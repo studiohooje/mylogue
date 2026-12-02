@@ -234,13 +234,17 @@ export function weekSheetHTML(st = {}) {
 export const weekTitle = p => p?.rest ? '휴식' : (p?.parts || []).join('·');
 
 // 5.13.4 대표님: 일정에서 날짜를 누르면 그날 예정을 골라 고치기. 운동(미리 입력)은 그날만 바꾸면 뒤 날이 차례대로 밀린다
-export function daySheetHTML(db, date, today) {
+export const ONCE_PARTS = ['하체', '가슴', '등', '어깨', '이두', '삼두', '복근', '전신'];
+export function daySheetHTML(db, date, today, ui = {}) {
   const r = rotOf(db), real = realWorkouts(db, date), parts = [];
   if (r && date >= today && !real.length) {
     const f = forecast(db, today, Math.max(14, Math.round((new Date(`${date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 864e5) + 1))[date] || {};
     const ov = r.days[date] || '', cur = ov || (f.off ? 'off' : f.slot?.rest ? 'rest' : f.slot?.id || '');
-    const opts = [...r.slots.filter(s => !s.rest).map(s => [s.id, slotTitle(s)]), ['rest', '휴식'], ['off', '못 가요']];
-    parts.push(`<div class="pk-row top dsh-w"><span class="pk-l">운동</span><div class="pk-q">${opts.map(([k, t]) => `<button type="button" class="pk-p${k === 'rest' ? ' r' : ''}${cur === k ? ' nx on' : ''}" aria-pressed="${cur === k}" data-dayplan="${date}|${esc(k)}">${esc(t)}</button>`).join('')}${ov ? `<button type="button" class="pk-p add dsh-re" data-dayplan="${date}|">원래대로</button>` : ''}</div></div>`);
+    const once = String(ov).startsWith('x:') ? ov : '', opts = [...r.slots.filter(s => !s.rest).map(s => [s.id, slotTitle(s)]), ...(once ? [[once, once.slice(2)]] : []), ['rest', '휴식'], ['off', '못 가요']];
+    /* 5.13.39 대표님: 루틴에 없는 부위도 ＋로 그날만 넣기 */
+    const pick = ui.onceDate === date ? ONCE_PARTS.filter(x => (ui.onceParts || []).includes(x)) : null;
+    const onceRow = pick ? `<div class="pk-sub dsh-once"><div class="pk-q">${ONCE_PARTS.map(x => `<button type="button" class="pk-p${pick.includes(x) ? ' nx on' : ''}" aria-pressed="${pick.includes(x)}" data-once-part="${esc(x)}">${esc(x)}</button>`).join('')}</div><div class="dsh-once-a"><button type="button" class="button" data-dayplan="${date}|x:${esc(pick.join('·'))}"${pick.length ? '' : ' disabled'}>그날만 넣기</button><button type="button" class="button secondary" data-once-close>그만두기</button></div></div>` : '';
+    parts.push(`<div class="pk-row top dsh-w"><span class="pk-l">운동</span><div class="pk-q">${opts.map(([k, t]) => `<button type="button" class="pk-p${k === 'rest' ? ' r' : ''}${cur === k ? ' nx on' : ''}" aria-pressed="${cur === k}" data-dayplan="${date}|${esc(k)}">${esc(t)}</button>`).join('')}${pick ? '' : `<button type="button" class="pk-p add" data-once-open="${date}" aria-label="루틴에 없는 부위 그날만 넣기">＋</button>`}${ov ? `<button type="button" class="pk-p add dsh-re" data-dayplan="${date}|">원래대로</button>` : ''}</div></div>${onceRow}`);
   }
   /* 5.13.34 웨이트 말고 다른 운동도 그날만 하기/쉬기 */
   if (date >= today) { const all = actsOf(db), planned = (actPlan(db, today, Math.max(14, Math.round((new Date(`${date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 864e5) + 1))[date] || []).map(a => a.id);

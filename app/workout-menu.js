@@ -18,7 +18,7 @@ export function mergeWorkouts(list){const ws=[...list].sort((a,b)=>(times(a).sta
 export function workoutMenuClick(t){
  const d=t.dataset||{};
  if(d.wmenu!==undefined){$s.wmenu=$s.wmenu===d.wmenu?null:d.wmenu;$f.render();return true}
- if($s.wmenu&&!t.closest?.('.wmenu-wrap')&&!d.qw){$s.wmenu=null;$f.render()}
+ if($s.wmenu&&(!t.closest?.('.wmenu-wrap')||d.qw)){$s.wmenu=null;if(!d.qw)$f.render()}
  if(d.wtime){$s.wmenu=null;$s.wtimeId=d.wtime;$s.modal='workout-time';$f.render();return true}
  if(t.id==='wt-ok'){const w=$s.db.workouts.find(x=>x.id===$s.wtimeId);const a=document.getElementById('wt-start')?.value,b=document.getElementById('wt-end')?.value;if(!w)return true;if(!/^\d\d:\d\d$/.test(a||'')||!/^\d\d:\d\d$/.test(b||'')||b<a)throw Error('시작·끝 시간을 확인해 주세요.');const before=$s.db.workouts;$s.db=$f.save({...$s.db,workouts:before.map(x=>x.id===w.id?shiftTimes(w,a,b):x)});$s.modal=null;$f.render();$f.toastUndo('운동 시간을 고쳤어요.',()=>{$s.db=$f.save({...$s.db,workouts:before});$f.render()});return true}
  if(d.wdel){$s.wmenu=null;const before=$s.db.workouts,ids=new Set([d.wdel]);toTrash($s.TRASH(),'workouts',before.filter(x=>ids.has(x.id)));$s.db=$f.save({...$s.db,workouts:before.filter(x=>!ids.has(x.id))});if($s.quickWorkout?.workoutId===d.wdel){$s.quickWorkout=null;clearLive()}$f.render();$f.toastUndo('운동 기록을 지웠어요. 휴지통에서도 되살릴 수 있어요.',$s.undoRecords('workouts',before,ids));return true}

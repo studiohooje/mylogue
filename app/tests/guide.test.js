@@ -24,7 +24,7 @@ test('안내 모드: 세트 끝 → 휴식 → 다음 세트 → 다음 종목 �
 
 test('안내 모드: 10초 전·3·2·1 안내는 한 번씩만', () => {
  const s = startRun(plan(), validatePlan(plan()), 0); completeSet(s, 0);
- assert.deepEqual(dueCues(s, 50500).map(c=>c.say), ['휴식 10초 남았습니다']);
+ assert.deepEqual(dueCues(s, 50500).map(c=>c.say), ['휴식 10초 남았어요']);
  assert.deepEqual(dueCues(s, 51000), []);
  assert.deepEqual(dueCues(s, 57500).map(c=>c.say), ['3']);
  assert.deepEqual(dueCues(s, 59500).map(c=>c.say), ['1']);

@@ -58,7 +58,7 @@ export function mealWhenChooserHTML(){
 export function mealWhenBarHTML(s, now = new Date()){
  if (!s.when) return '';
  const today = todayStr(now), dateLabel = s.date === today ? '오늘' : s.date === addDays(today, -1) ? '어제' : s.date === addDays(today, 1) ? '내일' : md(s.date);
- const title = s.when === 'now' ? '방금 먹은 것' : s.when === 'past' ? '전에 먹은 것' : s.when === 'plan' ? '앞으로 먹을 것 · 예정' : '이 식사에 더하기';
+ const title = s.when === 'now' ? `방금 먹은 것 · ${s.time || nowHM(now)}` : s.when === 'past' ? '전에 먹은 것' : s.when === 'plan' ? '앞으로 먹을 것 · 예정' : '이 식사에 더하기';
  const chip = (attr, val, label, on) => `<button type="button" class="chip ${on ? 'active' : ''}" ${attr}="${esc(val)}">${esc(label)}</button>`;
  let rows = '';
  if (s.when === 'now') {

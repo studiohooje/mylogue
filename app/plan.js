@@ -14,14 +14,14 @@ export const PRICE = {monthly: 4900};
 // 플러스 기능 목록: free = 무료에서 쓸 수 있는 정도(0이면 잠금, 숫자면 개수·횟수), ai = AI 서버가 필요한지
 export const FEATURES = [
   {id: 'insight', name: '인사이트', free: 0, plus: Infinity, ai: false, note: '무료는 다음 운동 한 줄'},
-  {id: 'better-choice', name: '더 나은 선택 제안', free: 1, plus: Infinity, ai: false, note: '무료는 한 끼에 대안 1개'},
-  {id: 'what-to-eat', name: '오늘 남은 걸로 뭐 먹지', free: 0, plus: Infinity, ai: false},
-  {id: 'discovery', name: '나에 대한 발견', free: 2, plus: Infinity, ai: false, note: '무료는 발견 2개'},
-  {id: 'experiment', name: '나만의 실험', free: 1, plus: 3, ai: false, note: '동시에 진행할 수 있는 실험 수'},
+  {id: 'better-choice', name: '더 나은 선택', free: 1, plus: Infinity, ai: false, note: '무료는 한 끼에 대안 1개'},
+  {id: 'what-to-eat', name: '오늘 뭐 먹지', free: 0, plus: Infinity, ai: false},
+  {id: 'discovery', name: '기록이 알려 준 나', free: 2, plus: Infinity, ai: false, note: '무료는 발견 2개'},
+  {id: 'experiment', name: '나만의 2주 실험', free: 1, plus: 3, ai: false, note: '동시에 진행할 수 있는 실험 수'},
   {id: 'situation', name: '상황 대비 플랜', free: 0, plus: Infinity, ai: false, note: '무료도 다음 날 안심 안내는 봄'},
   {id: 'simulator', name: '목표 시뮬레이터', free: 0, plus: Infinity, ai: false},
   {id: 'micro-report', name: '영양 심화 리포트', free: 0, plus: Infinity, ai: false, note: '무료도 하루 나트륨·당류 한 줄은 봄'},
-  {id: 'program-auto', name: '운동 프로그램 자동 설계', free: 0, plus: Infinity, ai: false},
+  {id: 'program-auto', name: '프로그램 자동 설계', free: 0, plus: Infinity, ai: false},
   {id: 'ai-input', name: 'AI 입력(말·글)', free: 3, plus: 30, ai: true, note: '하루 횟수'}, /* 5.13.38 대표님(플러스 점검 D): 무료 30 → 3 */
   {id: 'ai-photo', name: '음식 사진 기록', free: 3, plus: 20, ai: true, note: '하루 횟수, 인식 실패는 빼지 않음'},
   {id: 'ai-review', name: 'AI 주간 리뷰', free: 0, plus: 1, ai: true, note: '하루 횟수'},
@@ -49,7 +49,9 @@ export const fakeAI = () => isSuperAdmin() && store('mylogue.fakeAI') === '1';
 export const setFakeAI = on => { if (isSuperAdmin()) put('mylogue.fakeAI', on ? '1' : ''); };
 // 잠금 안내(재촉 없이 한 줄)
 export const topic = w => { const c = String(w).trim().slice(-1).charCodeAt(0); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '은' : '는'); };
-export const lockHTML = (id, esc = s => s) => { const f = feature(id); return `<p class="plus-lock"><b>플러스</b> ${esc(topic(f?.name || '이 기능'))} 마이로그 플러스에서 쓸 수 있어요.${f?.note && f.free > 0 ? ` <small>${esc(f.note)}</small>` : ''}</p>`; };
+/* 5.13.39 잠긴 도구: 무엇을 하는지·어떻게 켜는지 한 줄씩 */
+const WHAT = {'insight': '내 기록에서 이번 주 눈여겨볼 것을 골라 줘요.', 'better-choice': '자주 먹는 음식과 비슷하지만 더 가벼운 음식을 골라 줘요.', 'what-to-eat': '오늘 남은 칼로리·단백질에 맞는 메뉴를 골라 줘요.', 'discovery': '잠·요일·식사 시각과 체중 사이에 함께 나타난 차이를 찾아 줘요.', 'experiment': '2주 동안 한 가지를 바꿔 보고 전후를 비교해요.', 'situation': '회식·여행 같은 날 전후를 어떻게 맞출지 알려 줘요.', 'simulator': '칼로리를 바꾸면 목표에 언제 닿는지 미리 그려 봐요.', 'micro-report': '나트륨·당류·식이섬유를 참고선과 비교해요.', 'program-auto': '목표·주 횟수·장소로 운동 순서와 세트를 짜 줘요.', 'ai-review': 'AI가 한 주 기록을 읽고 짧게 정리해요.', 'ai-chat': '내 기록을 바탕으로 AI에게 물어봐요.', 'ai-recipe': '레시피 글을 붙이면 재료별 영양을 나눠 줘요.'};
+export const lockHTML = (id, esc = s => s) => { const f = feature(id); return `<p class="plus-lock"><b>플러스</b> ${esc(topic(f?.name || '이 기능'))} 마이로그 플러스에서 쓸 수 있어요.${f?.note && f.free > 0 ? ` <small>${esc(f.note)}</small>` : ''}${WHAT[id] ? `<small class="pl-what">${esc(WHAT[id])}</small>` : ''}<small class="pl-how">결제는 준비 중이라 지금은 운영자가 켜 드려요.</small></p>`; };
 // 관리자 설정 카드
 export function adminPlanCardHTML(esc, {serverInfo = null, aiConnected = false} = {}) {
   if (!isSuperAdmin()) return '';

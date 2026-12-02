@@ -42,7 +42,7 @@ export function microTodayLine(db, today) {
   return ms.length ? `오늘 나트륨 ${fmt(Math.round(s))}mg · 당류 ${Math.round(g)}g (값이 있는 음식 기준)` : '';
 }
 export function microReportHTML(r, {locked = '', today = ''} = {}) {
-  const head = `<section class="section card micro-report"><div class="section-title"><h3>영양 심화 리포트</h3><small>최근 7일 · 기록한 ${r?.days || 0}일</small></div>`;
+  const head = `<section class="section card micro-report"><div class="section-title"><h3>영양 심화 리포트</h3>${r ? `<small>최근 7일 · 기록한 ${r.days}일</small>` : ''}</div>`;
   if (locked) return head + (today ? `<p class="mr-today">${esc(today)}</p>` : '') + locked + '</section>';
   if (!r) return head + '<p class="hint">최근 7일 식사 기록이 있으면 보여 드려요.</p></section>';
   const rows = Object.entries(r.items).map(([k, x]) => {

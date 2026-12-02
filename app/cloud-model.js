@@ -14,9 +14,9 @@ export function cloudRecords(db) {
   const records = {};
   const add = (kind,id,value) => {
     const key = `${kind}~${encodeURIComponent(id)}`;
-    if (!id || new TextEncoder().encode(key).length > 1400 || Object.hasOwn(records,key)) throw Error('동기화할 기록 ID가 중복되거나 너무 깁니다.');
+    if (!id || new TextEncoder().encode(key).length > 1400 || Object.hasOwn(records,key)) throw Error('동기화할 기록 ID가 중복되거나 너무 길어요.');
     const payload = stableJSON(value);
-    if (new TextEncoder().encode(payload).length > 800000) throw Error('동기화할 기록 하나가 너무 큽니다. 사진은 로컬에 보관해 주세요.');
+    if (new TextEncoder().encode(payload).length > 800000) throw Error('동기화할 기록 하나가 너무 커요. 사진은 로컬에 보관해 주세요.');
     records[key] = payload;
   };
   for (const kind of LISTS) for (const item of db[kind] || []) {
@@ -36,7 +36,7 @@ export function quarantineKeys(db = {}) {
 export function recordsToDB(records, local = emptyDB()) {
   const out = emptyDB(), bad = [];
   for (const [key,payload] of Object.entries(records)) {
-    if(!validRecordKey(key))throw Error('서버에 알 수 없는 기록이 있습니다.');
+    if(!validRecordKey(key))throw Error('서버에 알 수 없는 기록이 있어요.');
     if (payload == null) continue;
     const pos = key.indexOf('~'), kind = key.slice(0,pos), id = decodeURIComponent(key.slice(pos+1));
     // 서버의 기록 한 건이 틀려도 동기화 전체가 멈추지 않게, 그 기록만 따로 보관한다(서버 원본은 그대로).
@@ -47,7 +47,7 @@ export function recordsToDB(records, local = emptyDB()) {
       out[kind].push(value);
     } else if (kind === 'favorites') out.favorites.push(id);
     else if (MAPS.includes(kind) && !['__proto__','prototype','constructor'].includes(id)) out[kind][id] = value;
-    else throw Error('서버에 알 수 없는 기록이 있습니다.');
+    else throw Error('서버에 알 수 없는 기록이 있어요.');
   }
   out.quarantine = [...(local.quarantine || []), ...bad];
   return normalizeDB(out, {lenient: true});

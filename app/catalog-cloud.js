@@ -65,10 +65,10 @@ async function sdk(){
 async function context(){
  const modules=await sdk();
  let app;
- try{app=modules.app.getApp()}catch{throw Error('계정 연결이 아직 준비되지 않았습니다.')}
+ try{app=modules.app.getApp()}catch{throw Error('계정 연결이 아직 준비되지 않았어요.')}
  const auth=modules.auth.getAuth(app),user=auth.currentUser;
  if(!user)throw Error('공용 도감을 사용하려면 먼저 로그인해 주세요.');
- if(cloudState.approval!=='approved')throw Error('계정 이용 승인 후 공용 도감과 등록 요청을 사용할 수 있습니다.');
+ if(cloudState.approval!=='approved')throw Error('계정 이용 승인 후 공용 도감과 등록 요청을 사용할 수 있어요.');
  return {...modules,app,user,firestore:modules.db.getFirestore(app)};
 }
 
@@ -87,12 +87,12 @@ export async function loadSharedCatalog(){
    result[kind]=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
   }));
   return {...result,error:''};
- }catch(error){return {...result,error:`공용 도감을 불러오지 못했습니다: ${error.message||'연결 오류'}`}}
+ }catch(error){return {...result,error:`공용 도감을 불러오지 못했어요: ${error.message||'연결 오류'}`}}
 }
 
 export async function saveSharedCatalogItem(kind,input){
  const item=validateCatalogItem(kind,input),ctx=await context();
- if(!isCatalogAdmin(ctx.user))throw Error('관리자 계정만 공용 도감을 수정할 수 있습니다.');
+ if(!isCatalogAdmin(ctx.user))throw Error('관리자 계정만 공용 도감을 수정할 수 있어요.');
  const ref=ctx.db.doc(ctx.firestore,'catalog',kind,'items',item.id);
  await ctx.db.runTransaction(ctx.firestore,async tx=>{
   const before=await tx.get(ref);
@@ -113,7 +113,7 @@ export async function catalogVersion(){
 
 export async function compressRequestPhoto(file){
  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size===0||file.size>10*1024*1024)throw Error('10MB 이하 JPEG·PNG·WebP 사진을 선택해 주세요.');
- if(typeof createImageBitmap!=='function'||typeof document==='undefined')throw Error('이 브라우저에서 사진 압축을 지원하지 않습니다. 다른 브라우저에서 다시 시도해 주세요.');
+ if(typeof createImageBitmap!=='function'||typeof document==='undefined')throw Error('이 브라우저에서 사진 압축을 지원하지 않아요. 다른 브라우저에서 다시 시도해 주세요.');
  const bitmap=await createImageBitmap(file);
  try{
   for(const size of [640,560,480,400,320]){
@@ -123,12 +123,12 @@ export async function compressRequestPhoto(file){
    for(const quality of [.7,.55,.4]){const data=canvas.toDataURL('image/jpeg',quality);if(data.length<=180000)return data}
   }
  }finally{bitmap.close()}
- throw Error('사진을 충분히 줄일 수 없습니다. 다른 사진을 선택해 주세요.');
+ throw Error('사진을 충분히 줄일 수 없어요. 다른 사진을 선택해 주세요.');
 }
 
 export async function submitCatalogRequest(input,photos={},{id:fixedId=''}={}){
  const request=validateCatalogRequest(input),ctx=await context();
- if(request.mode==='photo'&&request.type!=='machine')throw Error('사진 등록 요청은 머신에만 사용할 수 있습니다.');
+ if(request.mode==='photo'&&request.type!=='machine')throw Error('사진 등록 요청은 머신에만 사용할 수 있어요.');
  if(request.mode==='photo'&&(!photos?.whole||!photos?.nameplate))throw Error('머신 전체 사진과 명판 사진 두 장을 선택해 주세요.');
  const wholePhotoDataUrl=request.mode==='photo'?await compressRequestPhoto(photos.whole):'';
  const nameplatePhotoDataUrl=request.mode==='photo'?await compressRequestPhoto(photos.nameplate):'';
@@ -149,7 +149,7 @@ export async function submitCatalogRequest(input,photos={},{id:fixedId=''}={}){
 
 export async function listCatalogRequests({admin=false}={}){
  const ctx=await context();
- if(admin&&!isCatalogAdmin(ctx.user))throw Error('관리자 계정만 전체 요청을 볼 수 있습니다.');
+ if(admin&&!isCatalogAdmin(ctx.user))throw Error('관리자 계정만 전체 요청을 볼 수 있어요.');
  const ref=ctx.db.collection(ctx.firestore,'catalogRequests');
  const query=admin?ref:ctx.db.query(ref,ctx.db.where('requesterUid','==',ctx.user.uid));
  const snapshot=meterSnap(await ctx.db.getDocsFromServer(query),'catalog');
@@ -158,7 +158,7 @@ export async function listCatalogRequests({admin=false}={}){
 
 export async function reviewCatalogRequest(id,{status,note=''}){
  const ctx=await context();
- if(!isCatalogAdmin(ctx.user))throw Error('관리자 계정만 요청을 검토할 수 있습니다.');
+ if(!isCatalogAdmin(ctx.user))throw Error('관리자 계정만 요청을 검토할 수 있어요.');
  if(!stableId(id)||!REQUEST_STATUSES.includes(status)||status==='pending')throw Error('요청 상태를 확인해 주세요.');
  await ctx.db.updateDoc(ctx.db.doc(ctx.firestore,'catalogRequests',id),{status,adminNote:cleanText(note,1000),reviewerUid:ctx.user.uid,updatedAt:ctx.db.serverTimestamp()});
 }
@@ -167,9 +167,9 @@ export async function catalogRequestPhoto(path){
  const ctx=await context();
  if(!stableId(path))throw Error('사진 요청 ID를 확인해 주세요.');
  const snapshot=meterDoc(await ctx.db.getDocFromServer(ctx.db.doc(ctx.firestore,'catalogRequests',path)),'catalog');
- if(!snapshot.exists())throw Error('사진 요청을 찾지 못했습니다.');
+ if(!snapshot.exists())throw Error('사진 요청을 찾지 못했어요.');
  const item=snapshot.data();
- if(!isCatalogAdmin(ctx.user)&&item.requesterUid!==ctx.user.uid)throw Error('내 사진 요청만 볼 수 있습니다.');
+ if(!isCatalogAdmin(ctx.user)&&item.requesterUid!==ctx.user.uid)throw Error('내 사진 요청만 볼 수 있어요.');
  return {whole:item.wholePhotoDataUrl||'',nameplate:item.nameplatePhotoDataUrl||''};
 }
 

@@ -23,7 +23,7 @@ import {passOf, passCardHTML, ledgerHTML} from './coach-pass.js';
 import {logError} from './error-log.js';
 import {pushSupported, pushOn, roomMuted, setRoomMute} from './push.js';
 import {APP_VERSION} from './install.js';
-import {MATE_MAX, MATE_MAX_PLUS, MATE_ROOMS_FREE, mateRoomsFull, mateRoomCap, MATE_KEEP_DAYS, sweepExpired, listRooms, getRoom, createRoom, createMateInvite, inviteLink, readMateInvite, joinRoom, leaveRoom, handOver, listPosts, addPost, deletePost, uploadPhoto, photoURL, photoBlob, syncMyShares, readShares, listProposals, propose, vote} from './mate-cloud.js';
+import {MATE_MAX, MATE_MAX_PLUS, MATE_ROOMS_FREE, mateRoomsFull, mateRoomCap, MATE_KEEP_DAYS, sweepExpired, listRooms, getRoom, createRoom, createMateInvite, inviteLink, readMateInvite, joinRoom, leaveRoom, handOver, listPosts, watchPosts, addPost, deletePost, uploadPhoto, photoURL, photoBlob, syncMyShares, readShares, listProposals, propose, vote} from './mate-cloud.js';
 import {openChatWithPhoto} from './app-chat.js';
 import {TAG_RE, tagProblem, loadMyTag, myTagCached, tagAvailable, setMyTag, inviteByTag, listDirectInvites, dropDirectInvite} from './mytag.js';
 import {newProfileEdit} from './profile.js';
@@ -80,6 +80,7 @@ async function loadRooms(force = false){
   }catch(e){ s.err = e.message || '방을 불러오지 못했어요.'; s.rooms = s.rooms || []; }
   s.loading = ''; $f.render();
 }
+let watchStop = null;
 async function loadRoom(id){
   const s = st(); s.loading = 'room'; $f.render();
   try{
@@ -87,6 +88,14 @@ async function loadRoom(id){
     s.rooms = [withCoachScope(fresh), ...(s.rooms || []).filter(r => r.id !== id)];
     const [posts, props] = await Promise.all([listPosts(id), fresh.type === 'friends' ? listProposals(id) : Promise.resolve([])]);
     s.posts[id] = posts; s.props[id] = props; s.err = ''; markSeen(id); loadDash(s.rooms[0]);
+    /* 5.13.39 방을 연 동안 새 글이 바로 오게(다른 방·화면으로 가면 끊음) */
+    try{ watchStop?.(); }catch{} watchStop = null;
+    watchPosts(id, Math.max(Date.now() - 5000, ...posts.map(p => p.createdAt || 0)), (got, gone) => {
+      if(s.roomId !== id || $s.page !== 'mate'){ try{ watchStop?.(); }catch{} watchStop = null; return; }
+      const ids = new Set([...got.map(p => p.id), ...gone]), near = (() => { const se = document.scrollingElement; return !se || se.scrollHeight - se.scrollTop - innerHeight < 240; })();
+      s.posts[id] = [...(s.posts[id] || []).filter(p => !ids.has(p.id)), ...got].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      if($s.page === 'mate' && s.view === 'room' && !$s.modal){ markSeen(id); $f.render(); fillPhotos(); if(near) scrollFeedEnd(); }
+    }).then(stop => { if(s.roomId === id) watchStop = stop; else stop(); }).catch(e => console.warn(e));
     sweepExpired(id).catch(() => {});
   }catch(e){ s.err = e.message || '방을 불러오지 못했어요.'; }
   s.loading = ''; $f.render(); scrollFeedEnd(); fillPhotos();
@@ -127,7 +136,7 @@ function roomsView(){
   const first = i => i === 0 && list.length > 1 ? '<span class="mate-first">홈 바로 찍기</span>' : '';
   const rows = list.map((r, i) => ro
     ? `<div class="mate-room mate-room-ro"><span class="mate-room-ic" style="--c:${colorOf(r.id)}">${icon('mate', true)}</span><span class="mate-room-txt"><b>${esc(r.name)}${unread(r) ? ' <em class="mate-new">새 글</em>' : ''}</b>${first(i)}</span><span class="mate-ord"><button type="button" class="mate-ib" data-mate-up="${esc(r.id)}" aria-label="${esc(r.name)} 위로" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mate-ib" data-mate-down="${esc(r.id)}" aria-label="${esc(r.name)} 아래로" ${i === list.length - 1 ? 'disabled' : ''}>↓</button></span></div>`
-    : `<button type="button" class="mate-room" data-mate-open="${esc(r.id)}"><span class="mate-room-ic" style="--c:${colorOf(r.id)}">${icon('mate', true)}</span><span class="mate-room-txt"><b>${esc(r.name)}</b>${first(i)}<span class="mate-tags">${scopeTags(r)}</span></span><span class="mate-chev">›</span></button>`).join('');
+    : `<button type="button" class="mate-room" data-mate-open="${esc(r.id)}"><span class="mate-room-ic" style="--c:${colorOf(r.id)}">${icon('mate', true)}</span><span class="mate-room-txt"><b>${esc(r.name)}${unread(r) ? ' <em class="mate-new">새 글</em>' : ''}</b>${first(i)}<span class="mate-tags">${scopeTags(r)}</span></span><span class="mate-chev">›</span></button>`).join('');
   const ordBar = list.length > 1 ? `<div class="mate-ordbar"><span class="hint">${ro ? '맨 위 방에 홈의 ‘바로 찍기’ 사진이 올라가요' : ''}</span><button type="button" class="text-button" data-mate-reorder>${ro ? '완료' : '순서 바꾸기'}</button></div>` : '';
   const dir = (s.direct || []).map(d => `<div class="mate-card mate-direct"><b>@${esc(d.fromTag || '메이트')} 님이 '${esc(d.roomName)}'에 초대했어요</b><div class="mate-row"><button type="button" class="button" data-mate-dirok="${esc(d.id)}">보고 들어가기</button><button type="button" class="button secondary" data-mate-dirno="${esc(d.id)}">거절</button></div></div>`).join('');
   return `${head('메이트', myTagCached() ? `@${myTagCached()}` : '사진으로 함께 기록해요', {right: `<button type="button" class="mate-ib mate-add${st().plus ? ' on' : ''}" data-mate-plus aria-label="방 만들기·초대 코드" aria-expanded="${!!st().plus}">＋ 방</button>`})}${plusPopHTML()}${/* 5.0.5 대표님: 마이태그는 메이트 전용이 아니라 전체 프로필 — 메이트 첫 화면에서 크게 권하지 않고, 맨 아래 작은 한 줄만 */''}${dir}
@@ -287,7 +296,7 @@ function settingsView(){
   if(r.type === 'coach'){ const l = linkOfRoom(r), mine = l?.memberUid === me();
     return `${head('코치방 설정', r.name, {back: 'room'})}<div class="mate-card"><b>${mine ? '코치님이 볼 수 있는 기록' : '회원이 공유한 기록'}</b>
     <label class="check-row disabled"><input type="checkbox" checked disabled> 코치님이 보낸 수업(항상)</label>${[['diet', '식단'], ['body', '수치'], ['workouts', '내가 따로 한 운동']].map(([k, t]) => `<label class="check-row${mine ? '' : ' disabled'}"><input type="checkbox" ${mine ? `data-mc-scope="${esc(l?.id || '')}:${k}"` : 'disabled'} ${l?.scope?.[k] ? 'checked' : ''}> ${t}</label>`).join('')}
-    <p class="hint">${mine ? '여기서 한 번만 정하면 돼요. 코치 연동 공유 범위와 같은 설정이에요. 끄면 코치님은 바로 못 봐요.' : '회원이 켠 것만 보여요. 공유를 강요해선 안 됩니다.'}</p></div>
+    <p class="hint">${mine ? '여기서 한 번만 정하면 돼요. 코치 연동 공유 범위와 같은 설정이에요. 끄면 코치님은 바로 못 봐요.' : '회원이 켠 것만 보여요. 공유를 강요해선 안 돼요.'}</p></div>
     ${l?.pt?.total ? `<div class="mate-card"><b>수강권 · 회차 장부</b>${passCardHTML(passOf({pt: {...l.pt, agreedAt: l.ptAgreedAt || l.pt.agreedAt}}), {who: mine ? 'member' : 'view', linkId: l.id})}<details class="cl-ledger-fold"><summary>회차 장부 보기 <small>코치님과 같은 장부</small></summary>${ledgerHTML(passOf({pt: l.pt}))}</details></div>` : ''}
     <p class="mate-foot">연동을 끊으면 이 방도 더는 쓸 수 없어요</p>`; }
   const owner = r.ownerUid === me(), pending = (s.props[r.id] || []).some(p => p.status === 'open');
@@ -324,7 +333,7 @@ function createView(){
   <label class="field">방 이름<input id="mate-cname" maxlength="30" value="${esc(c.name)}" placeholder="예: 다이어트 메이트"></label>
   <div class="seg" role="group" aria-label="방 종류"><button type="button" data-mate-ctype="friends" class="${c.type === 'friends' ? 'active' : ''}" aria-pressed="${c.type === 'friends'}">친구 방</button><button type="button" data-mate-ctype="mine" class="${c.type === 'mine' ? 'active' : ''}" aria-pressed="${c.type === 'mine'}">내 방(나만 봐요)</button></div>
   ${c.type === 'friends' ? `<div class="mate-card"><b>메이트끼리 볼 수 있는 기록</b><p class="hint">지금 정해요. 나중에 바꾸려면 메이트 모두 동의가 필요해요.</p>${MATE_KINDS.map(k => `<button type="button" class="mate-sw ${c.scope[k] ? 'on' : ''}" data-mate-cscope="${k}" aria-pressed="${c.scope[k]}"><span>${MATE_KIND_LABEL[k]}<small class="hint">${c.scope[k] ? '공개' : '비공개'}</small></span><span class="tog"></span></button>`).join('')}</div>` : '<p class="hint">내 방은 나만 봐요. 사진을 모아 보는 앨범처럼 써요.</p>'}
-  <button type="button" class="button" data-mate-createok ${st().busy ? 'disabled' : ''}>${c.type === 'friends' ? '만들고 초대하기' : '만들기'}</button><p class="hint">만든 사람이 방장이 돼요. 방장은 다른 메이트에게 넘길 수 있어요. 한 방은 최대 ${MATE_MAX}명.</p>`;
+  <button type="button" class="button" data-mate-createok ${st().busy ? 'disabled' : ''}>${c.type === 'friends' ? '만들고 초대하기' : '만들기'}</button>${c.type === 'friends' ? `<p class="hint">만든 사람이 방장이 돼요. 한 방은 최대 ${isPlus() ? MATE_MAX_PLUS : MATE_MAX}명이에요.</p>` : ''}`;
 }
 function foodSheet(){
   const f = st().food; if(!f) return '';

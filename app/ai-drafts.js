@@ -34,7 +34,7 @@ export function recordIdentity(kind,record){
 }
 function fingerprint(value){let hash=0xcbf29ce484222325n;for(const byte of new TextEncoder().encode(value)){hash^=BigInt(byte);hash=BigInt.asUintN(64,hash*0x100000001b3n)}return hash.toString(16).padStart(16,'0')}
 const evidenceFor=(item,draft)=>{const source=item?.aiEvidence||draft.evidence||{};return {source:source.source||'',sourceUrl:source.sourceUrl||source.url||source.sources?.[0]?.url||'',servingBasis:source.servingBasis||'',note:source.note||''}};
-function finalized(records){const identities=new Set();for(const entry of records){const key=recordIdentity(entry.kind,entry.record);if(identities.has(key))throw Error('초안 안에 같은 내용의 기록이 두 번 있습니다. 음식·세트의 시각이나 양을 확인해 주세요.');identities.add(key);entry.record.id=`ai-${fingerprint(key)}`}return records}
+function finalized(records){const identities=new Set();for(const entry of records){const key=recordIdentity(entry.kind,entry.record);if(identities.has(key))throw Error('초안 안에 같은 내용의 기록이 두 번 있어요. 음식·세트의 시각이나 양을 확인해 주세요.');identities.add(key);entry.record.id=`ai-${fingerprint(key)}`}return records}
 let sdkPromise;
 async function context(){
   if(!firebaseConfig)throw Error('서버 연결이 필요해요. 로그인 상태를 확인해 주세요.');
@@ -46,7 +46,7 @@ async function context(){
   const sdk=await sdkPromise;
   const app=sdk.app.getApp(),user=sdk.auth.getAuth(app).currentUser;
   if(!user)throw Error('먼저 본인 계정으로 로그인해 주세요.');
-  if(cloudState.approval!=='approved')throw Error('계정 이용 승인 후 AI 검토함을 사용할 수 있습니다.');
+  if(cloudState.approval!=='approved')throw Error('계정 이용 승인 후 AI 검토함을 사용할 수 있어요.');
   return {...sdk,user,db:sdk.fs.getFirestore(app)};
 }
 export const BRIDGE_PORT=43127;
@@ -110,11 +110,11 @@ export async function listAIDrafts(){
   });
 }
 function draftRecords(draft,reviewedData){
-  if(!draft||!DRAFT_ID.test(draft.id)||!TYPES.has(draft.type))throw Error('AI 초안 형식이 올바르지 않습니다.');
+  if(!draft||!DRAFT_ID.test(draft.id)||!TYPES.has(draft.type))throw Error('AI 초안 형식이 올바르지 않아요.');
   const raw=reviewedData??draft.parsedData;
-  if(!raw||typeof raw!=='object')throw Error('AI가 작성한 수치가 없습니다.');
+  if(!raw||typeof raw!=='object')throw Error('AI가 작성한 수치가 없어요.');
   if(draft.type==='meal'){
-    if(!Array.isArray(raw.items)||raw.items.length<1||raw.items.length>30)throw Error('식사 음식은 1~30개여야 합니다.');
+    if(!Array.isArray(raw.items)||raw.items.length<1||raw.items.length>30)throw Error('식사 음식은 1~30개여야 해요.');
     return finalized(raw.items.map((item,i)=>{
       const aiEstimate=item.aiEstimate||null;
       const m=cleanMeal({...item,planned:isFuture(item.loggedAt)||String(item.date||'')>localToday(),id:`ai-${draft.id}-${i}`,mealGroupId:`ai-${draft.id}`,source:aiEstimate?.estimated?'ai-estimated':'ai-reviewed',aiEvidence:evidenceFor(item,draft)});
@@ -149,9 +149,9 @@ export async function resolveAIDraft(draft,{action,reviewedData=null,allowDuplic
 
   await ctx.fs.runTransaction(ctx.db,async tx=>{
     const snap=await tx.get(draftRef);
-    if(!snap.exists())throw Error('초안을 찾을 수 없습니다.');
+    if(!snap.exists())throw Error('초안을 찾을 수 없어요.');
     const current={id:snap.id,...snap.data()};
-    if(current.status!=='pending')throw Error('이미 처리된 초안입니다. 목록을 새로고침해 주세요.');
+    if(current.status!=='pending')throw Error('이미 처리된 초안이에요. 목록을 새로고침해 주세요.');
     if(action==='reject'){
       tx.update(draftRef,{status:'rejected',reviewedData:{},finalRecordIds:[],reviewedAt:ctx.fs.serverTimestamp(),updatedAt:ctx.fs.serverTimestamp()});
       return;
@@ -170,7 +170,7 @@ export async function resolveAIDraft(draft,{action,reviewedData=null,allowDuplic
   }
   return finalRecordIds;
 }
-// 4.1.1 이 초안의 기록 문서가 이미 있을 때(대표님: "같은 AI 초안의 기록이 이미 있습니다"인데 화면엔 없음):
+// 4.1.1 이 초안의 기록 문서가 이미 있을 때(대표님: "같은 AI 초안의 기록이 이미 있어요"인데 화면엔 없음):
 // 문서 ID가 이 초안 전용(ai-<초안>-n)이라 다시 써도 중복이 생기지 않는다. 지워진 자리(payload null)든 남은 기록이든
 // 다음 revision으로 이 초안 내용을 다시 쓰고 초안을 확정한다(규칙: update는 revision+1).
 export function recordWritePlan(existing){
@@ -193,8 +193,8 @@ function reviewFeedback(d={}){const f=d?.feedback||{};return {effort:Number(f.ef
 // 3.16.0 AI 입력(붙여넣기)으로 만든 초안을 내 검토함에 넣는다. 같은 내용을 두 번 붙여넣어도 하나만 생긴다(내용 지문 = 문서 ID).
 function resolveLocal(draft,{action,reviewedData,allowDuplicate,existing}){
   const list=readLocal(),i=list.findIndex(x=>x.id===draft.id);
-  if(i<0)throw Error('초안을 찾을 수 없습니다.');
-  if(list[i].status!=='pending')throw Error('이미 처리된 초안입니다. 목록을 새로고침해 주세요.');
+  if(i<0)throw Error('초안을 찾을 수 없어요.');
+  if(list[i].status!=='pending')throw Error('이미 처리된 초안이에요. 목록을 새로고침해 주세요.');
   if(action==='reject'){list[i]={...list[i],status:'rejected',reviewedAtMs:Date.now()};writeLocal(list);return []}
   const records=draftRecords(list[i],reviewedData);
   if(!allowDuplicate){const dup=findDuplicate(records,Array.isArray(existing)?existing:[]);if(dup)throw Object.assign(Error(duplicateMessage(dup.kind,dup.record)),{code:'duplicate'})}

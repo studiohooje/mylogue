@@ -18,12 +18,13 @@ export function helpOptionsHTML(opts){
 
 // ---------- 운동 창: 지난 운동에서 · 도움받기 · 직접 고르기 (식사 창과 같은 모양) ----------
 // recent: [{id, title, date, targets, exCount}], routines: [{id, title, trainerName, items:[{name}]}]
-export function workSourceHTML({src = 'self', recent = [], routines = [], classes = [], photo = {limit: 3, left: 3}, find = null} = {}){
+export function workSourceHTML({src = 'self', open = '', fresh = true, recent = [], routines = [], classes = [], photo = {limit: 3, left: 3}, find = null} = {}){
   const tab = src === 'coach' ? 'help' : src;
   const tabs = [['past', '↻', '지난 운동에서', ''], ['help', '✦', '도움받기', '코치 · AI 기구 찾기'], ['self', '✎', '직접 고르기', '']];/* 2026-11-27 대표님: 도움받기 안에 무엇이 있는지만 보이게 */
   const md = d => `${Number(String(d).slice(5, 7))}/${Number(String(d).slice(8, 10))}`;
   let body = '';
-  if(src === 'past') body = recent.length ? `<div class="hs-list">${recent.map(w => `<button type="button" class="hs-opt" data-q-wpast="${esc(w.id)}"><span class="hs-ico" aria-hidden="true">↻</span><span class="hs-t"><b>${esc(w.title || '운동')}</b><small>${md(w.date)} · ${w.exCount}종목 · 고른 부위 그대로 시작</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>` : '<p class="hint">아직 지난 운동이 없어요. 직접 고르기로 시작해요.</p>';
+  /* 5.13.39 대표님: 지난 운동을 누르면 그날 종목이 주르륵 → 하나를 골라 지금 운동에 넣기(통째로 복사 아님) */
+  if(src === 'past') body = recent.length ? `<div class="hs-list">${recent.map(w => { const on = open === w.id; return `<button type="button" class="hs-opt${on ? ' on' : ''}" data-q-wpast="${esc(w.id)}" aria-expanded="${on}"><span class="hs-ico" aria-hidden="true">↻</span><span class="hs-t"><b>${esc(w.title || '운동')}</b><small>${md(w.date)} · ${w.exCount}종목</small></span><i aria-hidden="true">${on ? '접기' : '펼치기'}</i></button>${on ? `<div class="ws-past-ex">${(w.ex || []).map(e => `<button type="button" class="ws-past-row" data-q-ex="${esc(e.key)}" data-q-mach="${esc(e.mach)}"><b>${esc(e.name)}</b><small>${e.n ? `${e.n}세트` : e.dur ? `${e.dur}분` : ''}</small><i aria-hidden="true">＋</i></button>`).join('')}${fresh && (w.ex || []).length > 1 ? `<button type="button" class="text-button ws-past-all" data-q-plan="${esc(w.id)}">이대로 ${w.ex.length}종목 순서로 시작</button>` : ''}</div>` : ''}`; }).join('')}</div>` : '<p class="hint">아직 지난 운동이 없어요. 직접 고르기로 시작해요.</p>';
   if(src === 'help') body = helpOptionsHTML([
     {ico: '🏋', title: '코치 제안 루틴 · 수업 운동', sub: `루틴 ${routines.length}개 · 수업 ${classes.length}개 · 혼자 할 때`, attr: 'data-q-wsrc="coach"', off: !routines.length && !classes.length, why: '연동된 코치님이 루틴을 보내거나 수업을 확정하면 열려요'},
     {ico: '📷', title: 'AI 기구 찾기 (사진)', sub: '헬스장 기구를 찍으면 이름·쓰는 근육·사용법을 알려 주고 바로 그 종목으로 시작해요', attr: 'data-q-ai-wphoto', off: photo.left <= 0, why: `오늘 ${photo.limit}번을 다 썼어요 · 내일 다시 열려요`, badge: photo.left > 0 ? `오늘 ${photo.left}/${photo.limit}번` : ''},

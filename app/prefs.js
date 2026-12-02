@@ -76,8 +76,8 @@ export const QUESTIONS = [
  /* 5.13.12 대표님: 생활 패턴 — 필수(규칙적/불규칙), 규칙적이면 선택 심화(일어나는·자는 시각). 하루가 바뀌는 시각(리셋)을 자는 시간 한가운데 정각으로 */
  {key:'life', q:'평소 생활은 어떤 편이에요?', s:'하루가 바뀌는 시각을 맞추는 데 써요.', o:[
   ['regular','규','규칙적인 편','대체로 비슷한 시각에 일어나고 자요'], ['irregular','불','불규칙한 편','교대 근무 등으로 날마다 달라요']]},
- {key:'wake', optional:true, chips:true, q:'보통 몇 시쯤 일어나요?', s:'나중에 입력해도 돼요. 설정 › 나의 기록 방식 › 생활 패턴에서 언제든 바꿀 수 있어요.', o:[4,5,6,7,8,9,10,11,12].map(x=>[String(x),'',`${x}시`])},
- {key:'sleepAt', optional:true, chips:true, q:'보통 몇 시쯤 자요?', s:'나중에 입력해도 돼요. 설정 › 나의 기록 방식 › 생활 패턴에서 언제든 바꿀 수 있어요.', o:[21,22,23,0,1,2,3,4].map(x=>[String(x),'',x===0?'밤 12시':x<12?`새벽 ${x}시`:`${x-12===0?12:x-12}시`.replace(/^(\d+)시$/,'밤 $1시')])}
+ {key:'wake', optional:true, chips:true, q:'보통 몇 시쯤 일어나요?', s:'나중에 입력해도 돼요. 설정 › 기록 항목·목표 › 생활 패턴에서 언제든 바꿀 수 있어요.', o:[4,5,6,7,8,9,10,11,12].map(x=>[String(x),'',`${x}시`])},
+ {key:'sleepAt', optional:true, chips:true, q:'보통 몇 시쯤 자요?', s:'나중에 입력해도 돼요. 설정 › 기록 항목·목표 › 생활 패턴에서 언제든 바꿀 수 있어요.', o:[21,22,23,0,1,2,3,4].map(x=>[String(x),'',x===0?'밤 12시':x<12?`새벽 ${x}시`:`${x-12===0?12:x-12}시`.replace(/^(\d+)시$/,'밤 $1시')])}
 ];
 
 const LABELS = {
@@ -142,7 +142,7 @@ export function finishOnboarding(db, answers){
 export const skipOnboarding = db => withPrefs(db, {onboarded:true});
 
 export function changeGuideHTML(){
- return `<div class="pref-guide"><b>나중에 바꾸려면</b><div class="pref-crumb"><span>하단 설정</span><i aria-hidden="true">›</i><span>나의 기록 방식</span><i aria-hidden="true">›</i><span>바꿀 항목 누르기</span></div><p>운동·식단 화면 위쪽의 <b>‘기록 방식 ▾’</b> 버튼으로도 바로 바꿀 수 있어요.</p></div>`;
+ return `<div class="pref-guide"><b>나중에 바꾸려면</b><div class="pref-crumb"><span>하단 설정</span><i aria-hidden="true">›</i><span>기록 항목·목표</span><i aria-hidden="true">›</i><span>바꿀 항목 누르기</span></div><p>운동·식단 화면 맨 아래 <b>‘더 보기 › 기록 방식’</b>에서도 바꿀 수 있어요.</p></div>`;
 }
 
 // 설정 화면: 나의 기록 방식

@@ -3674,3 +3674,35 @@ main.open-ui>.mr-fold{margin-top:29px}
 .ph-cta{margin-top:10px;width:100%;min-height:44px;border-radius:12px;border:0;background:linear-gradient(90deg,#8ce4e0,#b48cff);color:#120f24;font:inherit;font-weight:700;font-size:15px}
 .ph-info{margin-top:10px;padding:12px 14px;border-radius:14px;background:#0f1830;border:1px solid #2c3f63}.ph-info b{font-size:14px}
 .ph-info ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}.ph-info li{display:flex;justify-content:space-between;gap:8px;font-size:13px}.ph-info li small{color:#9fb0c8;white-space:nowrap}
+/* 5.13.39 ⓘ 설명 말풍선 */
+.tip-pop{position:fixed;z-index:9999;padding:10px 12px;border-radius:12px;background:var(--surface-3,#1d2230);color:var(--text,#eef1f7);border:1px solid var(--line,rgba(255,255,255,.12));box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:14px;line-height:1.5;word-break:keep-all;white-space:pre-line}
+.i-tip{cursor:pointer;min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center}
+.sync-diff{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.sync-diff th,.sync-diff td{padding:6px 8px;text-align:left;border-bottom:1px solid #ffffff14;font-variant-numeric:tabular-nums}.sync-diff tr:first-child th{font-size:12px;color:#9fb0c8;font-weight:600}
+.sync-banner{display:block;width:100%;min-height:44px;margin:0 0 12px;padding:10px 14px;border-radius:14px;border:1px solid #f2a98a66;background:#f2a98a1f;color:#ffd9c9;font-size:14px;font-weight:600;text-align:left}
+.ph-info li small{font-size:12px!important}
+.plus-lock .pl-what,.plus-lock .pl-how{display:block;margin-top:4px;font-size:13px;color:#9fb0c8}
+/* 5.13.39 게스트: 로그인해야 쓰는 것은 회색(누르면 로그인 안내) */
+.is-guest .mate-quick,.is-guest [data-guest-off]{filter:grayscale(1);opacity:.55}
+.guest-why{display:none!important}.is-guest .guest-why{display:block!important;font-size:12px;color:#ffd9c9;margin-top:4px}
+.ld-inline{min-height:44px;padding:10px 4px!important;display:inline-flex;align-items:center}
+/* 5.13.39 옆으로 넘기는 칩 줄: 오른쪽 끝을 흐리게 해서 더 있다는 걸 보이기 */
+.quick-palette .q-when-bar .chip-row,.quick-palette .q-cats{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}
+.mp-presets small,.mp-need{font-size:12px!important}.mp-need{display:block;width:100%;color:#ffd9c9;margin-top:4px}
+.mp-presets .chip:disabled,.chip[disabled]{opacity:.4;cursor:not-allowed}
+/* 5.13.39 지난번 최근 3번 */
+.quick-prev.multi{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:baseline}.quick-prev.multi span{margin-right:0}.quick-prev.multi i{font-style:normal;word-break:keep-all}
+/* 5.13.39 일정: 그날만 부위 넣기 */
+.dsh-once-a{display:flex;gap:8px;margin-top:10px}.dsh-once-a .button{flex:1;min-height:44px}
+/* 5.13.39 이번 운동: 하던 종목으로 돌아가기 */
+.qp-row>span{flex:1}.qp-row .qp-go{flex:none;margin-left:auto;font-style:normal;font-size:13px;font-weight:700;color:#7fe7dc;white-space:nowrap}.qp-row .qp-go.now{color:#aec4d9;font-weight:500}
+/* 5.13.39 지난 운동에서: 펼친 종목 하나씩 넣기 */
+.hs-opt.on{border-color:#7fe7dc66;background:#7fe7dc12}.hs-opt i{margin-left:auto;font-size:13px;white-space:nowrap}
+.ws-past-ex{display:grid;gap:6px;margin:-2px 0 4px 16px;padding-left:12px;border-left:2px solid #7fe7dc40}
+.ws-past-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:#ffffff06;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.ws-past-row b{font-size:14px;font-weight:600;word-break:keep-all}.ws-past-row small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}.ws-past-row i{margin-left:auto;font-style:normal;color:#7fe7dc;font-weight:700}
+.ws-past-all{justify-self:start;min-height:44px}
+/* 5.13.39 방식 창 안의 양쪽 함께·한쪽씩(제목과 같은 '방식' 글자는 숨김) */
+.q-pill-sheet .qs-side{margin:0 0 12px}.q-pill-sheet .qs-side .qs-label{display:none}
+/* 5.13.39 식사 시각 +30분·+1시간(대표님) — 좁으면 옮기기 칩 4개를 다음 줄에 고르게 */
+.qe-shift{display:flex;gap:6px}
+@media(max-width:650px){.qe-time-row{flex-wrap:wrap!important}.qe-shift{flex:1 1 100%}.qe-shift .chip{flex:1 1 0!important;justify-content:center}}

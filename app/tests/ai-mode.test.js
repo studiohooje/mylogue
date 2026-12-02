@@ -6,7 +6,7 @@ import {aiPickHTML, aiModeDefault, setAiModeDefault, AI_MODES, changeModeButton}
 test('플러스가 아니어도 세 가지 방식을 고를 수 있고, 무료 안내가 붙는다', () => {
  const html = aiPickHTML({}, {plus: false});
  for (const m of AI_MODES) assert.match(html, new RegExp(`data-ai-mode="${m}"`));
- assert.match(html, /무료로도 하루 몇 번/);
+ assert.match(html, /무료 하루 3번/);
  assert.match(html, /지시문/);
  assert.match(html, /연결/);
 });

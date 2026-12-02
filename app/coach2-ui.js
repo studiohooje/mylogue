@@ -168,5 +168,5 @@ export function settingsHTML(data) {
   <label class="c2-sw"><input type="checkbox" name="ask" ${p.askDayBefore ? 'checked' : ''}><span>전날 저녁 출석 묻기</span>${tip('마이로그 연동 회원 + 직접 메시지 허용 장소만. 밤 9시~아침 8시 회원 알림은 아침에 모아 보내요.')}</label>
   <label class="field">자주 쓰는 한 줄<textarea name="quick" rows="2">${esc(p.quickNotes.join(', '))}</textarea></label>
   <button type="submit" class="cl-go c2-wide">설정 저장</button></form>
-  <button type="button" class="text-button" data-c2-reseed>샘플 다시 넣기</button></section>`;
+  ${/[?&]coach=demo/.test(globalThis.location?.search||'') ? '<button type="button" class="text-button" data-c2-reseed>샘플 다시 넣기</button>' : ''}</section>`;
 }

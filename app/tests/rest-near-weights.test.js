@@ -19,7 +19,7 @@ test('한쪽씩을 고를 수 있는 종목', async () => {
   const ex = n => C.find(x => x.name === n);
   assert.ok(canSingle(ex('머신 프리처 컬')));
   assert.ok(canSingle(ex('라잉 레그 컬')));
-  assert.equal(canSingle(ex('레그 익스텐션')), false); // 싱글 레그 레그 익스텐션이 따로 있음
+  assert.ok(canSingle(ex('레그 익스텐션'))); // 5.13.39 대표님: 한쪽으로 할 수 있는 건 다
   assert.equal(canSingle(ex('고블릿 스쿼트')), false);
   assert.ok(canSingle(ex('케틀벨 스윙')));
   assert.ok(canSingle(ex('덤벨 컬')));

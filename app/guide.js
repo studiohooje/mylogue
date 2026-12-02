@@ -1,5 +1,5 @@
 // 3.5.0 운동 '계획 → 안내' 모드
-// 미리 종목·무게·횟수·세트·휴식을 정해 두면 앱이 진행을 맡는다: "휴식 10초 남았습니다 → 3·2·1 → 2세트 시작".
+// 미리 종목·무게·횟수·세트·휴식을 정해 두면 앱이 진행을 맡는다: "휴식 10초 남았어요 → 3·2·1 → 2세트 시작".
 // - 세트를 끝낼 때마다 바로 저장(기존 운동 기록 형식, 실제 완료한 세트만).
 // - 화면 꺼짐 방지(Screen Wake Lock), 소리(Web Audio)·음성(기기 음성 합성)·진동(Android).
 // - Android 앱(APK)은 휴식 끝 알림을 미리 예약해 화면이 꺼져도 울린다(@capacitor/local-notifications).
@@ -98,7 +98,7 @@ export function dueCues(s, now=Date.now()){
  if(s.phase!=='rest') return [];
  const left = Math.ceil((s.restEnds-now)/1000), out = [];
  const once = (k, cue) => { if(!s.cued[k]){ s.cued[k]=true; out.push(cue); } };
- if(left<=10 && left>3 && s.restTotal>=15000) once('10', {say:'휴식 10초 남았습니다', beep:1});
+ if(left<=10 && left>3 && s.restTotal>=15000) once('10', {say:'휴식 10초 남았어요', beep:1});
  for(const n of [3,2,1]) if(left<=n && left>n-1) once(String(n), {say:String(n), beep:1});
  return out;
 }

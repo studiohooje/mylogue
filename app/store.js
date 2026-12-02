@@ -19,12 +19,12 @@ export function load(){
   // 4.27.0 추가 점검 A-4: 이번에 새로 가려낸 보관분은 바로 적어 둔다(백업·내려받기에 곧바로 담기게). 못 적어도 여는 데는 지장 없음
   if(parsed&&(db.quarantine?.length||0)>(Array.isArray(parsed.quarantine)?parsed.quarantine.length:0)){try{const enc=JSON.stringify(db);localStorage.setItem(STORAGE_KEY,enc);loadedRaw=enc}catch{}}
   status={blocked:false,reason:''};return db;
- }catch(error){status={blocked:true,reason:error.message||'저장소를 읽을 수 없습니다.'};return emptyDB()}
+ }catch(error){status={blocked:true,reason:error.message||'저장소를 읽을 수 없어요.'};return emptyDB()}
 }
 export function save(db){ /* db를 바꿔 쓰므로 let처럼 다룸 */
- if(status.blocked||localStorage.getItem(RESTORE_PENDING_KEY))throw Error('기존 기록 보호를 위해 저장을 잠갔습니다. 원본을 내려받고 백업을 복원해 주세요.');
+ if(status.blocked||localStorage.getItem(RESTORE_PENDING_KEY))throw Error('기존 기록 보호를 위해 저장을 잠갔어요. 원본을 내려받고 백업을 복원해 주세요.');
  const raw=localStorage.getItem(STORAGE_KEY);
- let old=null;if(raw){try{old=normalizeDB(JSON.parse(raw),{lenient:true})}catch(error){status={blocked:true,reason:error.message};throw Error('기존 기록을 읽을 수 없어 저장하지 않았습니다. 원본 복구가 필요합니다.')}}
+ let old=null;if(raw){try{old=normalizeDB(JSON.parse(raw),{lenient:true})}catch(error){status={blocked:true,reason:error.message};throw Error('기존 기록을 읽을 수 없어 저장하지 않았어요. 원본 복구가 필요해요.')}}
  if(loadedRaw!==undefined&&raw!=null&&raw!==loadedRaw){const e=Error('다른 창(탭)에서 기록이 바뀌어 최신 기록으로 다시 불러왔어요. 방금 한 것을 한 번 더 해 주세요.');e.staleTab=true;throw e}
  // 따로 보관한 기록은 다른 화면이 db를 새로 만들어도 잃지 않게 이어 붙인다
  if(old?.quarantine?.length&&!db.quarantine?.length)db={...db,quarantine:old.quarantine};

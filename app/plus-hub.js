@@ -16,7 +16,7 @@ const md = s => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
 export const HUB_TOOLS = [
   ['이번 주 리포트', '📊', 'analysis:week', null], ['나만의 2주 실험', '🧪', 'analysis:exp', 'experiment'], ['목표 시뮬레이터', '🎚', 'analysis:sim', 'simulator'],
   ['영양 심화 리포트', '🧂', 'food:micro', 'micro-report'], ['오늘 뭐 먹지', '🍽', 'food:wte', 'what-to-eat'], ['더 나은 선택', '🔁', 'food:better', 'better-choice'],
-  ['상황 대비 플랜', '🗓', 'food:sit', 'situation'], ['프로그램 설계', '🏋', 'workout:routine', 'program-auto'], ['AI에게 묻기', '💬', 'analysis:coach', 'ai-chat'], ['기록이 알려 준 나', '🧭', 'analysis:journey', 'discovery']];
+  ['상황 대비 플랜', '🗓', 'food:sit', 'situation'], ['프로그램 자동 설계', '🏋', 'workout:routine', 'program-auto'], ['AI에게 묻기', '💬', 'analysis:coach', 'ai-chat'], ['기록이 알려 준 나', '🧭', 'analysis:journey', 'discovery']];
 export const HUB_KEYS = new Set(HUB_TOOLS.map(t => t[2]).filter(k => k.startsWith('analysis:')));
 
 // 지난주 제안 기억: {wk:'월요일', key, label, unit, food, diff}. 새 주가 되면 지난주 것과 이번 주 같은 영양소를 비교
@@ -43,7 +43,7 @@ export function plusHubHTML({db = {}, today = '', plus = false, open = false, in
   const lines = plus ? [c.work, c.diet, res?.text].filter(Boolean) : [c.work].filter(Boolean);
   const body = lines.length ? lines.map(l => `<span>${esc(l)}</span>`).join('') : '<span class="ph-empty">운동이나 식단을 며칠 남기면 이번 주 한 장이 만들어져요.</span>';
   const tools = HUB_TOOLS.map(([n, ic, key, f]) => { const ok = !f || can(f); return `<button type="button" class="ph-t${ok ? '' : ' lock'}" data-pg-sec="${key}"><i aria-hidden="true">${ic}</i><span>${esc(n)}${ok ? '' : '<small>플러스</small>'}</span></button>`; }).join('');
-  const infoHTML = info ? `<div class="ph-info"><b>플러스에서 달라지는 것</b><ul>${FEATURES.map(f => `<li><span>${esc(f.name)}</span><small>무료 ${f.free === 0 ? '잠금' : f.free === Infinity ? '전부' : f.free}${f.ai ? '번' : ''} · 플러스 ${f.plus === Infinity ? '전부' : f.plus + (f.ai ? '번' : '')}</small></li>`).join('')}</ul><p class="hint">월 ${PRICE.monthly.toLocaleString('ko-KR')}원 예정 · 결제는 준비 중이라 지금은 운영자가 켜 드려요.</p></div>` : '';
+  const infoHTML = info ? `<div class="ph-info"><b>플러스에서 달라지는 것</b><ul>${FEATURES.map(f => `<li><span>${esc(f.name)}</span><small>무료 ${f.free === 0 ? '잠금' : f.free === Infinity ? '전부' : f.free + (f.ai ? '번' : '')} · 플러스 ${f.plus === Infinity ? '전부' : f.plus + (f.ai ? '번' : '')}</small></li>`).join('')}</ul><p class="hint">월 ${PRICE.monthly.toLocaleString('ko-KR')}원 예정 · 결제는 준비 중이라 지금은 운영자가 켜 드려요.</p></div>` : '';
   return `<section class="ph" aria-label="마이로그 플러스"><div class="ph-h"><b>✦ 마이로그 플러스</b><small>${plus ? '플러스 사용 중' : `월 ${PRICE.monthly.toLocaleString('ko-KR')}원`}</small></div>
 <div class="ph-week"><b>${plus ? `이번 주 한 장 · ${md(c.from)}~${md(today)}` : '이번 주 한 장 (미리보기)'}</b><p>${body}${plus ? '' : '<span class="ph-more">이번 주 바꿀 한 가지와 지난주 제안 결과는 플러스에서 보여요.</span>'}</p></div>
 <button type="button" class="ph-fold" data-plus-tools aria-expanded="${!!open}"><span>도구 ${HUB_TOOLS.length}개</span><em>${open ? '접기 ⌃' : '펼치기 ⌄'}</em></button>
