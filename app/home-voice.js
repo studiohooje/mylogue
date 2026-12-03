@@ -4,6 +4,7 @@
 import {phaseStatus, phaseAdvice, progressLine} from './phase.js';
 import {todayLine} from './motivation.js';
 import {longRestOn} from './rest-rules.js';
+import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 
 const DAY = 86400000;
 const toD = s => new Date(String(s).slice(0, 10) + 'T12:00:00');
@@ -33,7 +34,7 @@ export function voiceCandidates(db, today, now = new Date()) {
   const sodium = ym.reduce((s, m) => s + (Number(m.sodium) || 0), 0), late = ym.some(m => { const t = m.loggedAt ? new Date(m.loggedAt) : null; return t && !Number.isNaN(t.getTime()) && ymd(t) === y && t.getHours() >= 21; });
   const bw = id => (db.body || []).find(b => b.date === id && Number(b.weight) > 0);
   const wt = bw(today), wy = bw(y);
-  if (wt && wy && wt.weight - wy.weight >= 0.4 && (sodium >= 3000 || late)) add('water', `어제보다 ${r1(wt.weight - wy.weight)}kg 늘었지만 물 무게일 가능성이 커요.`, sodium >= 3000 ? `어제 나트륨이 ${Math.round(sodium).toLocaleString('ko-KR')}mg이었어요. 보통 2~3일이면 돌아와요.` : '어제 늦게 먹은 음식 무게가 아직 남아 있을 수 있어요.', null, 5);
+  if (wt && wy && wt.weight - wy.weight >= 0.4 && (sodium >= 3000 || late)) add('water', `어제보다 ${kg1(wt.weight - wy.weight)}kg 늘었지만 물 무게일 가능성이 커요.`, sodium >= 3000 ? `어제 나트륨이 ${Math.round(sodium).toLocaleString('ko-KR')}mg이었어요. 보통 2~3일이면 돌아와요.` : '어제 늦게 먹은 음식 무게가 아직 남아 있을 수 있어요.', null, 5);
   else if (!wt && sodium >= 3000 && now.getHours() < 12) add('water', '오늘 아침 체중은 조금 높게 나와도 괜찮아요.', `어제 나트륨이 ${Math.round(sodium).toLocaleString('ko-KR')}mg이라 물이 잠깐 머물 수 있어요.`, {modal: 'body', label: '체중 남기기'}, 3);
   // 7일 평균 흐름
   const avg = (end) => { const w = (db.body || []).filter(b => Number(b.weight) > 0 && b.date <= end && (toD(end) - toD(b.date)) / DAY < 7).map(b => Number(b.weight)); return w.length >= 3 ? w.reduce((s, x) => s + x, 0) / w.length : null; };

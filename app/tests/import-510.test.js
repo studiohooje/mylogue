@@ -18,7 +18,7 @@ test('AI 답은 코드 블록이 여러 개여도, 20개가 넘어도 모두 읽
 test('기준 운동과 맞지 않는 종목은 넣지 않고 목록으로 알린다(옛 이름은 기준 운동으로)', () => {
   const p = buildImport([{type: 'workout', date: '2025-12-05', exercises: [{name: '이상한운동', sets: [{weight: 1, reps: 1}]}, {name: '스탠딩 래터럴 레이즈', sets: [{weight: 30, unit: 'kg', reps: 12}]}]}]);
   assert.deepEqual(p.unmatched, [{date: '2025-12-05', name: '이상한운동'}]);
-  assert.match(p.items[0].summary, /사이드 레터럴 레이즈 머신/);
+  assert.match(p.items[0].summary, /사이드 레터럴 레이즈/); // 5.13.53 '스탠딩 래터럴 레이즈'는 덤벨 동작으로
 });
 test('겹치는 날짜는 기본 건너뛰기, 덮어쓰기·둘 다 고를 수 있고, 한 묶음 통째로 되돌린다', () => {
   const p = buildImport(rawRecordsFromCSV(TEMPLATES['운동']).concat(rawRecordsFromCSV(TEMPLATES['식사'])));

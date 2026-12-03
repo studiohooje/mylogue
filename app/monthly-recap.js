@@ -7,12 +7,13 @@ import {prefsOf} from './prefs.js';
 import {workoutTotals} from './domain.js';
 import {dayScore, dayStatus} from './diet-trends.js';
 import {tracksOn} from './rest-rules.js';
+import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 export const GOOD_SCORE = 75;
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const p2 = n => String(n).padStart(2, '0');
 const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-const n1 = v => (Math.round(v * 10) / 10).toLocaleString('ko-KR');
+const n1 = v => kg1(v);
 const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + n1(Math.abs(v));
 const lastDay = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 const pace = (km, min) => { if(!(km > 0 && min > 0)) return null; const s = Math.round(min * 60 / km); return {sec: s, text: `${Math.floor(s / 60)}:${p2(s % 60)}`}; };

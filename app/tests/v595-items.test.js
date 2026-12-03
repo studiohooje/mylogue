@@ -183,8 +183,8 @@ test('5.12.5 체중 그래프: 변화(기본)·체중 전환, kg 눈금과 날�
   const w30 = Array.from({length: 30}, (_, i) => 80 - i * 0.05);
   const m = [{uid: 'a', name: '가', color: '#fff', share: {body: {kg: 78.6, w30}, meal: {empty: true}, work: {empty: true}}}];
   const c = mateDashHTML(m, {today: '2026-11-29'}), a = mateDashHTML(m, {today: '2026-11-29', wmode: 'abs'});
-  assert.match(c, /aria-label="7일 체중 변화"/); assert.match(c, />−1</); assert.match(c, /aria-pressed="true" data-mate-wmode="change"/);
-  assert.match(a, /aria-label="7일 체중"/); assert.match(a, />80</); assert.match(a, /aria-pressed="true" data-mate-wmode="abs"/);
+  assert.match(c, /aria-label="7일 체중 변화"/); assert.match(c, />−1\.0</); /* 5.13.53 몸 수치 소수 한 자리 */ assert.match(c, /aria-pressed="true" data-mate-wmode="change"/);
+  assert.match(a, /aria-label="7일 체중"/); assert.match(a, />80\.0</); assert.match(a, /aria-pressed="true" data-mate-wmode="abs"/);
   assert.match(mateDashHTML(m, {today: '2026-11-29', n: 30}), />11\/29</);
 });
 

@@ -3936,3 +3936,49 @@ main.open-ui>.mr-fold{margin-top:29px}
 
 /* 5.13.51 대표님: 얇은 줄(영양제·일정·수치) 아이콘을 조금 더 작게(28→24, 너무 작지 않게) — 가운데 축은 그대로 */
 .tl3-slim .tl3-ico{width:24px!important;height:24px!important;min-width:24px}.tl3-slim .tl3-ico svg{width:13px;height:13px}
+
+/* 5.13.53 필터 아이콘(캡슐 없이) — 글자와 같은 색, 세로 가운데 */
+.tl-filter{gap:4px!important}.tl-filter svg{width:16px;height:16px;flex:none}
+
+/* 5.13.53 메이트 방 '대화' 탭 안 읽은 수(대시보드 보는 중) */
+.md-bar2 .md-tabs.md-ut .md-unread{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#ff6b81;color:#fff;font-size:12px;font-weight:700;line-height:1;vertical-align:2px;font-variant-numeric:tabular-nums}
+@media(min-width:1000px){.md-bar2 .md-tabs.md-ut .md-unread{display:none}}
+
+/* 5.13.54 슈퍼세트(목업 v2 확정) */
+.ss-bar{margin:10px 0 12px;padding:10px 12px;border-radius:16px;border:1px solid #b9a6ff66;background:linear-gradient(135deg,#b9a6ff1f,#8ce4e012)}
+.ss-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ss-top b{font-size:13px;color:#b9a6ff;font-weight:700}.ss-top b em{font-style:normal;color:#cfd8ea;font-weight:600;margin-left:6px}
+.ss-top button{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid #ffffff26;background:transparent;color:#cfd8ea;font:inherit;font-size:13px}
+.ss-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ss-c{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 6px;border-radius:999px;border:1px solid #ffffff1f;background:#0e1629;color:#9fb0c6;font:inherit;font-size:14px;max-width:100%;word-break:keep-all}
+button.ss-c{cursor:pointer}
+.ss-c i{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:#ffffff14;font-style:normal;font-weight:700;font-size:13px;color:#cfd8ea}
+.ss-c.on{border-color:#b9a6ff;color:#fff;background:#b9a6ff26;box-shadow:0 0 0 2px #b9a6ff33}.ss-c.on i{background:#b9a6ff;color:#141a2e}
+.ss-c.done{color:#7d8aa3}.ss-c.done i{background:#8ce4e0;color:#10202a}
+.ss-c.skip{color:#7d8aa3;border-style:dashed;background:transparent}.ss-c.skip i{background:#ffffff0f;color:#7d8aa3}
+.ss-c.end{opacity:.55}.ss-c.end i{background:#8ce4e0;color:#10202a}
+.ss-c.empty{border-style:dashed;color:#7d8aa3}
+.ss-c small{margin-left:4px;font-size:12px;color:#9fb0c6}
+.ss-arr{color:#7d8aa3;font-size:14px}.ss-loop{color:#b9a6ff;font-size:16px;margin-left:2px}
+.q-pill.ss-chip{border-color:#b9a6ff!important;color:#b9a6ff!important}
+.ss-acts{display:flex;gap:8px;margin:10px 0 0}.ss-acts button{flex:1;min-height:44px;border-radius:12px;border:1px solid #ffffff1f;background:transparent;color:#cfd8ea;font:inherit;font-size:14px}
+.ss-acts button.end{color:#ffb4a8;border-color:#ff8f7a40}
+.ss-pickhead{margin:6px 0 12px;padding:12px;border-radius:16px;border:1px solid #b9a6ff66;background:#b9a6ff14}
+.ss-pickhead h4{margin:0 0 8px;font-size:16px;color:#fff}.ss-pickhead h4 small{font-size:13px;color:#9fb0c6;font-weight:500;margin-left:6px}
+.ss-pickdone{display:flex;gap:8px;margin-top:10px}.ss-pickdone button{flex:1;min-height:44px;border-radius:12px;font:inherit;font-size:15px;font-weight:700;border:0}
+.ss-pickdone .ok{background:#b9a6ff;color:#141a2e}.ss-pickdone .ok:disabled{opacity:.45}.ss-pickdone .no{background:#ffffff12;color:#cfd8ea;flex:0 0 30%}
+.ss-mgr-dim{position:fixed;inset:0;background:#0009;z-index:9000}
+.ss-mgr{position:fixed;left:0;right:0;bottom:0;z-index:9001;max-width:640px;margin:0 auto;padding:18px 18px calc(26px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#1b2740;border-top:1px solid #ffffff1f;color:#e8eefb}
+.ss-mgr h4{margin:0 0 12px;font-size:18px}
+.ss-mgr .ln{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid #ffffff12}
+.ss-mgr .ln i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#b9a6ff;color:#141a2e;font-style:normal;font-weight:700;font-size:14px}
+.ss-mgr .ln span{flex:1;font-size:16px}.ss-mgr .ln small{color:#9fb0c6;font-size:13px;margin-left:6px}
+.ss-mgr .add{width:100%;min-height:48px;margin:12px 0 14px;border-radius:12px;border:1px dashed #b9a6ff;background:transparent;color:#b9a6ff;font:inherit;font-size:15px;font-weight:600}
+.ss-mgr .lbl{font-size:14px;color:#9fb0c6;margin:0 0 8px}
+.ss-mgr .seg{display:flex;gap:6px;margin-bottom:16px}.ss-mgr .seg button{flex:1;min-height:44px;border-radius:12px;border:1px solid #ffffff1f;background:#0e1629;color:#cfd8ea;font:inherit;font-size:15px}
+.ss-mgr .seg button.on{border-color:#b9a6ff;background:#b9a6ff26;color:#fff;font-weight:700}
+.ss-mgr .end{width:100%;min-height:48px;border-radius:12px;border:0;background:#ff6b8120;color:#ff8fa0;font:inherit;font-size:15px;font-weight:600}
+.ss-grp{margin:0 0 14px;padding:12px 10px 4px 14px;border-radius:20px;border:1px solid #b9a6ff66;background:#b9a6ff0f}
+.ss-grp>.ss-gh{display:flex;align-items:center;gap:8px;margin:0 0 10px 2px;font-size:14px;color:#b9a6ff;font-weight:700}.ss-grp>.ss-gh small{color:#9fb0c6;font-weight:500;font-size:13px}
+.ss-grp .wd-ex{margin-bottom:10px}
+.ss-tag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:#b9a6ff26;color:#b9a6ff;font-size:12px;font-weight:700;vertical-align:1px}

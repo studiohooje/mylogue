@@ -10,6 +10,7 @@ import {cloudState} from './cloud-sync.js';
 import {isAdminUser} from './admin.js';
 import {PG_ICON} from './page-more.js';
 import {ensurePush, syncSuppPush, suppDonePush} from './push.js';
+import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const p2 = n => String(n).padStart(2, '0');
@@ -59,12 +60,12 @@ export function extraRows(db, date, today){
   }
   if(extraOn(db, 'drink') && f.drink) for(const x of log.drink) out.push({at: at(x.time), html: slimRow({cls: 'tl3-drink', ico: svg('drink'), color: DRINK, title: '음주', sub: `${x.kind} ${x.amount}${x.unit}`, time: x.time, more: `data-xs-open="drink" data-xs-id="${esc(x.id)}" data-xs-date="${esc(date)}"`})});
   if(labOn(db, 'bowel') && f.bowel) for(const x of log.bowel) out.push({at: at(x.time), html: slimRow({cls: 'tl3-gut', ico: svg('gut'), color: OCHRE, title: '장 리듬', time: x.time, more: `data-xs-open="bowel" data-xs-id="${esc(x.id)}" data-xs-date="${esc(date)}"`})});
-  if(f.body) for(const b of (db.body || []).filter(x => x.date === date && Number(x.weight) > 0)){ const t = String(b.loggedAt || '').slice(11, 16) || '07:00'; out.push({at: at(t), html: slimRow({cls: 'tl3-body-w', ico: svg('scale'), color: '#8ce4e0', title: '수치', sub: `${b.weight}kg${b.bodyFat != null ? ` · 체지방 ${b.bodyFat}%` : ''}`, time: t, more: `data-body-edit="${esc(b.id)}"`})}); }
+  if(f.body) for(const b of (db.body || []).filter(x => x.date === date && Number(x.weight) > 0)){ const t = String(b.loggedAt || '').slice(11, 16) || '07:00'; out.push({at: at(t), html: slimRow({cls: 'tl3-body-w', ico: svg('scale'), color: '#8ce4e0', title: '수치', sub: `${kg1(b.weight)}kg${b.bodyFat != null ? ` · 체지방 ${kg1(b.bodyFat)}%` : ''}`, time: t, more: `data-body-edit="${esc(b.id)}"`})}); }
   return out;
 }
 // 타임라인 머리 오른쪽: 필터 · (일정 ›) · 장 리듬 ›
 /* 5.13.46 대표님: 캡슐 없이 글자로, 순서는 +장 리듬 · 필터 · 일정 › */
-export const headerExtrasHTML = db => `<button type="button" class="tl-filter" data-xs-open="filter" aria-label="타임라인에 보일 것 고르기">필터</button>`;
+export const headerExtrasHTML = db => `<button type="button" class="tl-filter" data-xs-open="filter" aria-label="타임라인에 보일 것 고르기">${svg('filter')}필터</button>`; /* 5.13.53 대표님: 캡슐만 없애고 필터 아이콘은 남김 */
 export const headerBowelHTML = db => labOn(db, 'bowel') ? '<button type="button" class="tl-gut-link" data-xs-open="bowel" aria-label="장 리듬 남기기">+장 리듬</button>' : '';
 
 // ── 입력 메뉴에 더할 항목 ──

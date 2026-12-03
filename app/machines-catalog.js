@@ -25,14 +25,16 @@ export const GENERIC_MACHINES = ([
  M('leg-curl-seated','시티드 레그 컬','시티드 레그 컬','stack','both'),
  M('leg-curl-lying','라잉 레그 컬','라잉 레그 컬','stack','both',['엎드려 레그 컬']),
  M('leg-curl-standing','스탠딩 레그 컬','스탠딩 레그 컬','stack','single'),
- M('leg-curl-kneeling','니링 레그 컬 (무릎 꿇는 방식)','스탠딩 레그 컬','plate','single',['니링 레그 컬']),
+ M('leg-curl-kneeling','니링 레그 컬 (무릎 꿇는 방식)','니링 레그 컬','plate','single'), /* 5.13.53 대표님: 기준 운동 세분화 */
  M('hip-abduction','힙 어브덕션 (아웃타이)','힙 어브덕션','stack','both'),
+ M('hip-abduction-standing','스탠딩 힙 어브덕션','스탠딩 힙 어브덕션 머신','stack','single'), /* 5.13.53 대표님: 기준 운동 세분화 */
  M('hip-adduction','힙 어덕션 (이너타이)','힙 어덕션','stack','both'),
  M('hip-thrust','힙 쓰러스트 머신','힙 쓰러스트 머신','plate','both',['글루트 드라이브']),
  M('glute-kickback','글루트 킥백 머신','글루트 킥백 머신','stack','single'),
  M('multi-hip','멀티 힙','멀티 힙','stack','single'),
  M('reverse-hyper','리버스 하이퍼','리버스 하이퍼','plate','both'),
  M('ghd','글루트 햄 디벨로퍼 (GHD)','글루트 햄 레이즈','body','both'),
+ M('nordic-assist','어시스트 노르딕 햄 컬','어시스트 노르딕 햄 컬','body','both'), /* 5.13.53 대표님: 기준 운동 세분화 */
  M('calf-standing','스탠딩 카프 레이즈 머신','스탠딩 카프 레이즈 머신','stack','both'),
  M('calf-seated','시티드 카프 레이즈 머신','시티드 카프 레이즈','plate','both'),
  M('donkey-calf','동키 카프 레이즈 머신','동키 카프 레이즈','plate','both'),
@@ -44,6 +46,8 @@ export const GENERIC_MACHINES = ([
  M('incline-press-iso','아이소래터럴 인클라인 프레스 (원판식)','인클라인 체스트 프레스 머신','plate','iso'),
  M('decline-press','디클라인 체스트 프레스','디클라인 체스트 프레스 머신','plate','iso'),
  M('pec-deck','펙덱 (체스트 플라이)','펙덱 플라이','stack','both',['버터플라이']),
+ M('chest-fly-incline','인클라인 펙덱 플라이','인클라인 펙덱 플라이','stack','both'), /* 5.13.53 대표님: 기준 운동 세분화 */
+ M('chest-fly-standing','스탠딩 체스트 플라이 머신','스탠딩 체스트 플라이 머신','stack','both'),
  M('cable-crossover','케이블 크로스오버','케이블 크로스오버','cable','both',['듀얼 케이블']),
  M('dip-assist','어시스트 딥스·풀업 머신','어시스트 딥스','body','both',[],'보조 무게가 클수록 쉬워요(적은 숫자가 더 무거운 운동).'),
  // 등
@@ -58,18 +62,21 @@ export const GENERIC_MACHINES = ([
  M('pullup-assist','어시스트 풀업 머신','어시스트 풀업','body','both',[],'보조 무게가 클수록 쉬워요.'),
  M('back-extension','백 익스텐션 (로만체어)','백 익스텐션','body','both',['45도 백 익스텐션']),
  M('lower-back','로어 백 (시티드 백 익스텐션)','시티드 백 익스텐션 머신','stack','both'),
- M('pullover','풀오버 머신','스트레이트 암 풀다운','stack','both'),
+ M('pullover','풀오버 머신','풀오버 머신','stack','both'), /* 5.13.53 대표님: 기준 운동 세분화 — 케이블 스트레이트 암 풀다운과 나눔 */
  // 어깨
  M('shoulder-press','숄더 프레스 (스택식)','숄더 프레스 머신','stack','both'),
  M('shoulder-press-iso','아이소래터럴 숄더 프레스 (원판식)','숄더 프레스 머신','plate','iso'),
  M('lateral-raise','레터럴 레이즈 머신','사이드 레터럴 레이즈 머신','stack','both'),
+ M('lateral-raise-standing','스탠딩 레터럴 레이즈 머신','스탠딩 레터럴 레이즈 머신','stack','both'), /* 5.13.53 대표님: 기준 운동 세분화 */
  M('rear-delt','리어 델트 (리버스 펙덱)','리버스 펙덱','stack','both'),
  M('shrug','슈러그 머신','머신 슈러그','plate','both'),
  M('cable-station','케이블 스테이션 (단일)','케이블 레터럴 레이즈','cable','single'),
  // 팔
  M('biceps-curl','바이셉스 컬 머신 (시티드)','머신 바이셉스 컬','stack','both',['암 컬 머신']),
+ M('biceps-curl-overhead','오버헤드 바이셉스 컬 머신','오버헤드 바이셉스 컬 머신','stack','both'), /* 5.13.53 대표님: 기준 운동 세분화 */
  M('preacher-curl','프리처 컬 머신','머신 프리처 컬','stack','both',['바이셉스 컬 머신']),
  M('tricep-ext','트라이셉스 익스텐션 머신','트라이셉스 익스텐션 머신','stack','both'),
+ M('tricep-ext-overhead','오버헤드 트라이셉스 익스텐션 머신','오버헤드 트라이셉스 익스텐션 머신','stack','both'), /* 5.13.53 대표님: 기준 운동 세분화 */
  M('seated-dip','시티드 딥 머신','트라이셉스 딥 머신','stack','both'),
  M('cable-pushdown','케이블 푸시다운 (케이블 스테이션)','케이블 푸시다운','cable','both'),
  // 복근
@@ -84,7 +91,7 @@ const T = {
  'leg-press-45':[['quads','glutes'],['hamstrings','adductors']], 'leg-press-seated':[['quads','glutes'],['hamstrings']], 'leg-press-iso':[['quads','glutes'],['hamstrings','adductors']], 'leg-press-vertical':[['quads','glutes'],['hamstrings']],
  'power-squat':[['quads','glutes'],['hamstrings','adductors']], 'hack-squat':[['quads'],['glutes','adductors']], 'hack-press':[['quads','glutes'],['adductors']], 'v-squat':[['quads','glutes'],['adductors']], 'belt-squat':[['quads','glutes'],['adductors']],
  'leg-extension':[['quads'],[]], 'leg-extension-iso':[['quads'],[]], 'leg-curl-seated':[['hamstrings'],['calves']], 'leg-curl-lying':[['hamstrings'],['calves','glutes']], 'leg-curl-standing':[['hamstrings'],['calves']], 'leg-curl-kneeling':[['hamstrings'],['glutes','calves']],
- 'hip-abduction':[['glutes'],[]], 'hip-adduction':[['adductors'],[]], 'hip-thrust':[['glutes'],['hamstrings','adductors']], 'glute-kickback':[['glutes'],['hamstrings']], 'multi-hip':[['glutes','adductors'],['abs']],
+ 'hip-abduction':[['glutes'],[]], 'hip-abduction-standing':[['glutes'],['abs']], 'nordic-assist':[['hamstrings'],['glutes','calves']], 'chest-fly-incline':[['chest'],['shoulders']], 'chest-fly-standing':[['chest'],['shoulders']], 'lateral-raise-standing':[['shoulders'],[]], 'tricep-ext-overhead':[['triceps'],[]], 'biceps-curl-overhead':[['biceps'],[]], 'hip-adduction':[['adductors'],[]], 'hip-thrust':[['glutes'],['hamstrings','adductors']], 'glute-kickback':[['glutes'],['hamstrings']], 'multi-hip':[['glutes','adductors'],['abs']],
  'reverse-hyper':[['glutes','hamstrings'],['erectors']], 'ghd':[['hamstrings','glutes'],['erectors','calves']], 'calf-standing':[['calves'],[]], 'calf-seated':[['calves'],[]], 'donkey-calf':[['calves'],[]],
  'chest-press':[['chest'],['shoulders','triceps']], 'chest-press-iso':[['chest'],['shoulders','triceps']], 'chest-press-wide':[['chest'],['shoulders']], 'incline-press':[['chest','shoulders'],['triceps']], 'incline-press-iso':[['chest','shoulders'],['triceps']],
  'decline-press':[['chest'],['triceps','shoulders']], 'pec-deck':[['chest'],['shoulders']], 'dip-assist':[['triceps','chest'],['shoulders']],
@@ -127,6 +134,7 @@ export const brandsOf = genericId => { wantBrands(); return BUILTIN_BRANDS.filte
 // 같은 머신으로 하는 다른 종목들(3.14.1 전수 점검). 케이블 운동은 듀얼 케이블·단일 스테이션 둘 다 가능.
 const CABLE = ['cable-crossover','cable-station'];
 const ALSO = {
+ /* 5.13.53 대표님(뉴텍 스탠딩 플라이 체스트&백): 서서 하는 플라이 머신은 돌아서서 리어 델트(등·어깨 뒤)도 함 */'리버스 펙덱':['chest-fly-standing'],
  '레그 프레스':['leg-press-seated','leg-press-vertical'], '체스트 프레스':['chest-press-iso','chest-press-wide'], '싱글 레그 프레스':['leg-press-45','leg-press-seated','leg-press-iso'], '레그 프레스 카프 레이즈':['leg-press-45','leg-press-seated'],
  '레그 컬':['leg-curl-seated','leg-curl-lying','leg-curl-standing','leg-curl-kneeling'], '카프 레이즈':['calf-standing','calf-seated','donkey-calf','smith'],
  '랫풀다운':['lat-pulldown-iso'], '클로즈그립 랫풀다운':['lat-pulldown'], '언더그립 랫풀다운':['lat-pulldown'], '원암 케이블 랫풀다운':['lat-pulldown','cable-station'],
@@ -134,7 +142,7 @@ const ALSO = {
  '케이블 플라이':['cable-crossover'], '로우 투 하이 케이블 플라이':['cable-crossover'], '케이블 체스트 프레스':['cable-crossover'], '케이블 딥스':['cable-crossover'] /* 5.13.48 양쪽 위 도르래 */,
  '케이블 크런치':CABLE, '케이블 킥백':CABLE, '케이블 힙 어브덕션':CABLE, '케이블 리어 델트 플라이':['cable-crossover','rear-delt'], '케이블 프론트 레이즈':CABLE,
  '케이블 컬':CABLE, '로프 푸시다운':['cable-pushdown','cable-station'], '원암 케이블 푸시다운':['cable-pushdown','cable-station'], '케이블 푸시다운':['cable-station'],
- /* 5.13.29 대표님: 케이블로 암 풀다운하려는데 풀오버 머신만 나왔다 */'스트레이트 암 풀다운':[...CABLE,'lat-pulldown'], '프론트 로우':['row-iso'], '와이드 풀다운':['lat-pulldown-iso'], '케이블 트라이셉스 익스텐션':CABLE, '케이블 우드찹':CABLE, '팔로프 프레스':CABLE, '페이스 풀':CABLE, '케이블 레터럴 레이즈':['cable-crossover'],
+ /* 5.13.29 대표님: 케이블로 암 풀다운하려는데 풀오버 머신만 나왔다 */'스트레이트 암 풀다운':[...CABLE,'lat-pulldown','pullover']/* 5.13.53 풀오버 머신은 제 종목이 됐지만 5.13.29대로 이 종목에서도 고를 수 있게 */, '프론트 로우':['row-iso'], '와이드 풀다운':['lat-pulldown-iso'], '케이블 트라이셉스 익스텐션':CABLE, '케이블 우드찹':CABLE, '팔로프 프레스':CABLE, '페이스 풀':CABLE, '케이블 레터럴 레이즈':['cable-crossover'],
  '스미스 벤치프레스':['smith'], '스미스 인클라인 프레스':['smith'], '스미스 런지':['smith'], '스미스 숄더 프레스':['smith'],
  // 5.0.5 세분화 종목
  '로우 로우 머신':['low-row'], /* 2026-11-27 겸용 기구: 어시스트 딥스·풀업 한 대, 힙 어덕션·어브덕션 콤보 */'어시스트 풀업':['pullup-assist','dip-assist'], '힙 어덕션':['hip-adduction','hip-abduction'], '와이드 그립 머신 로우':['row-iso','row-machine'], '내로우 그립 머신 로우':['row-iso','row-machine'], '풀오버 머신':['pullover'], '펜듈럼 스쿼트':['v-squat'], '리버스 핵 스쿼트':['hack-squat'], '아이소래터럴 인클라인 체스트 프레스':['incline-press-iso'], '아이소래터럴 디클라인 체스트 프레스':['decline-press'], '머신 바이셉스 컬':['biceps-curl','preacher-curl'],
@@ -321,6 +329,8 @@ export const machineNamesFor = exerciseId => [...(exNameIndex().get(exerciseId) 
 export function exerciseOfMachine(m, workouts = []){
  const id = String(m?.id || ''), own = ownExerciseOf(m); if(own) return own;
  for(const w of [...workouts].sort((a, b) => String(b.date).localeCompare(String(a.date)))) for(const e of w.exercises || []) if(e.machineId === id && e.exerciseId) return e.exerciseId;
+ /* 5.13.53 대표님: 케이블 스테이션은 여러 운동을 하는 기구라 기본 종목을 정하지 않음(쓴 적 있으면 위에서 그 종목) */
+ if((m?.baseId || m?.id) === 'gm:cable-station') return ownExerciseOf(m) || '';
  return ownExerciseOf(m) || machineExerciseId(genericMachine(m?.baseId) || m) || '';
 }
 setMachineNames(id => machineNamesFor(id));

@@ -1,3 +1,4 @@
+import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 // 4.17.0 흔들림 설명기: 오늘 아침 체중이 어제와 0.3kg 넘게 달라졌을 때, 어제 기록에서 원인 후보를 찾아 설명한다.
 // 원칙: 확실하지 않으면 '아마'로, 살이 아니라 물·음식 무게일 가능성을 먼저. 꾸짖지 않는다.
 const DAY = 86400000;
@@ -31,7 +32,7 @@ export function weightWhy(db, today) {
     const ak = avg('kcal'); if (ak && s.n >= 2 && s.kcal < ak - 400) reasons.push('어제 평소보다 적게 먹었어요. 음식 무게가 줄어든 몫이 커요.');
     if (s.sodium != null && s.sodium < 1500) reasons.push('어제 싱겁게 먹었어요. 붙잡고 있던 물이 빠졌을 수 있어요.');
   }
-  const head = diff > 0 ? `어제보다 ${diff}kg 늘었어요.` : `어제보다 ${Math.abs(diff)}kg 줄었어요.`;
+  const head = diff > 0 ? `어제보다 ${kg1(diff)}kg 늘었어요.` : `어제보다 ${kg1(Math.abs(diff))}kg 줄었어요.`;
   const tail = diff > 0 ? '하루 사이 변화는 대부분 물과 음식 무게라 2~3일이면 돌아오는 경우가 많아요. 7일 평균을 봐 주세요.' : '하루 사이 변화라 너무 기뻐하거나 실망하지 않아도 돼요. 7일 평균이 진짜 흐름이에요.';
   return {diff, head, reasons: reasons.slice(0, 3), tail, sure: reasons.length > 0};
 }

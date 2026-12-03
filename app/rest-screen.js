@@ -77,7 +77,7 @@ export function nearWeights(w, unit = "kg", equipment = ""){
   for (let k = -2; out.length < 6 && k < 12; k++){ const x = Math.round((v + k * step) * 100) / 100; if (x > 0) out.push(x); }
   return out;
 }
-export function restScreenHTML(db, s, {selected, machine, catalog = [], recent = [], lastSession, exKeyOf, machOpts = null, machName = null}){
+export function restScreenHTML(db, s, {selected, machine, catalog = [], recent = [], lastSession, exKeyOf, machOpts = null, machName = null, ssBar = ''}){
   const mode = restMode(db), n = s.next, panel = s.restPanel || 'main';
   const exOf = id => catalog.find(x => (x.id || x.name) === id) || recent.find(x => x.exerciseId === id) || null;
   const nextEx = exOf(n.exerciseId) || selected, same = n.exerciseId === s.exerciseId;
@@ -91,11 +91,11 @@ export function restScreenHTML(db, s, {selected, machine, catalog = [], recent =
   /* 2026-11-28 대표님: 다음 세트의 머신(소분류)을 맨 위에 보이고 작은 버튼으로 바꾸기 — 자동 지정(마지막에 쓴 머신)은 그대로 */const opts = machOpts ? machOpts(n.exerciseId) : [], mName = machName ? machName(n.machineId) : '';
   const machLine = (back) => opts.length || n.machineId ? `<div class="rt-mach"><span>${esc(mName || '머신 지정 안 함')}</span><button type="button" class="rt-mach-btn" data-rest-mach-open="${back}">바꾸기</button></div>` : '';
   const kindTag = n.kind === 'warm' ? '<em class="q-wm-tag warm">웜업</em>' : '';
-  const nextNo = same ? doneHere + 1 : 1;
+  /* 5.13.54 다른 종목으로 넘어갈 때도 그 종목을 오늘 한 만큼 다음 번호(슈퍼세트 2라운드 = 2세트) */const nextNo = same ? doneHere + 1 : s.sets.filter(x => x.exerciseId === n.exerciseId && !x.timed).length + 1;
   /* 5.1.0 방금 한 세트(고치기) — 다음 세트 준비와 완전히 따로 */const lastCard = last ? `<div class="rt-last"><span><small>방금 한 세트</small><b>${doneHere}세트 · ${lt(last)} × ${last.reps}회${setSideTag(last)}${last.type === '웜업' ? ' <em class="q-wm-tag warm">웜업</em>' : ''}</b></span><button type="button" class="button small secondary" data-rest-panel="fix">고치기</button></div>` : '';
   const summary = `<div class="rt-summary"><div><b>${same ? `${esc(nextEx?.name || '')} · ${doneHere + 1}세트` : `다음 운동 · ${esc(nextEx?.name || '')}`} ${kindTag}</b><small>${same ? lt(n) : `${fmt(n.weight)}${unitText(n.unit)}`} × ${n.reps}회${setSideTag(n)}</small></div>${tag}</div>`;
   /* 2026-11-27 대표님(목업 승인): 휴식 화면 설명 줄·같은 말 반복 뺌 */
-  const fire = `<button type="button" class="rt-fire" id="rest-go"><span class="rt-fire-ico" aria-hidden="true">🔥</span><span><b>${mode === 'off' ? '다음 세트 시작' : '휴식 끝, 다음 세트 시작'}</b></span></button>`;
+  const fire = `<button type="button" class="rt-fire" id="rest-go"><span class="rt-fire-ico" aria-hidden="true">🔥</span><span><b>${s.ss && s.ssRoundEnd ? (mode === 'off' ? `${s.ss.round}라운드 시작` : `휴식 끝, ${s.ss.round}라운드 시작`) : mode === 'off' ? '다음 세트 시작' : '휴식 끝, 다음 세트 시작'}</b></span></button>`;
   /* 5.13.31 대표님(목업 확정): 초시계 양옆에 같은 모양 두 칸 — 왼쪽 실선 '방금 한 세트'(누르면 고치기), 오른쪽 점선 '다음 세트'(누르면 무게·횟수·다른 운동).
      시간 설정은 한 줄(−10초·1분·1분30초·2분·3분·+10초). 아래 따로 있던 방금 세트·다음 세트·바꾸기 줄은 칸 안으로 */
   const capL = last ? `<button type="button" class="rt-cap" data-rest-panel="fix" aria-label="방금 한 ${doneHere}세트 고치기"><small>방금 한 세트</small><b>${doneHere}세트</b><span>${lt(last)} × ${last.reps}회${setSideTag(last)}</span>${last.type === '웜업' ? '<em class="q-wm-tag warm">웜업</em>' : ''}<i>고치기 ›</i></button>` : '<span class="rt-cap empty"></span>';
@@ -142,7 +142,7 @@ export function restScreenHTML(db, s, {selected, machine, catalog = [], recent =
   } else {
     body = ''; /* 2026-11-27 대표님: '이 종목 그만하고 종목 다시 고르기'는 '다른 운동으로'와 중복이라 뺌 */
   }
-  return `<div class="rest-screen mode-${mode}">${head}${top}<section class="rt-bottom">${body}</section>${panel === 'main' ? fire : ''}</div>`;
+  return `<div class="rest-screen mode-${mode}">${head}${ssBar}${top}<section class="rt-bottom">${body}</section>${panel === 'main' ? fire : ''}</div>`;
 }
 
 // 1초에 4번: 숫자·초침·진행 고리를 다시 그리고, 지정한 시간이 되면 한 번 알린다(다시 그리지 않음)

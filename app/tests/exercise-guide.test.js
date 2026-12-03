@@ -8,7 +8,7 @@ import {EXERCISE_ENRICH} from '../exercise-enrich.js';
 import {knowHTML} from '../exercise-knowledge.js';
 
 const ex = n => EXERCISE_CATALOG.find(x => x.name === n);
-test('머신 종류 59개 모두 사용법(맞추기·동작·돌아오기) 3단계', () => {
+test('머신 종류 모두 사용법(맞추기·동작·돌아오기) 3단계', () => {
   for (const g of GENERIC_MACHINES) assert.equal(MACHINE_GUIDE[g.id]?.length, 3, g.id);
   assert.equal(Object.keys(MACHINE_GUIDE).length, GENERIC_MACHINES.length);
 });
@@ -54,5 +54,5 @@ test('바꿔 할 운동은 같은 움직임 안에서(옆·뒤 어깨, 레그 �
   assert.ok(!alt('인클라인 벤치프레스').some(n => /디클라인 (벤치|덤벨|체스트)/.test(n)));
   assert.equal(familyOf('버티컬 레그 프레스'), '레그 프레스');
   assert.equal(familyOf('할로우 바디 홀드'), '몸통 버티기');
-  assert.equal(alt('레그 컬').at(-1), '노르딕 햄스트링 컬'); // 어려운 동작은 뒤로
+  assert.equal(alternativesFor('레그 컬', {limit: 5}).map(x => x.name).at(-1), '노르딕 햄스트링 컬'); // 5.13.53 니링 레그 컬이 늘어 넉넉히 보고 // 어려운 동작은 뒤로
 });

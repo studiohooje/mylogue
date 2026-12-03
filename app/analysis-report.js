@@ -5,6 +5,7 @@ import {workoutTotals, setWeightKg, estimate1RM} from './domain.js';
 import {anatomySvg, MUSCLE_LABELS} from './exercise-ui.js';
 import {EXERCISE_CATALOG} from './catalog.js';
 import {lineChart} from './band-chart.js';
+import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 
 const h = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n0 = (v, d=0) => Number(v||0).toLocaleString('ko-KR', {maximumFractionDigits:d});
@@ -103,7 +104,7 @@ export function reportHTML(r, {exerciseOptions=[], grass='', only=null}={}){
  const suv = Math.round(r.month.volume/2000);
  /* 5.3.0 전수 검사: 위 표와 같은 숫자라 접어 두고, 공유할 때 펼친다 */const card = `<details class="ar-share-fold"><summary>📤 ${h(r.month.label)} 리포트 카드 만들기 <small>이미지로 저장해 공유</small></summary><section class="ar-card ar-share" id="ar-share-card"><p class="ar-eyebrow">${h(r.month.label)} 리포트 카드</p><p class="ar-big">이번 달 들어 올린 무게</p><p class="ar-huge">${tons(r.month.volume)}</p>${suv>=1?`<p>= 중형 SUV ${suv}대 🚙</p>`:''}<p class="ar-hint">새 기록 ${r.month.prs}개${r.month.topEx?` · 가장 많이 한 운동 ${h(r.month.topEx)}`:''}</p><button type="button" class="button secondary" id="ar-share">이미지로 저장</button></section></details>`;
  const d = r.diet;
- const diet = `<section class="ar-card"><div class="ar-head"><b>식단·수치와 함께 보기</b><small>최근 30일</small></div><p>${d.goal?`단백질 목표를 채운 날 <b>${d.proteinHit}/${d.mealDays||0}일</b>`:'단백질 목표를 정하면 채운 날을 세어 줘요'}${d.smmChange!==null?(d.smmChange===0?' · 골격근량 변화 없음':` · 골격근량 <b class="${d.smmChange>0?'up':'down'}">${d.smmChange>0?'+':''}${n0(d.smmChange,1)}kg</b>`):''}</p>${d.bodyPts.length>=2?lineChart({vals:d.bodyPts.map(b => b.skeletalMuscle), color:'#6fd6a3', h:80, tips:d.bodyPts.map(b => `<span class="d">${Number(b.date.slice(5,7))}/${Number(b.date.slice(8,10))}</span><b>골격근량 ${n0(b.skeletalMuscle,1)}kg</b>`), label:'최근 30일 골격근량 그래프'}):'<p class="ar-hint">인바디(골격근량)를 두 번 이상 기록하면 운동·식단과 함께 변화를 보여 줘요.</p>'}</section>`;
+ const diet = `<section class="ar-card"><div class="ar-head"><b>식단·수치와 함께 보기</b><small>최근 30일</small></div><p>${d.goal?`단백질 목표를 채운 날 <b>${d.proteinHit}/${d.mealDays||0}일</b>`:'단백질 목표를 정하면 채운 날을 세어 줘요'}${d.smmChange!==null?(d.smmChange===0?' · 골격근량 변화 없음':` · 골격근량 <b class="${d.smmChange>0?'up':'down'}">${d.smmChange>0?'+':''}${n0(d.smmChange,1)}kg</b>`):''}</p>${d.bodyPts.length>=2?lineChart({vals:d.bodyPts.map(b => b.skeletalMuscle), color:'#6fd6a3', h:80, tips:d.bodyPts.map(b => `<span class="d">${Number(b.date.slice(5,7))}/${Number(b.date.slice(8,10))}</span><b>골격근량 ${kg1(b.skeletalMuscle)}kg</b>`), label:'최근 30일 골격근량 그래프'}):'<p class="ar-hint">인바디(골격근량)를 두 번 이상 기록하면 운동·식단과 함께 변화를 보여 줘요.</p>'}</section>`;
  // 5.0.4 only: 분석 페이지는 리포트 카드만(나머지는 운동 페이지로)
  const parts = {story, recover, prs, growth, balance, heat, card, diet};
  return `<div class="ar">${(only || Object.keys(parts).filter(k => k !== 'card')).map(k => parts[k] || '').join('')}</div>`; // 5.4.7 예전 리포트 카드는 기본 목록에서 뺌

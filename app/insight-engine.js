@@ -5,13 +5,14 @@ import {mealTotals, actualDB} from './domain.js';
 import {recoveryLeft} from './timeline-view.js';
 import {scaleRecords, inbodyRecords} from './body-series.js';
 import {rotOf, forecast, slotTitle} from './workout-rotation.js';
+import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const add = (s, n) => { const d = new Date(`${s}T12:00:00`); d.setDate(d.getDate() + n); return ymd(d); };
 const wdOf = s => new Date(`${s}T12:00:00`).getDay();
 const r1 = v => Math.round(v * 10) / 10;
-const fx = v => { const x = r1(Math.abs(v)); return Number.isInteger(x) ? String(x) : x.toFixed(1); };
+const fx = v => kg1(Math.abs(v));
 const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fx(v);
 const avg = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 // 받침 있으면 a(이·은), 없으면 b(가·는)

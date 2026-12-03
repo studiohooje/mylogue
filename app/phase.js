@@ -4,6 +4,7 @@ const md = d => { const x = new Date(`${d}T12:00:00`); if (isNaN(x)) return Stri
 // 유형마다 다른 질문으로 목표치와 기간을 정하고, 매일의 체중·인바디 변화에 맞춰 조용히 제안한다. 끝나면 '페이즈 회고'.
 // 저장: settings.phase(진행 중 하나), settings.phaseHistory(끝난 것). 설정 동기화 칸을 그대로 쓴다.
 import {shareButtonsHTML} from './share-cards.js';
+import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 const DAY = 86400000;
 const toD = s => new Date(String(s).slice(0, 10) + 'T12:00:00');
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -12,7 +13,7 @@ const days = (a, b) => Math.round((toD(b) - toD(a)) / DAY);
 const r1 = n => Math.round(n * 10) / 10;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const num = v => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
-const sign = n => `${n > 0 ? '+' : ''}${r1(n)}`;
+const sign = n => `${n > 0 ? '+' : ''}${kg1(n)}`;
 
 // 유형: 질문(fields), 식단 목표 방향(goal: 식단 문답의 lose/maintain/gain), 기본 칼로리 차이(delta)
 export const PHASE_TYPES = [
@@ -175,7 +176,7 @@ export function phaseAdvice(db, today) {
   if (DIET_LIKE.has(t)) {
     const rate = -s.weightChange / (s.day / 7);
     if (p.startWeight && rate > p.startWeight * 0.01) out.push({kind: 'fast', text: `생각보다 빨리 빠지고 있어요(주 ${r1(rate)}kg). 근육을 지키려면 하루 100~200kcal 더 먹거나 단백질을 챙겨도 괜찮아요.`});
-    else if (s.day >= 21 && diff > Math.max(0.5, Math.abs(s.expected) * 0.4) && !(p.startWeight && rate >= p.startWeight * 0.005)) out.push({kind: 'slow', text: `계획보다 ${r1(diff)}kg 덜 빠졌어요. 하루 100~150kcal를 줄이거나 걷기를 조금 늘려 보는 정도면 충분해요.`});
+    else if (s.day >= 21 && diff > Math.max(0.5, Math.abs(s.expected) * 0.4) && !(p.startWeight && rate >= p.startWeight * 0.005)) out.push({kind: 'slow', text: `계획보다 ${kg1(diff)}kg 덜 빠졌어요. 하루 100~150kcal를 줄이거나 걷기를 조금 늘려 보는 정도면 충분해요.`});
     else out.push({kind: 'on', text: `계획대로 가고 있어요. 지금 ${sign(s.weightChange)}kg.`});
     if (s.muscleChange != null && s.muscleChange <= -0.8) out.push({kind: 'muscle', text: `골격근량이 ${s.muscleChange}kg 줄었어요. 단백질(체중 1kg당 1.6g 안팎)과 근력운동을 우선해요.`});
   } else if (GAIN_LIKE.has(t)) {
@@ -257,7 +258,7 @@ export function phaseWizardHTML(st, db, today) {
   if (st.step === 'recap') return `${recapHTML(st.recap)}${shareButtonsHTML('phase')}<div class="onb-btns"><button type="button" class="button" id="ph-after-recap">다음 페이즈 정하기</button><button type="button" class="button secondary" id="ph-close">닫기</button></div>`;
   if (st.step === 'type') return `<div class="onb gw"><p class="onb-q">지금 어떤 페이즈예요?</p><p class="onb-s">페이즈마다 목표와 기간을 정하고, 기록에 맞춰 제안해 드려요.</p>${err}<div class="onb-opts">${PHASE_TYPES.map(t => `<button type="button" class="onb-opt ${st.type === t.id ? 'on' : ''}" data-ph-type="${t.id}"><span><b>${t.name}</b><small>${t.short}</small></span></button>`).join('')}</div></div>`;
   const t = typeOf(st.type), n = st.now, chk = planCheck(st);
-  if (st.step === 'target') return `<form id="ph-form" class="onb gw"><p class="onb-q">${t.name} 목표</p><p class="onb-s">지금 ${n.weight ? `체중 ${n.weight}kg` : '체중 기록 없음'}${n.fatPct ? ` · 체지방률 ${n.fatPct}%` : ''}${n.muscle ? ` · 골격근량 ${n.muscle}kg` : ''}</p>${err}
+  if (st.step === 'target') return `<form id="ph-form" class="onb gw"><p class="onb-q">${t.name} 목표</p><p class="onb-s">지금 ${n.weight ? `체중 ${kg1(n.weight)}kg` : '체중 기록 없음'}${n.fatPct ? ` · 체지방률 ${n.fatPct}%` : ''}${n.muscle ? ` · 골격근량 ${n.muscle}kg` : ''}</p>${err}
     ${t.fields.map(([k, label, unit, min, max, step, opt]) => `<label class="field" for="ph-${k}">${label}${opt ? ' <small>선택</small>' : ''}<span class="field-unit"><input id="ph-${k}" name="${k}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${st.answers[k] ?? ''}"><em>${unit}</em></span></label>`).join('')}
     <fieldset class="ph-weeks"><legend>기간</legend><div class="chip-row">${t.weeks.map(w => `<button type="button" class="chip ${Number(st.weeks) === w ? 'on' : ''}" data-ph-weeks="${w}" aria-pressed="${Number(st.weeks) === w}">${w}주</button>`).join('')}<label class="field inline" for="ph-weeks-in">직접 <input id="ph-weeks-in" name="weeks" type="number" min="2" max="52" value="${esc(st.weeks)}"> 주</label></div></fieldset>
     <label class="field" for="ph-start">시작일<input id="ph-start" name="start" type="date" value="${esc(st.start || today)}"></label>

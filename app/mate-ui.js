@@ -29,6 +29,7 @@ import {aiRequest, aiConnected} from './ai-client.js';
 import {TAG_RE, tagProblem, loadMyTag, myTagCached, tagAvailable, setMyTag, inviteByTag, listDirectInvites, dropDirectInvite} from './mytag.js';
 import {newProfileEdit} from './profile.js';
 import {openAuth, authInlineHTML, rememberInvite, pendingInvite, clearPendingInvite} from './auth-ui.js';
+import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const eul = w => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '을' : '를');
@@ -88,14 +89,14 @@ async function loadRoom(id){
     const fresh = await getRoom(id); if(!fresh){ s.err = '방을 찾지 못했어요. 나갔거나 지워졌을 수 있어요.'; s.view = 'rooms'; s.rooms = null; await loadRooms(true); return; }
     s.rooms = [withCoachScope(fresh), ...(s.rooms || []).filter(r => r.id !== id)];
     const [posts, props] = await Promise.all([listPosts(id), fresh.type === 'friends' ? listProposals(id) : Promise.resolve([])]);
-    s.posts[id] = posts; s.props[id] = props; s.err = ''; s.seenMark = {...(s.seenMark || {}), [id]: SEEN()[id] || 0}; markSeen(id); loadDash(s.rooms[0]);
+    s.posts[id] = posts; s.props[id] = props; s.err = ''; s.seenMark = {...(s.seenMark || {}), [id]: SEEN()[id] || 0}; s.chatSeen = {...(s.chatSeen || {}), [id]: (dashPrefs().tab[id] || 'chat') === 'chat' ? Date.now() : (SEEN()[id] || 0)}; markSeen(id); loadDash(s.rooms[0]);
     /* 5.13.39 방을 연 동안 새 글이 바로 오게(다른 방·화면으로 가면 끊음) */
     try{ watchStop?.(); }catch{} watchStop = null;
     watchPosts(id, Math.max(Date.now() - 5000, ...posts.map(p => p.createdAt || 0)), (got, gone) => {
       if(s.roomId !== id || $s.page !== 'mate'){ try{ watchStop?.(); }catch{} watchStop = null; return; }
       const ids = new Set([...got.map(p => p.id), ...gone]), near = (() => { const se = document.scrollingElement; return !se || se.scrollHeight - se.scrollTop - innerHeight < 240; })();
       s.posts[id] = [...(s.posts[id] || []).filter(p => !ids.has(p.id)), ...got].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-      if($s.page === 'mate' && s.view === 'room' && !$s.modal){ markSeen(id); $f.render(); fillPhotos(); if(near) scrollFeedEnd(); }
+      if($s.page === 'mate' && s.view === 'room' && !$s.modal){ markSeen(id); if((dashPrefs().tab[id] || 'chat') === 'chat' || innerWidth >= 1000) s.chatSeen = {...(s.chatSeen || {}), [id]: Date.now()}; $f.render(); fillPhotos(); if(near) scrollFeedEnd(); }
     }).then(stop => { if(s.roomId === id) watchStop = stop; else stop(); }).catch(e => console.warn(e));
     sweepExpired(id).catch(() => {});
   }catch(e){ s.err = e.message || '방을 불러오지 못했어요.'; }
@@ -234,7 +235,7 @@ function roomView(){
   /* 2026-11-29 대표님: 방 안을 대화|대시보드로. 넓은 화면(1000px 이상)은 좌우 나란히, 좁으면 탭(마지막에 보던 것) */
   const ds = dashPrefs(), tab = ds.tab[r.id] || 'chat';
   /* 2026-11-29 대표님(시안 ④): 방 제목·전환·설정을 위에 붙은 막대 하나로(내려도 어색하지 않게). 공개 범위 설명은 방 설정에서 */
-  return `<div class="md-bar2"><button type="button" class="mate-ib" data-mate-go="rooms" aria-label="뒤로">‹</button><h2>${esc(r.name)}</h2><button type="button" class="mate-ib" data-mate-go="settings" aria-label="방 설정">⋯</button>${/* 5.13.21 대표님(시안 A): 제목 줄 아래 반씩 나눈 밑줄 탭 */''}<span class="md-tabs md-ut" role="tablist" aria-label="방 화면">${[['chat', '대화'], ['dash', '대시보드']].map(([k, l]) => `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-tab="${k}">${l}</button>`).join('')}</span></div>
+  return `<div class="md-bar2"><button type="button" class="mate-ib" data-mate-go="rooms" aria-label="뒤로">‹</button><h2>${esc(r.name)}</h2><button type="button" class="mate-ib" data-mate-go="settings" aria-label="방 설정">⋯</button>${/* 5.13.21 대표님(시안 A): 제목 줄 아래 반씩 나눈 밑줄 탭 */''}<span class="md-tabs md-ut" role="tablist" aria-label="방 화면">${[['chat', '대화'], ['dash', '대시보드']].map(([k, l]) => { /* 5.13.53 대표님: 대시보드를 보는 동안 온 새 글·사진 수를 '대화'에 */ const n = k === 'chat' && tab === 'dash' ? posts.filter(p => p.uid !== me() && (p.createdAt || 0) > ((st().chatSeen || {})[r.id] || 0)).length : 0; return `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-tab="${k}">${l}${n ? `<b class="md-unread" aria-label="안 읽은 ${n}개">${n > 99 ? '99+' : n}</b>` : ''}</button>`; }).join('')}</span></div>
   <div class="md-split t-${tab}"><div class="md-chat">${chat}</div><div class="md-dash">${mateDashHTML(dashMembers(r), {today: $f.today(), n: ds.n, tab: ds.cmp, open: ds.open[r.id] || '', wmode: ds.wmode})}</div></div>`;
 }
 function chatHTML(r, props, posts, feed){
@@ -254,7 +255,7 @@ function camView(){
 async function detectScale(c){
   if(!c || c.mode !== 'food' || !aiConnected() || !cloudState.user || !c.blob) return;
   try{
-    const data = await $f.aiPhotoData(c.blob, 512);
+    const data = await $f.aiPhotoData(c.blob, 768); /* 5.13.53 대표님: 512는 숫자가 작아 못 읽음 → 체중계 버튼과 같은 768 */
     const r = await aiRequest('scale', {images: [{media_type: 'image/jpeg', data}], detect: true});
     if(st().cap === c && c.mode === 'food' && r?.scale?.isScale && r.scale.kg != null){ c.detect = {kg: r.scale.kg}; $f.render(); }
   }catch{}
@@ -450,7 +451,7 @@ async function uploadCap(){
   const s = st(), c = s.cap; if(!c?.to.length || s.busy) return;
     const kg = Number(String(document.getElementById('mate-kg')?.value || '').replace(',', '.'));
     let rec = '';
-    if(c.mode === 'scale' && kg > 20 && kg < 400){ try{ const body = cleanBody({date: ymd(c.at), weight: Math.round(kg * 10) / 10, source: 'mate', measure: 'scale'}); $s.db = $f.save({...$s.db, body: [...($s.db.body || []), body]}); rec = `체중 ${body.weight}kg 기록`; }catch(e){ $f.toast(e.message); return; } }
+    if(c.mode === 'scale' && kg > 20 && kg < 400){ try{ const body = cleanBody({date: ymd(c.at), weight: Math.round(kg * 10) / 10, source: 'mate', measure: 'scale'}); $s.db = $f.save({...$s.db, body: [...($s.db.body || []), body]}); rec = `체중 ${kg1(body.weight)}kg 기록`; }catch(e){ $f.toast(e.message); return; } }
     s.busy = true; $f.render();
     const done = [], fail = [];
     for(const id of c.to){ try{ if(!c.blob) throw Error('사진을 만들지 못했어요. 다시 찍어 주세요.'); const key = await uploadPhoto(id, c.blob); await addPost(id, {kind: 'photo', photoKey: key, photoKind: c.mode, takenAt: c.at, rec}); done.push(id); import('./push.js').then(m => m.pushMate(id, 'photo')).catch(() => {}); /* 5.13.34 방 사람들에게 알림 */ }catch(e){ fail.push(e.message); /* 5.13.11 아이폰에서 안 올라간다는 제보: 원인을 남겨 '오류 보내기'로 받을 수 있게 */ try{ logError(e, {where: `mate-upload ${c.blob?.type || 'no-blob'} ${c.blob?.size || 0}B`, version: APP_VERSION, page: 'mate'}); }catch{} } }
@@ -499,7 +500,7 @@ export async function mateClick(t){
   if(d.matePicker !== undefined){ openMatePicker(); return true; }
   if(d.mateLogin !== undefined){ openAuth('pick', {reason: '메이트는 로그인하고 이용 승인을 받으면 쓸 수 있어요.'}); return true; }
   if(d.mateGo){ if(d.mateGo === 'create' && roomsFull()){ $f.toast(FULL_WHY); return true; } if(s.view === 'cam') stopCam(); go(d.mateGo); return true; }
-  if(d.mateTab){ const r = roomById(s.roomId), ds = dashPrefs(); if(r){ ds.tab[r.id] = d.mateTab === 'dash' ? 'dash' : 'chat'; saveDash(); $f.render(); if(d.mateTab === 'dash') loadDash(r); else { fillPhotos(); scrollFeedEnd(); } } return true; }
+  if(d.mateTab){ const r = roomById(s.roomId), ds = dashPrefs(); if(r){ ds.tab[r.id] = d.mateTab === 'dash' ? 'dash' : 'chat'; saveDash(); if(d.mateTab !== 'dash') s.chatSeen = {...(s.chatSeen || {}), [r.id]: Date.now()}; $f.render(); if(d.mateTab === 'dash') loadDash(r); else { fillPhotos(); scrollFeedEnd(); } } return true; }
   if(d.mateDopen){ const r = roomById(s.roomId), ds = dashPrefs(); if(r){ ds.open[r.id] = ds.open[r.id] === d.mateDopen ? '' : d.mateDopen; saveDash(); $f.render(); } return true; }
   if(d.mateDn){ dashPrefs().n = d.mateDn === '30' ? 30 : 7; saveDash(); $f.render(); return true; }
   if(d.mateWmode){ dashPrefs().wmode = d.mateWmode === 'abs' ? 'abs' : 'change'; saveDash(); $f.render(); return true; }

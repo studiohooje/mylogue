@@ -1,3 +1,4 @@
+import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 // 4.17.0 회고 공유 카드(페이즈 회고·올해 돌아보기). 몸 숫자(체중·체지방·근육)는 '숫자 숨기고'를 고르면 빼고 그린다.
 // lines: [{label, value, body:true(몸 숫자)}]
 export function storyLines(kind, r) {
@@ -6,7 +7,7 @@ export function storyLines(kind, r) {
     {label: '기간', value: `${r.weeks}주`},
     {label: '기록한 날', value: `${r.recordDays}일`},
     {label: '운동한 날', value: `${r.workoutDays}일`},
-    ...(r.weightChange != null ? [{label: '체중', value: `${sign(r.weightChange)}kg`, body: true}] : []),
+    ...(r.weightChange != null ? [{label: '체중', value: `${r.weightChange > 0 ? '+' : ''}${kg1(r.weightChange)}kg`, body: true}] : []),
     ...(r.fatChange != null ? [{label: '체지방률', value: `${sign(r.fatChange)}%p`, body: true}] : []),
     ...(r.muscleChange != null ? [{label: '골격근량', value: `${sign(r.muscleChange)}kg`, body: true}] : []),
   ];

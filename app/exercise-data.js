@@ -12,6 +12,8 @@ export const MORE_EXERCISES = [
  ['덤벨 플라이','가슴','덤벨',['chest'],['shoulders']],
  ['인클라인 덤벨 플라이','가슴','덤벨',['chest','shoulders'],[]],
  ['펙덱 플라이','가슴','머신',['chest'],['shoulders'],{aliases:['펙덱','버터플라이','머신 플라이','체스트 플라이 머신']}],
+ ['인클라인 펙덱 플라이','가슴','머신',['chest'],['shoulders'],{aliases:['인클라인 펙 플라이','인클라인 플라이 머신','Incline Pec Fly']}], /* 5.13.53 대표님: 기준 운동 세분화 */
+ ['스탠딩 체스트 플라이 머신','가슴','머신',['chest'],['shoulders'],{aliases:['스탠딩 플라이 머신','멀티 플라이트','Standing Chest Fly']}],
  ['인클라인 체스트 프레스 머신','가슴','머신',['chest','shoulders'],['triceps'],{aliases:['인클라인 프레스 머신']}],
  ['디클라인 체스트 프레스 머신','가슴','머신',['chest','triceps'],['shoulders']],
  ['아이소래터럴 체스트 프레스','가슴','머신',['chest','triceps'],['shoulders'],{aliases:['해머 체스트 프레스','와이드 체스트 프레스']}],
@@ -70,11 +72,13 @@ export const MORE_EXERCISES = [
  ['케이블 킥백','하체','케이블',['glutes'],['hamstrings'],{u:1,aliases:['케이블 힙 익스텐션']}],
  ['글루트 킥백 머신','하체','머신',['glutes'],['hamstrings'],{u:1,aliases:['힙 익스텐션 머신','둔근 킥백 머신']}],
  ['힙 어브덕션','하체','머신',['glutes'],[],{aliases:['힙 어브덕션 머신','아웃타이','아웃 타이','어브덕터']}],
+ ['스탠딩 힙 어브덕션 머신','하체','머신',['glutes'],[],{aliases:['스탠딩 어브덕터','서서 하는 어브덕션','Standing Abductor'],u:1}], /* 5.13.53 대표님: 기준 운동 세분화 */
  ['힙 어덕션','하체','머신',['adductors'],[],{aliases:['힙 어덕션 머신','이너타이','이너 타이','어덕터','이너타이 (힙 어덕션)']}],
  ['케이블 힙 어브덕션','하체','케이블',['glutes'],[],{u:1}],
  ['시티드 레그 컬','하체','머신',['hamstrings'],['calves'],{aliases:['앉아서 레그 컬']}],
  ['라잉 레그 컬','하체','머신',['hamstrings'],['calves'],{aliases:['엎드려 레그 컬','프론 레그 컬']}],
  ['스탠딩 레그 컬','하체','머신',['hamstrings'],['calves'],{u:1}],
+ ['니링 레그 컬','하체','머신',['hamstrings'],['calves'],{aliases:['무릎 꿇고 레그 컬','닐링 레그 컬','Kneeling Leg Curl']}], /* 5.13.53 대표님: 기준 운동 세분화 */
  ['노르딕 햄스트링 컬','하체','맨몸',['hamstrings'],[],{aliases:['노르딕 컬']}],
  ['워킹 런지','하체','덤벨',['quads','glutes'],['hamstrings','adductors'],{u:1}],
  ['리버스 런지','하체','덤벨',['quads','glutes'],['hamstrings'],{u:1}],
@@ -97,6 +101,7 @@ export const MORE_EXERCISES = [
  ['멀티 힙','하체','머신',['glutes','adductors'],['abs'],{u:1,aliases:['멀티힙']}],
  ['리버스 하이퍼','하체','머신',['glutes','hamstrings'],['erectors'],{aliases:['리버스 하이퍼익스텐션']}],
  ['글루트 햄 레이즈','하체','머신',['hamstrings','glutes'],['erectors','calves'],{aliases:['GHD','GHR','글루트햄레이즈']}],
+ ['어시스트 노르딕 햄 컬','하체','머신',['hamstrings'],['glutes','calves'],{aliases:['노르딕 햄 컬 머신','어시스트 노르딕','Assisted Nordic Ham']}], /* 5.13.53 대표님: 기준 운동 세분화 */
  // 어깨
  ['아놀드 프레스','어깨','덤벨',['shoulders'],['triceps']],
  ['숄더 프레스 머신','어깨','머신',['shoulders'],['triceps'],{aliases:['머신 숄더 프레스','오버헤드 프레스 머신']}],
@@ -104,7 +109,8 @@ export const MORE_EXERCISES = [
  ['비하인드 넥 프레스','어깨','바벨',['shoulders'],['triceps','traps']],
  ['시티드 덤벨 숄더 프레스','어깨','덤벨',['shoulders'],['triceps']],
  ['케이블 레터럴 레이즈','어깨','케이블',['shoulders'],[],{u:1}],
- ['머신 레터럴 레이즈','어깨','머신',['shoulders'],[],{aliases:['레터럴 레이즈 머신','스탠딩 래터럴 레이즈','스탠딩 레터럴 레이즈','스탠딩 사레레','시티드 레터럴 레이즈 머신','사레레 머신']}],
+ ['머신 레터럴 레이즈','어깨','머신',['shoulders'],[],{aliases:['레터럴 레이즈 머신','시티드 레터럴 레이즈 머신','사레레 머신']}], /* 5.13.53 대표님: 기준 운동 세분화 */
+ ['스탠딩 레터럴 레이즈 머신','어깨','머신',['shoulders'],[],{aliases:['서서 하는 레터럴 머신','스탠딩 사레레 머신','Standing Lateral Raise Machine']}],
  ['리버스 펙덱','어깨','머신',['shoulders'],['back','traps'],{aliases:['리어 델트 머신','리어 델트 플라이 머신']}],
  ['벤트오버 레터럴 레이즈','어깨','덤벨',['shoulders'],['back','traps'],{aliases:['벤트오버 리어 레터럴']}],
  ['케이블 리어 델트 플라이','어깨','케이블',['shoulders'],['back']],
@@ -131,6 +137,8 @@ export const MORE_EXERCISES = [
  ['트라이셉스 딥 머신','팔','머신',['triceps'],['chest','shoulders'],{aliases:['시티드 딥','딥스 머신']}],
  ['어시스트 딥스','팔','머신',['triceps','chest'],['shoulders']],
  ['트라이셉스 익스텐션 머신','팔','머신',['triceps'],[]],
+ ['오버헤드 트라이셉스 익스텐션 머신','팔','머신',['triceps'],[],{aliases:['오버헤드 트라이셉스 머신','Overhead Triceps Machine']}], /* 5.13.53 대표님: 기준 운동 세분화 */
+ ['오버헤드 바이셉스 컬 머신','팔','머신',['biceps'],[],{aliases:['오버헤드 컬 머신','Biceps Overhead Machine']}],
  ['벤치 딥스','팔','맨몸',['triceps'],['chest','shoulders']],
  ['다이아몬드 푸시업','팔','맨몸',['triceps','chest'],['shoulders']],
  ['JM 프레스','팔','바벨',['triceps'],['chest']],

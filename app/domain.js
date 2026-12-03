@@ -87,6 +87,8 @@ export const LB_TO_KG=0.45359237;
 // 4.7.0 무게 표시: kg·lb, 그리고 'level' = 머신에 kg 없이 숫자(핀 번호·단계)만 적힌 경우. 단계는 kg로 바꿀 수 없어 볼륨·1RM에서 뺀다.
 export const UNITS=['kg','lb','level'];
 export const unitText=u=>u==='level'?'단계':['kg','lb'].includes(u)?u:'kg';/* 4.27.0 S-01: 목록 밖 단위 글자는 화면에 그대로 내보내지 않음 */
+/* 5.13.53 대표님: 체중·체지방·골격근·변화량은 .0이어도 보이게(83 → 83.0, 1 → 1.0) */
+export const kg1=v=>v==null||v===''||!Number.isFinite(Number(v))?'—':(Math.round(Number(v)*10)/10).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1});
 export const setWeightKg=s=>{
  if((s?.unit||'kg')==='level')return Math.round((number(s?.levelKg)||0)*100)/100; // 4.7.0 숫자 단계는 저장할 때 환산한 kg
  const hasOriginal=number(s?.originalWeight)!==null&&['kg','lb'].includes(s?.originalUnit);

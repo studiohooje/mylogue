@@ -4,12 +4,13 @@ import {nativeAuthAvailable} from './native-auth.js';
 import {isAdminUser} from './admin.js';
 import {statusBadge} from './admin-panel.js';
 import {verifyNoticeHTML} from './auth-ui.js';
+import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* 5.13.32 대표님: 'meals~f7e8…' 같은 번호와 접힌 고르기 칸으로는 뭘 하라는지 몰랐다 → 쉬운 말로 무엇이 다른지 보여 주고 버튼 하나로 끝 */
 const KIND={meals:'식사',workouts:'운동',body:'수치',foods:'내 음식',recipes:'레시피',machines:'내 머신',customExercises:'내 운동',settings:'설정',dayStates:'하루 상태',checkins:'체크인'};
 const md=d=>d&&/^\d{4}-\d{2}-\d{2}/.test(d)?`${Number(d.slice(5,7))}/${Number(d.slice(8,10))} `:'';
-function conflictSummary(c){const kind=c.key.split('~')[0],x=(()=>{try{return JSON.parse(c.local||c.remote||'null')||{}}catch{return {}}})();const what=x.name||x.title||(kind==='body'&&x.weight?`체중 ${x.weight}kg`:'')||'';const amt=x.servingQty&&x.servingUnit?` ${x.servingQty}${x.servingUnit}`:kind==='workouts'&&Array.isArray(x.exercises)?` · ${x.exercises.length}종목`:'';const st=v=>v===null?'지움':'있음';const both=c.local!==null&&c.remote!==null;return {title:`${md(x.date)}${KIND[kind]||'기록'}${what?` · ${what}`:''}${amt}`,state:both?'':`다른 기기(서버): ${st(c.remote)} · 이 기기: ${st(c.local)}`}}
+function conflictSummary(c){const kind=c.key.split('~')[0],x=(()=>{try{return JSON.parse(c.local||c.remote||'null')||{}}catch{return {}}})();const what=x.name||x.title||(kind==='body'&&x.weight?`체중 ${kg1(x.weight)}kg`:'')||'';const amt=x.servingQty&&x.servingUnit?` ${x.servingQty}${x.servingUnit}`:kind==='workouts'&&Array.isArray(x.exercises)?` · ${x.exercises.length}종목`:'';const st=v=>v===null?'지움':'있음';const both=c.local!==null&&c.remote!==null;return {title:`${md(x.date)}${KIND[kind]||'기록'}${what?` · ${what}`:''}${amt}`,state:both?'':`다른 기기(서버): ${st(c.remote)} · 이 기기: ${st(c.local)}`}}
 /* 5.13.39 충돌: 원본 JSON 대신 다른 칸만 나란히 */
 const LABEL={servingQty:'양',servingUnit:'단위',calories:'칼로리',carbs:'탄수',protein:'단백질',fat:'지방',time:'시각',date:'날짜',name:'이름',slot:'끼니',weight:'체중',bodyFat:'체지방률',muscle:'골격근',title:'이름',note:'메모',planned:'예정',gymName:'장소'};
 const showV=(k,v)=>v==null||v===''?'없음':typeof v==='boolean'?(v?'예':'아니요'):typeof v==='number'?`${Math.round(v*10)/10}${k==='calories'?'kcal':['carbs','protein','fat'].includes(k)?'g':['weight','muscle'].includes(k)?'kg':k==='bodyFat'?'%':''}`:String(v).slice(0,40);

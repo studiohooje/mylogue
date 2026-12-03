@@ -63,8 +63,9 @@ test('세션: 세트가 있고 끝내지 않았으면 진행 중 · 머리글에
   assert.match(idleHTML(s, new Date('2026-11-26T07:30').getTime()), /운동 끝나셨어요/);
   assert.equal(idleHTML({...s, idleDismissed: true}, new Date('2026-11-26T07:30').getTime()), '');
 });
-test('사이드 레터럴 레이즈 머신: 서서·앉아서 하는 머신을 한 기준 운동으로(옛 이름도 찾힘), 덤벨·케이블은 따로', () => {
-  assert.equal(resolveExercise('스탠딩 래터럴 레이즈').name, '사이드 레터럴 레이즈 머신');
+test('레터럴 레이즈: 앉아서 머신·서서 머신·덤벨·케이블이 각각 기준 운동(5.13.53 대표님 세분화)', () => {
+  assert.equal(resolveExercise('스탠딩 래터럴 레이즈').name, '사이드 레터럴 레이즈'); // 서서 하는 덤벨 동작
+  assert.equal(resolveExercise('스탠딩 레터럴 레이즈 머신').name, '스탠딩 레터럴 레이즈 머신');
   assert.equal(resolveExercise('머신 레터럴 레이즈').name, '사이드 레터럴 레이즈 머신');
   assert.equal(resolveExercise('사레레').name, '사이드 레터럴 레이즈');
   assert.equal(resolveExercise('케이블 레터럴 레이즈').name, '케이블 레터럴 레이즈');
