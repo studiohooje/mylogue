@@ -3982,3 +3982,14 @@ button.ss-c{cursor:pointer}
 .ss-grp>.ss-gh{display:flex;align-items:center;gap:8px;margin:0 0 10px 2px;font-size:14px;color:#b9a6ff;font-weight:700}.ss-grp>.ss-gh small{color:#9fb0c6;font-weight:500;font-size:13px}
 .ss-grp .wd-ex{margin-bottom:10px}
 .ss-tag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:#b9a6ff26;color:#b9a6ff;font-size:12px;font-weight:700;vertical-align:1px}
+
+/* 5.13.53 홈 브리핑(목업 확정): 문장 옆 글자 버튼 + 아래 카드. 위쪽 영역은 맨 아래 가장자리만 흐리게(문장이 흐려지지 않게) */
+main.open-ui .timeline-hero{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent)!important;mask-image:linear-gradient(#000 calc(100% - 28px),transparent)!important}
+.hero-v2 .hv-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hb-tog{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 4px;border:0;background:none;color:#8ce4e0;font:inherit;font-size:13px;font-weight:600;position:relative;z-index:3;cursor:pointer}
+.hb-tog svg{width:14px;height:14px;transition:transform .2s}.hb-tog.on svg{transform:rotate(180deg)}
+.hb-list{margin:10px 0 4px;padding:14px 16px;list-style:none;display:grid;gap:8px;border-radius:16px;border:1px solid #ffffff1a;background:#0e1629}
+@media(min-width:1000px){.hb-list{grid-template-columns:1fr 1fr;column-gap:24px}}
+.hb-list li{display:grid;grid-template-columns:52px 1fr;align-items:baseline;gap:8px;font-size:14px;line-height:1.45;color:#dfe8f6;word-break:keep-all}
+.hb-list li b{font-size:12px;font-weight:700}.hb-list li span{font-variant-numeric:tabular-nums}.hb-list li em{font-style:normal;color:#9fb0c6}
+.hb-w b{color:#8ce4e0}.hb-f b{color:#f5c84b}.hb-x b{color:#b9a6ff}.hb-n b{color:#ff9db0}

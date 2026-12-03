@@ -4,6 +4,7 @@ import {myBookClick} from './my-book.js';
 import {prefillFor,withUnitMemory,isWarm as isWarmSet,lastInUnit} from './set-prefill.js';
 import {liveClick,liveInput} from './summary-actions.js';
 import {ssClick,ssAfterSave} from './superset-ui.js';
+import {briefOpen,setBriefOpen} from './briefing.js';
 import {searchFoodDB} from './food-db.js';
 import {simpleMealRecords,simpleWorkoutRecord,usualMeals,guessFromText,recentSessions} from './simple-input.js';
 // 4.17.0 app.js에서 옮김(14개 함수). 화면 상태는 $s, 다른 app 함수는 $f로 부른다.
@@ -73,6 +74,7 @@ export function quickClick(t){
  if(t.dataset?.mealRemind){const k=t.dataset.mealRemind,cur=$s.db.settings?.mealRemind||{};$s.db=$f.save({...$s.db,settings:{...$s.db.settings,mealRemind:{...cur,[k]:!cur[k]}}});syncMeals($s.db);$f.render();return true}
  if(t.dataset?.dsLow){const k=t.dataset.dsLow,td=$f.today();try{localStorage.setItem(scopedKey('mylogue.lowSeen'),td)}catch{}if(k==='ok'){const days=[1,2,3].map(i=>{const x=new Date(`${td}T12:00:00`);x.setDate(x.getDate()-i);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`});let db=$s.db;for(const d of days)db=markDiet(setDietState(db,d,'fasting'),d,'fasting');$s.db=$f.save(db);$f.toast('알겠어요. 그 사흘은 부분 단식으로 둘게요.')}else if(k==='appetite')$f.toast('알려 주셔서 고마워요. 입맛 없는 날이 길어지면 가까운 병원에서 한번 상담해 보세요.',6000);else{$s.modal='macro-plan'}$f.render();return true}
  /* 5.13.31 ☆ 기본 장소: 운동 창·설정 헬스장 목록 어디서나 */if(t.dataset.qPlaceStar!==undefined){const g=t.dataset.qPlaceStar,on=$s.db.settings.defaultGym===g,gyms=$s.db.settings.gyms||[];$s.db=$f.save({...$s.db,settings:{...$s.db.settings,defaultGym:on?'':g,gyms:gyms.includes(g)?gyms:[...gyms,g]}});if(!on&&$s.quickWorkout)$s.quickWorkout.gymName=g;$f.toast(on?'기본 장소를 풀었어요. 다음부터 지난번 장소로 시작해요.':`기본 장소: ${g}. 다음부터 여기서 시작해요.`);$f.render();return true}
+ /* 5.13.53 홈 브리핑 펼치기·접기 */if(t.dataset?.hbTog!==undefined){setBriefOpen(!briefOpen());$f.render();return true}
  /* 5.13.54 슈퍼세트 */if($s.modal==='quick-workout'&&ssClick(t))return true;
  /* 5.1.0 세션 끝내기·정리 화면·세트 지우기 */if(liveClick(t))return true;
  if($s.modal==='quick-meal'){
