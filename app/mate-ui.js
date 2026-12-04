@@ -638,9 +638,11 @@ export function mateAfterLogin(){ const s = st(); if(s.view === 'join' && s.join
    5.13.57 대표님: 맨 위에서 아래로 당기기뿐 아니라, 최신 글이 있는 맨 아래에서 더 내리려고(위로 밀어) 해도 새로고침 */
 {
   const doc = globalThis.document, TH = 72, MAX = 110; let pull = null, busy = false, spin = null;
-  const scrollers = () => { const f = doc.querySelector('.mate-feed'), out = []; for(let e = f; e; e = e.parentElement) if(e.scrollHeight - e.clientHeight > 1 && getComputedStyle(e).overflowY !== 'visible') out.push(e); const se = doc.scrollingElement; if(se && !out.includes(se)) out.push(se); return f ? out : null; };
+  const scrollers = () => { const f = doc.querySelector('.mate-feed'), out = []; for(let e = f; e; e = e.parentElement) if(e.scrollHeight - e.clientHeight > 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) out.push(e); const se = doc.scrollingElement; if(se && !out.includes(se)) out.push(se); return f ? out : null; };
   const atTop = () => scrollers()?.every(e => e.scrollTop <= 0) || false;
-  const atEnd = () => scrollers()?.every(e => e.scrollTop + e.clientHeight >= e.scrollHeight - 2) || false;
+  // 5.13.58: 폰 브라우저는 주소창이 접히면 문서 높이(clientHeight)가 실제 보이는 높이보다 작아 '맨 아래'를 못 알아봤다 → 문서는 보이는 높이로 잰다
+  const viewH = e => e === doc.scrollingElement ? Math.max(e.clientHeight, globalThis.innerHeight || 0, globalThis.visualViewport?.height || 0) : e.clientHeight;
+  const atEnd = () => scrollers()?.every(e => e.scrollTop + viewH(e) >= e.scrollHeight - 4) || false;
   const box = dn => dn ? doc.querySelector('.md-split') || doc.querySelector('.mate-feed') : doc.querySelector('.mate-feed'); // 위: 보이는 칸 전체, 아래: 글 목록만(입력칸은 그대로)
   const ease = d => MAX * (1 - Math.exp(-d / (MAX * 1.6))); // 당길수록 무거워짐
   const ring = () => { if(!spin){ spin = doc.createElement('div'); spin.className = 'mate-pull'; spin.setAttribute('role', 'status'); spin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg><span class="sr-only">새로고침</span>'; doc.body.appendChild(spin); } return spin; };
