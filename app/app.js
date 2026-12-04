@@ -681,7 +681,7 @@ $s.root.addEventListener('click',async event=>{
  }catch(err){toast(err.message||'작업에 실패했어요.')}
 });
 $s.root.addEventListener('change',async event=>{
- {const t=event.target;if(t?.id==='consent-all'||t?.dataset?.consent){if(t.id==='consent-all')for(const [k] of CONSENT_ITEMS)if(!OPTIONAL_CONSENT.includes(k))$s.consentChecked[k]=t.checked;else $s.consentChecked[t.dataset.consent]=t.checked;$s.consentError='';render();return}if(t?.dataset?.remind){$s.db=save(setReminder($s.db,t.dataset.remind,t.type==='checkbox'?t.checked:t.value));toast('리마인드 설정을 바꿨어요.');return}if(t?.dataset&&(t.dataset.push||t.dataset.mcScope)){try{await $s.coach.change(t)}catch(e){toast(e.message||String(e))}return}}
+ {const t=event.target;if(t?.id==='consent-all'||t?.dataset?.consent){/* 5.13.60 대표님: 선택 항목이 안 눌렸다 — else가 안쪽 if에 붙어 하나씩 누른 체크가 무시되던 것 */if(t.id==='consent-all'){for(const [k] of CONSENT_ITEMS)if(!OPTIONAL_CONSENT.includes(k))$s.consentChecked[k]=t.checked}else $s.consentChecked[t.dataset.consent]=t.checked;$s.consentError='';render();return}if(t?.dataset?.remind){$s.db=save(setReminder($s.db,t.dataset.remind,t.type==='checkbox'?t.checked:t.value));toast('리마인드 설정을 바꿨어요.');return}if(t?.dataset&&(t.dataset.push||t.dataset.mcScope)){try{await $s.coach.change(t)}catch(e){toast(e.message||String(e))}return}}
  const t=event.target;
  try{
  /* 5.13.39 검색칸은 input에서 이미 처리. blur 때 change로 다시 그리면 결과 첫 탭이 사라진다 */if(['q-food-search','q-ex-search','rest-ex-search'].includes(t?.id))return;
