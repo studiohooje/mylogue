@@ -52,7 +52,7 @@ export function ssWrap(exercises = [], htmlOf){
     if(!g){ out.push(htmlOf(exercises[i], i)); i++; continue; }
     const grp = []; for(let j = 0; j < exercises.length; j++) if(exercises[j].supersetGroup === g && !grp.includes(j)) grp.push(j);
     if(grp.length < 2 || grp[0] !== i){ if(grp[0] === i || grp.length < 2) out.push(htmlOf(exercises[i], i)); i++; continue; }
-    const n = grp.map((j, k) => `${LETTERS[k] || ''} ${(exercises[j].sets || []).filter(s => s.completed !== false).length}세트`).join(' · ');
+    const n = grp.map((j, k) => `${LETTERS[k] || ''} ${(exercises[j].sets || []).filter(s => s.completed !== false && s.type !== '웜업').length}세트`).join(' · ');
     out.push(`<div class="ss-grp"><div class="ss-gh">⇄ 슈퍼세트 <small>${n} · 번갈아 함</small></div>${grp.map(j => htmlOf(exercises[j], j)).join('')}</div>`);
     i++;
   }

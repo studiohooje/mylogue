@@ -47,7 +47,7 @@ export function mealSummary(db, today){
   };
 }
 
-const doneSets = ex => (ex.sets || []).filter(x => x && x.completed !== false).length;
+const doneSets = ex => (ex.sets || []).filter(x => x && x.completed !== false && x.type !== '웜업').length;
 export function workSummary(db, today){
   const ws = (db.workouts || []).filter(real).filter(w => w.date <= today);
   const on = d => ws.filter(w => w.date === d);

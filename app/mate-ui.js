@@ -84,12 +84,12 @@ async function loadRooms(force = false){
   s.loading = ''; $f.render();
 }
 let watchStop = null;
-async function loadRoom(id){
+async function loadRoom(id, {force = false} = {}){
   const s = st(); s.loading = 'room'; $f.render();
   try{
     const fresh = await getRoom(id); if(!fresh){ s.err = '방을 찾지 못했어요. 나갔거나 지워졌을 수 있어요.'; s.view = 'rooms'; s.rooms = null; await loadRooms(true); return; }
     s.rooms = [withCoachScope(fresh), ...(s.rooms || []).filter(r => r.id !== id)];
-    const [posts, props] = await Promise.all([listPosts(id), fresh.type === 'friends' ? listProposals(id) : Promise.resolve([])]);
+    const [posts, props] = await Promise.all([listPosts(id, 80, {force}), fresh.type === 'friends' ? listProposals(id) : Promise.resolve([])]);
     s.posts[id] = posts; s.props[id] = props; s.err = ''; s.seenMark = {...(s.seenMark || {}), [id]: SEEN()[id] || 0}; s.chatSeen = {...(s.chatSeen || {}), [id]: (dashPrefs().tab[id] || 'chat') === 'chat' ? Date.now() : (SEEN()[id] || 0)}; markSeen(id); loadDash(s.rooms[0]);
     /* 5.13.39 방을 연 동안 새 글이 바로 오게(다른 방·화면으로 가면 끊음) */
     try{ watchStop?.(); }catch{} watchStop = null;
@@ -564,7 +564,7 @@ export async function mateClick(t){
   if(d.mateCreateok !== undefined){
     const c = s.create; if(s.busy) return true; c.name = document.getElementById('mate-cname')?.value || c.name;
     s.busy = true; $f.render();
-    try{ const id = await createRoom(c); s.create = null; s.busy = false; s.rooms = await listRooms(); s.roomId = id; s.posts[id] = []; s.props[id] = []; if(c.type === 'friends') go('invite'); else { s.view = 'room'; $f.render(); } }
+    try{ const id = await createRoom(c); s.create = null; s.busy = false; s.rooms = (await listRooms()).map(withCoachScope); s.roomId = id; s.posts[id] = []; s.props[id] = []; /* 5.13.59 F-24 방을 만들면 내 요약을 바로 올림(상대에게 0kcal로 보이지 않게) */mateShareSoon(300); if(c.type === 'friends') go('invite'); else { s.view = 'room'; $f.render(); } }
     catch(e){ s.busy = false; $f.toast(e.message || '방을 만들지 못했어요.'); $f.render(); }
     return true;
   }
@@ -575,7 +575,7 @@ export async function mateClick(t){
     const inv = s.join?.inv; if(!inv || s.busy) return true;
     if(!Array.isArray(s.rooms)){ try{ s.rooms = await listRooms(); }catch{} } if(roomsFull()){ $f.toast(FULL_WHY); $f.render(); return true; }
     s.busy = true; $f.render();
-    try{ const id = await joinRoom(inv); s.busy = false; s.join = null; try{ history.replaceState(history.state, '', location.pathname + location.search); }catch{} s.rooms = await listRooms(); s.roomId = id; s.view = 'room'; $f.toast(`'${inv.roomName}'에 들어왔어요`); loadRoom(id); }
+    try{ const id = await joinRoom(inv); s.busy = false; s.join = null; try{ history.replaceState(history.state, '', location.pathname + location.search); }catch{} s.rooms = (await listRooms()).map(withCoachScope); s.roomId = id; s.view = 'room'; $f.toast(`'${inv.roomName}'에 들어왔어요`); /* 5.13.59 F-24 들어가면 내 요약을 바로 */mateShareSoon(300); loadRoom(id); }
     catch(e){ s.busy = false; $f.toast(e.message); $f.render(); }
     return true;
   }
@@ -625,7 +625,7 @@ export async function mateSubmit(form){
 // 5.13.55 대표님: 메이트 알림을 누르면 그 방 대화창으로 가서 새로 불러온다(주소 '#mate-room-방id')
 export function mateRoomHash(){
   const m = /^#mate-room-(.+)$/.exec(globalThis.location?.hash || ''); if(!m) return false;
-  const id = decodeURIComponent(m[1]); try{ history.replaceState(history.state, '', location.pathname + location.search + '#mate'); sessionStorage.setItem('mylogue.mateRoom', id); }catch{}
+  const id = decodeURIComponent(m[1]); try{ /* 5.13.59 지금 기록 칸은 지금 화면 주소로 되돌려 두고(뒤로 가면 원래 화면), 메이트는 다시 그릴 때 새 칸으로 쌓인다 */const cur = $s.page || 'mate'; history.replaceState({...(history.state || {}), p: cur}, '', location.pathname + location.search + '#' + cur); sessionStorage.setItem('mylogue.mateRoom', id); }catch{}
   const s = st(); $s.page = 'mate'; $s.modal = null; s.roomId = id; s.view = 'room'; s.mate = null; s.err = ''; $f.render(); loadRoom(id); return true;
 }
 // 앱이 켜질 때 주소가 '#mate-코드'면 초대받은 화면으로
@@ -665,7 +665,7 @@ export function mateAfterLogin(){ const s = st(); if(s.view === 'join' && s.join
     const p = pull; pull = null; if(!p || !p.d) return;
     const id = $s.mate?.roomId; if(ease(p.d) < TH || !id){ reset(p.el); return; }
     busy = true; slide(p.el, 56 * p.dir, 200); place(56 * p.dir, p.edge, 1, 0); ring().classList.add('busy');
-    try{ await Promise.all([loadRoom(id), new Promise(r => setTimeout(r, 500))]); }finally{ busy = false; reset(p.el); if(p.dir < 0) scrollFeedEnd(); }
+    try{ await Promise.all([loadRoom(id, {force: true}), new Promise(r => setTimeout(r, 500))]); }finally{ busy = false; reset(p.el); if(p.dir < 0) scrollFeedEnd(); }
   }, {passive: true});
 }
 /* 5.13.57 대표님: 방 안에서 좌우로 밀면 대화 ↔ 대시보드 (탭이 보이는 좁은 화면에서만) */

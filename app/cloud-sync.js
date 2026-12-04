@@ -251,7 +251,8 @@ export async function autoApprove(){
   autoTried=true;
   try{return await applyForAccess(true)}catch{return cloudState.approval}
 }
-export async function cloudLogout() { if(cloudState.native)await signOutNativeGoogle();if(auth)await authSDK.signOut(auth);location.reload(); }
+// 5.13.59 F-22: 로그아웃하면 이 기기의 알림 구독을 풀고(남의 계정 알림이 이 폰에 오지 않게), 원하면 이 기기에 남은 그 계정 기록도 지운다
+export async function cloudLogout({wipe=false}={}) { const uid=auth?.currentUser?.uid;try{const p=await import('./push.js');await p.forgetPush()}catch{}if(cloudState.native)await signOutNativeGoogle();if(auth)await authSDK.signOut(auth);if(wipe&&uid)clearAccountLocal(uid);location.reload(); }
 // 4.11.0 계정 삭제: 본인 확인(Google 다시 로그인) → 서버 기록·검토함 초안·계정 문서 삭제 → 이 기기의 이 계정 기록 삭제 → 로그인 계정 삭제.
 // 하나라도 실패하면 거기서 멈추고 알린다(다시 누르면 남은 것부터 이어서 지운다).
 export async function deleteAccount({onStep=()=>{},password=''}={}){await fsReady();
@@ -273,7 +274,9 @@ export async function deleteAccount({onStep=()=>{},password=''}={}){await fsRead
     let snap;try{snap=meterSnap(await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users',uid,sub)),'other')}catch(e){if(String(e?.code||'').includes('permission'))throw Error('서버가 아직 앱 안 삭제를 받을 준비가 안 됐어요. studiohooje@gmail.com으로 삭제를 요청해 주시면 바로 지워 드릴게요.');throw e}
     for(let i=0;i<snap.docs.length;i+=400){const b=fsSDK.writeBatch(firestore);snap.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
   }
-  /* 5.13.8 메이트 방에 올린 사진·글(자동 삭제가 없어져서) */onStep('메이트 사진 삭제');try{const m=await import('./mate-cloud.js');await m.deleteMyMatePosts()}catch(e){console.warn('메이트 사진 삭제 실패',e?.code||e)}
+  /* 5.13.8 메이트 방에 올린 사진·글 / 5.13.59 F-01 방 요약·멤버 자리·내 방까지, 코치 연동 공유, 알림 구독 */onStep('메이트 방 정리');try{const m=await import('./mate-cloud.js');await m.leaveAllMate()}catch(e){console.warn('메이트 정리 실패',e?.code||e)}
+  onStep('코치 연동 정리');try{const k=await import('./coach-cloud.js');await k.forgetMyLinks()}catch(e){console.warn('코치 연동 정리 실패',e?.code||e)}
+  onStep('알림 구독 삭제');try{const p=await import('./push.js');await p.forgetPush({all:true})}catch(e){console.warn('알림 구독 삭제 실패',e?.message||e)}
   onStep('계정 정보 삭제');
   await fsSDK.deleteDoc(profileRef(uid));
   onStep('이 기기 기록 삭제');
@@ -291,6 +294,7 @@ export function clearAccountLocal(uid,store=globalThis.localStorage,idb=globalTh
   /* 5.13.21 계정을 지우거나 이 기기에서 계정 기록을 지울 때 메이트 기억(요약·글·사진)도 */try{const keys=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(k&&k.startsWith('mylogue.mate.')&&k.includes(uid))keys.push(k)}for(const k of keys)store.removeItem(k)}catch{}try{globalThis.caches?.delete?.('mate-photos-v1')}catch{}
   // 4.27.0 재검사 N-3: 동기화 직전 사본(IndexedDB)도 함께 지운다
   try{Promise.resolve(kvDel(`mylogue.cloud.before-sync${tail}`)).catch(()=>{})}catch{}
+  /* 5.13.59 T-12: AI 대화 기록(IndexedDB)도 */try{Promise.resolve(kvDel(`mylogue.aichat${tail}`)).catch(()=>{})}catch{}
   return n;
 }
 export function syncMetadata() {

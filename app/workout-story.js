@@ -41,7 +41,7 @@ export function recovery(db, date) {
   for (const w of db.workouts || []) if (moved(w) && w.date <= date) for (const e of w.exercises || []) {
     if (e.kind === 'cardio') continue; const p = partOf(e) || '기타';
     if (!last[p] || w.date > last[p]) last[p] = w.date;
-    if (w.date > addDays(date, -7)) sets[p] = (sets[p] || 0) + (e.sets || []).filter(s => s.completed !== false).length;
+    if (w.date > addDays(date, -7)) sets[p] = (sets[p] || 0) + (e.sets || []).filter(s => s.completed !== false && s.type !== '웜업').length;
   }
   return PART_ORDER.map(p => { const d = last[p]; const ago = d ? Math.round((toD(date) - toD(d)) / DAY) : null; return {part: p, ago, sets: sets[p] || 0, state: ago == null ? 'none' : ago <= 1 ? 'fresh' : ago <= 2 ? 'mid' : 'ready'}; });
 }

@@ -30,7 +30,7 @@ export function authSheetHTML(){
     <button type="button" class="auth-btn kakao" data-auth="kakao" ${a.busy ? 'disabled' : ''}>${KAKAO_SVG}<span>카카오로 계속하기</span></button>
     <button type="button" class="auth-btn google" data-auth="google" ${a.busy ? 'disabled' : ''}>${GOOGLE_SVG}<span>Google로 계속하기</span></button>
     <button type="button" class="auth-btn email" data-auth="email-in" ${a.busy ? 'disabled' : ''}><span aria-hidden="true">✉</span><span>이메일로 계속하기</span></button>
-    ${msg}<p class="hint">처음이면 이 단계에서 바로 가입돼요. 가입한 뒤 이용 신청을 하고 승인되면 기록이 서버에 보관돼요.</p>`;
+    ${msg}<p class="hint">처음이면 이 단계에서 바로 가입돼요. 동의하면 기록이 계정에 보관되고 다른 기기와 이어져요.</p>`;
   if(a.mode === 'email-in' || a.mode === 'email-up'){
     const up = a.mode === 'email-up';
     body = `${head(up ? '이메일로 가입' : '이메일로 로그인', 'pick')}

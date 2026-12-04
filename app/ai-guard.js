@@ -44,6 +44,7 @@ export function createAIGuard({now = () => Date.now(), storage = globalThis.loca
   }
   function done(path, {ok = false, status = 0} = {}) {
     const t = now(), s = load();
+    if (!ok) delete s.last[path]; // 5.13.59 T-15: 실패한 직후 다시 누르면 '방금 보냈어요'로 20초 막히던 것(1분·10분 한도는 그대로)
     if (ok) s.fails = 0;
     else if (!status || status >= 500 || status === 429) { s.fails += 1; if (s.fails >= limits.failLimit) { s.pausedUntil = t + limits.failPauseMs; s.fails = 0; } }
     if (status === 429 || status === 503) s.cool[path] = t + limits.coolMs;

@@ -63,11 +63,11 @@ function saveCard(key) {
  persist(); $f.render();
  $f.toast(d.type === 'meal' ? `식사를 기록했어요 · ${Math.round(recs.reduce((s, r) => s + (Number(r.record.calories) || 0), 0)).toLocaleString('ko-KR')}kcal` : '기록했어요');
 }
-function undoCard(key) {
+function undoCard(key, {quiet = false} = {}) {
  const d = card(key); if (!d || d.status !== 'saved') return;
  let next = $s.db;
  for (const {kind, id} of d.savedIds || []) next = {...next, [kind]: (next[kind] || []).filter(x => x.id !== id)};
- $s.db = $f.save(next); d.status = 'open'; delete d.savedIds; persist(); $f.render(); $f.toast('기록을 되돌렸어요.');
+ $s.db = $f.save(next); d.status = 'open'; delete d.savedIds; persist(); if (quiet) return; $f.render(); $f.toast('기록을 되돌렸어요.');
 }
 async function laterCard(key) {
  const d = card(key); if (!d || d.status !== 'open') return;
@@ -119,6 +119,7 @@ export function chatClick(t) {
  if (ds.chatPick != null) { const f = s.search?.results?.[Number(ds.chatPick)]; const [mi, ci, ii] = (s.search?.key || '').split('|'); const d = card(`${mi}|${ci}`); if (f && d?.parsedData?.items?.[ii]) { d.parsedData.items[ii] = swapItem(d.parsedData.items[ii], f); s.search = null; persist(); $f.render(); $f.toast(`'${f.name}'로 바꿨어요.`); } return true; }
  if (ds.chatW) { const [mi, ci, dv] = ds.chatW.split('|'); const d = card(`${mi}|${ci}`); if (d?.parsedData?.weight != null) { d.parsedData.weight = Math.round((d.parsedData.weight + Number(dv)) * 10) / 10; persist(); $f.render(); } return true; }
  if (ds.chatSave) { saveCard(ds.chatSave); return true; }
+ if (ds.chatReplace) { const [a, b, c, e] = ds.chatReplace.split('|'), prev = `${c}|${e}`, p = card(prev); if (p?.status === 'saved') { undoCard(prev, {quiet: true}); const q = card(prev); if (q) q.status = 'replaced'; } saveCard(`${a}|${b}`); return true; } // 5.13.59 T-02
  if (ds.chatUndo) { undoCard(ds.chatUndo); return true; }
  if (ds.chatLater) { laterCard(ds.chatLater); return true; }
  if (ds.chatPhoto === 'ai') { s.choose = false; send({withPhotos: true}); return true; }

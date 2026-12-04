@@ -29,7 +29,7 @@ export const foodKey = n => String(n || '').replace(/\(.*?\)|\[.*?\]/g, ' ').rep
 function realWorkouts(db, from, to){ return (db.workouts || []).filter(w => !w.rest && !w.planned && w.status !== 'planned' && w.date >= from && w.date <= to).sort((a, b) => a.date.localeCompare(b.date)); }
 function weekSets(db, today){
   const w0 = add(today, -((wdOf(today) + 6) % 7)), ws = realWorkouts(db, w0, today), use = ws.length >= 2 ? ws : realWorkouts(db, add(today, -6), today), m = {};
-  for(const w of use) for(const e of strength(w)){ const p = partOf(e); if(p) m[p] = (m[p] || 0) + (e.sets || []).filter(s => s.completed !== false).length; }
+  for(const w of use) for(const e of strength(w)){ const p = partOf(e); if(p) m[p] = (m[p] || 0) + (e.sets || []).filter(s => s.completed !== false && s.type !== '웜업').length; }
   return {m, week: ws.length >= 2};
 }
 function tiredParts(db, today){ return [...new Set(Object.entries(recoveryLeft(db, today)).filter(([, v]) => v >= 0.25).sort((a, b) => b[1] - a[1]).map(([id]) => REC_PART[id]).filter(Boolean))]; }

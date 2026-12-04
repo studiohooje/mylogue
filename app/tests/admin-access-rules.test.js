@@ -11,10 +11,14 @@ test('관리로그 보안 규칙',{skip:!host},async()=>{
  try{
   await env.withSecurityRulesDisabled(async ctx=>{const f=ctx.firestore();
    await setDoc(doc(f,'users','u1'),{uid:'u1',email:'u1@x.com',status:'approved'});
-   await setDoc(doc(f,'users','u1','records','meals~m1'),{revision:1,payload:'{"id":"m1"}',updatedAt:new Date()});});
+   await setDoc(doc(f,'users','u1','records','meals~m1'),{revision:1,payload:'{"id":"m1"}',updatedAt:new Date()});
+   await setDoc(doc(f,'users','u9'),{uid:'u9',email:'u9@x.com',status:'approved'});await setDoc(doc(f,'users','u9','records','meals~m1'),{revision:1,payload:'{"id":"m1"}',updatedAt:new Date()});
+   await setDoc(doc(f,'users','u1','meta','consent'),{version:'v',items:{operator:true},at:new Date()});});
   const admin=env.authenticatedContext(ADMIN,{email:'studiohooje@gmail.com',auth_time:now}).firestore();
   const staleAdmin=env.authenticatedContext(ADMIN,{email:'studiohooje@gmail.com',auth_time:now-7200}).firestore();
   const other=env.authenticatedContext('u2',{email:'u2@x.com',auth_time:now}).firestore();
+  // 5.13.59 F-08: 동의 문서가 없는 계정(u9)은 관리자도 못 읽음, 동의한 u1만
+  await assertFails(getDoc(doc(admin,'users','u9','records','meals~m1')));
   // 열람
   await assertSucceeds(getDoc(doc(admin,'users','u1','records','meals~m1')));
   await assertSucceeds(getDocs(collection(admin,'users','u1','records')));

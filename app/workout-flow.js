@@ -44,7 +44,7 @@ export function grassHTML(db, end){
 function flowChart(ws, metric){
  const v = w => metric==='volume' ? w.volume/1000 : metric==='days' ? w.days : metric==='cardio' ? w.cardio : w.sets;
  const [, , color] = WF_METRICS.find(m => m[0]===metric);
- const fmt = (w, val) => metric==='volume' ? `${val.toFixed(1)}t` : metric==='cardio' ? `${n0(val)}분` : metric==='days' ? `${val}일` : `${val}세트`;
+ const fmt = (w, val) => metric==='volume' ? `${val.toFixed(1)}톤` : metric==='cardio' ? `${n0(val)}분` : metric==='days' ? `${val}일` : `${val}세트`;
  const bars = ws.map(w => metric==='sets' ? {stack:Object.entries(w.parts).sort((a, b) => b[1]-a[1]).map(([p, n]) => ({v:n, color:PART_COLOR[p]||'#5b6b85'}))} : {v:v(w)});
  const tips = ws.map(w => `<span class="d">${md(w.k)} 주</span><b>${fmt(w, v(w))}</b>${metric==='sets'&&w.sets?`<span class="d">${Object.entries(w.parts).sort((a, b) => b[1]-a[1]).map(([p, n]) => `${p} ${n}`).join(' · ')}</span>`:''}`);
  return `${barChart({bars, color, h:150, tips, dateL:`${ws.length-1}주 전`, dateR:'이번 주', label:'주별 운동 흐름'})}${metric==='sets'?`<div class="wf-legend">${Object.entries(PART_COLOR).map(([p, c]) => `<span><i style="background:${c}"></i>${p}</span>`).join('')}</div>`:''}`;

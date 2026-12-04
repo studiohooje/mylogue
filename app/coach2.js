@@ -4,6 +4,15 @@ import {todayHTML, clientsHTML, detailHTML, scheduleHTML, settingsHTML} from './
 import * as S from './coach2-sheets.js';
 import {demoPT, demoPilates} from './coach2-demo.js';
 
+// 5.13.59 F-17: 코치 설정 폼을 읽어 prefs로(저장할 때와 '+ 장소'·'장소 빼기' 전에 — 고치던 값이 원래대로 돌아가지 않게)
+function readPrefs(form, d) {
+  const fd = new FormData(form), v = n => fd.get(n);
+  const places = [...form.querySelectorAll('.c2-place')].map((el, i) => { const old = D.prefs2(d).places[i] || {}; const q = n => el.querySelector(`[name="${n}"]`);
+        return {...old, name: q('pl-name').value.trim() || old.name, ledger: el.querySelector(`input[name="pl-ledger-${i}"]:checked`)?.value || 'mine', showLeft: q('pl-showLeft').checked && el.querySelector(`input[name="pl-ledger-${i}"]:checked`)?.value !== 'center', directMsg: q('pl-directMsg').checked,
+          rule: {...D.DEFAULT_RULE, ...(old.rule || {}), cutoffH: Number(q('pl-cutoff').value) || 0, late: q('pl-late').checked, noshow: q('pl-noshow').checked, ...(q('pl-duet') ? {duetAbsent: q('pl-duet').value} : {})},
+          ...(q('pl-brand') ? {apparatus: {brand: q('pl-brand').value}} : {})}; });
+  return {...(d.prefs || {}), role: v('role') || 'pt', coachName: String(v('coachName') || ''), places, watch: {left: Number(v('w-left')), expireDays: Number(v('w-exp')), idleDays: Number(v('w-idle'))}, askDayBefore: !!v('ask'), quickNotes: String(v('quick') || '').split(',').map(s => s.trim()).filter(Boolean)};
+}
 export const V2_NAV = [['coach-dash', '오늘', 'home'], ['coach-clients', '회원', 'mate'], ['coach-schedule', '일정', 'calendar']];
 
 export function createV2({data: rawData, put: rawPut, render, toast, setPage, getPage, demo, startLive, links = () => [], cloud = null, trainerName = () => '코치'}) {
@@ -54,6 +63,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (g('c2-focus')) st.f.nextFocus = g('c2-focus').value;
     if (g('c2-memo')) st.f.memo = g('c2-memo').value;
     document.querySelectorAll('[data-c2-exc]').forEach(i => { st.f.exceptions[i.dataset.c2Exc] = i.value; });
+    /* 5.13.59 F-19: 무게·횟수 직접 입력 칸 */document.querySelectorAll('[data-c2-wv],[data-c2-rv]').forEach(i => { const e = st.f.exercises?.[+(i.dataset.c2Wv ?? i.dataset.c2Rv)]; const n = Number(String(i.value).replace(',', '.')); if(!e || !Number.isFinite(n) || n < 0) return; const k = i.dataset.c2Wv !== undefined ? 'weight' : 'reps'; e.sets = (e.sets || []).map(x => ({...x, [k]: k === 'weight' ? Math.min(500, Math.round(n * 10) / 10) : Math.min(100, Math.round(n))})); });
     if (st.sheet?.kind === 'cond') for (const id of st.f.clientIds) { const v = document.querySelector(`input[name="feel-${id}"]:checked`)?.value; if (v) st.f.condition[id] = {...(st.f.condition[id] || {}), feel: v}; }
     const rn = g('c2-repnote'); if (rn) st.repNote = rn.value;
     const det = document.querySelector('.c2-more'); if (det) st.f.open = det.open;
@@ -201,8 +211,8 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
       if (late) { st.f = {...draftFrom(x), cancelReqAt: `${today()}T${D.hm(now())}`}; for (const id of st.f.clientIds) st.f.statuses[id] = 'late'; open('fin'); toast(`취소 마감(${rule.cutoffH}시간) 안이라 늦은 취소로 끝내요. 규정에 따라 바꿀 수 있어요.`); return true; }
       put({schedules: d.schedules.map(y => y.id === x.id ? {...y, status: 'canceled', cancelReqAt: new Date().toISOString()} : y)}); toast('차감 없이 취소했어요.'); close(); return true; }
     // 설정
-    if (has('c2Addplace')) { const p = d.prefs || {}; put({prefs: {...p, places: [...(p.places || []), {id: D.cid('pl'), name: '새 장소', ledger: 'mine', showLeft: true, directMsg: true, rule: {...D.DEFAULT_RULE}, apparatus: {brand: '밸런스드 바디'}}]}}); render(); return true; }
-    if (has('c2Delplace')) { const p = d.prefs || {}; put({prefs: {...p, places: (p.places || []).filter((_, i) => i !== +ds.c2Delplace)}}); render(); return true; }
+    if (has('c2Addplace')) { const sf = document.getElementById('c2-settings'), p = sf ? readPrefs(sf, d) : (d.prefs || {}); put({prefs: {...p, places: [...(p.places || []), {id: D.cid('pl'), name: '새 장소', ledger: 'mine', showLeft: true, directMsg: true, rule: {...D.DEFAULT_RULE}, apparatus: {brand: '밸런스드 바디'}}]}}); render(); return true; }
+    if (has('c2Delplace')) { const sf = document.getElementById('c2-settings'), p = sf ? readPrefs(sf, d) : (d.prefs || {}); put({prefs: {...p, places: (p.places || []).filter((_, i) => i !== +ds.c2Delplace)}}); render(); return true; }
     if (has('c2Reseed')) { seed(role()); st.open = ''; toast('샘플을 다시 넣었어요.'); render(); return true; }
     return false;
   }
@@ -219,12 +229,10 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
   // ---------- 제출 ----------
   function submit(form) {
     const d = data(), fd = new FormData(form), v = k => fd.get(k), sheetC = st.sheet?.clientId;
+    if (form.id === 'c2-first') { const p = d.prefs || {}, name = String(v('place') || '').trim().slice(0, 30), places = p.places?.length ? p.places : name ? [{id: D.cid('pl'), name, ledger: 'mine', showLeft: true, directMsg: true, rule: {...D.DEFAULT_RULE}, apparatus: {brand: '밸런스드 바디'}}] : [];
+      put({prefs: {...p, role: v('role') || 'pt', places}}); toast('준비됐어요. 첫 회원을 등록해 볼까요?'); render(); return true; }
     if (form.id === 'c2-settings') {
-      const places = [...form.querySelectorAll('.c2-place')].map((el, i) => { const old = D.prefs2(d).places[i] || {}; const q = n => el.querySelector(`[name="${n}"]`);
-        return {...old, name: q('pl-name').value.trim() || old.name, ledger: el.querySelector(`input[name="pl-ledger-${i}"]:checked`)?.value || 'mine', showLeft: q('pl-showLeft').checked && el.querySelector(`input[name="pl-ledger-${i}"]:checked`)?.value !== 'center', directMsg: q('pl-directMsg').checked,
-          rule: {...D.DEFAULT_RULE, ...(old.rule || {}), cutoffH: Number(q('pl-cutoff').value) || 0, late: q('pl-late').checked, noshow: q('pl-noshow').checked, ...(q('pl-duet') ? {duetAbsent: q('pl-duet').value} : {})},
-          ...(q('pl-brand') ? {apparatus: {brand: q('pl-brand').value}} : {})}; });
-      put({prefs: {...(d.prefs || {}), role: v('role') || 'pt', coachName: String(v('coachName') || ''), places, watch: {left: Number(v('w-left')), expireDays: Number(v('w-exp')), idleDays: Number(v('w-idle'))}, askDayBefore: !!v('ask'), quickNotes: String(v('quick') || '').split(',').map(s => s.trim()).filter(Boolean)}});
+      put({prefs: readPrefs(form, d)});
       toast('코치 설정을 저장했어요.'); render(); return true; }
     if (form.id === 'c2-book') {
       const type = v('type') || 'class', who = fd.getAll('who'), rep = fd.getAll('rep').map(Number), date = v('date'), time = v('time') || '19:00';

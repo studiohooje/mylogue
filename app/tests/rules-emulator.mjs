@@ -50,7 +50,10 @@ assert.equal(await get(catalogPath,user),200);
 assert.equal(await get(catalogPath),403);
 const requestPath='catalogRequests/request-1';
 const requestFields={type:stringValue('machine'),mode:stringValue('manual'),name:stringValue('레그프레스'),manufacturer:stringValue('테스트'),model:stringValue('LP-1'),gymName:stringValue('테스트 지점'),targetIds:{arrayValue:{values:[stringValue('quads')]}},note:stringValue(''),servingUnit:stringValue(''),servingQty:{nullValue:null},calories:{nullValue:null},carbs:{nullValue:null},protein:{nullValue:null},fat:{nullValue:null},requesterUid:stringValue(user),photoPath:stringValue(''),wholePhotoDataUrl:stringValue(''),nameplatePhotoDataUrl:stringValue(''),status:stringValue('pending'),adminNote:stringValue('')};
-const savedRequest=await commit(user,requestPath,requestFields,['createdAt','updatedAt']);
+/* 5.13.59 F-23: 요청 만들기는 하루 횟수 문서(meta/requestQuota)와 한 번에 써야 한다(요청 한도 규칙이 생긴 뒤) */
+const savedRequest=await (async()=>{const doc=p=>`projects/${project}/databases/(default)/documents/${p}`;const r=await fetch(`${base}:commit`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token(user)}`},body:JSON.stringify({writes:[
+ {update:{name:doc(requestPath),fields:requestFields},currentDocument:{exists:false},updateTransforms:['createdAt','updatedAt'].map(fieldPath=>({fieldPath,setToServerValue:'REQUEST_TIME'}))},
+ {update:{name:doc(`users/${user}/meta/requestQuota`),fields:{day:{integerValue:String(Math.floor(Date.now()/86400000))},n:{integerValue:'1'},lastId:stringValue('request-1')}},updateTransforms:[{fieldPath:'updatedAt',setToServerValue:'REQUEST_TIME'}]}]})});return {status:r.status,body:await r.text()}})();
 assert.equal(savedRequest.status,200,`본인 요청 생성: ${savedRequest.status} ${savedRequest.body}`);
 assert.equal(await get(requestPath,user),200);
 assert.equal(await get(requestPath,other),403);

@@ -58,6 +58,8 @@ const fillMode=()=>$s.db.settings?.setFill||'warm';
 function applyFill(s){const wm=warmMain(lastSession($s.db,s)?.sets||[]),done=s.sets.filter(x=>x.exerciseId===s.exerciseId).length,f=nextFill(wm,done,fillMode());if(!f)return false;s.weight=f.weight;s.reps=f.reps;s.unit=f.unit||s.unit;s.fillKind=f.kind;return true}
 import {createRecipe,recipeMeals} from './model-features.js';
 import {ensurePush,pushTest,syncMealPush} from './push.js';
+import {mergeGuestInto,guestDone,loadGuestDB} from './guest-merge.js';
+import {bigMeal} from './food-check.js';
 import {nextMealReminder} from './diet-safety.js';
 export const syncMeals=db=>syncMealPush(db.settings?.mealRemind||{},k=>nextMealReminder(db,k));
 /* 5.13.19 직접 고른 '일부만 기록'만 기억(자동으로 붙는 '일부 기록'과 구분), 최근 60일만 */
@@ -124,7 +126,7 @@ export function quickClick(t){
   if(t.id==='q-close-picker'){s.picked=null;$f.render();return true}
   if(t.id==='q-confirm-food'){const qty=Number(document.getElementById('q-qty')?.value)/(s.share||1);if(!Number.isFinite(qty)||qty<=0)throw Error('먹은 양을 확인해 주세요.');s.share=1;const row=$f.quickFoodRow(s.picked,Math.round(qty*100)/100);if(s.editIndex>=0)s.rows[s.editIndex]=row;else{s.rows.push(row);s.query=''/* 2026-11-29 담았으면 검색어 비우기 */}s.picked=null;s.editIndex=-1;$f.render();return true}
   if(t.id==='q-food-advanced'){$s.batchRows=s.rows.length?structuredClone(s.rows):[{...blankFood(),name:s.query.trim()}];$s.batchDate=s.date;$s.batchTime=s.time;$s.batchCopy=false;$s.modal='batch';$f.render();return true}
-  if(t.id==='q-save-meal'){if(getStorageStatus().blocked)throw Error('기존 기록 보호를 위해 먼저 복구해 주세요.');const rows=quickMealRecords(s),lastGrams={...$s.db.settings.lastGrams,...Object.fromEntries(rows.filter(x=>MASS.has(x.servingUnit)).map(x=>[x.name,x.servingQty]))};$s.db=$f.save({...$s.db,meals:[...$s.db.meals,...rows],foods:$f.savedFoodsFromRows(s.rows),dayStates:{...$s.db.dayStates,...keepDay($s.db,s.date)},settings:{...$s.db.settings,lastGrams}});/* 5.13.38 대표님: 저장하면 보던 날이 저장한 날로 넘어가 헷갈렸다 → 보던 날은 그대로, 다른 날에 넣었으면 알림 글에 그 날을 적는다 */const away=s.date!==($s.selectedDate||$f.today())?`${otherDay(s.date)}에 `:'';$s.page=['home','food','calendar'].includes($s.page)?$s.page:'food';$s.modal=null;$s.quickMeal=null;$f.render();$f.toast(rows.some(x=>x.planned)?`${away}예정 식사로 넣었어요. 먹은 뒤 확정해 주세요.`:away?`${away}기록했어요.`:savedLine($s.db));return true}
+  if(t.id==='q-save-meal'){if(getStorageStatus().blocked)throw Error('기존 기록 보호를 위해 먼저 복구해 주세요.');const rows=quickMealRecords(s);/* 5.13.59 F-13: 210공기처럼 엄청 큰 값은 한 번 묻기(같은 값으로 한 번 더 누르면 저장) */{const big=rows.find(x=>bigMeal(x));if(big){const key=`${big.name}|${big.servingQty}|${big.calories}`;if(s.bigOk!==key){s.bigOk=key;$f.toast(`${big.name} ${Number(big.servingQty).toLocaleString('ko-KR')}${big.servingUnit||''} · ${Math.round(Number(big.calories)||0).toLocaleString('ko-KR')}kcal가 맞아요? 맞으면 저장을 한 번 더 눌러 주세요.`);return true}}}const lastGrams={...$s.db.settings.lastGrams,...Object.fromEntries(rows.filter(x=>MASS.has(x.servingUnit)).map(x=>[x.name,x.servingQty]))};$s.db=$f.save({...$s.db,meals:[...$s.db.meals,...rows],foods:$f.savedFoodsFromRows(s.rows),dayStates:{...$s.db.dayStates,...keepDay($s.db,s.date)},settings:{...$s.db.settings,lastGrams}});/* 5.13.38 대표님: 저장하면 보던 날이 저장한 날로 넘어가 헷갈렸다 → 보던 날은 그대로, 다른 날에 넣었으면 알림 글에 그 날을 적는다 */const away=s.date!==($s.selectedDate||$f.today())?`${otherDay(s.date)}에 `:'';$s.page=['home','food','calendar'].includes($s.page)?$s.page:'food';$s.modal=null;$s.quickMeal=null;$f.render();$f.toast(rows.some(x=>x.planned)?`${away}예정 식사로 넣었어요. 먹은 뒤 확정해 주세요.`:away?`${away}기록했어요.`:savedLine($s.db));return true}
  }
  if($s.modal==='quick-workout'){
   const s=$s.quickWorkout;
@@ -333,9 +335,9 @@ export async function cloudClick(target){
  const id=target.id;
  if(id==='cloud-retry'){location.reload();return true}
  if(id==='cloud-login'){$f.persistDraft();openAuth('pick');return true}
- if(id==='cloud-logout'){if(!confirm('로그아웃할까요? 기록은 계정에 남아 있어 다시 로그인하면 그대로 보여요.'))return true;$f.persistDraft();await cloudLogout();return true}
+ /* 5.13.59 F-31·F-22: 브라우저 확인 창 대신 두 번 누르기, 이 기기 기록까지 지우는 로그아웃 */if(id==='cloud-logout'||id==='cloud-logout-wipe'){if(target.dataset.armed!=='1'){target.dataset.armed='1';const old=target.textContent;target.textContent=id==='cloud-logout'?'한 번 더 누르면 로그아웃':'한 번 더 누르면 지우고 로그아웃';setTimeout(()=>{if(target.isConnected){target.dataset.armed='';target.textContent=old}},3500);return true}$f.persistDraft();await cloudLogout({wipe:id==='cloud-logout-wipe'});return true}
  if(id==='cloud-delete-cancel'){target.closest('details')?.removeAttribute('open');return true}
- if(id==='cloud-delete-account'||id==='cloud-delete-account-nb'){const typed=document.getElementById('del-typed')?.value||'',password=document.getElementById('del-pw')?.value||'';if(typed.trim()!=='삭제'){$f.toast('‘삭제’라고 적어야 지워요.');document.getElementById('del-typed')?.focus();return true}if(id==='cloud-delete-account'){try{const backup=await createBackup($s.db);$f.download(`mylogue-backup-${$f.today()}.json`,JSON.stringify(backup))}catch(e){console.error(e)}}$f.persistDraft();const label=target.textContent;target.disabled=true;try{await deleteAccount({password,onStep:step=>{target.textContent=`${step} 중…`}});alert('계정과 기록을 모두 지웠어요. 그동안 마이로그를 써 주셔서 고마워요.');location.reload()}catch(e){target.disabled=false;target.textContent=label;throw Error(`삭제를 끝내지 못했어요: ${e?.message||e} 다시 누르면 남은 것부터 이어서 지워요.`)}return true}
+ if(id==='cloud-delete-account'||id==='cloud-delete-account-nb'){const typed=document.getElementById('del-typed')?.value||'',password=document.getElementById('del-pw')?.value||'';if(typed.trim()!=='삭제'){$f.toast('‘삭제’라고 적어야 지워요.');document.getElementById('del-typed')?.focus();return true}if(id==='cloud-delete-account'){try{const backup=await createBackup($s.db);$f.download(`mylogue-backup-${$f.today()}.json`,JSON.stringify(backup))}catch(e){console.error(e)}}$f.persistDraft();const label=target.textContent;target.disabled=true;try{await deleteAccount({password,onStep:step=>{target.textContent=`${step} 중…`}});/* 5.13.59 F-31 브라우저 알림 창 대신 버튼 글자로 알리고 잠시 뒤 새로 열기 */target.textContent='계정과 기록을 모두 지웠어요. 그동안 써 주셔서 고마워요.';$f.toast('계정과 기록을 모두 지웠어요.');setTimeout(()=>location.reload(),2500)}catch(e){target.disabled=false;target.textContent=label;throw Error(`삭제를 끝내지 못했어요: ${e?.message||e} 다시 누르면 남은 것부터 이어서 지워요.`)}return true}
  if(id==='cloud-apply'){await applyForAccess(document.getElementById('approval-consent')?.checked===true);$f.render();$f.toast('기록 이용 신청을 보냈어요. 승인 전에는 서버 기록을 사용할 수 없어요.');return true}
  if(id==='cloud-approval-refresh'){await refreshApproval();$f.render();if(cloudState.approval==='approved'){await $f.refreshCatalog();$f.queueAutoSync()}return true}
  if(id==='cloud-applicants-refresh'){await $f.refreshApplicants(true);return true}
@@ -366,15 +368,17 @@ export async function cloudClick(target){
  }
  if(id==='cloud-conflicts-export'){$f.download('mylogue-sync-conflicts.json',JSON.stringify(cloudState.conflicts,null,2));return true}
  if(id==='cloud-archive-export'){const raw=(await kvGet(scopedKey('mylogue.cloud.before-sync')))||localStorage.getItem(scopedKey('mylogue.cloud.before-sync'));if(!raw)throw Error('보관된 동기화 원본이 없어요.');$f.download('mylogue-before-sync.json',raw);return true}
- if(id==='cloud-import-guest'){
+ /* 5.13.59 F-05: 가입 전 기록 합치기 — 계정에 기록이 있어도 없는 것만 더한다(지우거나 덮지 않음). 홈 띠와 설정 버튼이 같은 일 */
+ if(id==='cloud-import-guest'||id==='cloud-guest-merge'){
   if(!cloudState.user||cloudState.approval!=='approved')throw Error('계정 이용 승인 후 사용할 수 있어요.');
-  if(['body','meals','foods','workouts','routines','machines','customExercises','recipes','favorites'].some(k=>$s.db[k]?.length)||Object.keys($s.db.checkins||{}).length||Object.keys($s.db.dayStates||{}).length)throw Error('계정 기록이 비어 있을 때만 게스트 기록을 복사할 수 있어요. 기존 기록은 백업으로 보관해 주세요.');
-  const raw=localStorage.getItem('mylogue.v1');if(!raw)throw Error('이 브라우저에 게스트 기록이 없어요.');
-  if(!confirm('게스트의 숫자·텍스트 기록을 현재 계정 공간에 복사할까요? 사진과 초안은 제외해요. 아직 서버에는 전송하지 않아요.'))return true;
-  $s.db=$f.save(recordsToDB(cloudRecords(normalizeDB(JSON.parse(raw),{lenient:true}))));$f.render();$f.toast('계정 공간에 복사했어요. 서버 전송은 지금 동기화를 눌러 주세요.');return true;
+  const g=loadGuestDB();if(!g)throw Error('이 기기에 가입 전 기록이 없어요.');
+  const {db,added}=mergeGuestInto($s.db,g);guestDone(cloudState.user.uid);
+  if(!added){$f.render();$f.toast('합칠 기록이 없어요. 이미 계정에 다 있어요.');return true}
+  $s.db=$f.save(db);$f.render();$f.toast(`가입 전 기록 ${added}건을 계정에 더했어요.`);return true;
  }
+ if(id==='cloud-guest-skip'){if(cloudState.user)guestDone(cloudState.user.uid);$f.render();return true}
  /* 5.13.32 충돌 1건을 버튼 하나로: 고른 쪽을 남기고 바로 동기화 */
- if(id==='cloud-pick'){const c=cloudState.conflicts[Number(target.dataset.cloudPick)];if(!c)return true;const side=target.dataset.side==='local'?'local':'remote';$s.backupBusy=true;try{const result=await synchronize($f.freshDB(),saveLocal,{[c.key]:{side,local:c.local,remote:c.remote}});if(result.db)$s.db=result.db;$f.render();$f.toast(result.conflicts.length?`정리했어요. 남은 건 ${result.conflicts.length}건이에요.`:'정리했어요. 이제 모든 기록이 맞춰졌어요.')}finally{$s.backupBusy=false}return true}
+ if(id==='cloud-pick'){const c=cloudState.conflicts[Number(target.dataset.cloudPick)];if(!c)return true;const side=target.dataset.side==='local'?'local':'remote';$s.backupBusy=true;try{const result=await synchronize($f.freshDB(),saveLocal,{[c.key]:{side,local:c.local,remote:c.remote}});if(result.db)$s.db=result.db;/* 5.13.59 F-26 정리한 뒤에도 '충돌 확인 필요' 글자가 남던 것 */$s.autoSyncStatus=result.conflicts.length?'동기화 충돌 확인 필요':'동기화 완료';$f.render();$f.toast(result.conflicts.length?`정리했어요. 남은 건 ${result.conflicts.length}건이에요.`:'정리했어요. 이제 모든 기록이 맞춰졌어요.')}finally{$s.backupBusy=false}return true}
  if(id==='cloud-sync'||id==='cloud-resolve'){
   const choices={};
   if(id==='cloud-resolve')for(const [i,c] of cloudState.conflicts.entries()){const side=document.querySelector(`[data-cloud-conflict="${i}"]`)?.value;if(!side)throw Error('모든 충돌 기록에서 유지할 내용을 선택해 주세요.');choices[c.key]={side,local:c.local,remote:c.remote};}

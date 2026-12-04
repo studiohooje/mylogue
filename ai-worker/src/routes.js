@@ -6,7 +6,7 @@ import {HttpError, verifyIdToken, googleKeys, useQuota, readInput, buildMessages
 import {mateRoute} from './mate.js';
 import {kakaoRoute} from './kakao.js';
 import {REVIEW_SYSTEM, CHAT_SYSTEM, RECIPE_SYSTEM, CONVERSE_SYSTEM, INSIGHT_SYSTEM, fakeAnswer, MACHINE_SYSTEM, INBODY_SYSTEM, SCALE_SYSTEM} from './prompts.js';
-import {assertEnabled, assertBodySize, readJsonLimited, rateLimit, rejectDuplicate, useGlobalBudget, settleCost, safeNum, guardValue, GLOBAL_UID, MAX_OUTPUT_TOKENS} from './guards.js';
+import {assertEnabled, assertBodySize, readJsonLimited, rateLimit, rejectDuplicate, useGlobalBudget, refundGlobal, settleCost, safeNum, guardValue, GLOBAL_UID, MAX_OUTPUT_TOKENS} from './guards.js';
 // Fable H-1: 숫자 설정은 모두 safeNum으로(글자가 섞여도 꺼지지 않게)
 export const dailyLimit = env => safeNum(env.DAILY_LIMIT, 30);
 export const monthlyCapWon = env => safeNum(env.MONTHLY_COST_WON, 700);
@@ -103,7 +103,7 @@ export async function route(request, deps) {
   if (request.method === 'GET' && path === 'health') return reply(200, {ok: true, fake: env.FAKE_AI === '1'});
   // 5.13.34 서버 알림(웹 푸시). 받은 알림함은 기기 열쇠로만(로그인 없이 서비스워커가 가져감)
   if (request.method === 'GET' && path === 'push/inbox') return reply(200, {items: await pushInbox(new URL(request.url).searchParams.get('h'), env)});
-  if (request.method === 'POST' && ['push/subscribe', 'push/unsubscribe', 'push/rest', 'push/mate', 'push/mute', 'push/meal', 'push/supp', 'push/test'].includes(path)) {
+  if (request.method === 'POST' && ['push/subscribe', 'push/unsubscribe', 'push/forget', 'push/rest', 'push/mate', 'push/mute', 'push/meal', 'push/supp', 'push/test'].includes(path)) {
     try {
       if (origin && !allowed.includes(origin)) throw new HttpError(403, '허용되지 않은 곳에서 온 요청이에요.');
       const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -160,9 +160,18 @@ export async function route(request, deps) {
     const guard = async (feature, limit) => { await useAttempt(env.DB, user.uid, day, feature, limit); if (acct.admin) return; await useMonthlyBudget(env.DB, user.uid, month, costOf(env, feature), monthlyCapWon(env)); };
     const call = async (messages, opts) => {
       // ⑤ 서비스 전체 예산은 운영자도 예외 없음(가짜 AI는 비용이 없으니 세지 않음)
-      try { await guard(opts.feature, opts.limit); if (env.FAKE_AI !== '1') await useGlobalBudget(env.DB, day, month, costOf(env, opts.feature), env); }
+      try { await guard(opts.feature, opts.limit); if (env.FAKE_AI !== '1') await useGlobalBudget(env.DB, day, month, costOf(env, opts.feature), env, {free: !acct.plus && !acct.admin}); }
       catch (e) { if (opts.feature !== 'parse' && !opts.repeat) await refundFeature(env.DB, user.uid, day, opts.feature); throw e; }
-      const out = await callAI(messages, opts);
+      /* 5.13.59 F-09·T-05: AI 회사가 바쁘거나 실패하면(예외) 오늘 횟수·개인 월 상한·서비스 전체 예산을 돌려준다(시도 상한은 그대로 셈) */
+      let out;
+      try { out = await callAI(messages, opts); }
+      catch (e) {
+        const won = costOf(env, opts.feature);
+        try { if (!opts.repeat) await refundFeature(env.DB, user.uid, day, opts.feature); if (!acct.admin) await env.DB.prepare('UPDATE usage_feature SET n = MAX(0, n - ?1) WHERE uid = ?2 AND day = ?3 AND feature = ?4').bind(Math.max(1, Math.ceil(won * 10)), user.uid, month, 'cost').first(); if (env.FAKE_AI !== '1') await refundGlobal(env.DB, day, month, won, {free: !acct.plus && !acct.admin}); } catch {}
+        throw e;
+      }
+      /* T-04: 답이 너무 길어 끊겼으면(max_tokens) 반쯤 된 답을 쓰지 않는다 — 횟수는 돌려주고 알린다 */
+      if (out?.stopReason === 'max_tokens' && opts.feature !== 'parse') { try { if (!opts.repeat) await refundFeature(env.DB, user.uid, day, opts.feature); } catch {} throw new HttpError(502, 'AI 답이 너무 길어 끊겼어요. 잠시 뒤 다시 해 주세요(오늘 횟수는 돌려드렸어요).'); }
       // Fable H-2: 실제 사용량으로 장부 맞추기(추정보다 더 든 만큼 더함)
       if (env.FAKE_AI !== '1') await settleCost(env.DB, {uid: user.uid, day, month, admin: acct.admin}, costOf(env, opts.feature), out.model || opts.model, out.usage, env);
       return out;

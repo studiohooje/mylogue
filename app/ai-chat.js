@@ -77,13 +77,30 @@ function workoutCardHTML(d, mi, ci, esc) {
  const ex = d.parsedData.exercises || [];
  return `<div class="chat-card"><div class="chat-card-head"><span>운동 · ${esc(d.parsedData.title || '')}</span></div>${ex.map(e => `<div class="chat-item"><div class="chat-item-main"><b>${esc(e.name)}</b><small>${e.kind === 'cardio' ? `${e.durationMin ?? '-'}분` : `${(e.sets || []).length}세트 · ${(e.sets || []).map(s => `${r1(s.weight)}${s.unit || 'kg'}×${s.reps}`).slice(0, 3).join(', ')}`}</small></div></div>`).join('')}${cardActions(d, mi, ci)}</div>`;
 }
+/* 5.13.59 F-20·T-02: 고쳐 말하면 새 카드가 와서 앞 기록과 둘 다 남았다 → 같은 날·같은 끼니(또는 90분 안)에 앞서 기록한 카드가 있으면 '앞 기록 바꾸기 / 따로 기록하기'를 고르게 */
+let curMsgs = [];
+const dayOfCard = d => { const p = d.parsedData || {}; if (d.type === 'meal') { const it = (p.items || [])[0] || {}; return {day: String(it.date || it.loggedAt || '').slice(0, 10), at: Date.parse(it.loggedAt || '') || 0, mt: it.mealType || ''}; } return {day: String(p.date || '').slice(0, 10), at: 0, mt: ''}; };
+export function priorSaved(msgs, d, mi) {
+ const me = dayOfCard(d); if (!me.day) return '';
+ for (let i = mi - 1; i >= Math.max(0, mi - 8); i--) {
+  const cs = msgs[i]?.cards || [];
+  for (let j = cs.length - 1; j >= 0; j--) { const c = cs[j]; if (c.status !== 'saved' || c.type !== d.type) continue; const o = dayOfCard(c); if (o.day !== me.day) continue;
+   if (d.type === 'meal' && !((me.mt && me.mt === o.mt) || (!me.mt && me.at && o.at && Math.abs(me.at - o.at) <= 90 * 60e3))) continue;
+   return `${i}|${j}`; }
+ }
+ return '';
+}
 function cardActions(d, mi, ci) {
+ if (d.status === 'replaced') return '<div class="chat-done">아래 기록으로 바꿨어요</div>';
  if (d.status === 'saved') return `<div class="chat-done">✓ 기록했어요 <button type="button" class="text-button" data-chat-undo="${mi}|${ci}">되돌리기</button></div>`;
  if (d.status === 'later') return '<div class="chat-done">검토함에 넣었어요</div>';
+ const prev = priorSaved(curMsgs, d, mi);
+ if (prev) return `<div class="actions chat-actions"><button type="button" class="button" data-chat-replace="${mi}|${ci}|${prev}">앞 기록 바꾸기</button><button type="button" class="button secondary" data-chat-save="${mi}|${ci}">따로 기록하기</button></div>`;
  return `<div class="actions chat-actions"><button type="button" class="button" data-chat-save="${mi}|${ci}">기록하기</button><button type="button" class="button secondary" data-chat-later="${mi}|${ci}">나중에 확인</button></div>`;
 }
 const SUGGEST = [['🍚 점심 기록', '점심에 '], ['⚖️ 체중계 사진', '#photo'], ['🏋️ 오늘 운동', '오늘 운동: '], ['🤔 저녁 뭐 먹지?', '!오늘 저녁 뭐 먹으면 좋을까?'], ['📊 이번 주 어땠어?', '!이번 주 기록 어땠어?']];
 export function chatHTML(st, esc, {plus = false, left = null, connected = true, adminView = null} = {}) {
+ curMsgs = st.msgs || [];
  const msgs = st.msgs.map((m, mi) => {
   if (m.role === 'user') return `<div class="chat-msg me">${(m.photos || []).length ? `<div class="chat-photos">${m.photos.map(p => `<img src="${esc(p)}" alt="보낸 사진">`).join('')}</div>` : ''}${m.text ? `<p>${esc(m.text).replace(/\n/g, '<br>')}</p>` : ''}</div>`;
   if (m.role === 'note') return `<div class="chat-note">${esc(m.text)}${m.action === 'meal' ? ' <button type="button" class="text-button" data-modal="meal">식사 직접 입력 ›</button>' : ''}</div>`;

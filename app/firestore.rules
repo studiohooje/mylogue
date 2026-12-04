@@ -64,8 +64,9 @@ service cloud.firestore {
     // 관리자 쓰기는 같은 일괄 저장 안에 접근 기록(accessLog/{recordId}__r{revision})이 함께 생겨야 하고, 최근 60분 안에 로그인한 상태여야 한다.
     // 4.27.0 전수검사 B-08: 운영자 열람은 선택 동의. 사용자가 명시적으로 거부(operator == false)했으면 관리자도 기록을 읽거나 고칠 수 없다.
     function operatorAllowed(uid) {
-      return !exists(/databases/$(database)/documents/users/$(uid)/meta/consent)
-        || get(/databases/$(database)/documents/users/$(uid)/meta/consent).data.items.get('operator', true) != false;
+      // 5.13.59 F-08: 기본은 거부 — 운영자 열람에 '동의'라고 적힌 계정만(동의 문서가 없거나 칸이 비면 못 봄, 처리방침과 같게)
+      return exists(/databases/$(database)/documents/users/$(uid)/meta/consent)
+        && get(/databases/$(database)/documents/users/$(uid)/meta/consent).data.items.get('operator', false) == true;
     }
     function recentLogin() { return request.auth.token.auth_time > request.time.toMillis() / 1000 - 3600; }
     function auditedAdminWrite(uid, recordId) {
@@ -272,6 +273,12 @@ service cloud.firestore {
             && (!('mealPlans' in request.resource.data) || (request.resource.data.mealPlans is list && request.resource.data.mealPlans.size() <= 12))
             && (!('routines' in request.resource.data) || (request.resource.data.routines is list && request.resource.data.routines.size() <= 12)))
         );
+      // 5.13.59 F-01·F-04: 끊긴 연동이라도 회원은 공유했던 요약·이름을 비울 수 있다(계정 삭제·끊기 정리)
+      allow update: if signedIn() && resource.data.status == 'ended' && resource.data.memberUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shared','memberName','updatedAt'])
+        && request.resource.data.shared is map && request.resource.data.shared.size() == 0
+        && (!('memberName' in request.resource.data) || request.resource.data.memberName == '')
+        && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
     match /sessionAcks/{ackId} {
@@ -581,7 +588,7 @@ service cloud.firestore {
         && request.resource.data.roomName is string && request.resource.data.roomName.size() <= 30
         && request.resource.data.inviterName is string && request.resource.data.inviterName.size() <= 20
         && mateScopeOk(request.resource.data.scope)
-        && request.resource.data.memberCount is int && request.resource.data.memberCount <= 8
+        && request.resource.data.memberCount is int && request.resource.data.memberCount < 50 /* 5.13.59 F-06: 정원은 들어올 때 mateCap이 확인 */
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt <= request.time + duration.value(8, 'd')
         && request.resource.data.createdAt == request.time;

@@ -5,7 +5,7 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const WD = '일월화수목금토';
-const STEPS = [[-30,'−30분'], [-60,'−1시간'], [-120,'−2시간']]; // 4.17.0 기록은 대개 지난 일이라 뒤로 가는 것만(나머지는 시각 버튼의 고르기 판에서)
+const STEPS = [[-30,'−30분'], [-60,'−1시간'], [-120,'−2시간']], AHEAD = [[30,'+30분'], [60,'+1시간'], [120,'+2시간']]; // 5.13.59 F-18: 예약처럼 앞일(data-when-ahead)은 앞으로 // 4.17.0 기록은 대개 지난 일이라 뒤로 가는 것만(나머지는 시각 버튼의 고르기 판에서)
 
 export function relDate(v, now = new Date()){
  if(!v) return '';
@@ -21,7 +21,7 @@ export function relTime(v){
 }
 
 function dateChips(id){ return `<div class="when-row" data-when-row="date">${[['d:-1','어제'],['d:0','오늘'],['d:1','내일']].map(([c, l]) => `<button type="button" class="when-chip" data-when="${c}" data-when-target="${id}">${l}</button>`).join('')}</div>`; }
-function timeChips(id){ const now = new Date(); return `<div class="when-row" data-when-row="time"><button type="button" class="when-chip strong" data-when="t:now" data-when-target="${id}">지금</button><button type="button" class="when-chip" data-when="t:hour" data-when-target="${id}">${pad(now.getHours())}:00</button>${STEPS.map(([m, l]) => `<button type="button" class="when-chip step" data-when="t:${m}" data-when-target="${id}">${l}</button>`).join('')}</div><div class="when-tp" data-when-tp="${id}" hidden></div>`; }
+function timeChips(id){ const now = new Date(), steps = globalThis.document?.getElementById?.(id)?.dataset?.whenAhead !== undefined ? AHEAD : STEPS; return `<div class="when-row" data-when-row="time"><button type="button" class="when-chip strong" data-when="t:now" data-when-target="${id}">지금</button><button type="button" class="when-chip" data-when="t:hour" data-when-target="${id}">${pad(now.getHours())}:00</button>${steps.map(([m, l]) => `<button type="button" class="when-chip step" data-when="t:${m}" data-when-target="${id}">${l}</button>`).join('')}</div><div class="when-tp" data-when-tp="${id}" hidden></div>`; }
 // 4.2.1 시각 고르기 판 → 4.29.x 대표님: 식사 화면과 같은 칩 방식으로 통일.
 // 오전/오후 → 시 칩(24시 표기). 시를 누르면 그 시의 10분 단위 칩(10시·10시 10분…10시 50분)으로 바뀌고, 같은 시를 다시 누르면 시 칩으로.
 // 아래 줄에는 늘 직접 입력 칸(지금 값)과 '완료'. 판의 상태(열린 시·오전/오후)는 판 요소의 data-open-hour·data-half에 둔다.
@@ -104,6 +104,8 @@ function read(input){
 // 4.4.2 점검 A-12: 시각만 있는 칸에서 자정을 넘기면 같은 '언제' 블록의 날짜 칸도 하루 옮긴다.
 function shiftDate(input, days){ if(!days || input.type!=='time') return; const di = input.closest?.('.when-block')?.querySelector('input[type="date"]'); if(!di) return; const d = new Date(`${di.value || ymd(new Date())}T12:00:00`); d.setDate(d.getDate() + days); write(di, d); }
 function write(input, d){
+ // 5.13.59 F-03: 칸에 step(초)이 있으면 그 단위로 맞춘다(10분 칸에 17:02가 들어가 '예약'이 먹통이던 것)
+ const st = Number(input.step); if(input.type!=='date' && st >= 60){ const u = st / 60; d = new Date(d); d.setMinutes(Math.round(d.getMinutes() / u) * u, 0, 0); }
  input.value = input.type==='date' ? ymd(d) : input.type==='time' ? hm(d) : `${ymd(d)}T${hm(d)}`;
  const btn = document.querySelector(`[data-when-btn="${input.id}"]`); if(btn) btn.textContent = relTime(input.value) || '시각 고르기';
  const tp = document.querySelector(`[data-when-tp="${input.id}"]`); if(tp && !tp.hidden) tp.innerHTML = timePanelHTML(input.id, input.value, panelState(tp));

@@ -70,18 +70,21 @@ export async function rejectDuplicate(db, uid, hash, now, env) {
 
 // ⑤ 서비스 전체 예산(0.1원 단위). 운영자도 여기서는 빠지지 않는다. 넘으면 이번 몫을 되돌리고 멈춘다.
 export const GLOBAL_UID = '*all*';
-export async function useGlobalBudget(db, day, month, won, env) {
+export async function useGlobalBudget(db, day, month, won, env, {free = false} = {}) {
   const add = Math.max(1, Math.ceil(Number(won) * 10));
   const dCap = Math.round(num(env, 'GLOBAL_DAILY_COST_WON') * 10), mCap = Math.round(num(env, 'GLOBAL_MONTHLY_COST_WON') * 10);
+  /* 5.13.59 F-12: 무료 사용자들이 하루 전체 예산을 다 써서 플러스까지 멈추지 않게, 무료는 하루 예산의 60%까지만 */
+  if (free && dCap > 0) { const f = await bump(db, GLOBAL_UID, day, 'costfree', add); if (f > Math.round(dCap * 0.6)) { await unbump(db, GLOBAL_UID, day, 'costfree', add); throw new HttpError(503, '오늘은 무료 AI 사용량이 많아 쉬어요. 내일 다시 열려요. 손으로 기록하는 건 계속할 수 있어요.'); } }
   const d = await bump(db, GLOBAL_UID, day, 'cost', add);
   if (dCap > 0 && d > dCap) { await unbump(db, GLOBAL_UID, day, 'cost', add); throw new HttpError(503, '오늘은 AI 사용량이 많아 쉬어요. 내일 다시 열려요. 손으로 기록하는 건 계속할 수 있어요.'); }
   const m = await bump(db, GLOBAL_UID, month, 'cost', add);
   if (mCap > 0 && m > mCap) { await unbump(db, GLOBAL_UID, day, 'cost', add); await unbump(db, GLOBAL_UID, month, 'cost', add); throw new HttpError(503, '이번 달 AI 사용량이 많아 쉬어요. 다음 달에 다시 열려요. 손으로 기록하는 건 계속할 수 있어요.'); }
   return {dayWon: d / 10, monthWon: m / 10};
 }
-export async function refundGlobal(db, day, month, won) {
+export async function refundGlobal(db, day, month, won, {free = false} = {}) {
   const sub = Math.max(1, Math.ceil(Number(won) * 10));
   await unbump(db, GLOBAL_UID, day, 'cost', sub); await unbump(db, GLOBAL_UID, month, 'cost', sub);
+  if (free) await unbump(db, GLOBAL_UID, day, 'costfree', sub);
 }
 
 // Fable H-2: 예산 장부가 1회 고정 추정값만 쓰던 것 → 답이 온 뒤 실제 토큰 사용량(usage)으로 다시 계산해,

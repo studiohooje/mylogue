@@ -2862,7 +2862,7 @@ html.coach-theme .quick-choice:hover{border-color:#ff946666}
 .rec-more{background:none!important;border:0!important;color:#8ce4e0!important;font-size:18px!important;width:40px!important;height:36px!important;min-height:0!important;cursor:pointer}
 .rec-acts{display:flex;gap:6px}.rec-acts button{min-height:34px!important;padding:0 12px!important;font-size:13px!important}
 /* 2026-11-27 홈 헤일로 카드(목업 2차 승인): 슬로건이 메인, 동기부여는 작게, 글 묶음·헤일로 위아래 가운데 */
-.timeline-hero.hero-v2{padding:0 20px!important;height:196px!important;min-height:0!important;box-sizing:border-box!important;display:flex!important;align-items:center!important}
+.timeline-hero.hero-v2{padding:0 20px!important;height:auto!important;min-height:196px!important;/* 5.13.59 F-15: 내용이 넘치면 잘리지 않고 늘어남 */box-sizing:border-box!important;display:flex!important;align-items:center!important}
 .timeline-hero.hero-v2 .hero-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:0!important;margin:0!important;padding:0!important;width:62%!important;max-width:none!important}
 .timeline-hero.hero-v2 .phase-badge{display:inline-flex!important;align-items:center!important;gap:6px!important;padding:4px 10px!important;margin:0 0 14px!important;border-radius:999px!important;min-height:0!important;height:auto!important;width:auto!important;line-height:1.2!important;background:#0b142acc!important;border:1px solid #ffffff22!important}
 .timeline-hero.hero-v2 .phase-badge b,.timeline-hero.hero-v2 .phase-badge .ph-week{font-size:12px!important}.timeline-hero.hero-v2 .phase-badge .ph-week{color:#9fb6c9!important}
@@ -2870,7 +2870,7 @@ html.coach-theme .quick-choice:hover{border-color:#ff946666}
 .timeline-hero.hero-v2 .hero-slogan em{font-style:normal!important;background:linear-gradient(90deg,#8ce4e0,#b8aaf2 60%,#f2a98a);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important}
 .timeline-hero.hero-v2 .hv-title{font-size:13px!important;line-height:1.4!important;font-weight:500!important;color:#b9c8d9!important;margin:8px 0 0!important;letter-spacing:0!important}
 .timeline-hero.hero-v2 .hv-act{margin-top:10px!important;min-height:36px!important}
-@media(min-width:700px){.timeline-hero.hero-v2{padding:0 40px!important;height:220px!important}.timeline-hero.hero-v2 .phase-badge{padding:5px 12px!important;margin-bottom:16px!important}.timeline-hero.hero-v2 .phase-badge b,.timeline-hero.hero-v2 .phase-badge .ph-week{font-size:13px!important}.timeline-hero.hero-v2 .hero-slogan{font-size:34px!important;line-height:1.25!important}.timeline-hero.hero-v2 .hv-title{font-size:15px!important;margin-top:10px!important}.timeline-hero.hero-v2 .hero-copy{width:auto!important;max-width:62%!important}}
+@media(min-width:700px){.timeline-hero.hero-v2{padding:0 40px!important;height:auto!important;min-height:220px!important}.timeline-hero.hero-v2 .phase-badge{padding:5px 12px!important;margin-bottom:16px!important}.timeline-hero.hero-v2 .phase-badge b,.timeline-hero.hero-v2 .phase-badge .ph-week{font-size:13px!important}.timeline-hero.hero-v2 .hero-slogan{font-size:34px!important;line-height:1.25!important}.timeline-hero.hero-v2 .hv-title{font-size:15px!important;margin-top:10px!important}.timeline-hero.hero-v2 .hero-copy{width:auto!important;max-width:62%!important}}
 /* 2026-11-27 측정 기록: 체중/인바디 버튼 → 달마다 접기 */
 .rec-kinds{grid-template-columns:1fr 1fr!important;margin-bottom:10px!important}.rec-kind{display:flex!important;align-items:center!important;gap:10px!important}.rec-kind .set-txt{flex:1!important}.rec-kind.on{border-color:#8ce4e0!important;background:#8ce4e014!important}
 .rec-mon{border:1px solid #ffffff14;border-radius:14px;background:#ffffff06;margin:0 0 8px}.rec-mon>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:14px;font-weight:700;color:#e8f1f8;cursor:pointer}.rec-mon>summary::-webkit-details-marker{display:none}
@@ -4004,3 +4004,22 @@ main.open-ui .timeline-hero{-webkit-mask-image:linear-gradient(#000 calc(100% - 
 html:has(.mate-page .mate-feed),body:has(.mate-page .mate-feed){overscroll-behavior-y:contain}
 /* 5.13.56 옆으로 밀기: 가로 손가락은 화면 움직임에 쓰고 세로 스크롤은 그대로 */
 .mc,.wk2,[data-datebar],.mr-wrap{touch-action:pan-y}
+/* 5.13.59 F-05 가입 전 기록 합치기 띠 */
+.sync-banner.guest-band{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.guest-band .gb-acts{display:flex;align-items:center;gap:8px;margin-left:auto}
+.guest-band .gb-acts .button,.guest-band .gb-acts .text-button{min-height:44px;padding:6px 12px;font-size:14px}
+/* 5.13.59 F-19 코치 수업 기록: 무게·횟수 직접 입력 */
+.c2-exv .c2-num{width:4.2em;min-height:40px;padding:4px 6px;font-size:16px;text-align:center;font-variant-numeric:tabular-nums;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit}
+/* 5.13.59 F-10·F-27 새 버전·오프라인 한 줄(아래 메뉴 위) */
+.net-band{position:fixed;z-index:29;left:0;right:0;margin-inline:auto;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:max-content;max-width:min(92vw,520px);display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:14px;background:#1d2b44;border:1px solid #8ce4e055;color:#e4f3f6;font-size:14px;line-height:1.4;box-shadow:0 8px 30px #0008;word-break:keep-all}
+.net-band[data-kind="offline"]{border-color:#f2a98a66;padding-right:14px}
+.net-band .button{min-height:44px;padding:6px 14px;font-size:14px;white-space:nowrap}
+/* 5.13.59 F-25 같은 날 체중 */
+.body-dup{padding:12px 14px;border-radius:14px;border:1px solid #8ce4e055;background:#8ce4e014}
+.body-dup p{margin:0 0 8px;font-weight:600}
+.body-dup .actions{display:flex;gap:8px;flex-wrap:wrap}
+.body-dup .button{flex:1 1 140px;min-height:44px}
+/* 5.13.59 F-29: 보이는 크기는 그대로, 누르는 영역만 44px(날짜 화살표·⋯·달력 화살표·리캡 점·목표 칸) */
+.db-arrow,.tl-more,button[data-month],button[data-sched-wk],button[data-recap-ym],button[data-gw-mine]{position:relative}
+.db-arrow::after,.tl-more::after,button[data-month]::after,button[data-sched-wk]::after,button[data-recap-ym]::after,button[data-gw-mine]::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+body:has(.net-band:not([hidden])) .toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))!important}

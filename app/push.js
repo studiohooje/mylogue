@@ -79,3 +79,11 @@ export async function syncSuppPush(list = []){
 }
 // '먹었어요'를 누르면 그 회차(오늘 그 시각)의 30분 뒤 알림은 보내지 않게
 export async function suppDonePush(id, doneAt){ if(!pushOn()) return; let prev = {}; try{ prev = JSON.parse(localStorage.getItem(SKEY) || '{}') || {}; }catch{} if(!prev[id]) return; await call('push/supp', {hash: st().hash, id, done: true, doneAt}); }
+
+// 5.13.59 F-01·F-22: 계정 삭제(all) 또는 로그아웃(이 기기만) — 서버의 알림 구독·받은 알림함을 지우고 이 기기 구독도 푼다
+export async function forgetPush({all = false} = {}) {
+  const s = st();
+  try { if (all || s.hash) await call('push/forget', all ? {} : {hash: s.hash}); } catch (e) { console.warn('알림 구독 지우기 실패', e?.message || e); }
+  try { const reg = await navigator.serviceWorker?.getRegistration?.(); const sub = await reg?.pushManager?.getSubscription?.(); await sub?.unsubscribe?.(); } catch {}
+  try { localStorage.removeItem(KEY); localStorage.removeItem(MKEY); } catch {}
+}

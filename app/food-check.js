@@ -4,12 +4,15 @@
 import {MASS} from './domain.js';
 
 const esc = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 한 끼 기록이 엄청 큰지: 5,000kcal 넘음, 또는 무게가 아닌 단위로 20개 넘음
+export const bigMeal = x => Number(x?.calories) > 5000 || (!MASS.has(x?.servingUnit || '회') && Number(x?.servingQty) > 20);
 const n0 = v => Math.round(Number(v)||0).toLocaleString('ko-KR');
 
 // 기록(먹은 양 기준 값) 또는 저장된 음식(100g/1단위 기준 값) 하나를 검사. 문제 없으면 null.
 export function foodIssue(x, {kind = 'meal'} = {}){
  const qty = Number(x.servingQty), unit = x.servingUnit || '회', kcal = Number(x.calories);
  if(!(qty > 0)) return {code:'qty', text:'먹은 양이 비어 있어요'};
+ /* 5.13.59 F-13·T-13: 한 번에 엄청 큰 값(손 입력·AI 답 모두) */if(kind==='meal' && bigMeal(x)) return {code:'huge', text:`한 번에 ${n0(kcal)}kcal(${n0(qty)}${unit})는 너무 많아요. 양이나 단위를 확인해 주세요.`};
  if(MASS.has(unit)){
   // 기록은 먹은 양 전체 값, 저장된 음식은 100당 값
   const per100 = kind==='meal' ? kcal/qty*100 : kcal;

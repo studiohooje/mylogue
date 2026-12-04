@@ -94,11 +94,11 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
 
  // 클릭(처리했으면 true)
  async function click(t){
-  if(!visible()) return false;
+  if(!(visible() || memberOK())) return false; // 5.13.59 F-02: 회원 일(연결·공유 범위·끊기)은 코치 권한 없이도
   const ds = t.dataset||{};
   if(ds.coachMode){ on = ds.coachMode==='on'; try{ localStorage.setItem(MODE_KEY, on?'on':'off'); }catch{} setPage(on ? 'coach-dash' : 'home'); if(on) refresh(); return true; }
   if(t.id==='coach-reload'){ await refresh({quiet:false}); return true; }
-  if(ds.mcEnd){ if(!confirmInline(t, '정말 끊을까요? 다시 누르면 끊겨요.')) return true; await cloud.updateLink(ds.mcEnd, {status:'ended'}); toast('연동을 끊었어요. 코치님은 이제 내 기록을 볼 수 없어요.'); await refresh(); return true; }
+  if(ds.mcEnd){ if(!confirmInline(t, '정말 끊을까요? 다시 누르면 끊겨요.')) return true; await cloud.updateLink(ds.mcEnd, {status:'ended', shared:{}}); /* 5.13.59 F-04: 끊을 때 공유했던 요약도 비운다 */ toast('연동을 끊었어요. 코치님은 이제 내 기록을 볼 수 없어요.'); await refresh(); return true; }
   if(!active()) return false;
   if(await v2.click(t)) return true;
   const d = data();
@@ -230,7 +230,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
 
  // 제출(처리했으면 true)
  async function submit(form, f){
-  if(!visible()) return false;
+  if(!(visible() || memberOK())) return false; // 5.13.59 F-02: 회원 일(연결·공유 범위·끊기)은 코치 권한 없이도
   if(active() && v2.submit(form)) return true;
   if(form.id==='member-coach-form'){
    member.code = String(f.code||'').toUpperCase(); member.scope = {workouts:!!f['scope-workouts'], diet:!!f['scope-diet'], body:!!f['scope-body']}; member.agree = !!f.agree;
@@ -284,7 +284,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  }
  // 체크박스 변경(처리했으면 true)
  async function change(t){
-  if(!visible()) return false;
+  if(!(visible() || memberOK())) return false; // 5.13.59 F-02: 회원 일(연결·공유 범위·끊기)은 코치 권한 없이도
   const ds = t.dataset||{};
   if(ds.push){ const d = data(); put({push:{...d.push, [ds.push]:t.checked}}); toast('알림 설정을 저장했어요.'); return true; }
   if(ds.mcScope){ const [id, k] = ds.mcScope.split(':'); const l = links.find(x => x.id===id); if(!l) return true; const scope = {sessions:true, workouts:!!l.scope?.workouts, diet:!!l.scope?.diet, body:!!l.scope?.body, [k]:t.checked};
@@ -294,7 +294,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  }
  // ?invite=코드 링크로 들어오면 내 코치 칸에 채운다(마스터 계정만)
  function takeInvite(code){ if(!memberOK() || !/^[A-Z2-9]{8}$/.test(String(code||'').toUpperCase())) return false; member.code = String(code).toUpperCase(); on = false; return true; }
- return {visible, active, refresh, headerExtra, headerClass, addMealPlan(ids, plan){ const d = data(); const cs = d.clients.filter(c => ids.includes(c.id)); if(!cs.length) return; put({clients:d.clients.map(c => ids.includes(c.id) ? {...c, mealPlans:[...(c.mealPlans||[]), plan].slice(-12)} : c)}); for(const c of cs) pushPlans({...c, mealPlans:[...(c.mealPlans||[]), plan].slice(-12)}); st.open = cs[0].id; st.tab = 'diet'; setPage('coach-clients'); toast(cs[0].memberUid ? `${cs[0].name} 님에게 식단 제안을 보냈어요.` : '식단 제안을 저장했어요. 미가입 회원은 \'글로 복사\'로 보내요.'); },
+ return {visible, memberOK, active, refresh, headerExtra, headerClass, addMealPlan(ids, plan){ const d = data(); const cs = d.clients.filter(c => ids.includes(c.id)); if(!cs.length) return; put({clients:d.clients.map(c => ids.includes(c.id) ? {...c, mealPlans:[...(c.mealPlans||[]), plan].slice(-12)} : c)}); for(const c of cs) pushPlans({...c, mealPlans:[...(c.mealPlans||[]), plan].slice(-12)}); st.open = cs[0].id; st.tab = 'diet'; setPage('coach-clients'); toast(cs[0].memberUid ? `${cs[0].name} 님에게 식단 제안을 보냈어요.` : '식단 제안을 저장했어요. 미가입 회원은 \'글로 복사\'로 보내요.'); },
  allowed(){ return visible(); },
  formInput(t){
   if(active() && v2.input(t)) return true;

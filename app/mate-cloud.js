@@ -81,7 +81,7 @@ export async function handOver(room, to){ const c = await firestoreContext(); aw
 // 글(사진·말)
 /* 5.13.14 방을 열 때마다 최근 글 80개를 다시 읽던 것: 기기에 기억해 두고 새 글만 받는다. 남이 지운 글은 30분마다 한 번 전체로 맞춤 */
 const postCache = new Map();
-export async function listPosts(roomId, n = 80){
+export async function listPosts(roomId, n = 80, {force = false} = {}){
   const c = await firestoreContext(), fs = c.fs, key = `mylogue.mate.posts.${c.user.uid}.${roomId}`, col = fs.collection(c.db, 'rooms', roomId, 'posts');
   const conv = d => { const x = d.data(); return {id: d.id, ...x, takenAt: ms(x.takenAt), createdAt: ms(x.createdAt) || Date.now()}; };
   let cache = postCache.get(key); if(!cache) try{ cache = JSON.parse(globalThis.localStorage?.getItem(key) || 'null'); }catch{}
@@ -91,7 +91,8 @@ export async function listPosts(roomId, n = 80){
   if(fresh){
     /* 5.13.39 새 글만 받으면 최근 글의 반응·삭제가 30분 동안 안 보였다 → 최근 20개는 서버 값으로 맞춘다 */
     const newest = Math.max(0, ...cache.posts.map(p => p.createdAt || 0));
-    if(Date.now() - (cache.recent || cache.full || 0) < 10 * 60e3){
+    /* 5.13.59 F-16: 반응이 상대에게 10분 늦게 보였다 → 2분으로 줄이고, 당겨서 새로고침(force)은 늘 최근 20개를 맞춤 */
+    if(!force && Date.now() - (cache.recent || cache.full || 0) < 2 * 60e3){
       const snap = meterSnap(await fs.getDocs(fs.query(col, fs.where('createdAt', '>', fs.Timestamp.fromMillis(newest)), fs.orderBy('createdAt', 'asc'), fs.limit(n))),'mate');
       const add = snap.docs.map(conv), ids = new Set(add.map(p => p.id));
       posts = [...cache.posts.filter(p => !ids.has(p.id)), ...add].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).slice(-n); cache = {...cache, posts};
@@ -153,6 +154,20 @@ export async function watchPosts(roomId, sinceMs, onPosts){
   }, e => console.warn('메이트 실시간 받기 멈춤', e?.code || e));
 }
 /* 5.13.8 자동 삭제를 없앤 대신: 계정을 지우면 내가 메이트 방에 올린 사진·글도 모두 지운다(사진 파일까지) */
+// 5.13.59 F-01: 계정 삭제 — 모든 방(내 방 포함)의 내 글·사진을 지우고, 요약을 지우고 방에서 나간다(방장이면 다른 사람에게 넘기고, 혼자면 방을 지움)
+export async function leaveAllMate(){
+  const c = await firestoreContext(), uid = c.user.uid; let n = 0;
+  for(const room of await listRooms()){
+    try{
+      const snap = meterSnap(await c.fs.getDocs(c.fs.query(c.fs.collection(c.db, 'rooms', room.id, 'posts'), c.fs.where('uid', '==', uid), c.fs.limit(500))),'mate');
+      for(const d of snap.docs){ try{ await deletePost(room.id, {id: d.id, ...d.data()}); n++; }catch{} }
+      let r = room; const others = (room.memberIds || []).filter(x => x !== uid);
+      if(room.ownerUid === uid && others.length){ await handOver(room, others[0]); r = {...room, ownerUid: others[0]}; }
+      await leaveRoom(r);
+    }catch(e){ console.warn('방 정리 실패', room.id, e?.code || e); }
+  }
+  return n;
+}
 export async function deleteMyMatePosts(){
   const c = await firestoreContext(), fs = c.fs, uid = c.user.uid; let n = 0;
   for(const room of await listRooms()){

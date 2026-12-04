@@ -7,7 +7,7 @@ const b64 = s => Uint8Array.from(Buffer.from(s, 'base64url'));
 async function keys() { const p = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']); const j = await crypto.subtle.exportKey('jwk', p.privateKey); return {pub: p.publicKey, text: JSON.stringify({kty: 'EC', crv: 'P-256', x: j.x, y: j.y, d: j.d})}; }
 // 아주 작은 가짜 D1: 쓰는 SQL만 흉내
 function fakeDB() {
-  const subs = new Map(), inbox = [], mutes = new Set();
+  const subs = new Map(), inbox = [], mutes = new Set(), counts = new Map();
   const run = (sql, a) => {
     if (sql.startsWith('SELECT endpoint FROM push_subs')) return {first: subs.get(a[0]) ? {endpoint: subs.get(a[0]).endpoint} : null};
     if (sql.startsWith('SELECT uid FROM push_subs')) return {first: subs.get(a[0]) ? {uid: subs.get(a[0]).uid} : null};
@@ -15,14 +15,20 @@ function fakeDB() {
     if (sql.startsWith('INSERT INTO push_subs')) { subs.set(a[0], {uid: a[1], endpoint: a[2]}); return {}; }
     if (sql.startsWith('SELECT room FROM push_mutes')) return {all: {results: [...mutes].filter(x => x.startsWith(a[0] + '|')).map(x => ({room: x.split('|')[1]}))}};
     if (sql.startsWith('INSERT OR IGNORE INTO push_mutes')) { mutes.add(`${a[0]}|${a[1]}`); return {}; }
-    if (sql.startsWith('DELETE FROM push_mutes')) { mutes.delete(`${a[0]}|${a[1]}`); return {}; }
+    if (sql.startsWith('DELETE FROM push_mutes WHERE uid = ?1 AND')) { mutes.delete(`${a[0]}|${a[1]}`); return {}; }
     if (sql.startsWith('SELECT hash FROM push_subs WHERE uid IN')) { const room = a[0], us = a.slice(1); return {all: {results: [...subs].filter(([, v]) => us.includes(v.uid) && !mutes.has(`${v.uid}|${room}`)).map(([hash]) => ({hash}))}}; }
     if (sql.startsWith('SELECT id, title')) return {all: {results: inbox.filter(x => x.hash === a[0])}};
     if (sql.startsWith('DELETE FROM push_inbox')) { for (let i = inbox.length - 1; i >= 0; i--) if (inbox[i].hash === a[0]) inbox.splice(i, 1); return {}; }
     if (sql.startsWith('DELETE FROM push_subs')) { subs.delete(a[0]); return {}; }
+    if (sql.startsWith('INSERT INTO usage_feature')) { const k = a.join('|'); counts.set(k, (counts.get(k) || 0) + 1); return {}; }
+    if (sql.startsWith('SELECT n FROM usage_feature')) return {first: {n: counts.get(a.join('|')) || 0}};
+    if (sql.startsWith('DELETE FROM usage_feature')) return {};
+    if (sql.startsWith('SELECT hash FROM push_subs WHERE uid = ?1')) return {all: {results: [...subs].filter(([, v]) => v.uid === a[0]).map(([hash]) => ({hash}))}};
+    if (sql.startsWith('DELETE FROM photo_seen') || sql.startsWith('DELETE FROM recent_req')) return {};
+    if (sql.startsWith('DELETE FROM push_mutes WHERE uid = ?1') && a.length === 1) { for (const x of [...mutes]) if (x.startsWith(a[0] + '|')) mutes.delete(x); return {}; }
     throw Error('SQL ' + sql);
   };
-  return {subs, inbox, mutes, prepare: sql => ({bind: (...a) => ({first: async () => run(sql, a).first ?? null, all: async () => run(sql, a).all, run: async () => run(sql, a)})})};
+  return {subs, inbox, mutes, counts, prepare: sql => ({bind: (...a) => ({first: async () => run(sql, a).first ?? null, all: async () => run(sql, a).all, run: async () => run(sql, a)})})};
 }
 
 test('VAPID 서명: 공개 열쇠로 검증되고, 공개 열쇠는 65바이트(04로 시작)', async () => {
@@ -97,4 +103,13 @@ test('5.13.45 영양제 알림: 시각에 한 번, 안 누르면 30분 뒤 한 �
   await t.fetch(new Request('https://supp/done', {method: 'POST', body: JSON.stringify({done: true, doneAt: at + 2 * 864e5})}));
   await t.alarm(); assert.equal(sent, 3, '미리 먹었으면 제시각 알림 없음'); await t.alarm(); assert.equal(sent, 3, '30분 뒤도 없음'); assert.equal(alarm, at + 3 * 864e5);
   await t.alarm(); assert.equal(sent, 4, '다음 날은 다시 울림');
+});
+
+test('5.13.59 방 알림은 1분에 10번까지, 지우기는 내 구독·알림함만', async () => {
+  const db = fakeDB(), env = {DB: db};
+  db.subs.set('h1', {uid: 'me', endpoint: 'x'}); db.subs.set('h2', {uid: 'other', endpoint: 'y'}); db.inbox.push({hash: 'h1', id: 'a'}, {hash: 'h2', id: 'b'}); db.mutes.add('me|r1');
+  const req = b => ({json: async () => b});
+  const r = await pushRoute('push/forget', req({}), {env, user: {uid: 'me'}, token: 't', now: 1_800_000_000_000});
+  assert.equal(r.n, 1); assert.ok(!db.subs.has('h1')); assert.ok(db.subs.has('h2')); assert.deepEqual(db.inbox.map(x => x.hash), ['h2']); assert.equal(db.mutes.size, 0);
+  await assert.rejects(pushRoute('push/forget', req({hash: 'h2'}), {env, user: {uid: 'me'}, token: 't', now: 1}).then(() => { if (!db.subs.has('h2')) throw Error('남의 구독을 지움'); throw Error('ok'); }), /ok/);
 });

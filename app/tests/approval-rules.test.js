@@ -55,7 +55,7 @@ test('approval gates server health records and shared catalogs', {skip:!host}, a
     await assertSucceeds(setDoc(record(pending,pendingUid),{revision:1,payload:'{}',updatedAt:serverTimestamp()}));
     await assertSucceeds(getDoc(record(pending,pendingUid)));
     await assertFails(getDoc(record(member,pendingUid)));
-    await assertSucceeds(getDoc(record(admin,pendingUid))); // 4.15.0 관리로그: 베타 동안 관리자 전체 열람(대표님 결정)
+    await assertFails(getDoc(record(admin,pendingUid))); // 5.13.59 F-08: 운영자 열람은 본인이 동의한 계정만(동의 문서가 없으면 거부, 처리방침과 같게)
     const requestId='machine-photo-request';
     const requestRef=(db)=>doc(db,'catalogRequests',requestId);
     const image='data:image/jpeg;base64,AA==';

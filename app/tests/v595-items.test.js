@@ -377,7 +377,8 @@ test('5.13.8 메이트 자동 삭제 없앰, 계정 삭제 때 메이트 사진�
   const mc = readFileSync(new URL('../mate-cloud.js', import.meta.url), 'utf8'), cs = readFileSync(new URL('../cloud-sync.js', import.meta.url), 'utf8');
   assert.match(mc, /export async function sweepExpired\(roomId\)\{\n  return 0;/);
   assert.match(mc, /export async function deleteMyMatePosts\(\)/);
-  assert.match(cs, /m\.deleteMyMatePosts\(\)/);
+  assert.match(cs, /m\.leaveAllMate\(\)/); // 5.13.59 F-01: 글·사진에 더해 방 요약·멤버 자리·내 방까지
+  assert.match(mc, /export async function leaveAllMate\(\)/);
   for(const f of ['../privacy.html', '../terms.html', '../help.js', '../landing.js', '../story.html']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /90일 뒤 (지워|사라)|90일 보관/);
 });
 

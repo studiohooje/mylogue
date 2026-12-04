@@ -130,7 +130,17 @@ export async function pushRoute(path, request, {env, user, token, fetchImpl = fe
     else await db.prepare('DELETE FROM push_mutes WHERE uid = ?1 AND room = ?2').bind(user.uid, room).run();
     return {ok: true};
   }
+  if (path === 'push/forget') { /* 5.13.59 F-01·F-22: 계정 삭제·로그아웃 — 이 사람(또는 이 기기)의 알림 구독·끄기·받은 알림함을 지운다 */
+    const hs = body.hash ? [String(body.hash)] : ((await db.prepare('SELECT hash FROM push_subs WHERE uid = ?1').bind(user.uid).all())?.results || []).map(r => r.hash);
+    for (const h of hs) { const r = await db.prepare('SELECT uid FROM push_subs WHERE hash = ?1').bind(h).first(); if (r && r.uid !== user.uid) continue; await db.prepare('DELETE FROM push_inbox WHERE hash = ?1').bind(h).run(); await db.prepare('DELETE FROM push_subs WHERE hash = ?1').bind(h).run(); }
+    if (!body.hash) { await db.prepare('DELETE FROM push_mutes WHERE uid = ?1').bind(user.uid).run(); await db.prepare('DELETE FROM photo_seen WHERE uid = ?1').bind(user.uid).run(); await db.prepare('DELETE FROM recent_req WHERE uid = ?1').bind(user.uid).run(); }
+    return {ok: true, n: hs.length};
+  }
   if (path === 'push/mate') {
+    /* 5.13.59 F-12: 방 알림은 한 사람 하루 200번, 1분에 10번까지(끝없이 남의 폰을 울리지 못하게) */
+    { const day = new Date(now + 9 * 3600_000).toISOString().slice(0, 10), min = `m${Math.floor(now / 60_000)}`;
+      for (const [d, cap] of [[day, 200], [min, 10]]) { await db.prepare('INSERT INTO usage_feature (uid, day, feature, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(uid, day, feature) DO UPDATE SET n = n + 1').bind(user.uid, d, 'pushmate').run(); const r = await db.prepare('SELECT n FROM usage_feature WHERE uid = ?1 AND day = ?2 AND feature = ?3').bind(user.uid, d, 'pushmate').first(); if ((r?.n || 0) > cap) throw new HttpError(429, '알림을 너무 자주 보냈어요. 잠시 뒤에 다시 보내져요.'); }
+      await db.prepare("DELETE FROM usage_feature WHERE uid = ?1 AND feature = 'pushmate' AND day LIKE 'm%' AND day <> ?2").bind(user.uid, min).run(); }
     const roomId = String(body.roomId || ''), room = await roomOf(roomId, token, {projectId: env.FIREBASE_PROJECT_ID, fetchImpl});
     if (!room.members.includes(user.uid)) throw new HttpError(403, '이 방 사람이 아니에요.');
     const who = room.names[user.uid] || '메이트', others = room.members.filter(u => u !== user.uid);

@@ -50,6 +50,18 @@ export async function updateLink(id, patch){
 }
 
 // 코치: 수업을 회원 검토함으로 보낸다. 같은 수업·같은 회원이면 한 번만(내용 지문 = 문서 ID).
+// 5.13.59 F-01: 계정 삭제 — 내가 회원인 연동은 끊고 공유 요약·이름을 비운다(이미 끊긴 것도), 내가 코치인 연동은 끊는다
+export async function forgetMyLinks(){
+ const ctx = await firestoreContext(), fs = ctx.fs; let n = 0;
+ for(const l of await listLinks()){
+  try{
+   const ref = fs.doc(ctx.db, 'links', l.id);
+   if(l.memberMine){ if(l.status === 'active') await updateLink(l.id, {status:'ended', shared:{}, memberName:''}); else await fs.updateDoc(ref, {shared:{}, memberName:'', updatedAt:fs.serverTimestamp()}); n++; }
+   else if(l.trainerMine && l.status === 'active'){ await updateLink(l.id, {status:'ended'}); n++; }
+  }catch(e){ console.warn('연동 정리 실패', l.id, e?.code || e); }
+ }
+ return n;
+}
 export async function sendSessionTo(session, client, {trainerName}){
  const ctx = await firestoreContext();
  if(!client.memberUid) throw Error('아직 연동되지 않은 회원이에요.');
