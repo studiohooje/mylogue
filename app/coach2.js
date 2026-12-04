@@ -5,6 +5,9 @@ import * as S from './coach2-sheets.js';
 import {demoPT, demoPilates} from './coach2-demo.js';
 
 // 5.13.59 F-17: 코치 설정 폼을 읽어 prefs로(저장할 때와 '+ 장소'·'장소 빼기' 전에 — 고치던 값이 원래대로 돌아가지 않게)
+// 5.13.62 대표님: 정해진 곳 없이(원격·출장·프리랜서) 하는 코치 — 장소 하나로 두되 remote 표시(회원에게 장소 이름은 보내지 않음은 그대로)
+const REMOTE_NAME = '정해진 곳 없음(원격·출장)';
+const newPlace = (name, remote = false) => ({id: D.cid('pl'), name, ...(remote ? {remote: true} : {}), ledger: 'mine', showLeft: true, directMsg: true, rule: {...D.DEFAULT_RULE}, apparatus: {brand: '밸런스드 바디'}});
 function readPrefs(form, d) {
   const fd = new FormData(form), v = n => fd.get(n);
   const places = [...form.querySelectorAll('.c2-place')].map((el, i) => { const old = D.prefs2(d).places[i] || {}; const q = n => el.querySelector(`[name="${n}"]`);
@@ -171,6 +174,10 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (has('c2Editclient')) { open('client', {clientId: ds.c2Editclient}); return true; }
     if (has('c2More')) { open('more', {clientId: ds.c2More}); return true; }
     /* 5.13.44 회원 초대: 살아 있는 코드가 있으면 그대로, 없으면 새로(7일) */
+    if (has('c2Newinvite')) { /* 5.13.62 초대로 새 회원: 이름은 회원이 연결하면 들어옴 */
+      const p = D.prefs2(d), c = {id: D.cid('c'), name: '초대 중', invitePending: true, stage: 'active', linked: false, placeId: p.places[0]?.id || '', injuries: [], passes: []};
+      let r; try { r = demo() || !cloud?.createInvite ? {code: 'DEMO2345', expiresAt: new Date(Date.now() + 7 * 864e5).toISOString()} : await cloud.createInvite({clientId: c.id, trainerName: trainerName()}); } catch (e) { toast(`초대 코드를 만들지 못했어요. ${e.message || ''}`); return true; }
+      put({clients: [...d.clients, {...c, inviteCode: r.code, inviteExpires: r.expiresAt}]}); open('invite', {clientId: c.id}); return true; }
     if (has('c2Invite')) { const c = d.clients.find(x => x.id === ds.c2Invite); if (!c) return true;
       const alive = c.inviteCode && c.inviteExpires && new Date(c.inviteExpires) > new Date();
       if (!alive) { let r; try { r = demo() || !cloud?.createInvite ? {code: 'DEMO2345', expiresAt: new Date(Date.now() + 7 * 864e5).toISOString()} : await cloud.createInvite({clientId: c.id, trainerName: trainerName()}); } catch (e) { toast(`초대 코드를 만들지 못했어요. ${e.message || ''}`); return true; }
@@ -211,6 +218,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
       if (late) { st.f = {...draftFrom(x), cancelReqAt: `${today()}T${D.hm(now())}`}; for (const id of st.f.clientIds) st.f.statuses[id] = 'late'; open('fin'); toast(`취소 마감(${rule.cutoffH}시간) 안이라 늦은 취소로 끝내요. 규정에 따라 바꿀 수 있어요.`); return true; }
       put({schedules: d.schedules.map(y => y.id === x.id ? {...y, status: 'canceled', cancelReqAt: new Date().toISOString()} : y)}); toast('차감 없이 취소했어요.'); close(); return true; }
     // 설정
+    if (has('c2Addremote')) { const sf = document.getElementById('c2-settings'), p = sf ? readPrefs(sf, d) : (d.prefs || {}); if ((p.places || []).some(x => x.remote)) return true; put({prefs: {...p, places: [...(p.places || []), newPlace(REMOTE_NAME, true)]}}); render(); return true; }
     if (has('c2Addplace')) { const sf = document.getElementById('c2-settings'), p = sf ? readPrefs(sf, d) : (d.prefs || {}); put({prefs: {...p, places: [...(p.places || []), {id: D.cid('pl'), name: '새 장소', ledger: 'mine', showLeft: true, directMsg: true, rule: {...D.DEFAULT_RULE}, apparatus: {brand: '밸런스드 바디'}}]}}); render(); return true; }
     if (has('c2Delplace')) { const sf = document.getElementById('c2-settings'), p = sf ? readPrefs(sf, d) : (d.prefs || {}); put({prefs: {...p, places: (p.places || []).filter((_, i) => i !== +ds.c2Delplace)}}); render(); return true; }
     if (has('c2Reseed')) { seed(role()); st.open = ''; toast('샘플을 다시 넣었어요.'); render(); return true; }
@@ -229,7 +237,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
   // ---------- 제출 ----------
   function submit(form) {
     const d = data(), fd = new FormData(form), v = k => fd.get(k), sheetC = st.sheet?.clientId;
-    if (form.id === 'c2-first') { const p = d.prefs || {}, name = String(v('place') || '').trim().slice(0, 30), places = p.places?.length ? p.places : name ? [{id: D.cid('pl'), name, ledger: 'mine', showLeft: true, directMsg: true, rule: {...D.DEFAULT_RULE}, apparatus: {brand: '밸런스드 바디'}}] : [];
+    if (form.id === 'c2-first') { const p = d.prefs || {}, remote = v('where') === 'remote', name = remote ? REMOTE_NAME : String(v('place') || '').trim().slice(0, 30), places = p.places?.length ? p.places : name ? [newPlace(name, remote)] : [];
       put({prefs: {...p, role: v('role') || 'pt', places}}); toast('준비됐어요. 첫 회원을 등록해 볼까요?'); render(); return true; }
     if (form.id === 'c2-settings') {
       put({prefs: readPrefs(form, d)});

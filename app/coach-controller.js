@@ -57,7 +57,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
    for(const l of mineAsTrainer) if(l.status==='active' && l.trainerName!==trainerName()) cloud.updateLink(l.id, {trainerName:trainerName()}).then(() => { l.trainerName = trainerName(); }).catch(() => {});
    // 초대 수락으로 생긴 연동을 회원 목록에 이어 붙인다(미가입 회원 → 연동)
    let d = data(), changed = false;
-   const clients = d.clients.map(c => { const l = mineAsTrainer.find(x => x.clientId===c.id); if(l && (c.linkId!==l.id || c.memberUid!==l.memberUid)){ changed = true; return {...c, linkId:l.id, memberUid:l.memberUid, inviteCode:''}; } return c; });
+   const clients = d.clients.map(c => { const l = mineAsTrainer.find(x => x.clientId===c.id); if(l && (c.linkId!==l.id || c.memberUid!==l.memberUid || (c.invitePending && l.memberName))){ changed = true; /* 5.13.62 초대로 만든 자리는 회원 이름으로 */return {...c, linkId:l.id, memberUid:l.memberUid, inviteCode:'', ...(c.invitePending ? {name:String(l.memberName||'회원').slice(0, 20), invitePending:false} : {})}; } return c; });
    for(const c of clients){ const l = mineAsTrainer.find(x => x.id===c.linkId); if(l?.ptAgreedAt && c.pt?.total && c.pt.agreedAt!==l.ptAgreedAt){ c.pt = {...c.pt, agreedAt:l.ptAgreedAt}; changed = true; } }
    if(changed){ put({clients}); d = data(); }
    if(mineAsTrainer.length){ acks = await cloud.listAcks(); const r = applyAcks(d, acks); if(r.changed){ put({clients:r.clients, sessions:r.sessions}); syncPT(r.clients).catch(() => {}); } { d = data(); const r2 = applyAcks2(d, acks); if(r2.changed) put({clients:r2.clients, sessions:r2.sessions}); } if(r.changed){ const n = acks.filter(a => !d.seen[a.id]).length; if(n && !quiet) toast(`회원 회신 ${n}건이 도착했어요.`); } }

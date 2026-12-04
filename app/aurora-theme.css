@@ -4023,3 +4023,9 @@ html:has(.mate-page .mate-feed),body:has(.mate-page .mate-feed){overscroll-behav
 .db-arrow,.tl-more,button[data-month],button[data-sched-wk],button[data-recap-ym],button[data-gw-mine]{position:relative}
 .db-arrow::after,.tl-more::after,button[data-month]::after,button[data-sched-wk]::after,button[data-recap-ym]::after,button[data-gw-mine]::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 body:has(.net-band:not([hidden])) .toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))!important}
+/* 5.13.62 새 회원: 초대 먼저, 직접 입력은 아래 */
+.c2-addway{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
+.c2-addway .cl-go{flex:1}
+.c2-sub.c2-or{margin:4px 0 8px;text-align:center;font-weight:600}
+.c2-first form .cl-go{margin-top:12px}
+.c2-first .c2-sub{margin-top:14px}

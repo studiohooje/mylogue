@@ -103,7 +103,9 @@ export function bookSheet(data, b, role) {
 // ---------- 회원 추가·고치기 ----------
 export function clientSheet(data, c, role) {
   const p = D.prefs2(data), isNew = !c?.id;
-  return sheet(isNew ? '+ 회원' : '정보 고치기', `<form id="c2-client" data-id="${esc(c?.id || '')}">
+  /* 5.13.62 대표님: 새 회원은 초대(링크·QR·코드)로 먼저 — 회원이 열면 이름이 들어오고, 회원이 켠 기록 요약이 이어진다. 직접 입력은 아래 */
+  const inviteFirst = isNew ? `<div class="c2-addway"><button type="button" class="cl-go c2-wide" data-c2-newinvite>링크·QR로 초대하기</button>${tip('회원이 마이로그에서 링크·QR을 열거나 코드를 넣으면 이름이 자동으로 들어와요. 체중·식단·운동 요약은 회원이 공유를 켠 것만 보여요. 마이로그를 안 쓰는 회원은 아래에 직접 적어요.')}</div><p class="c2-sub c2-or">또는 직접 입력</p>` : '';
+  return sheet(isNew ? '+ 회원' : '정보 고치기', `${inviteFirst}<form id="c2-client" data-id="${esc(c?.id || '')}">
   <label class="field">이름<input name="name" required maxlength="20" value="${esc(c?.name || '')}"></label>
   <label class="field">장소<select name="place">${p.places.map(pl => `<option value="${pl.id}" ${c?.placeId === pl.id ? 'selected' : ''}>${esc(pl.name)}</option>`).join('')}</select></label>
   ${role === 'pt' ? `<p class="c2-sub">단계</p>${seg('stage', [['active', '등록'], ['ot', 'OT 예정'], ['consult', '상담 중']], c?.stage || 'active')}<label class="field">상담 기록<input name="stageNote" maxlength="60" value="${esc(c?.stageNote || '')}" placeholder="예: 가격 고민 · 다음 주 다시"></label>` : `<label class="field">레벨<select name="level">${['입문 1', '입문 2', '중급', '고급'].map(v => `<option ${c?.level === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`}
@@ -157,7 +159,7 @@ export function moreSheet(c) {
 export const inviteUrl = code => `https://mylogue.fit/?invite=${code}`;
 export function inviteSheet(c, {qr = false} = {}) {
   const code = String(c.inviteCode || ''), url = inviteUrl(code), until = c.inviteExpires ? D.md(String(c.inviteExpires).slice(0, 10)) : '';
-  return sheet(`${c.name} 님 초대`, `<div class="c2-inv"><div class="c2-mcard c2-code"><small>초대 코드</small><b>${esc(code.slice(0, 4))} ${esc(code.slice(4))}</b><p>${until ? `${until}까지 쓸 수 있어요` : '7일 동안 쓸 수 있어요'}</p></div>
+  return sheet(c.invitePending ? '새 회원 초대' : `${c.name} 님 초대`, `<div class="c2-inv"><div class="c2-mcard c2-code"><small>초대 코드</small><b>${esc(code.slice(0, 4))} ${esc(code.slice(4))}</b><p>${until ? `${until}까지 쓸 수 있어요` : '7일 동안 쓸 수 있어요'}</p></div>
   <div class="c2-invrow"><button type="button" class="cl-ghost" data-c2-copy="${esc(url)}">링크 복사</button><button type="button" class="cl-ghost" data-c2-share="${esc(url)}">보내기</button><button type="button" class="cl-ghost${qr ? ' on' : ''}" data-c2-qr aria-pressed="${qr}">QR</button></div>
   ${qr ? `<div class="c2-qr" aria-label="초대 QR">${qrSVG(url)}</div>` : ''}
   <div class="c2-mcard"><b>연결되면 코치님이 보는 것</b><p>회원이 켠 것만 보여요 · 처음엔 모두 꺼져 있어요(수업 기록은 늘 함께)</p></div>
