@@ -255,16 +255,22 @@ function camView(){
 /* 5.13.41 대표님(목업 C): '음식'으로 고르고 체중계를 찍었으면 알아보고 '체중계로 올릴까요?' — 작게 줄여 한 번만, 사용자 하루 횟수에서 빼지 않음(서버가 따로 셈) */
 async function detectScale(c){
   if(!c || c.mode !== 'food' || !aiConnected() || !cloudState.user || !c.blob) return;
+  /* 5.13.63 대표님: 알아보는 데 몇 초 걸려, 그 전에 '올리기'를 누르면 음식으로 올라가 물을 틈이 없었다 → 올리기를 최대 3초 '확인 중'으로 잡아 둔다(늦게 와도 아직 안 올렸으면 묻는다) */
+  c.detecting = true; $f.render();
+  const release = () => { if(c.detecting){ c.detecting = false; if(st().cap === c) $f.render(); } };
+  const t = setTimeout(release, 3000);
   try{
     const data = await $f.aiPhotoData(c.blob, 768); /* 5.13.53 대표님: 512는 숫자가 작아 못 읽음 → 체중계 버튼과 같은 768 */
     const r = await aiRequest('scale', {images: [{media_type: 'image/jpeg', data}], detect: true});
-    if(st().cap === c && c.mode === 'food' && r?.scale?.isScale && r.scale.kg != null){ c.detect = {kg: r.scale.kg}; $f.render(); }
-  }catch{}
+    /* 5.13.63 숫자를 못 읽어도 체중계면 묻는다(숫자는 다음 화면에서 적음) */
+    if(st().cap === c && c.mode === 'food' && r?.scale?.isScale){ c.detect = {kg: r.scale.kg ?? null}; }
+  }catch(e){ console.warn('체중계 알아보기 실패', e?.message || e); }
+  finally{ clearTimeout(t); c.detecting = false; if(st().cap === c) $f.render(); }
 }
 export function scaleAskHTML(c){
   if(!c?.detect || c.mode !== 'food') return '';
-  const kg = Number(c.detect.kg).toFixed(1);
-  return `<div class="sc-dim" data-mate-scaleno></div><div class="sc-sheet" role="dialog" aria-label="체중계 사진 같아요"><h4>체중계 사진 같아요</h4><div class="sc-row"><img class="sc-shot" src="${esc(c.url)}" alt="찍은 사진"><div class="sc-val"><b>${kg}<small>kg</small></b><p>음식으로 고르고 찍었어요.<br>체중계로 올릴까요?</p></div></div><div class="sc-acts"><button type="button" class="ok" data-mate-scaleyes>체중계로 · ${kg}kg 기록</button><button type="button" data-mate-scaleno>음식 그대로</button></div></div>`;
+  const has = c.detect.kg != null, kg = has ? Number(c.detect.kg).toFixed(1) : '';
+  return `<div class="sc-dim" data-mate-scaleno></div><div class="sc-sheet" role="dialog" aria-label="체중계 사진 같아요"><h4>체중계 사진 같아요</h4><div class="sc-row"><img class="sc-shot" src="${esc(c.url)}" alt="찍은 사진"><div class="sc-val">${has ? `<b>${kg}<small>kg</small></b>` : '<b class="sc-nonum">숫자를 못 읽었어요</b>'}<p>음식으로 고르고 찍었어요.<br>체중계로 올릴까요?</p></div></div><div class="sc-acts"><button type="button" class="ok" data-mate-scaleyes>${has ? `체중계로 · ${kg}kg 기록` : '체중계로 · 숫자는 직접'}</button><button type="button" data-mate-scaleno>음식 그대로</button></div></div>`;
 }
 function postSheet(){
   const s = st(), c = s.cap, rooms = s.rooms || [];
@@ -277,7 +283,7 @@ function postSheet(){
   <div class="mate-modes mate-capmodes" role="group" aria-label="사진 종류">${MODES.map(([k, l]) => `<button type="button" class="${c.mode === k ? 'on' : ''}" data-mate-capmode="${k}" aria-pressed="${c.mode === k}">${l}</button>`).join('')}</div>
   ${picks || '<p class="hint">먼저 방을 만들어 주세요.</p>'}
   ${rec ? `<div class="mate-card">${rec}</div>` : ''}
-  <div class="mate-capacts"><button type="button" class="button secondary" data-mate-retake ${s.busy ? 'disabled' : ''}>다시 찍기</button><button type="button" class="button" data-mate-upload ${c.to.length && !s.busy ? '' : 'disabled'}>${s.busy ? '올리는 중…' : c.to.length ? `${c.to.length}개 방에 올리기` : '방을 골라 주세요'}</button></div></div></div>${scaleAskHTML(c)}`;
+  <div class="mate-capacts"><button type="button" class="button secondary" data-mate-retake ${s.busy ? 'disabled' : ''}>다시 찍기</button><button type="button" class="button" data-mate-upload ${c.to.length && !s.busy && !c.detecting ? '' : 'disabled'}>${s.busy ? '올리는 중…' : c.detecting ? '체중계인지 보는 중…' : c.to.length ? `${c.to.length}개 방에 올리기` : '방을 골라 주세요'}</button></div></div></div>${scaleAskHTML(c)}`;
 }
 function bars(m){
   const row = (l, c, v, g) => `<div class="mate-br"><span style="color:${c}">${l}</span><i><em style="width:${g ? Math.min(100, Math.round(v / g * 100)) : 0}%;background:${c}"></em></i></div>`;
@@ -531,7 +537,7 @@ export async function mateClick(t){
   if(d.mateRetake !== undefined){ const c = s.cap; if(!c || s.busy) return true; URL.revokeObjectURL(c.url); s.cap = null; s.quick = !!c.quick; if(c.quick && c.to[0]) s.roomId = c.to[0]; s.view = 'cam'; $f.render(); startCam(); return true; }
   if(d.mateCapcancel !== undefined && s.cap?.quick){ URL.revokeObjectURL(s.cap.url); s.cap = null; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
   if(d.mateCapcancel !== undefined){ if(s.cap?.url) URL.revokeObjectURL(s.cap.url); s.cap = null; $f.render(); fillPhotos(); return true; }
-  if(d.mateUpload !== undefined){ await uploadCap(); return true; }
+  if(d.mateUpload !== undefined){ if(s.cap?.detecting) return true; await uploadCap(); return true; }
   if(d.mateWho){ s.mate = d.mateWho; s.shares = null; $f.render(); const r = roomById(s.roomId); readShares(r, d.mateWho).then(x => { s.shares = x; $f.render(); }).catch(e => { s.shares = {body: {locked: true}, meal: {locked: true}, work: {locked: true}}; $f.toast(e.message); $f.render(); }); return true; }
   if(d.mateClose !== undefined){ s.mate = null; $f.render(); fillPhotos(); return true; }
   if(d.mateOvclose !== undefined && t.matches?.('[data-mate-ovclose]')){ return true; }

@@ -245,7 +245,7 @@ export async function route(request, deps) {
       let p = null; try { p = JSON.parse(String(out.text).match(/\{[\s\S]*\}/)?.[0] || ''); } catch {}
       const lb = String(p?.unit || '').toLowerCase() === 'lb', raw = Number(p?.kg), kg = Number.isFinite(raw) ? Math.round((lb ? raw * 0.45359237 : raw) * 10) / 10 : null;
       const r = {isScale: p?.isScale === true, kg: kg != null && kg >= 20 && kg <= 300 ? kg : null, confidence: ['high', 'medium', 'low'].includes(p?.confidence) ? p.confidence : 'low', fromLb: lb};
-      if (!r.isScale || r.kg == null) { await refundFeature(env.DB, user.uid, day, feature); if (detect) return reply(200, {scale: {...r, isScale: r.isScale && r.kg != null}, refunded: true}); throw new HttpError(422, r.isScale ? '숫자가 잘 안 보여요. 화면이 정면으로, 반사 없이 나오게 다시 찍어 주세요.' : '체중계 사진이 아닌 것 같아요. 체중계 숫자 화면을 찍어 주세요.'); }
+      if (!r.isScale || r.kg == null) { await refundFeature(env.DB, user.uid, day, feature); if (detect) return reply(200, {scale: r, refunded: true}); /* 5.13.63 대표님: 체중계인데 숫자를 못 읽어도 '체중계 같아요'는 알린다(숫자는 사람이 적음) */ throw new HttpError(422, r.isScale ? '숫자가 잘 안 보여요. 화면이 정면으로, 반사 없이 나오게 다시 찍어 주세요.' : '체중계 사진이 아닌 것 같아요. 체중계 숫자 화면을 찍어 주세요.'); }
       return reply(200, {scale: r, model: out.model, left: quota.left});
     }
     // 5.4.5 기구 찾기: 사진 한 장 → 무슨 기구인지(기록은 만들지 않음). 사진 한도를 같이 쓴다.

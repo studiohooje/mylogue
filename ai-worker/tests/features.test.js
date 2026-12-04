@@ -286,6 +286,7 @@ test('인바디 결과지 읽기: 숫자만 골라 주고 못 읽으면 차감 �
 });
 
 // 5.13.41 체중계 읽기: 숫자 하나, lb는 kg로, 못 읽으면 422+미차감, 무료 하루 2번(사진 기록과 따로), 알아보기(detect)는 체중계 아니면 조용히 false
+// 5.13.63 알아보기: 체중계인데 숫자를 못 읽으면 isScale true + kg null(미차감)
 test('체중계 읽기: 숫자 하나·lb 변환·실패 미차감·무료 2번·알아보기는 따로', async () => {
   resetKeyCache(); const s = setup({answer: () => '{"isScale":true,"kg":72.4,"unit":"kg","confidence":"high"}'}); s.deps.env.LIMIT_SCALE = '2/10'; s.deps.env.LIMIT_SCALE_DETECT = '10/20'; const tok = await token();
   const r = await route(await post('scale', {images: [img('scale1')]}, tok), s.deps); const b = await r.json();
@@ -304,5 +305,8 @@ test('체중계 읽기: 숫자 하나·lb 변환·실패 미차감·무료 2번�
   s.deps.callClaude = async (m, o) => ({text: '{"isScale":true,"kg":71.9,"unit":"kg","confidence":"high"}', stopReason: 'end_turn', model: o.model});
   const sc = await (await route(await post('scale', {images: [img('scale2')], detect: true}, tok), s.deps)).json();
   assert.equal(sc.scale.isScale, true); assert.equal(sc.scale.kg, 71.9);
+  s.deps.callClaude = async (m, o) => ({text: '{"isScale":true,"kg":null,"unit":"kg","confidence":"low"}', stopReason: 'end_turn', model: o.model});
+  const blurD = await (await route(await post('scale', {images: [img('blur2')], detect: true}, tok), s.deps)).json();
+  assert.equal(blurD.scale.isScale, true); assert.equal(blurD.scale.kg, null); assert.equal(blurD.refunded, true);
   assert.equal((await route(await post('scale', {text: '사진 없음'}, tok), s.deps)).status, 400);
 });
