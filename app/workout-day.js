@@ -1,7 +1,7 @@
 // 2026-11-27 대표님(운동 페이지 2안, 식단 페이지와 같은 틀): 고른 날짜의 운동만 —
 // ① 오늘 운동 요약 카드(세트·부위·이번 주 운동한 날·쉬어 가기 안내) ② 운동 흐름(주마다 부위별 세트) ③ 한 운동(식단 '먹은 것'처럼 한 줄, 누르면 세트가 그 자리에서 펼쳐짐).
 // 이 파일은 app.js를 import하지 않는다.
-import {workoutTotals} from './domain.js';
+import {workoutTotals,volTxt} from './domain.js';
 import {workoutTitle} from './timeline-view.js';
 import {workoutMenuHTML} from './workout-menu.js';
 import {setsByPart} from './workout-name.js';
@@ -87,7 +87,7 @@ export function workoutDayHTML(db, date, {today = date, goal = 3, open = '', wei
  const mins = times.length > 1 ? (+times.at(-1).slice(0, 2) * 60 + +times.at(-1).slice(3)) - (+times[0].slice(0, 2) * 60 + +times[0].slice(3)) : 0;
  const kcal = ws.map(w => burn(w, weight)?.kcal).filter(v => v != null).reduce((a, b) => a + b, null);
  const parts = setsByPart(ws.flatMap(w => w.exercises || []));
- const line = [`${exs.length}종목`, tot.volume ? `볼륨 ${tot.volume >= 1000 ? `${n0(tot.volume / 1000)}t` : `${Math.round(tot.volume)}kg`}` : '', times.length ? `${times[0]}–${times.at(-1)}${mins ? `(${mins}분)` : ''}` : '', kcal != null ? `약 ${Math.round(kcal)}kcal` : ''].filter(Boolean).join(' · ');
+ const line = [`${exs.length}종목`, tot.volume ? `볼륨 ${volTxt(tot.volume)}` : '', times.length ? `${times[0]}–${times.at(-1)}${mins ? `(${mins}분)` : ''}` : '', kcal != null ? `약 ${Math.round(kcal)}kcal` : ''].filter(Boolean).join(' · ');
  const tip = date === today ? overreachNote(db, date) : '', [tipB, ...tipR] = tip.split('. ');
  const title = [...new Set(ws.map(workoutTitle))].join(' + '), gym = [...new Set(ws.map(w => w.gymName).filter(Boolean))].join(' · ');
  return `<div class="wd-title"><h3>${head}<span class="wd-parts">${esc(title)}</span></h3><span class="wd-tr">${gym ? `<small>${esc(gym)}</small>` : ''}${ws.map(w => workoutMenuHTML(w, db)).join('')}</span></div>

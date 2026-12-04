@@ -173,7 +173,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (has('c2End')) { const id = ds.c2End; put({clients: d.clients.map(c => c.id === id ? {...c, stage: c.stage === 'ended' ? 'active' : 'ended'} : c)}); close(); return true; }
     if (has('c2Report')) { st.repNote = ''; open('report', {clientId: ds.c2Report}); return true; }
     if (has('c2Repsend')) { syncInputs(); if (!st.repNote.trim()) { toast('코치 코멘트를 먼저 써 주세요.'); return true; } const id = ds.c2Repsend; put({clients: d.clients.map(c => c.id === id ? {...c, reports: [...(c.reports || []), {date: today(), note: st.repNote}]} : c)}); const cc = d.clients.find(x => x.id === id), rr = D.changeReport(d, cc, {today: today()});
-      if (!demo() && cloud) postTo(cc, `[${cc.name} 님 변화 리포트] ${D.md(rr.start)}부터\n출석 ${rr.attended}회${rr.body ? ` · 체중 ${rr.body.from.weight}→${rr.body.to.weight}kg` : ''}${rr.lifts.length ? ` · ${rr.lifts.map(([n, v]) => `${n} ${v.first}→${v.last}kg`).join(', ')}` : ''}\n${st.repNote}`.slice(0, 500)).then(() => toast('코치방으로 보냈어요.')).catch(e => toast(`보내지 못했어요: ${e.message || e}`));
+      if (!demo() && cloud) postTo(cc, `[${cc.name} 님 변화 리포트] ${D.md(rr.start)}부터\n출석 ${rr.attended}회${rr.body ? ` · 체중 ${Math.round(rr.body.from.weight * 10) / 10}→${Math.round(rr.body.to.weight * 10) / 10}kg` : ''}${rr.lifts.length ? ` · ${rr.lifts.map(([n, v]) => `${n} ${v.first}→${v.last}kg`).join(', ')}` : ''}\n${st.repNote}`.slice(0, 500)).then(() => toast('코치방으로 보냈어요.')).catch(e => toast(`보내지 못했어요: ${e.message || e}`));
       else toast('변화 리포트를 저장했어요.');
       close(); return true; }
     if (has('c2React')) { const [id, date] = ds.c2React.split(':'); open('react', {clientId: id, date}); return true; }

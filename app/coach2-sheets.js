@@ -127,7 +127,7 @@ export function passSheet(data, c, k) {
 // ---------- 변화 리포트 ----------
 export function reportSheet(data, c, r, st, role) {
   const pl = D.placeOf(data, c.placeId), canSend = c.linked && pl?.directMsg !== false;
-  const b = r.body ? [['체중', 'weight', 'kg'], ['골격근', 'muscle', 'kg'], ['체지방', 'fat', 'kg']].map(([l, k, u]) => { const a = r.body.from[k], z = r.body.to[k]; if (a == null || z == null) return ''; const dd = +(z - a).toFixed(1); return `<div><small>${l}</small><b>${z}<span>${u}</span></b><em class="${dd ? (k === 'muscle' ? (dd > 0 ? 'g' : 'b') : (dd < 0 ? 'g' : 'b')) : ''}">${dd > 0 ? '+' : dd < 0 ? '−' : '±'}${Math.abs(dd)}</em></div>`; }).join('') : '';
+  const b = r.body ? [['체중', 'weight', 'kg'], ['골격근', 'muscle', 'kg'], ['체지방', 'fat', 'kg']].map(([l, k, u]) => { const a = r.body.from[k], z = r.body.to[k]; if (a == null || z == null) return ''; const dd = +(z - a).toFixed(1); return `<div><small>${l}</small><b>${Math.round(z * 10) / 10}<span>${u}</span></b><em class="${dd ? (k === 'muscle' ? (dd > 0 ? 'g' : 'b') : (dd < 0 ? 'g' : 'b')) : ''}">${dd > 0 ? '+' : dd < 0 ? '−' : '±'}${Math.abs(dd)}</em></div>`; }).join('') : '';
   const lifts = r.lifts.map(([n, v]) => `<li>${esc(n)} ${v.first} → <b>${v.last}kg</b></li>`).join('');
   const quotes = r.quotes.map(q => `<li>${D.md(q.date)} “${esc(q.text)}”</li>`).join('');
   const pre = `<div class="c2-rep"><p class="c2-sub">${D.md(r.start)}부터 · ${esc(c.name)}</p>
@@ -142,7 +142,7 @@ export function reportSheet(data, c, r, st, role) {
 export function reactSheet(data, c, date) {
   const d = D.sharedDays(c).find(x => x.date === date) || {};
   const p = D.prefs2(data);
-  return sheet(`${c.name} · ${D.md(date)}`, `<p class="c2-fsum">${esc([d.weight && `체중 ${d.weight}kg`, d.meals && `식사 ${d.meals}끼`, d.workout].filter(Boolean).join(' · '))}</p><form id="c2-react" data-c="${c.id}" data-d="${date}"><label class="field">한 줄<input name="t" maxlength="100" required placeholder="숫자 말고 행동을 칭찬해요" autocomplete="off"></label><div class="c2-qchips">${['기록 꾸준해요', '단백질 잘 챙겼어요', '혼자 운동 멋져요', '다시 와서 반가워요', ...p.quickNotes.slice(0, 2)].map(q => `<button type="button" class="chip" data-c2-rq="${esc(q)}">${esc(q)}</button>`).join('')}</div><p class="c2-grey">밤 9시~아침 8시에 보내면 아침에 도착해요</p><button type="submit" class="cl-go c2-wide">보내기</button></form>`);
+  return sheet(`${c.name} · ${D.md(date)}`, `<p class="c2-fsum">${esc([d.weight && `체중 ${Math.round(d.weight * 10) / 10}kg`, d.meals && `식사 ${d.meals}끼`, d.workout].filter(Boolean).join(' · '))}</p><form id="c2-react" data-c="${c.id}" data-d="${date}"><label class="field">한 줄<input name="t" maxlength="100" required placeholder="숫자 말고 행동을 칭찬해요" autocomplete="off"></label><div class="c2-qchips">${['기록 꾸준해요', '단백질 잘 챙겼어요', '혼자 운동 멋져요', '다시 와서 반가워요', ...p.quickNotes.slice(0, 2)].map(q => `<button type="button" class="chip" data-c2-rq="${esc(q)}">${esc(q)}</button>`).join('')}</div><p class="c2-grey">밤 9시~아침 8시에 보내면 아침에 도착해요</p><button type="submit" class="cl-go c2-wide">보내기</button></form>`);
 }
 
 // ---------- ⋯ 더 보기 ----------

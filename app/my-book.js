@@ -1,3 +1,4 @@
+import {josa} from './domain.js';
 // 5.4.9 대표님: 설정 › 음식·운동 도감 안에 '내 음식·내 종목' 목록과 지우기.
 // 기본 DB(앱 안 음식 DB)·기본 종목에 같은 게 있으면 표시하고 한 번에 지울 수 있다. 지워도 지난 식사·운동 기록의 숫자는 그대로(기록은 그때 값을 따로 저장).
 // 이 파일은 app.js를 import하지 않는다($s·$f로 앱과 이어진다).
@@ -35,8 +36,8 @@ export function myBookClick(t){
  if(d.mybookDel){
   const [kind, ...rest] = d.mybookDel.split(':'), id = rest.join(':'), key = kind === 'food' ? 'foods' : 'customExercises';
   const item = ($s.db[key] || []).find(x => x.id === id); if(!item) return true;
-  if(!confirm(`'${item.name}'을(를) 내 ${kind === 'food' ? '음식' : '종목'}에서 지울까요? 지난 기록의 숫자는 그대로예요.`)) return true;
-  $s.db = $f.save({...$s.db, [key]: ($s.db[key] || []).filter(x => x.id !== id)}); $f.render(); $f.toast(`'${item.name}'을(를) 지웠어요.`); return true;
+  if(!confirm(`'${item.name}'${josa(item.name,'을','를').slice(String(item.name).length)} 내 ${kind === 'food' ? '음식' : '종목'}에서 지울까요? 지난 기록의 숫자는 그대로예요.`)) return true;
+  $s.db = $f.save({...$s.db, [key]: ($s.db[key] || []).filter(x => x.id !== id)}); $f.render(); $f.toast(`'${item.name}'${josa(item.name,'을','를').slice(String(item.name).length)} 지웠어요.`); return true;
  }
  if(d.mybookDupdel){
   const food = d.mybookDupdel === 'food', key = food ? 'foods' : 'customExercises';

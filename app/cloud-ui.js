@@ -4,7 +4,8 @@ import {nativeAuthAvailable} from './native-auth.js';
 import {isAdminUser} from './admin.js';
 import {statusBadge} from './admin-panel.js';
 import {verifyNoticeHTML} from './auth-ui.js';
-import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
+import {kg1} from './domain.js';
+import {genericMachine} from './machines-catalog.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* 5.13.32 대표님: 'meals~f7e8…' 같은 번호와 접힌 고르기 칸으로는 뭘 하라는지 몰랐다 → 쉬운 말로 무엇이 다른지 보여 주고 버튼 하나로 끝 */
@@ -15,7 +16,17 @@ function conflictSummary(c){const kind=c.key.split('~')[0],x=(()=>{try{return JS
 const LABEL={servingQty:'양',servingUnit:'단위',calories:'칼로리',carbs:'탄수',protein:'단백질',fat:'지방',time:'시각',date:'날짜',name:'이름',slot:'끼니',weight:'체중',bodyFat:'체지방률',muscle:'골격근',title:'이름',note:'메모',planned:'예정',gymName:'장소'};
 const showV=(k,v)=>v==null||v===''?'없음':typeof v==='boolean'?(v?'예':'아니요'):typeof v==='number'?`${Math.round(v*10)/10}${k==='calories'?'kcal':['carbs','protein','fat'].includes(k)?'g':['weight','muscle'].includes(k)?'kg':k==='bodyFat'?'%':''}`:String(v).slice(0,40);
 const setsOf=x=>(x.exercises||[]).reduce((a,e)=>a+(e.sets||[]).length,0);
-function diffRowsHTML(c){const P=v=>{try{return JSON.parse(v||'null')}catch{return null}},a=P(c.local),b=P(c.remote);if(!a||!b)return '';const rows=[];for(const k of Object.keys(LABEL))if(JSON.stringify(a[k]??null)!==JSON.stringify(b[k]??null))rows.push([LABEL[k],showV(k,a[k]),showV(k,b[k])]);if(Array.isArray(a.exercises)||Array.isArray(b.exercises)){const ea=(a.exercises||[]).length,eb=(b.exercises||[]).length,sa=setsOf(a),sb=setsOf(b);if(ea!==eb||sa!==sb)rows.push(['운동',`${ea}종목 ${sa}세트`,`${eb}종목 ${sb}세트`]);else if(JSON.stringify(a.exercises)!==JSON.stringify(b.exercises))rows.push(['운동','무게·횟수가 달라요','무게·횟수가 달라요'])}if(!rows.length)rows.push(['내용','조금 달라요','조금 달라요']);return `<table class="sync-diff"><tr><th></th><th>이 기기</th><th>다른 기기</th></tr>${rows.slice(0,6).map(([l,x,y])=>`<tr><th>${esc(l)}</th><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join('')}</table>`}
+/* 5.13.54 대표님: '무게·횟수가 달라요'만으론 고를 수 없었다 → 종목마다 실제로 다른 것(종목 이름·기구·방식·세트)을 한 줄씩 */
+const machName=id=>{if(!id)return '기구 지정 안 함';const m=genericMachine(id);if(!m)return String(id).split(':').pop();return String(id).startsWith('gm:')?`일반 · ${m.name}`:`${m.makerKo||String(m.manufacturer||'').replace(/\(.*\)/,'')} · ${String(m.modelLabel||m.model||m.name||'').replace(/\(.*\)/,'')}`.trim()};
+const setsTxt=e=>(e.sets||[]).map(s=>`${Math.round(Number(s.weight)*10)/10}${s.unit==='level'?'단계':s.unit||'kg'}×${s.reps}`).join(' ');
+const sideTxt=e=>{const n=(e.sets||[]).filter(s=>s.side==='single'||s.side==='alt').length;return n?`${n}세트 한쪽씩`:'양쪽 함께'};
+export function exDiffRows(A=[],B=[]){const out=[],used=new Set();A.forEach((x,i)=>{let j=B.length===A.length?i:B.findIndex((y,k)=>!used.has(k)&&(y.exerciseId===x.exerciseId||y.name===x.name));if(j<0||used.has(j)){out.push([x.name,'있음','없음']);return}used.add(j);const y=B[j],nm=y.name||x.name;
+ if((x.name||'')!==(y.name||''))out.push([x.name,`종목 '${x.name}'`,`종목 '${y.name}'`]);
+ if((x.machineId||'')!==(y.machineId||''))out.push([nm,machName(x.machineId),machName(y.machineId)]);
+ if(sideTxt(x)!==sideTxt(y))out.push([nm,sideTxt(x),sideTxt(y)]);
+ if(setsTxt(x)!==setsTxt(y))out.push([nm,setsTxt(x)||'세트 없음',setsTxt(y)||'세트 없음'])});
+ B.forEach((y,k)=>{if(!used.has(k)&&!(B.length===A.length))out.push([y.name,'없음','있음'])});return out}
+function diffRowsHTML(c){const P=v=>{try{return JSON.parse(v||'null')}catch{return null}},a=P(c.local),b=P(c.remote);if(!a||!b)return '';const rows=[];for(const k of Object.keys(LABEL))if(JSON.stringify(a[k]??null)!==JSON.stringify(b[k]??null))rows.push([LABEL[k],showV(k,a[k]),showV(k,b[k])]);if(Array.isArray(a.exercises)||Array.isArray(b.exercises)){const ea=(a.exercises||[]).length,eb=(b.exercises||[]).length,sa=setsOf(a),sb=setsOf(b);if(ea!==eb||sa!==sb)rows.push(['운동',`${ea}종목 ${sa}세트`,`${eb}종목 ${sb}세트`]);rows.push(...exDiffRows(a.exercises||[],b.exercises||[]))}if(!rows.length)rows.push(['내용','조금 달라요','조금 달라요']);return `<table class="sync-diff"><tr><th></th><th>이 기기</th><th>다른 기기</th></tr>${rows.slice(0,12).map(([l,x,y])=>`<tr><th>${esc(l)}</th><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join('')}</table>`}
 export function conflictBoxHTML(list=[]){return `<div class="alert sync-conflicts"><h4>다른 기기와 다른 기록 ${list.length}건</h4><p class="hint">이 ${list.length}건만 잠시 멈춰 두고 나머지 기록은 계속 맞추고 있어요. 어느 쪽을 남길지 하나씩 눌러 주세요.</p>${list.map((c,i)=>{const m=conflictSummary(c);return `<div class="sync-conflict"><b>${esc(m.title)}</b>${m.state?`<small>${esc(m.state)}</small>`:''}<div class="actions"><button type="button" class="button" id="cloud-pick" data-cloud-pick="${i}" data-side="remote">다른 기기(서버) 것으로</button><button type="button" class="button secondary" id="cloud-pick" data-cloud-pick="${i}" data-side="local">이 기기 것으로</button></div>${diffRowsHTML(c)}</div>`}).join('')}<button id="cloud-conflicts-export" class="text-button">양쪽 원본 파일로 저장</button></div>`}
 const preview=v=>v===null?'삭제된 기록':v.length>900?v.slice(0,900)+'… (전체 원본은 아래에서 저장)':v;
 export function cloudSettingsHTML() {

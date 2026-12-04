@@ -388,6 +388,21 @@ async function syncOnce(db, save, choices={}, {pushOnly=false}={}) {await fsRead
   cloudState.conflicts=[];try{localStorage.removeItem(scopedKey('mylogue.cloud.conflicts-at'));localStorage.removeItem(scopedKey('mylogue.cloud.conflicts'))}catch{}
   return {db:next,conflicts:[]};
 }
+/* 5.13.55 대표님: 다른 기기에서 바꾼 기록이 앱을 다시 열거나 2분 뒤에야 왔다(그 사이 같은 기록을 고치면 충돌).
+   → 앱을 보고 있는 동안만 '지금 이후 바뀐 기록'을 서버에서 듣는다. 바뀐 게 없으면 읽기 0, 바뀐 한 건마다 1읽기.
+   이 기기가 보낸 것(기준과 리비전이 같음)은 무시하고, 다른 기기 것이면 onChange()로 바뀐 것만 받아 오게 한다. */
+// 서버에서 바뀐 기록 중 이 기기가 아직 모르는(기준보다 리비전이 높은) 게 있으면 다른 기기가 바꾼 것
+export const fromOtherDevice=(changes=[],baseline={})=>changes.some(c=>(Number(baseline[c.id]?.revision)||0)<(Number(c.revision)||0));
+export function watchRecords(onChange){
+  const user=auth?.currentUser;if(!user||!firestore||!fsSDK?.onSnapshot||cloudState.approval!=='approved')return null;
+  const col=fsSDK.collection(firestore,'users',user.uid,'records');
+  const q=fsSDK.query(col,fsSDK.where('updatedAt','>',fsSDK.Timestamp.fromMillis(Date.now()-60e3)));
+  let seen=[],t=0;
+  const check=()=>{let base={};try{base=JSON.parse(localStorage.getItem(scopedKey('mylogue.cloud.baseline'))||'{}')||{}}catch{}
+    const other=fromOtherDevice(seen,base);seen=[];if(other)onChange()};
+  return fsSDK.onSnapshot(q,snap=>{if(snap.metadata?.hasPendingWrites)return;const ch=snap.docChanges().filter(c=>c.type!=='removed');if(!ch.length)return;meter('live',ch.length);
+    for(const c of ch)seen.push({id:c.doc.id,revision:Number(c.doc.data().revision)||0});clearTimeout(t);t=setTimeout(check,2000)/* 이 기기가 보낸 직후엔 기준이 조금 늦게 바뀜 */},e=>console.warn('실시간 기록 듣기 멈춤',e?.code||e));
+}
 // 4.15.0 관리로그(베타 동안 관리자 전체 열람·수정 — 대표님 결정 2026-11-23, 정식 서비스 때 '허락받은 동안만'으로 전환 예정)
 // 모든 수정은 같은 트랜잭션 안에서 users/{uid}/accessLog/{기록키}__r{리비전}을 남긴다(보안 규칙이 강제). 고치기 전 내용도 함께 저장해 되돌릴 수 있다.
 const adminUser=()=>{const u=auth?.currentUser;if(!isAdminUser(u))throw Error('관리자만 관리로그를 쓸 수 있어요.');return u};

@@ -58,8 +58,8 @@ export function lineChart({vals, line, lo = null, hi = null, color, h = 120, tip
 }
 
 // 막대 그래프. bars: [{v, color}] 또는 쌓기 [{stack:[{v,color}]}]. signed면 0을 가운데 두고 위아래로.
-export function barChart({bars, color, h = 100, tips = [], dateL, dateR, label = '막대 그래프', signed = false}){
- const n = bars.length; if(!n) return '';
+export function barChart({bars, color, h = 100, tips = [], dateL, dateR, label = '막대 그래프', signed = false, hi = null}){
+ const n = bars.length; if(!n) return ''; color ||= bars.find(b => b.color)?.color || '#8CE4E0';/* 5.13.55 색을 안 주면 --gc:undefined 였음 */
  const tot = b => b.stack ? b.stack.reduce((s, x) => s + x.v, 0) : b.v||0;
  const max = Math.max(signed ? 0.3 : 1, ...bars.map(b => Math.abs(tot(b))));
  const T = 6, B = 4, slot = 100/n, bw = Math.min(slot*0.62, 9), x = i => slot*(i+0.5);
@@ -67,7 +67,7 @@ export function barChart({bars, color, h = 100, tips = [], dateL, dateR, label =
  let g = signed ? `<line x1="0" x2="100" y1="${zero}" y2="${zero}" stroke="#fff" stroke-opacity=".14" vector-effect="non-scaling-stroke"/>` : '';
  const ys = [];
  bars.forEach((b, i) => {
-  const op = i===n-1 ? 1 : .78;
+  const op = i===(hi ?? n-1) ? 1 : .78;/* 5.13.55 요일 패턴은 문장이 가리키는 요일을 진하게(전엔 늘 마지막 막대) */
   if(b.stack){ let yy = zero; for(const s of b.stack){ const hv = hh(s.v); yy -= hv; g += `<rect x="${f(x(i)-bw/2)}" y="${f(yy)}" width="${f(bw)}" height="${f(Math.max(0, hv-1))}" fill="${s.color}" opacity="${op}"/>`; } ys.push(f(yy)); return; }
   const v = b.v||0, hv = Math.max(v ? 2 : 0, hh(v)), top = v>0 || !signed ? zero-hv : zero;
   g += `<rect x="${f(x(i)-bw/2)}" y="${f(top)}" width="${f(bw)}" height="${f(hv)}" fill="${b.color||color}" opacity="${op}"/>`; ys.push(f(v>0||!signed ? top : top+hv));

@@ -5,7 +5,7 @@ import {workoutTotals, setWeightKg, estimate1RM} from './domain.js';
 import {anatomySvg, MUSCLE_LABELS} from './exercise-ui.js';
 import {EXERCISE_CATALOG} from './catalog.js';
 import {lineChart} from './band-chart.js';
-import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
+import {kg1,volTxt} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 
 const h = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n0 = (v, d=0) => Number(v||0).toLocaleString('ko-KR', {maximumFractionDigits:d});
@@ -91,7 +91,7 @@ export function headline(r){
 const timeWord = d => { const now = new Date(), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate()))/86400000); const part = d.getHours() < 12 ? '오전' : d.getHours() < 18 ? '오후' : '저녁'; return `${days<=0?'오늘':days===1?'내일':days===2?'모레':`${days}일 뒤`} ${part}`; };
 
 export function reportHTML(r, {exerciseOptions=[], grass='', only=null}={}){
- const w = r.week, tons = v => v >= 1000 ? `${n0(v/1000, 1)}톤` : `${n0(v)}kg`;
+ const w = r.week, tons = volTxt;
  const story = `<section class="ar-card ar-hi"><p class="ar-eyebrow">${only?'최근 7일':'이번 주 리포트 · 최근 7일'/* 5.13.44 창 머리와 겹치면 기간만 */}</p><h2 class="ar-h">${h(headline(r))}</h2>${w.sessions?`<p class="ar-big">${w.sessions}회 · ${n0(w.sets)}세트 · ${tons(w.volume)}</p><p>${w.volDelta===null?'지난주 기록이 없어 비교는 다음 주부터예요.':`지난주보다 볼륨 <b class="${w.volDelta>=0?'up':'down'}">${w.volDelta>=0?'+':''}${w.volDelta}%</b>.`}${r.prs[0]?` ${h(r.prs[0].name)} 추정 최대 <b class="up">+${n0(r.prs[0].gain,1)}kg</b>.`:''}</p>`:''}${w.rested?`<p class="ar-warn">${h(w.rested[0])}${josa(w.rested[0])} ${w.rested[1]}일째 쉬고 있어요. 오늘은 ${h(w.rested[0])} 운동이 좋아요.</p>`:''}<div class="ar-actions"><button type="button" class="button" id="apply-recommendation">오늘 추천 운동으로 시작</button></div></section>`;
  const recover = `<section class="ar-card"><div class="ar-head"><b>회복 지도</b><small>최근 자극 · 지난 시간</small></div>${r.recovery.length?`<div class="ar-body">${anatomySvg([], [], {side:'front', mode:'load', loads:r.recLoads, key:'ar-f'})}${anatomySvg([], [], {side:'back', mode:'load', loads:r.recLoads, key:'ar-b'})}</div><p class="ar-legend"><i class="d r"></i>회복 중(2일 안) <i class="d o"></i>거의 회복 <i class="d g"></i>준비됨</p>${r.soonest[0]?`<p class="ar-hint">${(t=>h(t)+josa(t))([...new Set(r.soonest.slice(0,2).map(x => MUSCLE_LABELS[x.muscleId]))].join('·'))} ${timeWord(r.soonest[0].readyAt)}쯤 다시 준비돼요.</p>`:'<p class="ar-hint">지금은 모든 부위가 준비돼 있어요.</p>'}`:'<p class="ar-hint">운동을 기록하면 부위별 회복 상태가 보여요.</p>'}<p class="ar-note">마지막 자극 뒤 48시간은 ‘회복 중’, 72시간까지 ‘거의 회복’으로 보는 일반적인 기준이에요.</p></section>`;
  const badges = [...r.prs.slice(0, 2).map(p => `<div class="ar-pr"><span aria-hidden="true">🏆</span><b>${h(p.name)}</b><small>${n0(p.weight,1)}${h(p.unit)} × ${p.reps} · 추정 ${n0(p.e1rm,1)}kg</small></div>`), ...(r.streak3>=2?[`<div class="ar-pr"><span aria-hidden="true">🔥</span><b>${r.streak3}주 연속</b><small>주 3회 이상</small></div>`]:r.streak1>=2?[`<div class="ar-pr"><span aria-hidden="true">🔥</span><b>${r.streak1}주 연속</b><small>매주 운동</small></div>`]:[])];
@@ -118,7 +118,7 @@ export function drawShareCard(r){
  const font = (s, w=700) => `${w} ${s}px MylogueSUIT, 'Malgun Gothic', sans-serif`;
  x.textAlign = 'center'; x.fillStyle = '#8ce4e0'; x.font = font(40); x.fillText(`MYLOGUE · ${r.month.label} 리포트`, 540, 180);
  x.fillStyle = '#edf4f8'; x.font = font(56); x.fillText('이번 달 들어 올린 무게', 540, 420);
- x.fillStyle = '#8ce4e0'; x.font = font(200); x.fillText(r.month.volume >= 1000 ? `${(r.month.volume/1000).toFixed(1)}톤` : `${Math.round(r.month.volume)}kg`, 540, 640);
+ x.fillStyle = '#8ce4e0'; x.font = font(200); x.fillText(volTxt(r.month.volume), 540, 640);
  const suv = Math.round(r.month.volume/2000); x.fillStyle = '#edf4f8'; x.font = font(52, 600); if(suv >= 1) x.fillText(`= 중형 SUV ${suv}대`, 540, 760);
  x.fillStyle = '#a9bbce'; x.font = font(44, 600); x.fillText(`새 기록 ${r.month.prs}개 · 운동 ${r.monthDays}일`, 540, 900); if(r.month.topEx) x.fillText(`가장 많이 한 운동 ${r.month.topEx}`, 540, 970);
  x.fillStyle = '#7f93ab'; x.font = font(34, 400); x.fillText('기록이 쉬워지면, 변화가 보예요.', 540, 1240);

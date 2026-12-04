@@ -621,8 +621,14 @@ export async function mateSubmit(form){
   }
   return false;
 }
+// 5.13.55 대표님: 메이트 알림을 누르면 그 방 대화창으로 가서 새로 불러온다(주소 '#mate-room-방id')
+export function mateRoomHash(){
+  const m = /^#mate-room-(.+)$/.exec(globalThis.location?.hash || ''); if(!m) return false;
+  const id = decodeURIComponent(m[1]); try{ history.replaceState(history.state, '', location.pathname + location.search + '#mate'); sessionStorage.setItem('mylogue.mateRoom', id); }catch{}
+  const s = st(); $s.page = 'mate'; $s.modal = null; s.roomId = id; s.view = 'room'; s.mate = null; s.err = ''; $f.render(); loadRoom(id); return true;
+}
 // 앱이 켜질 때 주소가 '#mate-코드'면 초대받은 화면으로
-export function mateBootHash(){ if(ready()) loadMyTag().then(t => { const nk = $s.db?.settings?.profile?.nickname || ''; if(t && nk !== t) $s.db = $f.save({...$s.db, settings: {...$s.db.settings, profile: {...($s.db.settings?.profile || {}), nickname: t}}}); $f.render(); }).catch(() => {}); const m = /^#mate-([A-Z2-9]{8})$/i.exec(globalThis.location?.hash || ''); if(m){ openMateJoin(m[1].toUpperCase()); return true; } const p = pendingInvite(); if(p){ if(ready()) clearPendingInvite(); openMateJoin(p); return true; } return false; }
+export function mateBootHash(){ if(mateRoomHash()) return true; if(ready()) loadMyTag().then(t => { const nk = $s.db?.settings?.profile?.nickname || ''; if(t && nk !== t) $s.db = $f.save({...$s.db, settings: {...$s.db.settings, profile: {...($s.db.settings?.profile || {}), nickname: t}}}); $f.render(); }).catch(() => {}); const m = /^#mate-([A-Z2-9]{8})$/i.exec(globalThis.location?.hash || ''); if(m){ openMateJoin(m[1].toUpperCase()); return true; } const p = pendingInvite(); if(p){ if(ready()) clearPendingInvite(); openMateJoin(p); return true; } return false; }
 // 로그인·승인이 끝난 뒤 초대 화면을 다시 불러온다
 export function mateAfterLogin(){ const s = st(); if(s.view === 'join' && s.join?.code && !s.join.inv) openMateJoin(s.join.code); }
 

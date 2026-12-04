@@ -115,7 +115,7 @@ function weekdayCard(points, today){
  const d = weekdayPattern(points, today); if(!d) return '';
  const top = d.reduce((a, v, i) => v!=null && (a<0 || v>d[a]) ? i : a, -1), W7 = '월화수목금토일';
  const tips = d.map((v, i) => v==null ? '' : `<span class="d">${W7[i]}요일</span><b>${sg(v)}kg</b><span class="d">그 주 평균과의 차이</span>`);
- return `<section class="section bf-sec"><div class="section-title"><h3>요일 패턴</h3><small>최근 8주 · 그 주 평균과의 차이</small></div><div class="card bf-card">${barChart({bars:d.map(v => ({v:v||0, color:v>0?BODY:DOWN})), signed:true, h:80, tips, label:'요일별 체중 차이'})}<div class="bf-days" aria-hidden="true">${[...W7].map(x => `<span>${x}</span>`).join('')}</div>${top>=0&&d[top]>0.1?`<p class="bf-last">${W7[top]}요일에 평균보다 <b class="bad">${f1(d[top])}kg</b> 무거워요</p>`:''}</div></section>`;
+ return `<section class="section bf-sec"><div class="section-title"><h3>요일 패턴</h3><small>최근 8주 · 그 주 평균과의 차이</small></div><div class="card bf-card">${barChart({bars:d.map(v => ({v:v||0, color:v>0?BODY:DOWN})), signed:true, h:80, tips, label:'요일별 체중 차이', hi:top>=0&&d[top]>0.1?top:-1})}<div class="bf-days" aria-hidden="true">${[...W7].map(x => `<span>${x}</span>`).join('')}</div>${top>=0&&d[top]>0.1?`<p class="bf-last">${W7[top]}요일에 평균보다 <b class="bad">${f1(d[top])}kg</b> 무거워요</p>`:''}</div></section>`;
 }
 
 // 2026-11-27 대표님 C안: 기록이 쌓인 사람(나만의 유지칼로리 계산이 된 사람)에게만, 몸 화면에 내 유지 칼로리 추정 — 무료. AI 아님, 실제 먹은 양과 체중 흐름으로 계산

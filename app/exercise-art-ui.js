@@ -9,7 +9,7 @@ const h = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','
 export function artFile(x){
  const name = typeof x === 'string' ? x : x?.name, id = typeof x === 'object' ? x?.exerciseId : null;
  if(name && EXERCISE_ART[name]) return EXERCISE_ART[name];
- /* 5.13.31 따로 기준 운동이 된 전용 머신 종목은 비슷한 동작 그림으로 */ { const SAME = {'와이드 풀다운': '머신 랫풀다운', '프론트 로우': '시티드 로우 머신', /* 5.13.53 대표님(새 그림 오기 전까지 비슷한 그림) */'케이블 딥스': '케이블 크로스오버', '인클라인 펙덱 플라이': '펙덱 플라이', '스탠딩 체스트 플라이 머신': '펙덱 플라이', '스탠딩 힙 어브덕션 머신': '힙 어브덕션', '니링 레그 컬': '스탠딩 레그 컬', '어시스트 노르딕 햄 컬': '노르딕 햄스트링 컬', '스탠딩 레터럴 레이즈 머신': '사이드 레터럴 레이즈 머신', '오버헤드 트라이셉스 익스텐션 머신': '트라이셉스 익스텐션 머신', '오버헤드 바이셉스 컬 머신': '머신 바이셉스 컬', /* npm run art가 exercise-art.js를 다시 만들어도 남게 */'핵 프레스': '레그 프레스'}; const k = SAME[name] || SAME[(id && EXERCISE_CATALOG.find(e => e.id === id)?.name) || '']; if(k && (EXERCISE_ART[k] || EXERCISE_ART['랫풀다운'])) return EXERCISE_ART[k] || EXERCISE_ART['랫풀다운']; }
+ /* 5.13.31 따로 기준 운동이 된 전용 머신 종목은 비슷한 동작 그림으로 */ { const SAME = {/* 5.13.55 새 그림 12장이 들어와 임시 연결은 없앰. 아래는 같은 기구·거의 같은 동작이라 그림을 같이 쓰는 종목(그림 목록 파일에 이름이 없어 npm run art가 다시 만들어도 남게 여기 둠) */'덤벨 스티프 레그 데드리프트': '덤벨 루마니안 데드리프트', '라잉 트라이셉스 익스텐션': '스컬 크러셔', '와이드 그립 머신 로우': '아이소래터럴 로우', '내로우 그립 머신 로우': '아이소래터럴 로우'}; const k = SAME[name] || SAME[(id && EXERCISE_CATALOG.find(e => e.id === id)?.name) || '']; if(k && (EXERCISE_ART[k] || EXERCISE_ART['랫풀다운'])) return EXERCISE_ART[k] || EXERCISE_ART['랫풀다운']; }
  const byId = id ? EXERCISE_CATALOG.find(e => e.id === id) : null;
  if(byId && EXERCISE_ART[byId.name]) return EXERCISE_ART[byId.name];
  const hit = name ? resolveExercise(name) : null;

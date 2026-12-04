@@ -88,6 +88,8 @@ export const LB_TO_KG=0.45359237;
 export const UNITS=['kg','lb','level'];
 export const unitText=u=>u==='level'?'단계':['kg','lb'].includes(u)?u:'kg';/* 4.27.0 S-01: 목록 밖 단위 글자는 화면에 그대로 내보내지 않음 */
 /* 5.13.53 대표님: 체중·체지방·골격근·변화량은 .0이어도 보이게(83 → 83.0, 1 → 1.0) */
+/* 5.13.55 운동 볼륨은 어디서나 같은 단위: 1,000kg 넘으면 소수 한 자리 톤(전수검사: t가 낯섦) */export const volTxt=v=>{const n=Number(v)||0;return n>=1000?`${(Math.round(n/100)/10).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1})}톤`:`${Math.round(n).toLocaleString('ko-KR')}kg`};
+/* 5.13.55 '을(를)'처럼 조사를 둘 다 쓰지 않게: 받침 있으면 a, 없으면 b(한글 아니면 b) */export const josa=(w,a,b)=>{const t=String(w??''),c=t.trim().slice(-1).charCodeAt(0);return t+(c>=0xac00&&c<=0xd7a3&&(c-0xac00)%28?a:b)};
 export const kg1=v=>v==null||v===''||!Number.isFinite(Number(v))?'—':(Math.round(Number(v)*10)/10).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1});
 export const setWeightKg=s=>{
  if((s?.unit||'kg')==='level')return Math.round((number(s?.levelKg)||0)*100)/100; // 4.7.0 숫자 단계는 저장할 때 환산한 kg

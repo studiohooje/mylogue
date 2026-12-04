@@ -7,7 +7,7 @@ import {prefsOf} from './prefs.js';
 import {workoutTotals} from './domain.js';
 import {dayScore, dayStatus} from './diet-trends.js';
 import {tracksOn} from './rest-rules.js';
-import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
+import {kg1,volTxt} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 export const GOOD_SCORE = 75;
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -97,11 +97,12 @@ const spark = vals => { if(vals.length < 2) return ''; const lo = Math.min(...va
 
 export function recapHTML(r){
   if(!r) return '';
-  const tons = v => v >= 1000 ? `${n1(v / 1000)}톤` : `${Math.round(v)}kg`;
+  const tons = volTxt;
   const c = r.star ? STARS[r.star] : null;
-  const top = c ? `<div class="mr-top"><div class="mr-sky">${haloSky(r.star, {halos: r.halos, w: 176, h: 176, pad: 10})}</div><div>${r.done ? '' : `<small>${r.month}월 ${r.endDay}일(말일)에 완성돼요 · 지금까지 ${r.todayDay}일</small>`}<h3>${esc(c.ko)}${r.done ? '를<br><em>완성했어요</em>' : '를<br><em>그리는 중이에요</em>'}</h3><p>${esc(c.story)}</p></div></div>`
-    : `<div class="mr-top mr-empty"><p>헤일로를 하나 채우면 이달의 첫 별이 떠요.</p></div>`;
-  const body = r.weight ? `<div class="mr-card"><h4>몸 <span>${r.fat || r.mus ? '체중 · 인바디' : '체중'}</span></h4><div class="mr-row"><div class="mr-kpi"><b>${sign(r.weight.to - r.weight.from)}<small>kg</small></b><small>${n1(r.weight.from)}<i class="mr-ar">→</i>${n1(r.weight.to)}kg</small></div>${spark(r.weight.series)}</div>${r.fat || r.mus ? `<p>${r.fat ? `체지방률 <b>${sign(r.fat.to - r.fat.from)}%p</b>` : ''}${r.fat && r.mus ? ', ' : ''}${r.mus ? `골격근 <b>${sign(r.mus.to - r.mus.from)}kg</b>` : ''}</p>` : ''}</div>` : '';
+  const top = c ? `<div class="mr-top"><div class="mr-sky">${haloSky(r.star, {halos: r.halos, w: 176, h: 176, pad: 10})}</div><div>${r.done ? '' : `<small>${r.month}월 ${r.endDay}일(말일)에 완성돼요 · 지금까지 ${r.todayDay}일</small>`}<h3>${esc(c.ko)}${r.done ? '를<br><em>완성했어요</em>' : '를<br><em>그리는 중이에요</em>'}</h3><p>${esc(c.story)}<i class="i-tip" tabindex="0" title="별 하나 = 헤일로 하나. 헤일로는 고른 기록(몸·식사·운동)을 그날 모두 남긴 날이에요.">ⓘ</i></p></div></div>`
+    : `<div class="mr-top mr-empty"><p>헤일로를 하나 채우면 이달의 첫 별이 떠요.<i class="i-tip" tabindex="0" title="헤일로는 고른 기록(몸·식사·운동)을 그날 모두 남긴 날이에요. 홈 위쪽 고리가 다 채워지면 하나예요.">ⓘ</i></p></div>`;
+  const fat = r.fat && r.fat.to !== r.fat.from ? r.fat : null, mus = r.mus && r.mus.to !== r.mus.from ? r.mus : null;/* 5.13.55 변화 없는 인바디(한 번 잰 달)는 '0' 대신 안 보임 */
+  const body = r.weight ? `<div class="mr-card"><h4>몸 <span>${r.fat || r.mus ? '체중 · 인바디' : '체중'}</span></h4><div class="mr-row"><div class="mr-kpi">${(r.weight.series || []).filter(v => v != null).length < 2 /* 5.13.55 전수검사: 한 번 잰 달은 '0kg 78.2→78.2' 대신 그 값만 */ ? `<b>${n1(r.weight.to)}<small>kg</small></b>` : `<b>${sign(r.weight.to - r.weight.from)}<small>kg</small></b><small>${n1(r.weight.from)}<i class="mr-ar">→</i>${n1(r.weight.to)}kg</small>`}</div>${spark(r.weight.series)}</div>${fat || mus ? `<p>${fat ? `체지방률 <b>${sign(fat.to - fat.from)}%p</b>` : ''}${fat && mus ? ', ' : ''}${mus ? `골격근 <b>${sign(mus.to - mus.from)}kg</b>` : ''}</p>` : ''}</div>` : '';
   const maxW = Math.max(1, ...r.weeks);
   const work = r.workoutDays ? `<div class="mr-card"><h4>운동 <span>${r.workoutDays}번 · ${r.sets}세트 · ${tons(r.volume)}</span></h4>${r.growth.length ? `<div class="mr-bars">${r.growth.map(g => `<div class="mr-g"><span class="mr-gn">${esc(g.name)}</span><span class="mr-gt"><i style="width:${Math.max(12, Math.round(g.pct / r.growth[0].pct * 100))}%"></i></span><span class="mr-gp">+${g.pct}%</span></div>`).join('')}</div>` : ''}${r.weeks.length > 1 ? `<div class="mr-wv">${r.weeks.map((v, i) => `<div><b>${tons(v)}</b><i style="height:${Math.max(4, Math.round(v / maxW * 48))}px"></i>${i + 1}주</div>`).join('')}</div>` : ''}<p>${[r.bestRun && r.firstRun && r.bestRun.sec < r.firstRun.sec ? `러닝 페이스 <b>${r.firstRun.text}<i class="mr-ar">→</i>${r.bestRun.text}/km</b>` : '', r.pilMin ? `필라테스 <b>${r.pilMin}분</b>` : '', r.restDays ? `쉬어 준 날 <b>${r.restDays}일</b>` : ''].filter(Boolean).join(', ') || '꾸준히 움직였어요.'}</p></div>` : '';
   const diet = r.mealDays ? `<div class="mr-card"><h4>식단 <span>${r.foods}개 음식 · ${r.meals}끼</span></h4><div class="mr-dots">${r.dietDots.map(x => `<i class="${x}"></i>`).join('')}</div><p>${r.kGoal ? `${r.mealDays}일 중 <b>${r.kcalOk}일</b> 잘 맞춰 먹은 날.` : `${r.mealDays}일 식사를 남겼어요.`}${r.maxP ? ` 단백질은 ${md(r.maxP.date)}에 <b>${r.maxP.p}g</b>으로 이달 최고.` : ''}</p></div>` : '';

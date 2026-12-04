@@ -2,7 +2,7 @@
 // 모두 내 기록만으로 계산한다(AI·서버 없음). 원인이라고 단정하지 않고, 확정이 아닌 범위로 보여 준다.
 // 이 파일은 app.js를 import하지 않는다.
 import {scaleRecords} from './body-series.js';
-import {mealTotals, workoutTotals} from './domain.js';
+import {mealTotals, workoutTotals, volTxt} from './domain.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -124,7 +124,7 @@ export const monthCompare = memo(function monthCompare(db = {}, today){
 });
 
 export function monthHTML(c, {lose = true} = {}){
-  const tons = v => v >= 1000 ? `${(v / 1000).toFixed(1)}t` : `${n0(v)}kg`;
+  const tons = volTxt;
   const row = (label, a, b, fmt, better) => { const has = a != null && b != null, diff = has ? a - b : null, good = diff == null || diff === 0 ? '' : (better(diff) ? 'up' : 'dn'); return `<tr><td>${label}</td><td>${a == null ? '—' : fmt(a)}</td><td>${b == null ? '—' : fmt(b)}</td><td class="${good}">${diff == null || Math.abs(diff) < 1e-9 ? '' : (diff > 0 ? '+' : '−') + fmt(Math.abs(diff)).replace(/^[+−]/, '')}</td></tr>`; };
   const t = c.now, p = c.prev;
   /* 2026-11-27 대표님: 지난달 기록이 없으면 — 만 남는 표 대신 한 줄 */if(['kcal','protein','volume','weight'].filter(k => p[k] != null && p[k] !== 0).length < 2) return `<section class="section ttl-sec"><div class="section-title"><h3>${c.full ? '지난 두 달' : '이번 달 vs 지난 달'}</h3><span class="pa-badge plus-cap">✦ 플러스</span></div><div class="card pa-card"><p class="pa-one">${c.label[1]}월 기록이 없어 나란히 비교하지 못해요.</p></div></section>`;
