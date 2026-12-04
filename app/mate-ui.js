@@ -632,6 +632,26 @@ export function mateBootHash(){ if(mateRoomHash()) return true; if(ready()) load
 // 로그인·승인이 끝난 뒤 초대 화면을 다시 불러온다
 export function mateAfterLogin(){ const s = st(); if(s.view === 'join' && s.join?.code && !s.join.inv) openMateJoin(s.join.code); }
 
+/* 5.13.56 대표님: 대화창 맨 위에서 아래로 당기면 새로고침 — 텔레그램처럼 대화가 손가락을 따라 내려오고(점점 무겁게),
+   위에 동그란 표시가 당긴 만큼 채워지며 돌다가, 놓으면 그 자리에서 돌며 불러오고 제자리로 올라간다 */
+{
+  const doc = globalThis.document, TH = 72, MAX = 110; let pull = null, busy = false, spin = null;
+  const atTop = () => { const f = doc.querySelector('.mate-feed'); if(!f) return false; for(let e = f; e; e = e.parentElement) if(e.scrollTop > 0) return false; return (doc.scrollingElement?.scrollTop || 0) <= 0; };
+  const feed = () => doc.querySelector('.md-split') || doc.querySelector('.mate-feed'); // 대화·대시보드 중 보이는 칸이 함께 내려오게
+  const ease = d => MAX * (1 - Math.exp(-d / (MAX * 1.6))); // 당길수록 무거워짐
+  const ring = () => { if(!spin){ spin = doc.createElement('div'); spin.className = 'mate-pull'; spin.setAttribute('role', 'status'); spin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg><span class="sr-only">새로고침</span>'; doc.body.appendChild(spin); } return spin; };
+  const place = (y, top, p, rot) => { const r = ring(), c = r.querySelector('circle'); r.style.top = `${top + y / 2 - 16}px`; r.style.opacity = String(Math.min(1, y / 28)); r.style.transform = `translateX(-50%) rotate(${rot}deg) scale(${0.6 + Math.min(1, p) * 0.4})`; c.setAttribute('stroke-dasharray', `${Math.round(Math.min(1, p) * 80)} 100`); r.classList.toggle('ready', p >= 1); };
+  const slide = (y, ms = 0) => { const f = feed(); if(!f) return; f.style.transition = ms ? `transform ${ms}ms cubic-bezier(.22,.8,.3,1)` : 'none'; f.style.transform = y ? `translate3d(0,${y}px,0)` : ''; };
+  const reset = (ms = 280) => { slide(0, ms); if(spin){ spin.style.transition = `opacity ${ms}ms`; spin.style.opacity = '0'; spin.classList.remove('busy', 'ready'); setTimeout(() => { if(spin){ spin.style.transition = ''; } }, ms); } };
+  doc?.addEventListener?.('touchstart', e => { const s = $s.mate; pull = null; if(busy || $s.page !== 'mate' || s?.view !== 'room' || !s.roomId || $s.modal || e.touches.length !== 1 || !e.target.closest?.('.mate-page') || !atTop()) return; pull = {y: e.touches[0].clientY, d: 0, top: feed()?.getBoundingClientRect().top || 0}; }, {passive: true});
+  doc?.addEventListener?.('touchmove', e => { if(!pull) return; const d = e.touches[0].clientY - pull.y; if(d <= 0){ if(pull.d > 0){ pull.d = 0; reset(120); } return; } pull.d = d; const y = ease(d); slide(y); place(y, pull.top, y / TH, y * 3); }, {passive: true});
+  doc?.addEventListener?.('touchend', async () => {
+    const p = pull; pull = null; if(!p || !p.d) return;
+    const id = $s.mate?.roomId; if(ease(p.d) < TH || !id){ reset(); return; }
+    busy = true; slide(56, 200); place(56, p.top, 1, 0); ring().classList.add('busy');
+    try{ await Promise.all([loadRoom(id), new Promise(r => setTimeout(r, 500))]); }finally{ busy = false; reset(); }
+  }, {passive: true});
+}
 /* 5.13.42 대표님: 반응 고르기·누가 눌렀는지 창은 다른 곳을 누르면 그냥 닫힘(안 보냄) */
 globalThis.document?.addEventListener?.('click', e => {
   const s = $s.mate; if(!s || !(s.rxOpen || s.rxWho)) return;

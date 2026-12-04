@@ -3993,3 +3993,14 @@ main.open-ui .timeline-hero{-webkit-mask-image:linear-gradient(#000 calc(100% - 
 .hb-list li{display:grid;grid-template-columns:52px 1fr;align-items:baseline;gap:8px;font-size:14px;line-height:1.45;color:#dfe8f6;word-break:keep-all}
 .hb-list li b{font-size:12px;font-weight:700}.hb-list li span{font-variant-numeric:tabular-nums}.hb-list li em{font-style:normal;color:#9fb0c6}
 .hb-w b{color:#8ce4e0}.hb-f b{color:#f5c84b}.hb-x b{color:#b9a6ff}.hb-n b{color:#ff9db0}
+
+/* 5.13.56 메이트 대화창 당겨서 새로고침(텔레그램처럼 동그란 표시) */
+.mate-pull{position:fixed;left:50%;z-index:60;width:32px;height:32px;padding:5px;border-radius:50%;background:#1d2a44;border:1px solid #ffffff1f;box-shadow:0 4px 14px #0006;color:#8ce4e0;opacity:0;pointer-events:none;transform:translateX(-50%)}
+.mate-pull svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.mate-pull.ready{color:#b8f3ef}
+.mate-pull.busy svg{animation:mate-pull-spin .8s linear infinite}
+.mate-pull.busy circle{stroke-dasharray:60 100}
+@keyframes mate-pull-spin{to{transform:rotate(270deg)}}
+html:has(.mate-page .mate-feed),body:has(.mate-page .mate-feed){overscroll-behavior-y:contain}
+/* 5.13.56 옆으로 밀기: 가로 손가락은 화면 움직임에 쓰고 세로 스크롤은 그대로 */
+.mc,.wk2,[data-datebar],.mr-wrap{touch-action:pan-y}
