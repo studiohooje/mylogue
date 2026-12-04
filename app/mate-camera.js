@@ -9,7 +9,7 @@ export const MAX_EDGE = 720;
 export const QUALITY = 0.72;
 
 let stream = null, digitalZoom = 1;
-export const ZOOM = 2;
+export const ZOOM = 1.5; // 5.13.61 대표님: 2배는 너무 당겨짐, 1배는 너무 광각 → 1.5배(사람 눈과 비슷한 화각). 1배 렌즈 화면의 가운데만 잘라 씀
 export const ASPECT = 4 / 3; // 5.1.0 세로로 들어도 가로로 넓게(가로 4 : 세로 3)
 export const cameraSupported = () => !!globalThis.navigator?.mediaDevices?.getUserMedia;
 export async function openCamera(video, {facing = 'environment'} = {}){
@@ -22,7 +22,7 @@ export async function openCamera(video, {facing = 'environment'} = {}){
     throw Error(n === 'NotAllowedError' ? '카메라 권한이 꺼져 있어요. 기기 설정에서 마이로그의 카메라 권한을 켜 주세요.' : n === 'NotFoundError' ? '쓸 수 있는 카메라가 없어요.' : '카메라를 열지 못했어요. 잠시 뒤 다시 해 주세요.');
   }
   /* 5.1.0 대표님: 기본이 너무 광각 → 2배로. 카메라가 줌을 지원하면 하드웨어 줌, 아니면 가운데를 잘라 2배(미리보기도 같은 배율) */
-  digitalZoom = 2;
+  digitalZoom = ZOOM;
   /* 5.4.3 대표님(셋로그처럼): 하드웨어 줌은 폰마다 미리보기와 찍힌 장면이 달라질 수 있어 쓰지 않는다. 화면 확대(가운데 2배)만 쓰고, 찍을 때는 화면에 보이는 영역을 그대로 자른다 */
   video.style.transform = digitalZoom > 1 ? `scale(${digitalZoom})` : '';
   video.srcObject = stream; video.setAttribute('playsinline', ''); video.muted = true;
