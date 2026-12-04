@@ -15,6 +15,7 @@ import {cleanBody} from './domain.js';
 import {MATE_KINDS, MATE_KIND_LABEL, sharesFor} from './mate-share.js';
 import {mateDashHTML, COLORS as DASH_COLORS} from './mate-dash.js';
 import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported} from './mate-camera.js';
+import {swipeDeck} from './swipe-motion.js';
 // 5.0.4 카메라 미리보기 도장: 저장되는 사진(drawStamp)과 같은 모양
 const stampHTML = () => { const t = stampParts(); return `<div class="mate-stamp" id="mate-stamp" aria-label="찍은 시각 ${esc(stampText())}"><i aria-hidden="true"></i><p><b>${t.time}</b><span>${t.date} · <em>mylogue</em></span></p></div>`; };
 import {ensureCoachRoom, coachRoomId, listOlder, toggleClap} from './mate-cloud.js';
@@ -632,25 +633,49 @@ export function mateBootHash(){ if(mateRoomHash()) return true; if(ready()) load
 // 로그인·승인이 끝난 뒤 초대 화면을 다시 불러온다
 export function mateAfterLogin(){ const s = st(); if(s.view === 'join' && s.join?.code && !s.join.inv) openMateJoin(s.join.code); }
 
-/* 5.13.56 대표님: 대화창 맨 위에서 아래로 당기면 새로고침 — 텔레그램처럼 대화가 손가락을 따라 내려오고(점점 무겁게),
-   위에 동그란 표시가 당긴 만큼 채워지며 돌다가, 놓으면 그 자리에서 돌며 불러오고 제자리로 올라간다 */
+/* 5.13.56 대표님: 대화창 끝에서 당기면 새로고침 — 텔레그램처럼 대화가 손가락을 따라 끌려오고(점점 무겁게),
+   동그란 표시가 당긴 만큼 채워지며 돌다가, 놓으면 그 자리에서 돌며 불러오고 제자리로 돌아간다.
+   5.13.57 대표님: 맨 위에서 아래로 당기기뿐 아니라, 최신 글이 있는 맨 아래에서 더 내리려고(위로 밀어) 해도 새로고침 */
 {
   const doc = globalThis.document, TH = 72, MAX = 110; let pull = null, busy = false, spin = null;
-  const atTop = () => { const f = doc.querySelector('.mate-feed'); if(!f) return false; for(let e = f; e; e = e.parentElement) if(e.scrollTop > 0) return false; return (doc.scrollingElement?.scrollTop || 0) <= 0; };
-  const feed = () => doc.querySelector('.md-split') || doc.querySelector('.mate-feed'); // 대화·대시보드 중 보이는 칸이 함께 내려오게
+  const scrollers = () => { const f = doc.querySelector('.mate-feed'), out = []; for(let e = f; e; e = e.parentElement) if(e.scrollHeight - e.clientHeight > 1 && getComputedStyle(e).overflowY !== 'visible') out.push(e); const se = doc.scrollingElement; if(se && !out.includes(se)) out.push(se); return f ? out : null; };
+  const atTop = () => scrollers()?.every(e => e.scrollTop <= 0) || false;
+  const atEnd = () => scrollers()?.every(e => e.scrollTop + e.clientHeight >= e.scrollHeight - 2) || false;
+  const box = dn => dn ? doc.querySelector('.md-split') || doc.querySelector('.mate-feed') : doc.querySelector('.mate-feed'); // 위: 보이는 칸 전체, 아래: 글 목록만(입력칸은 그대로)
   const ease = d => MAX * (1 - Math.exp(-d / (MAX * 1.6))); // 당길수록 무거워짐
   const ring = () => { if(!spin){ spin = doc.createElement('div'); spin.className = 'mate-pull'; spin.setAttribute('role', 'status'); spin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg><span class="sr-only">새로고침</span>'; doc.body.appendChild(spin); } return spin; };
-  const place = (y, top, p, rot) => { const r = ring(), c = r.querySelector('circle'); r.style.top = `${top + y / 2 - 16}px`; r.style.opacity = String(Math.min(1, y / 28)); r.style.transform = `translateX(-50%) rotate(${rot}deg) scale(${0.6 + Math.min(1, p) * 0.4})`; c.setAttribute('stroke-dasharray', `${Math.round(Math.min(1, p) * 80)} 100`); r.classList.toggle('ready', p >= 1); };
-  const slide = (y, ms = 0) => { const f = feed(); if(!f) return; f.style.transition = ms ? `transform ${ms}ms cubic-bezier(.22,.8,.3,1)` : 'none'; f.style.transform = y ? `translate3d(0,${y}px,0)` : ''; };
-  const reset = (ms = 280) => { slide(0, ms); if(spin){ spin.style.transition = `opacity ${ms}ms`; spin.style.opacity = '0'; spin.classList.remove('busy', 'ready'); setTimeout(() => { if(spin){ spin.style.transition = ''; } }, ms); } };
-  doc?.addEventListener?.('touchstart', e => { const s = $s.mate; pull = null; if(busy || $s.page !== 'mate' || s?.view !== 'room' || !s.roomId || $s.modal || e.touches.length !== 1 || !e.target.closest?.('.mate-page') || !atTop()) return; pull = {y: e.touches[0].clientY, d: 0, top: feed()?.getBoundingClientRect().top || 0}; }, {passive: true});
-  doc?.addEventListener?.('touchmove', e => { if(!pull) return; const d = e.touches[0].clientY - pull.y; if(d <= 0){ if(pull.d > 0){ pull.d = 0; reset(120); } return; } pull.d = d; const y = ease(d); slide(y); place(y, pull.top, y / TH, y * 3); }, {passive: true});
+  // y: 끌려온 거리(위에서 당기면 +, 아래에서 밀면 -), edge: 빈자리가 생기는 쪽 끝
+  const place = (y, edge, p, rot) => { const r = ring(), c = r.querySelector('circle'); r.style.top = `${edge + y / 2 - 16}px`; r.style.opacity = String(Math.min(1, Math.abs(y) / 28)); r.style.transform = `translateX(-50%) rotate(${rot}deg) scale(${0.6 + Math.min(1, p) * 0.4})`; c.setAttribute('stroke-dasharray', `${Math.round(Math.min(1, p) * 80)} 100`); r.classList.toggle('ready', p >= 1); };
+  const slide = (el, y, ms = 0) => { if(!el) return; el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.22,.8,.3,1)` : 'none'; el.style.transform = y ? `translate3d(0,${y}px,0)` : ''; };
+  const reset = (el, ms = 280) => { slide(el, 0, ms); if(spin){ spin.style.transition = `opacity ${ms}ms`; spin.style.opacity = '0'; spin.classList.remove('busy', 'ready'); setTimeout(() => { if(spin){ spin.style.transition = ''; } }, ms); } };
+  doc?.addEventListener?.('touchstart', e => {
+    const s = $s.mate; pull = null; if(busy || $s.page !== 'mate' || s?.view !== 'room' || !s.roomId || $s.modal || e.touches.length !== 1 || !e.target.closest?.('.mate-page') || e.target.closest('input,textarea,.mate-compose')) return;
+    const top = atTop(), end = atEnd(); if(!top && !end) return;
+    const t = e.touches[0]; pull = {x: t.clientX, y: t.clientY, d: 0, top, end, dir: 0};
+  }, {passive: true});
+  doc?.addEventListener?.('touchmove', e => {
+    if(!pull) return; const t = e.touches[0], dx = t.clientX - pull.x, d = t.clientY - pull.y;
+    if(!pull.dir){ if(Math.abs(d) < 6 && Math.abs(dx) < 6) return; if(Math.abs(dx) > Math.abs(d)){ pull = null; return; } pull.dir = d > 0 && pull.top ? 1 : d < 0 && pull.end ? -1 : 0; if(!pull.dir){ pull = null; return; } const el = box(pull.dir > 0), r = el?.getBoundingClientRect(); pull.el = el; pull.edge = pull.dir > 0 ? r?.top || 0 : Math.min(r?.bottom || innerHeight, doc.querySelector('.mate-compose')?.getBoundingClientRect().top || innerHeight); }
+    const m = d * pull.dir; if(m <= 0){ if(pull.d > 0){ pull.d = 0; reset(pull.el, 120); } return; }
+    pull.d = m; const y = ease(m) * pull.dir; slide(pull.el, y); place(y, pull.edge, Math.abs(y) / TH, y * 3);
+  }, {passive: true});
   doc?.addEventListener?.('touchend', async () => {
     const p = pull; pull = null; if(!p || !p.d) return;
-    const id = $s.mate?.roomId; if(ease(p.d) < TH || !id){ reset(); return; }
-    busy = true; slide(56, 200); place(56, p.top, 1, 0); ring().classList.add('busy');
-    try{ await Promise.all([loadRoom(id), new Promise(r => setTimeout(r, 500))]); }finally{ busy = false; reset(); }
+    const id = $s.mate?.roomId; if(ease(p.d) < TH || !id){ reset(p.el); return; }
+    busy = true; slide(p.el, 56 * p.dir, 200); place(56 * p.dir, p.edge, 1, 0); ring().classList.add('busy');
+    try{ await Promise.all([loadRoom(id), new Promise(r => setTimeout(r, 500))]); }finally{ busy = false; reset(p.el); if(p.dir < 0) scrollFeedEnd(); }
   }, {passive: true});
+}
+/* 5.13.57 대표님: 방 안에서 좌우로 밀면 대화 ↔ 대시보드 (탭이 보이는 좁은 화면에서만) */
+{
+  const tabBtn = k => { const b = globalThis.document?.querySelector(`[data-mate-tab="${k}"]`); return b && b.offsetParent ? b : null; };
+  const cur = () => globalThis.document?.querySelector('.md-split.t-dash') ? 'dash' : 'chat';
+  const want = dir => dir > 0 ? (cur() === 'chat' ? 'dash' : '') : (cur() === 'dash' ? 'chat' : '');
+  const hscroll = t => { for(let e = t; e && e !== globalThis.document?.body; e = e.parentElement) if(e.scrollWidth - e.clientWidth > 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; return false; };
+  swipeDeck(globalThis.document, {sel: '.md-split', move: el => el.querySelector(cur() === 'dash' ? '.md-dash' : '.md-chat') || el,
+    ok: t => $s.page === 'mate' && !$s.modal && !!t && !t.closest?.('input,textarea,.mate-compose,.rx-tray') && !hscroll(t),
+    can: dir => { const k = want(dir); return !!k && !!tabBtn(k); },
+    go: dir => { const k = want(dir), b = k && tabBtn(k); if(!b) return false; b.click(); }});
 }
 /* 5.13.42 대표님: 반응 고르기·누가 눌렀는지 창은 다른 곳을 누르면 그냥 닫힘(안 보냄) */
 globalThis.document?.addEventListener?.('click', e => {

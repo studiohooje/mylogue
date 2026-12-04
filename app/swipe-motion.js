@@ -17,7 +17,7 @@ export function swipeDeck(root, {sel, move = el => el, go, can = () => true, aft
   if(!root?.addEventListener) return;
   let st = null;
   root.addEventListener('touchstart', e => {
-    st = null; if(e.touches.length !== 1 || !ok()) return;
+    st = null; if(e.touches.length !== 1 || !ok(e.target)) return;
     const host = e.target.closest?.(sel); if(!host) return;
     const t = e.touches[0]; st = {host, el: move(host), x: t.clientX, y: t.clientY, dx: 0, at: Date.now(), dir: 0, w: host.getBoundingClientRect().width || 360};
   }, {passive: true});
