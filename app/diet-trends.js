@@ -72,11 +72,34 @@ function scoreV2(t, b, {yCal, workout} = {}){
  const parts = {calories:Math.round(cal*40), protein:Math.round(pro*25), mix:Math.round(mix*35)};
  return {total:parts.calories + parts.protein + parts.mix, parts};
 }
+export const overCut = r => r <= 1.4 ? 1 : clamp(1 - (r - 1.4) / 1.2);
+// 3판(2026-12-06~, 대표님): 칼로리 35·단백질 25·탄지 균형 25·지방 15 (저탄고지면 지방 15 대신 탄수 15)
+//  · 지방 15점: 목표의 50~110%면 만점(덜 먹은 건 너그럽게, 25% 아래면 0). 넘치면 — 130%까지 조금(0.8), 160%까지 많이(0.4), 200%면 거의 0
+//  · 탄지 균형 25점: 2판처럼 탄수×4+지방×9 합계로 보되, 지방이 130%를 넘으면 균형도 깎고(200%면 절반), 탄수가 140%를 넘어도 깎는다
+//  · 칼로리·단백질·만회·의도적 커팅은 2판과 같다
+const lerp = (r, x0, x1, y0, y1) => y0 + (y1 - y0) * (r - x0) / (x1 - x0);
+export const fatPart = r => r < 0.5 ? clamp((r - 0.25) / 0.25) : r <= 1.1 ? 1 : r <= 1.3 ? lerp(r, 1.1, 1.3, 1, 0.8) : r <= 1.6 ? lerp(r, 1.3, 1.6, 0.8, 0.4) : r <= 2 ? lerp(r, 1.6, 2, 0.4, 0.05) : clamp(lerp(r, 2, 2.5, 0.05, 0));
+export const fatBalanceCut = r => r <= 1.3 ? 1 : Math.max(0.5, lerp(r, 1.3, 2, 1, 0.5));
+function scoreV3(t, b, ctx = {}){
+ const base = scoreV2(t, b, ctx);
+ if(!b.carbsGoal || !b.proteinGoal || !b.fatGoal) return base;
+ const cal = base.parts.calories / 40, pro = base.parts.protein / 25;
+ const gain = b.gain, pm = t.protein / b.proteinGoal; let L = gain ? 0.9 : 0.75;
+ if(!gain){ if(pm >= 0.9) L = Math.min(L, b.bmr ? Math.max(0.6, Math.min(0.75, b.bmr/b.calorieGoal)) : 0.6); if(ctx.yCal > b.calorieGoal) L = Math.max(0.6, Math.min(L, 0.75 - (ctx.yCal/b.calorieGoal - 1)/2)); }
+ const Lm = gain ? 0.85 : Math.min(0.7, L), fr = t.fat / b.fatGoal, cr = t.carbs / b.carbsGoal;
+ let bal = side((t.carbs*4 + t.fat*9)/(b.carbsGoal*4 + b.fatGoal*9), [Lm, 1.15], Lm - 0.4, 1.7);
+ /* 저탄고지: 지방 대신 탄수 넘침을 본다(탄수는 덜 먹을수록 괜찮고, 운동일 탄수 바닥선도 없음). 지방은 140% 넘어야 조금 */
+ if(b.lowCarb){ bal *= fatBalanceCut(cr) * overCut(fr); const parts = {calories:Math.round(cal*35), protein:Math.round(pro*25), mix:Math.round(bal*25), carbs:Math.round((cr <= 1.1 ? 1 : fatPart(cr))*15)}; return {total:parts.calories + parts.protein + parts.mix + parts.carbs, parts}; }
+ if(ctx.workout && cr < 0.5) bal *= clamp(cr/0.5);
+ bal *= fatBalanceCut(fr) * overCut(cr);
+ const parts = {calories:Math.round(cal*35), protein:Math.round(pro*25), mix:Math.round(bal*25), fat:Math.round(fatPart(fr)*15)};
+ return {total:parts.calories + parts.protein + parts.mix + parts.fat, parts};
+}
 // b: 그날 기준(scoreBasis) 또는 설정, ctx: {yCal 어제 칼로리, workout 운동한 날}
 export function dietScore(t, b = {}, ctx = {}){
- if(b.v == null) b = {v:2, calorieGoal:Number(b.calorieGoal)||0, carbsGoal:Number(b.carbsGoal)||0, proteinGoal:Number(b.proteinGoal)||0, fatGoal:Number(b.fatGoal)||0, gain:isGainPhase(b), bmr:b.bmr||null};
+ if(b.v == null) b = {v:3, calorieGoal:Number(b.calorieGoal)||0, carbsGoal:Number(b.carbsGoal)||0, proteinGoal:Number(b.proteinGoal)||0, fatGoal:Number(b.fatGoal)||0, gain:isGainPhase(b), bmr:b.bmr||null};
  if(!t || !b.calorieGoal || !(t.calories>0)) return null;
- return b.v === 1 ? scoreV1(t, b) : scoreV2(t, b, ctx);
+ return b.v === 1 ? scoreV1(t, b) : b.v >= 3 ? scoreV3(t, b, ctx) : scoreV2(t, b, ctx);
 }
 const dayMeals = (db, date) => (db.meals||[]).filter(m => m.date===date && !m.planned);
 const prevDay = date => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate()-1); return ymd(d); };
@@ -131,7 +154,7 @@ export function dietSeries(db, {days = 30, end} = {}){
 
 const md = d => `${Number(d.slice(5,7))}/${Number(d.slice(8,10))}`;
 const PARTS1 = [['calories','칼로리',40],['protein','단백질',25],['carbs','탄수',20],['fat','지방',15]], PARTS2 = [['calories','칼로리',40],['protein','단백질',25],['mix','탄지',35]];
-const partsOf = p => p?.mix!=null ? PARTS2 : PARTS1;
+const partsOf = p => p?.mix==null ? PARTS1 : p.fat!=null ? [['calories','칼로리',35],['protein','단백질',25],['mix','탄지 균형',25],['fat','지방',15]] : p.carbs!=null ? [['calories','칼로리',35],['protein','단백질',25],['mix','탄지 균형',25],['carbs','탄수',15]] : PARTS2; // 5.13.64 3판은 네 칸
 const color = k => k==='mix' ? '#f6a984' : METRICS.find(m => m[0]===k)[3];
 
 function tile(series, k, s, big){

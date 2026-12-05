@@ -13,7 +13,7 @@ test('읽기 계수: 문서 수만큼(빈 결과는 1), 날짜가 바뀌면 새�
   assert.ok(M.meterDue(false, Date.now()), '처음은 바로 올림');
   M.meterSent(M.meterDue(true)); assert.equal(M.meterDue(false), null, '안 늘었으면 안 올림');
   M.meter('mate', 3); assert.equal(M.meterDue(false), null, '10분 안 지남'); assert.ok(M.meterDue(true));
-  assert.deepEqual(M.readMeter(new Date(d1.getTime() + 864e5 * 5)).c, {}, '다른 날은 0부터');
+  assert.deepEqual(M.readMeter(new Date(2020, 0, 1)) /* 오늘과 절대 겹치지 않는 날(예전엔 12/5에 오늘과 겹쳐 실패) */.c, {}, '다른 날은 0부터');
   assert.equal(M.deviceId(), M.deviceId());
   assert.equal(M.deviceLabel('Mozilla/5.0 (Linux; Android 15; SM-F966N; wv)'), 'Android 앱');
   const {readMeterHTML} = await import('../read-meter-ui.js');

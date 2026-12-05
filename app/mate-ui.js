@@ -26,7 +26,6 @@ import {pushSupported, pushOn, roomMuted, setRoomMute} from './push.js';
 import {APP_VERSION} from './install.js';
 import {MATE_MAX, MATE_MAX_PLUS, MATE_ROOMS_FREE, mateRoomsFull, mateRoomCap, MATE_KEEP_DAYS, sweepExpired, listRooms, getRoom, createRoom, createMateInvite, inviteLink, readMateInvite, joinRoom, leaveRoom, handOver, listPosts, watchPosts, addPost, deletePost, uploadPhoto, photoURL, photoBlob, syncMyShares, readShares, listProposals, propose, vote} from './mate-cloud.js';
 import {openChatWithPhoto} from './app-chat.js';
-import {aiRequest, aiConnected} from './ai-client.js';
 import {TAG_RE, tagProblem, loadMyTag, myTagCached, tagAvailable, setMyTag, inviteByTag, listDirectInvites, dropDirectInvite} from './mytag.js';
 import {newProfileEdit} from './profile.js';
 import {openAuth, authInlineHTML, rememberInvite, pendingInvite, clearPendingInvite} from './auth-ui.js';
@@ -252,26 +251,7 @@ function camView(){
   <div class="mate-modes">${modes.map(([k, l]) => `<button type="button" class="${s.mode === k ? 'on' : ''}" data-mate-mode="${k}">${l}</button>`).join('')}</div>
   <div class="mate-shutter-row"><span></span><button type="button" class="mate-shutter" data-mate-snap aria-label="찍기"></button><span></span></div></div>`;
 }
-/* 5.13.41 대표님(목업 C): '음식'으로 고르고 체중계를 찍었으면 알아보고 '체중계로 올릴까요?' — 작게 줄여 한 번만, 사용자 하루 횟수에서 빼지 않음(서버가 따로 셈) */
-async function detectScale(c){
-  if(!c || c.mode !== 'food' || !aiConnected() || !cloudState.user || !c.blob) return;
-  /* 5.13.63 대표님: 알아보는 데 몇 초 걸려, 그 전에 '올리기'를 누르면 음식으로 올라가 물을 틈이 없었다 → 올리기를 최대 3초 '확인 중'으로 잡아 둔다(늦게 와도 아직 안 올렸으면 묻는다) */
-  c.detecting = true; $f.render();
-  const release = () => { if(c.detecting){ c.detecting = false; if(st().cap === c) $f.render(); } };
-  const t = setTimeout(release, 3000);
-  try{
-    const data = await $f.aiPhotoData(c.blob, 768); /* 5.13.53 대표님: 512는 숫자가 작아 못 읽음 → 체중계 버튼과 같은 768 */
-    const r = await aiRequest('scale', {images: [{media_type: 'image/jpeg', data}], detect: true});
-    /* 5.13.63 숫자를 못 읽어도 체중계면 묻는다(숫자는 다음 화면에서 적음) */
-    if(st().cap === c && c.mode === 'food' && r?.scale?.isScale){ c.detect = {kg: r.scale.kg ?? null}; }
-  }catch(e){ console.warn('체중계 알아보기 실패', e?.message || e); }
-  finally{ clearTimeout(t); c.detecting = false; if(st().cap === c) $f.render(); }
-}
-export function scaleAskHTML(c){
-  if(!c?.detect || c.mode !== 'food') return '';
-  const has = c.detect.kg != null, kg = has ? Number(c.detect.kg).toFixed(1) : '';
-  return `<div class="sc-dim" data-mate-scaleno></div><div class="sc-sheet" role="dialog" aria-label="체중계 사진 같아요"><h4>체중계 사진 같아요</h4><div class="sc-row"><img class="sc-shot" src="${esc(c.url)}" alt="찍은 사진"><div class="sc-val">${has ? `<b>${kg}<small>kg</small></b>` : '<b class="sc-nonum">숫자를 못 읽었어요</b>'}<p>음식으로 고르고 찍었어요.<br>체중계로 올릴까요?</p></div></div><div class="sc-acts"><button type="button" class="ok" data-mate-scaleyes>${has ? `체중계로 · ${kg}kg 기록` : '체중계로 · 숫자는 직접'}</button><button type="button" data-mate-scaleno>음식 그대로</button></div></div>`;
-}
+/* 5.13.64 대표님: '음식'으로 찍은 체중계 알아보기(5.13.41~63)는 인식이 잘 안 되고 기다림만 생겨 뺌 */
 function postSheet(){
   const s = st(), c = s.cap, rooms = s.rooms || [];
   const picks = rooms.map(r => `<button type="button" class="mate-pick ${c.to.includes(r.id) ? 'on' : ''}" data-mate-to="${esc(r.id)}" aria-pressed="${c.to.includes(r.id)}"><span class="ck">${c.to.includes(r.id) ? '✓' : ''}</span><span><b>${esc(r.name)}</b><small>${r.type === 'mine' ? '나만 봐요' : `${r.memberIds.length}명`}</small></span></button>`).join('');
@@ -283,7 +263,7 @@ function postSheet(){
   <div class="mate-modes mate-capmodes" role="group" aria-label="사진 종류">${MODES.map(([k, l]) => `<button type="button" class="${c.mode === k ? 'on' : ''}" data-mate-capmode="${k}" aria-pressed="${c.mode === k}">${l}</button>`).join('')}</div>
   ${picks || '<p class="hint">먼저 방을 만들어 주세요.</p>'}
   ${rec ? `<div class="mate-card">${rec}</div>` : ''}
-  <div class="mate-capacts"><button type="button" class="button secondary" data-mate-retake ${s.busy ? 'disabled' : ''}>다시 찍기</button><button type="button" class="button" data-mate-upload ${c.to.length && !s.busy && !c.detecting ? '' : 'disabled'}>${s.busy ? '올리는 중…' : c.detecting ? '체중계인지 보는 중…' : c.to.length ? `${c.to.length}개 방에 올리기` : '방을 골라 주세요'}</button></div></div></div>${scaleAskHTML(c)}`;
+  <div class="mate-capacts"><button type="button" class="button secondary" data-mate-retake ${s.busy ? 'disabled' : ''}>다시 찍기</button><button type="button" class="button" data-mate-upload ${c.to.length && !s.busy ? '' : 'disabled'}>${s.busy ? '올리는 중…' : c.to.length ? `${c.to.length}개 방에 올리기` : '방을 골라 주세요'}</button></div></div></div>`;
 }
 function bars(m){
   const row = (l, c, v, g) => `<div class="mate-br"><span style="color:${c}">${l}</span><i><em style="width:${g ? Math.min(100, Math.round(v / g * 100)) : 0}%;background:${c}"></em></i></div>`;
@@ -515,8 +495,6 @@ export async function mateClick(t){
   if(d.mateOpen){ try{ sessionStorage.setItem('mylogue.mateRoom', d.mateOpen); }catch{} s.roomId = d.mateOpen; s.view = 'room'; s.mate = null; $f.render(); loadRoom(d.mateOpen); return true; }
   if(d.mateCamclose !== undefined && s.quick){ stopCam(); s.quick = false; s.camErr = ''; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
   if(d.mateCamclose !== undefined){ stopCam(); s.view = 'room'; s.camErr = ''; $f.render(); fillPhotos(); return true; }
-  if(d.mateScaleyes !== undefined && s.cap?.detect){ const c = s.cap; c.kg = c.detect.kg; c.detect = null; c.mode = 'scale'; setMode('scale'); $f.render(); return true; }
-  if(d.mateScaleno !== undefined && s.cap){ s.cap.detect = null; $f.render(); return true; }
   if(d.mateCapmode && s.cap){ s.cap.mode = d.mateCapmode; setMode(d.mateCapmode); $f.render(); return true; }
   if(d.mateMode){ setMode(d.mateMode); const el = document.querySelectorAll('[data-mate-mode]'); el.forEach(b => b.classList.toggle('on', b.dataset.mateMode === s.mode)); return true; }
   if(d.mateSnap !== undefined){
@@ -529,7 +507,6 @@ export async function mateClick(t){
       const quick = s.quick; s.quick = false; if(quick) to = [s.roomId];
       s.cap = {...shot, mode: s.mode, url: URL.createObjectURL(shot.blob), to, quick}; s.view = 'room';
       $f.render();
-      detectScale(s.cap);
     }catch(e){ $f.toast(e.message); }
     return true;
   }
@@ -537,7 +514,7 @@ export async function mateClick(t){
   if(d.mateRetake !== undefined){ const c = s.cap; if(!c || s.busy) return true; URL.revokeObjectURL(c.url); s.cap = null; s.quick = !!c.quick; if(c.quick && c.to[0]) s.roomId = c.to[0]; s.view = 'cam'; $f.render(); startCam(); return true; }
   if(d.mateCapcancel !== undefined && s.cap?.quick){ URL.revokeObjectURL(s.cap.url); s.cap = null; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
   if(d.mateCapcancel !== undefined){ if(s.cap?.url) URL.revokeObjectURL(s.cap.url); s.cap = null; $f.render(); fillPhotos(); return true; }
-  if(d.mateUpload !== undefined){ if(s.cap?.detecting) return true; await uploadCap(); return true; }
+  if(d.mateUpload !== undefined){ await uploadCap(); return true; }
   if(d.mateWho){ s.mate = d.mateWho; s.shares = null; $f.render(); const r = roomById(s.roomId); readShares(r, d.mateWho).then(x => { s.shares = x; $f.render(); }).catch(e => { s.shares = {body: {locked: true}, meal: {locked: true}, work: {locked: true}}; $f.toast(e.message); $f.render(); }); return true; }
   if(d.mateClose !== undefined){ s.mate = null; $f.render(); fillPhotos(); return true; }
   if(d.mateOvclose !== undefined && t.matches?.('[data-mate-ovclose]')){ return true; }
