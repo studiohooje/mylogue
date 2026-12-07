@@ -67,11 +67,15 @@ export function workSummary(db, today){
 
 const MAKERS = {body: bodySummary, meal: mealSummary, work: workSummary};
 // 방 공개 범위에서 켜진 종류만 만든다.
-export function sharesFor(db, today, scope = {}){
+export function sharesFor(db, today, scope = {}, live = null){
   const out = {};
   for(const k of MATE_KINDS) if(scope[k] === true) out[k] = MAKERS[k](db, today);
+  if(out.work && live) out.work.live = live;
   return out;
 }
+/* 5.13.65 대표님: 실시간 운동 중이면 운동을 공유한 방에 '운동 중'(시작 시각·헬스장). 끝내면 빠지고, 끝내지 않고 앱을 닫아도 마지막 세트에서 90분 지나면 안 보임 */
+export const LIVE_STALE_MIN = 90;
+export const liveShown = (live, now = Date.now()) => !!(live && live.since && now - (Number(live.at) || 0) < LIVE_STALE_MIN * 60_000);
 // 같은 내용이면 다시 올리지 않으려고 비교용 문자열
 export const shareKey = data => JSON.stringify(data);import {partOf} from './body-part.js';
 

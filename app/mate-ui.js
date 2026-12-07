@@ -12,7 +12,8 @@ import {brandIcon} from './brand-icons.js';
 import {qrMatrix} from './qr.js';
 import {scopedKey} from './storage-scope.js';
 import {cleanBody} from './domain.js';
-import {MATE_KINDS, MATE_KIND_LABEL, sharesFor} from './mate-share.js';
+import {MATE_KINDS, MATE_KIND_LABEL, sharesFor, liveShown} from './mate-share.js';
+import {liveActive, liveStart, liveLast} from './live-session.js';
 import {mateDashHTML, COLORS as DASH_COLORS} from './mate-dash.js';
 import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported} from './mate-camera.js';
 import {swipeDeck} from './swipe-motion.js';
@@ -66,9 +67,25 @@ export function mateShareSoon(delay = 8000, tries = 6){
   clearTimeout(shareTimer);
   shareTimer = setTimeout(async () => {
     if(!ready()){ if(tries > 0) mateShareSoon(5000, tries - 1); return; } /* 로그인·승인 확인이 늦게 끝나도 다시 시도 */
-    try{ const s = st(); if(!s.rooms) s.rooms = (await listRooms()).map(withCoachScope); lastShareSync = Date.now(); await syncMyShares(s.rooms, $s.db, $f.today()); }catch(e){ console.warn('메이트 요약 올리기', e); }
+    try{ const s = st(); if(!s.rooms) s.rooms = (await listRooms()).map(withCoachScope); lastShareSync = Date.now(); const live = liveNow(); await syncMyShares(s.rooms, $s.db, $f.today(), live); liveAnnounce(s.rooms, live); }catch(e){ console.warn('메이트 요약 올리기', e); }
   }, delay);
 }
+/* 5.13.65 대표님: 실시간 운동(오늘)을 첫 세트 완료부터 메이트에 '운동 중'으로. 알림은 운동 한 번에 한 번, 방 알림을 켠 사람에게만(방마다 끄기 그대로) */
+function liveNow(){
+  const q = $s.quickWorkout; if(!q || q.live === false || q.date !== $f.today() || !liveActive(q, $s.db)) return null;
+  const a = liveStart(q), t = Date.parse(liveLast(q)); if(!a) return null;
+  return {since: a.slice(11, 16), at: Number.isFinite(t) ? t : Date.now(), gym: String(q.gymName || '').slice(0, 30)};
+}
+function liveAnnounce(rooms, live){
+  if(!live || Date.now() - live.at > 15 * 60_000) return;
+  const key = scopedKey('mylogue.mate.liveSent'), id = `${$f.today()}|${live.since}`;
+  try{ if(localStorage.getItem(key) === id) return; localStorage.setItem(key, id); }catch{ return; }
+  const to = (rooms || []).filter(r => r.type !== 'mine' && r.scope?.work); if(!to.length) return;
+  import('./push.js').then(m => { for(const r of to) m.pushMate(r.id, 'live', {gym: live.gym}); }).catch(() => {});
+}
+const liveBandHTML = r => { const all = st().all?.[r.id] || {}, now = Date.now(), my = me();
+  const on = Object.entries(all).filter(([u, x]) => u !== my && liveShown(x?.work?.live, now)).map(([u, x]) => ({name: r.memberNames?.[u] || '메이트', ...x.work.live}));
+  return on.length ? `<div class="mate-live" role="status">${on.map(p => `<p><i aria-hidden="true"></i><b>${esc(p.name)}</b>운동 중 · ${esc(p.since)}부터${p.gym ? ` · ${esc(p.gym)}` : ''}</p>`).join('')}</div>` : ''; };
 const withCoachScope = r => { if(r?.type !== 'coach') return r; const l = $s.coach?.linkById?.(r.linkId), sc = l?.status === 'active' ? l.scope || {} : {}; return {...r, scope: {body: !!sc.body, meal: !!sc.diet, work: !!sc.workouts}}; };
 async function loadRooms(force = false){
   const s = st(); if(!ready()) return;
@@ -78,7 +95,7 @@ async function loadRooms(force = false){
     s.rooms = (await listRooms()).map(withCoachScope); s.err = '';
     /* 2026-11-29 새로고침해도 보던 방에 그대로(이 탭에서 마지막으로 연 방) */
     if(s.view === 'rooms' && !s.roomId){ let id = ''; try{ id = sessionStorage.getItem('mylogue.mateRoom') || ''; }catch{} if(id && s.rooms.some(r => r.id === id) && $s.page === 'mate'){ s.roomId = id; s.view = 'room'; s.loading = ''; $f.render(); loadRoom(id); return; } }
-    if(Date.now() - lastShareSync > 60_000){ lastShareSync = Date.now(); syncMyShares(s.rooms, $s.db, $f.today()).catch(e => console.warn(e)); }
+    if(Date.now() - lastShareSync > 60_000){ lastShareSync = Date.now(); const live = liveNow(); syncMyShares(s.rooms, $s.db, $f.today(), live).then(() => liveAnnounce(s.rooms, live)).catch(e => console.warn(e)); }
   }catch(e){ s.err = e.message || '방을 불러오지 못했어요.'; s.rooms = s.rooms || []; }
   s.loading = ''; $f.render();
 }
@@ -240,7 +257,7 @@ function roomView(){
 }
 function chatHTML(r, props, posts, feed){
   const s = st();
-  return `${props.map(p => proposalHTML(p, r)).join('')}${r.type === 'coach' ? coachPinsHTML(r) : ''}
+  return `${liveBandHTML(r)}${props.map(p => proposalHTML(p, r)).join('')}${r.type === 'coach' ? coachPinsHTML(r) : ''}
   <div class="mate-feed" aria-live="polite">${posts.length >= 40 && (s.more||{})[r.id] !== false ? `<button type="button" class="text-button mate-older" data-mate-older ${s.olderBusy ? 'disabled' : ''}>${s.olderBusy ? '불러오는 중…' : '이전 대화 더 보기'}</button>` : ''}${s.loading === 'room' && !posts.length ? '<p class="hint">불러오는 중…</p>' : feed || `<div class="mate-empty"><b>첫 사진을 찍어 보세요</b><p class="hint">체중계 숫자, 먹은 것 포장지, 운동한 순간을 찍어 남겨요. 찍은 시각이 사진에 새겨져요.</p></div>`}</div>
   <form class="mate-compose" data-mate-form="say"><button type="button" class="mate-end" data-mate-end aria-label="가장 최근으로" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="mate-shoot" data-mate-go="cam" aria-label="사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button><input id="mate-say" maxlength="500" placeholder="메시지 보내기" aria-label="메시지" autocomplete="off" enterkeyhint="send"><button type="submit" class="mate-send" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
 }

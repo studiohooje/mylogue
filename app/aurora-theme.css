@@ -4030,3 +4030,25 @@ body:has(.net-band:not([hidden])) .toast{bottom:calc(146px + env(safe-area-inset
 .c2-first form .cl-go{margin-top:12px}
 .c2-first .c2-sub{margin-top:14px}
 .sc-val b.sc-nonum{font-size:18px;line-height:1.3}
+/* 5.13.65 실시간 입력 세트별 비교 표(지난 5번 + 오늘) */
+.set-cmp{min-width:0;max-width:100%;margin:8px 0 0;border:1px solid #b8aaf233;border-radius:16px;background:#b8aaf20f;padding:10px 0 8px;font-variant-numeric:tabular-nums}
+.set-cmp .sc-h{display:flex;justify-content:space-between;align-items:center;padding:0 14px 6px;font-size:13px;color:var(--muted)}.set-cmp .sc-h b{color:#b8aaf2;font-weight:700}
+.set-cmp .sc-scroll{overflow-x:auto;padding:0 6px}
+.set-cmp .sc-grid{display:grid;align-items:center;font-size:14px}
+.set-cmp .sc-grid>*{padding:8px 2px;text-align:center;white-space:nowrap;color:#cfd9e6}
+.set-cmp .sc-n{font-size:12px;color:var(--muted)!important;padding:2px 2px 4px!important}
+.set-cmp .sc-d{text-align:left!important;padding-left:8px!important;font-size:13px;color:var(--muted)!important}
+.set-cmp .sc-e{color:#56607c!important}
+.set-cmp .sc-t{align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:48px;background:#8fe3d91f;color:#9ff0e5!important;font-weight:700;font-size:14px;border:0;border-radius:0;font-family:inherit}
+.set-cmp .sc-d.sc-t{align-items:flex-start;border-radius:10px 0 0 10px}.set-cmp .sc-r{border-radius:0 10px 10px 0}
+.set-cmp button.sc-t{cursor:pointer}.set-cmp button.sc-t:active{background:#8fe3d933}
+.set-cmp .sc-t small{display:block;font-size:12px;font-weight:600;margin-top:1px}
+.set-cmp .up{color:#8fe3d9}.set-cmp .dn{color:#f3a58a}.set-cmp .eq{color:var(--muted)}
+.set-cmp .sc-cur{outline:2px dashed #8fe3d9;outline-offset:-4px;border-radius:10px;font-size:12px!important;font-weight:600!important;line-height:1.3}
+.set-cmp sup{font-size:10px;color:#f3c58a;margin-left:1px}
+/* 5.13.65 메이트 방 맨 위 '지금 운동 중' */
+.mate-live{display:grid;gap:4px;margin:0 0 8px;padding:8px 12px;border-radius:14px;background:#ff6b6b14;border:1px solid #ff6b6b33;font-size:14px;color:#e8ecf5;word-break:keep-all}
+.mate-live p{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mate-live b{font-weight:700}
+.mate-live i{width:8px;height:8px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 0 3px #ff6b6b33;flex:0 0 8px;animation:mlive 1.6s ease-in-out infinite}
+@keyframes mlive{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.mate-live i{animation:none}}
+.qp-row .qp-mk{font-style:normal;font-size:12px;font-weight:700;margin-left:6px;color:var(--muted)}

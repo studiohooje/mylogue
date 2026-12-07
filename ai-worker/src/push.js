@@ -148,7 +148,7 @@ export async function pushRoute(path, request, {env, user, token, fetchImpl = fe
     const ph = others.map((_, i) => `?${i + 2}`).join(',');
     const subs = (await db.prepare(`SELECT hash FROM push_subs WHERE uid IN (${ph}) AND uid NOT IN (SELECT uid FROM push_mutes WHERE room = ?1)`).bind(roomId, ...others).all())?.results || [];
     let sent = 0;
-    for (const s of subs) if (await deliver(env, s.hash, {id: `mate-${roomId}-${now}`, title: room.name, body: body.kind === 'text' ? `${who}: ${String(body.text || '').slice(0, 80)}` : `${who}님이 사진을 올렸어요`, tag: `mylogue-mate-${roomId}`, url: `./#mate`}, {fetchImpl, now})) sent++;
+    for (const s of subs) if (await deliver(env, s.hash, {id: `mate-${roomId}-${now}`, title: room.name, body: body.kind === 'live' ? `${who}님이 운동을 시작했어요${String(body.gym || '').trim() ? ` · ${String(body.gym).trim().slice(0, 30)}` : ''}` : body.kind === 'text' ? `${who}: ${String(body.text || '').slice(0, 80)}` : `${who}님이 사진을 올렸어요`, tag: `mylogue-mate-${roomId}`, url: `./#mate`}, {fetchImpl, now})) sent++;
     return {sent};
   }
   throw new HttpError(404, '없는 주소예요.');

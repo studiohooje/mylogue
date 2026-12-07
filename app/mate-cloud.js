@@ -221,11 +221,11 @@ const lastShare = new Map();
 let lastShareUid = '';
 const loadLast = uid => { if(lastShareUid === uid) return; lastShareUid = uid; lastShare.clear(); try{ for(const [k, v] of Object.entries(JSON.parse(globalThis.localStorage?.getItem(LS_KEY(uid)) || '{}'))) lastShare.set(k, v); }catch{} };
 const saveLast = uid => { try{ globalThis.localStorage?.setItem(LS_KEY(uid), JSON.stringify(Object.fromEntries(lastShare))); }catch{} };
-export async function syncMyShares(rooms, db, today){
+export async function syncMyShares(rooms, db, today, live = null){
   const c = await firestoreContext(), fs = c.fs, uid = c.user.uid; loadLast(uid);
   for(const room of rooms){
     if(room.type === 'mine') continue;
-    const data = sharesFor(db, today, room.scope);
+    const data = sharesFor(db, today, room.scope, live);
     for(const k of MATE_KINDS){
       const ref = fs.doc(c.db, 'rooms', room.id, 'shares', `${uid}_${k}`), mk = `${room.id}|${k}`;
       if(room.scope[k]){

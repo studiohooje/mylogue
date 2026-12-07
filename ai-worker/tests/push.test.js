@@ -70,6 +70,9 @@ test('메이트 사진 알림: 방 사람에게만, 보낸 사람·알림 끈 �
   const r = await pushRoute('push/mate', new Request('https://w/push/mate', {method: 'POST', body: JSON.stringify({roomId: 'ROOM12345678', kind: 'photo'})}), {env, user: {uid: 'me'}, token: 't', fetchImpl, now: 5});
   assert.equal(r.sent, 1); assert.deepEqual(sent, ['https://fcm.googleapis.com/x/b']);
   assert.equal(db.inbox[0].body, '문님이 사진을 올렸어요'); assert.equal(db.inbox[0].tag, 'mylogue-mate-ROOM12345678');
+  /* 5.13.65 실시간 운동 시작 알림(헬스장 이름 함께) */
+  await pushRoute('push/mate', new Request('https://w/push/mate', {method: 'POST', body: JSON.stringify({roomId: 'ROOM12345678', kind: 'live', gym: '어나더짐 강남'})}), {env, user: {uid: 'me'}, token: 't', fetchImpl, now: 7});
+  assert.equal(db.inbox.at(-1).body, '문님이 운동을 시작했어요 · 어나더짐 강남');
   await assert.rejects(pushRoute('push/mate', new Request('https://w/push/mate', {method: 'POST', body: JSON.stringify({roomId: 'ROOM12345678'})}), {env, user: {uid: 'stranger'}, token: 't', fetchImpl, now: 5}), /방 사람이 아니/);
 });
 

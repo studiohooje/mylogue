@@ -55,7 +55,7 @@ import {planFor} from './schedule-plan.js';
 import {canRest,REST_MAX_RUN,startLongRest,endLongRest,longRestOn} from './rest-rules.js';
 // 4.19.0 지난번 웜업·메인으로 이번 세트 무게 채우기(사용자가 고른 방식: 웜업부터·메인만·채우지 않기)
 const fillMode=()=>$s.db.settings?.setFill||'warm';
-function applyFill(s){const wm=warmMain(lastSession($s.db,s)?.sets||[]),done=s.sets.filter(x=>x.exerciseId===s.exerciseId).length,f=nextFill(wm,done,fillMode());if(!f)return false;s.weight=f.weight;s.reps=f.reps;s.unit=f.unit||s.unit;s.fillKind=f.kind;return true}
+function applyFill(s){const wm=warmMain(lastSession($s.db,s)?.sets||[]),done=s.sets.filter(x=>x.exerciseId===s.exerciseId&&(x.machineId||'')===(s.machineId||'')).length,f=nextFill(wm,done,fillMode());if(!f)return false;s.weight=f.weight;s.reps=f.reps;s.unit=f.unit||s.unit;s.fillKind=f.kind;return true}
 import {createRecipe,recipeMeals} from './model-features.js';
 import {ensurePush,pushTest,syncMealPush} from './push.js';
 import {mergeGuestInto,guestDone,loadGuestDB} from './guest-merge.js';

@@ -141,13 +141,13 @@ const ALSO = {
  '원암 케이블 로우':['seated-row','cable-station'], '시티드 케이블 로우':['cable-station'],
  '케이블 플라이':['cable-crossover'], '로우 투 하이 케이블 플라이':['cable-crossover'], '케이블 체스트 프레스':['cable-crossover'], '케이블 딥스':['cable-crossover'] /* 5.13.48 양쪽 위 도르래 */,
  '케이블 크런치':CABLE, '케이블 킥백':CABLE, '케이블 힙 어브덕션':CABLE, '케이블 리어 델트 플라이':['cable-crossover','rear-delt'], '케이블 프론트 레이즈':CABLE,
- '케이블 컬':CABLE, '로프 푸시다운':['cable-pushdown','cable-station'], '원암 케이블 푸시다운':['cable-pushdown','cable-station'], '케이블 푸시다운':['cable-station'],
+ '케이블 컬':CABLE, '로프 푸시다운':['cable-pushdown',...CABLE], '원암 케이블 푸시다운':['cable-pushdown',...CABLE], /* 5.13.65 대표님: 크로스오버(펑셔널 트레이너)로도 푸시다운을 함 */'케이블 푸시다운':CABLE,
  /* 5.13.29 대표님: 케이블로 암 풀다운하려는데 풀오버 머신만 나왔다 */'스트레이트 암 풀다운':[...CABLE,'lat-pulldown','pullover']/* 5.13.53 풀오버 머신은 제 종목이 됐지만 5.13.29대로 이 종목에서도 고를 수 있게 */, '프론트 로우':['row-iso'], '와이드 풀다운':['lat-pulldown-iso'], '케이블 트라이셉스 익스텐션':CABLE, '케이블 우드찹':CABLE, '팔로프 프레스':CABLE, '페이스 풀':CABLE, '케이블 레터럴 레이즈':['cable-crossover'],
  '스미스 벤치프레스':['smith'], '스미스 인클라인 프레스':['smith'], '스미스 런지':['smith'], '스미스 숄더 프레스':['smith'],
  // 5.0.5 세분화 종목
  '로우 로우 머신':['low-row'], /* 2026-11-27 겸용 기구: 어시스트 딥스·풀업 한 대, 힙 어덕션·어브덕션 콤보 */'어시스트 풀업':['pullup-assist','dip-assist'], '힙 어덕션':['hip-adduction','hip-abduction'], '와이드 그립 머신 로우':['row-iso','row-machine'], '내로우 그립 머신 로우':['row-iso','row-machine'], '풀오버 머신':['pullover'], '펜듈럼 스쿼트':['v-squat'], '리버스 핵 스쿼트':['hack-squat'], '아이소래터럴 인클라인 체스트 프레스':['incline-press-iso'], '아이소래터럴 디클라인 체스트 프레스':['decline-press'], '머신 바이셉스 컬':['biceps-curl','preacher-curl'],
  '인클라인 케이블 플라이':['cable-crossover'], '싱글 암 케이블 플라이':CABLE, '와이드 그립 시티드 로우':['seated-row','cable-station'], '비하인드 넥 풀다운':['lat-pulldown'], '케이블 슈러그':CABLE, '케이블 풀스루':CABLE, '케이블 힙 어덕션':CABLE, '케이블 업라이트 로우':CABLE, '케이블 Y 레이즈':['cable-crossover'],
- '로프 해머 컬':CABLE, '베이지안 컬':CABLE, '하이 케이블 컬':['cable-crossover'], '리버스 그립 푸시다운':['cable-pushdown','cable-station'], '케이블 트라이셉스 킥백':CABLE,
+ '로프 해머 컬':CABLE, '베이지안 컬':CABLE, '하이 케이블 컬':['cable-crossover'], '리버스 그립 푸시다운':['cable-pushdown',...CABLE], '케이블 트라이셉스 킥백':CABLE,
  '스미스 디클라인 프레스':['smith'], '스미스 로우':['smith'], '스미스 힙 쓰러스트':['smith'], '스미스 카프 레이즈':['smith'], '스미스 불가리안 스플릿 스쿼트':['smith'],
 };
 const MACHINE_ONLY = new Set(['머신','케이블','스미스']);
