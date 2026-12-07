@@ -125,6 +125,9 @@ export function coachMealSave(){
 }
 globalThis.__mylogueCoachPlans = () => { try{ return $s.coach?.memberPlans?.() || []; }catch{ return []; } };
 globalThis.__myloguePhotoQuota = () => { try{ return photoQuota(isPlus()); }catch{ return photoQuota(false); } };
+globalThis.__mylogueCoachRoutineStrip = date => { try{ return $s.coach?.routineStrip?.(date) || ''; }catch{ return ''; } };
+globalThis.__mylogueCoachMealStrip = time => { try{ return $s.coach?.mealStrip?.(time) || ''; }catch{ return ''; } };
+globalThis.__mylogueCoachLines = date => { try{ return $s.coach?.coachLines?.(date) || []; }catch{ return []; } };
 globalThis.__mylogueCoachRoutines = () => { try{ return $s.coach?.memberRoutines?.() || []; }catch{ return []; } };
 
 // 5.4.2 회원: 확정한 코치 수업 운동으로 혼자 운동(실시간 입력 · 무게 -10%)

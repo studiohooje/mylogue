@@ -4057,3 +4057,85 @@ body:has(.net-band:not([hidden])) .toast{bottom:calc(146px + env(safe-area-inset
 .pa-chart .pa-hit{fill:transparent;cursor:help}.pa-chart path[data-tip]{cursor:help}
 /* 홈 운동 카드의 작은 근육 그림도 올리기·꾹 누르기로 부위 설명(단추 안이라 그냥 누르면 여전히 운동 화면으로) */
 .home-stat-work .wv-fig .mini-atlas{pointer-events:auto}.home-stat-work .wv-fig path.muscle{pointer-events:visibleFill}
+
+/* ── 5.13.67 코치를 받은 회원(목업 A~F): 코치에게서 온 것은 회원 화면에서도 코치로그 주황. 간격 4의 배수·줄간격 1.5·누르는 곳 44px ── */
+:root{--coach-acc:#ff9466;--coach-soft:#ffb38a;--coach-line:#ff8c5a8c;--coach-grad:linear-gradient(135deg,#ffb36b,#ff7a59 55%,#f0566e);--coach-ink:#1a1020}
+.mc-strip{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border:1px solid var(--coach-line);border-radius:16px;background:linear-gradient(135deg,#ff946629,#f0566e1a);word-break:keep-all}
+.mc-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#ff94662e;font-size:20px;line-height:1}
+.mc-txt{min-width:0;display:grid;gap:4px;line-height:1.5}
+.mc-txt small{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--coach-soft)}
+.mc-txt b{font-size:15px;font-weight:800;color:var(--text);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mc-sub{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc-new{font-style:normal;font-size:12px;font-weight:800;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--coach-soft);color:var(--coach-ink)}
+.mc-acts{display:flex;gap:8px;align-items:stretch}.mc-acts.mc-col{flex-direction:column}
+.mc-go,.mc-line{min-height:44px;padding:0 16px;border-radius:12px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer}
+.mc-go{border:0;background:var(--coach-grad);color:var(--coach-ink)}
+.mc-line{border:1px solid var(--coach-line);background:transparent;color:var(--coach-soft)}
+.mc-strip .mc-go,.mc-strip .mc-line{min-height:40px;padding:0 14px}
+@media (max-width:420px){.mc-strip{grid-template-columns:40px minmax(0,1fr)}.mc-strip .mc-acts{grid-column:1/-1}.mc-strip .mc-acts>*{flex:1}.mc-strip .mc-acts.mc-col{flex-direction:row}}
+/* 홈 카드 아래 칩 한 줄 */
+.mc-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.mc-chip{position:relative;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--coach-line);background:#ff946614;color:var(--text);font:inherit;font-size:13px;font-weight:700;line-height:1.5;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.mc-chip b{color:var(--coach-soft);font-variant-numeric:tabular-nums}
+.mc-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff6b7a;flex:none}
+.mc-open{margin-top:12px;width:100%}
+/* 내 코치 화면 */
+.mc-page{display:grid;gap:12px;word-break:keep-all}.mc-page>.section{margin:0}
+.mcp-head{margin:4px 0 0}
+.mc-tabs{margin:0}.mc-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.mc-card{gap:12px;line-height:1.5}
+.mc-card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.mc-card>summary::-webkit-details-marker{display:none}
+.mc-card h3{margin:0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:inherit}
+.mc-h{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}.mc-h b{font-size:16px;font-weight:800}
+.mc-card small,.mc-card h3 small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mc-card.is-new{border-color:var(--coach-line)!important}
+.mc-ex{list-style:none;margin:0;padding:0;display:grid}
+.mc-ex li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff12;font-size:14px;line-height:1.5}
+.mc-ex li:first-child{border-top:1px solid #ffffff12}
+.mc-ex li span{min-width:0}.mc-ex li b{font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mc-note{margin:0;padding:10px 12px;border-radius:12px;background:#ff946614;color:var(--coach-soft);font-size:14px;line-height:1.6}
+.mc-meta{margin:0;font-size:13px;color:var(--muted);line-height:1.6;font-variant-numeric:tabular-nums}
+.mc-card .mc-acts .mc-go{flex:1}
+.mc-card .cl-ghost.on{border-color:var(--coach-line);color:var(--coach-soft)}
+.mc-days{display:flex;flex-wrap:wrap;gap:8px}
+.mc-empty{margin:0;padding:24px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
+.mc-meals{display:grid;gap:12px}
+/* 일정: 코치 수업·코치 루틴은 주황 점선(예정) */
+.k2.co{border:1px dashed var(--coach-line);color:var(--coach-soft)}
+.mc-cal .e.co{border:1px dashed var(--coach-line);color:var(--coach-soft);border-radius:5px;padding:1px 3px}
+/* 코치 쪽 '보낸 것' */
+.mc-sent{gap:12px}
+.mc-sent h3{margin:0;display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:16px}.mc-sent h3 small{font-size:12px;color:var(--muted);font-weight:600}
+.mc-srow{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-top:1px solid #ffffff12}
+.mc-srow .mc-ico{width:36px;height:36px;font-size:18px}
+.mc-stxt{min-width:0;display:grid;gap:4px;line-height:1.5}.mc-stxt b{font-size:14px}.mc-stxt small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.mc-tags:empty{display:none}
+.mc-tag{font-size:12px;font-weight:700;line-height:1.5;padding:2px 10px;border-radius:999px;background:#ffffff12;color:var(--text);font-variant-numeric:tabular-nums}
+.mc-tag.ok{background:#7fe0b026;color:#9ff0c8}.mc-tag.dim{background:transparent;border:1px solid #ffffff1f;color:var(--muted)}
+.mc-sent .mc-acts>*{flex:1}
+.mc-body{display:grid;gap:12px;margin-top:12px}
+.q-live-start>.mc-strip{margin:0 0 6px}
+details.mc-card{display:block}
+.mc-sent{gap:0!important}.mc-sent h3{margin-bottom:8px}.mc-sent>.mc-acts{margin-top:12px}
+section.mc-card>.mc-body{margin-top:0}
+/* 5.13.67 대표님: 내가 고정한 운동·휴식은 순서대로 나오는 예정(점선)과 다르게 — 실선 테두리 + 옅은 바탕 */
+.mc-cal .e.p.fx{border:1.5px solid #8ce4e0!important;background:#8ce4e01f}
+.mc-cal .e.pr.fx{border:1.5px solid #c9b8ff!important;background:#c9b8ff1f}
+.k2.p.fx{border:1.5px solid #8ce4e0;background:#8ce4e01f}.k2.pr.fx{border:1.5px solid #c9b8ff;background:#c9b8ff1f}
+.sc-leg .lg-f{border:1.5px solid #8ce4e0;background:#8ce4e01f}
+.fx-pin{font-style:normal;font-size:11px;font-weight:800;line-height:1.4;padding:0 5px;margin-right:5px;border-radius:5px;background:currentColor;color:inherit}
+.pk-p .fx-pin{background:#ffffff26}
+/* 5.13.67 대표님: 운동 이름은 달력 한 칸에서 한 줄로(부위 둘까지, 좁은 폰은 글자 간격을 좁혀서) */
+.mc-cal .e.one{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:420px){.mc-cal .e.one{letter-spacing:-.07em;padding-left:2px!important;padding-right:2px!important}}
+@media (max-width:420px){.mc-cal .e.one{font-size:10.5px;letter-spacing:-.05em}}
+@media (max-width:380px){.mc-cal .e.one{font-size:10px;letter-spacing:-.1em;padding-left:1px!important;padding-right:1px!important}}
+.mc-cal .e .lf{display:none}@media (min-width:1000px){.mc-cal .e .lf{display:inline}.mc-cal .e .ls{display:none}}
+/* 5.13.67 대표님: 아직 안 한 일정·약속도 운동 예정처럼 점선(일정 색 그대로) */
+.mc-cal .e.e.pe{background:none!important;border:1px dashed var(--c)!important;color:var(--c)!important;border-radius:5px;padding:1px 3px}
+.k2.e.pe{background:none!important;border:1px dashed var(--c);color:var(--c)}
+/* 5.13.67 대표님(통일감): 한 것·지난 것=채움, 고정=실선, 예정=점선 — 휴식·일정도 같은 규칙 */
+.mc-cal .e.r{background:#c9b8ff!important;color:#0d1326!important}
+.k2.r{background:#c9b8ff;color:#0d1326}
+.k2.e.done{background:var(--c);color:#0d1326;border:0}
+.mc-cal .e.e.bar{color:#0d1326!important}

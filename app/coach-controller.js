@@ -17,13 +17,45 @@ import * as cloud from './coach-cloud.js';
 import {createV2, V2_NAV} from './coach2.js';
 import {applyAcks2} from './coach2-data.js';
 import {coachDemo} from './coach.js';
+import {activeLinks, routinesOf, newIds, firstTab, trainerDrafts, routineForToday, planForNow, routineStripHTML, mealStripHTML, homeChipsHTML, myCoachPageHTML, coachLinesOn, plansOf, sentHTML} from './member-coach.js';
+import {cleanEvent, schedOf, withSched} from './schedule-plan.js';
+import {scopedKey} from './storage-scope.js';
 
 const MODE_KEY = 'mylogue.coachMode';
 export function createCoachController({getDB, save, render, toast, setPage, getPage, today, user, profileName}){
  let on = false; try{ on = localStorage.getItem(MODE_KEY)==='on'; }catch{}
  let links = [], acks = [], loaded = false, busy = false, sharedPushed = new Set();
- const st = {diet:null, plan:null, mplan:'', open:'', form:'', send:null, week:0, book:null, assess:'', tab:'', day:'', passEdit:'', holdOpen:'', report:'', reportNote:''};
+ const st = {diet:null, plan:null, mplan:'', open:'', form:'', send:null, week:0, book:null, assess:'', tab:'', day:'', passEdit:'', holdOpen:'', report:'', reportNote:'', mcSched:''};
  const member = {code:'', agree:false, scope:{}, busy:false, msg:''};
+ /* 5.13.67 내 코치(회원): 지금 탭 · 열었을 때 새로 온 것(보는 동안 '새로' 유지) · 일정에 넣을 루틴 */
+ const mc = {tab:'', snap:{routines:[], plans:[]}, pending:0};
+ const SEEN_KEY = 'mylogue.coachSeen';
+ const seenLocal = () => { try{ return JSON.parse(localStorage.getItem(scopedKey(SEEN_KEY))||'{}') || {}; }catch{ return {}; } };
+ const isSeen = id => !!seenLocal()[id] || activeLinks(links).some(l => l.seen?.[id]);
+ // 본 것은 이 기기에 남기고, 코치에게도 알린다(연동 문서 seen: 그 연동의 루틴·식단 id만, 48개까지)
+ function markSeen(ids){
+  ids = ids.filter(Boolean); if(!ids.length) return; const at = today(), loc = seenLocal();
+  for(const id of ids) loc[id] = loc[id] || at;
+  try{ localStorage.setItem(scopedKey(SEEN_KEY), JSON.stringify(Object.fromEntries(Object.entries(loc).slice(-200)))); }catch{}
+  for(const l of activeLinks(links)){ const owns = id => (l.routines||[]).some(r => r.id===id) || (l.mealPlans||[]).some(p => p.id===id);
+   if(!ids.some(id => owns(id) && !l.seen?.[id])) continue;
+   const seen = Object.fromEntries(Object.entries({...(l.seen||{}), ...Object.fromEntries(ids.filter(owns).map(id => [id, l.seen?.[id] || at]))}).filter(([k]) => owns(k)).slice(-48));
+   l.seen = seen; if(!demo()) cloud.updateLink(l.id, {seen}).catch(() => {}); }
+ }
+ function openMyCoach(tab){
+  const nw = newIds(links, seenLocal());
+  if(getPage()!=='my-coach') mc.snap = nw;
+  const t = tab || firstTab({newR:mc.snap.routines.length, newP:mc.snap.plans.length, pending:mc.pending});
+  mc.tab = t; st.mcSched = '';
+  markSeen(t==='rt' ? nw.routines : t==='meal' ? nw.plans : []);
+  if(getPage()!=='my-coach'){ setPage('my-coach'); globalThis.scrollTo?.(0, 0); } else render();
+ }
+ function addRoutineDay(rid, date){
+  const r = routinesOf(links).find(x => x.id===rid); if(!r || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  const db = getDB(), ev = cleanEvent({kind:'coach', date, title:r.title||'코치 루틴', routineId:rid});
+  save(withSched(db, {events:[...schedOf(db).events.filter(e => !(e.kind==='coach' && e.date===date && e.routineId===rid)), ev]}));
+  st.mcSched = ''; render(); toast(`${Number(date.slice(5,7))}/${Number(date.slice(8))} 일정에 '${r.title||'코치 루틴'}'을 넣었어요.`);
+ }
  const visible = () => coachAllowed(user());
  /* 5.13.44 대표님(코치–회원 연결): 회원 쪽은 로그인한 누구나. 서버 읽기를 아끼려고 앱을 켤 때는 코치이거나 연동한 적 있는 사람만 불러온다 */
  const LINKED_KEY = 'mylogue.coachLinked'; let autoTried = false;
@@ -99,6 +131,14 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
   if(ds.coachMode){ on = ds.coachMode==='on'; try{ localStorage.setItem(MODE_KEY, on?'on':'off'); }catch{} setPage(on ? 'coach-dash' : 'home'); if(on) refresh(); return true; }
   if(t.id==='coach-reload'){ await refresh({quiet:false}); return true; }
   if(ds.mcEnd){ if(!confirmInline(t, '정말 끊을까요? 다시 누르면 끊겨요.')) return true; await cloud.updateLink(ds.mcEnd, {status:'ended', shared:{}}); /* 5.13.59 F-04: 끊을 때 공유했던 요약도 비운다 */ toast('연동을 끊었어요. 코치님은 이제 내 기록을 볼 수 없어요.'); await refresh(); return true; }
+  /* 5.13.67 회원 일은 코치 모드가 아니어도(일반 회원은 코치 권한이 없다 — 예전엔 아래 줄에서 막혀 홈 카드 버튼이 듣지 않았다) */
+  if(ds.mcTab!==undefined){ openMyCoach(ds.mcTab); return true; }
+  if(ds.mcSched!==undefined){ st.mcSched = st.mcSched===ds.mcSched ? '' : ds.mcSched; render(); return true; }
+  if(ds.mcSchedOn){ const [rid, date] = ds.mcSchedOn.split('|'); addRoutineDay(rid, date); return true; }
+  if(ds.mcSolo){ startSoloClass(ds.mcSolo); return true; }
+  if(ds.mcPlan!==undefined){ st.mplan = st.mplan===ds.mcPlan ? '' : ds.mcPlan; render(); return true; }
+  if(ds.coachRoom!==undefined){ const l = links.find(x => x.id===ds.coachRoom); if(!l){ toast('앱 회원과 연동되면 코치방이 열려요.'); return true; } const {openCoachRoom} = await import('./mate-ui.js'); openCoachRoom(l); return true; }
+  if(ds.mcAttend){ const [lid, sid, v] = ds.mcAttend.split(':'); const l = links.find(x => x.id===lid); if(!l) return true; const attend = {...(l.attend||{}), [sid]:v}; l.attend = attend; render(); if(!demo()) cloud.updateLink(lid, {attend}).then(() => toast(v==='yes'?'코치님께 갈게요라고 알렸어요.':v==='no'?'코치님께 못 간다고 알렸어요.':'코치님께 변경을 요청했어요.')).catch(e => toast(`알리지 못했어요: ${e.message||e}`)); return true; }
   if(!active()) return false;
   if(await v2.click(t)) return true;
   const d = data();
@@ -116,8 +156,6 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
    render(); return true; }
   if(ds.coachRoutineNew){ const c = d.clients.find(x => x.id===ds.coachRoutineNew); if(!c) return true; st.plan = {...emptyPlan({clientId:c.id, kinds:c.kinds||['웨이트']}), mode:'routine', freq:2}; render(); return true; }
   if(ds.coachPlanSend){ put({schedules:d.schedules.map(x => x.id===ds.coachPlanSend ? {...x, plan:{...x.plan, sentAt:new Date().toISOString()}} : x)}); render(); syncSchedule().then(() => toast('회원에게 수업 계획을 보냈어요.')).catch(() => {}); return true; }
-  if(ds.mcSolo){ startSoloClass(ds.mcSolo); return true; }
-  if(ds.mcPlan!==undefined){ st.mplan = st.mplan===ds.mcPlan ? '' : ds.mcPlan; render(); return true; }
   if(ds.coachSheetClose!==undefined || (ds.coachSheetBg!==undefined && t.classList?.contains('coach-sheet'))){ st.form = ''; st.passEdit = ''; st.holdOpen = ''; st.sheet = null; st.plan = null; st.diet = null; render(); return true; }
   if(ds.coachPassEdit!==undefined){ st.passEdit = ds.coachPassEdit; st.holdOpen = ''; render(); return true; }
   if(ds.coachHold!==undefined){ st.holdOpen = ds.coachHold; st.passEdit = ''; render(); return true; }
@@ -157,8 +195,6 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
     startCoachLive({plan:x?.plan?.items||[], clientIds:ids, names:cs.map(c => c.name), title:x?.title||'', scheduleId:x?.id||'', date:x?String(x.startAt).slice(0,10):today(), time:x?String(x.startAt).slice(11,16):new Date().toTimeString().slice(0,5), ptLine:left!==null?`PT ${(Number(one.pt.used)||0)+1}/${one.pt.total}회차`:'', lastLine});
     return true; }
   /* 5.4.0 D6 회원: 다음 수업 출석 응답(연동 문서 attend) */
-  if(ds.coachRoom!==undefined){ const l = links.find(x => x.id===ds.coachRoom); if(!l){ toast('앱 회원과 연동되면 코치방이 열려요.'); return true; } const {openCoachRoom} = await import('./mate-ui.js'); openCoachRoom(l); return true; }
-  if(ds.mcAttend){ const [lid, sid, v] = ds.mcAttend.split(':'); const l = links.find(x => x.id===lid); if(!l) return true; const attend = {...(l.attend||{}), [sid]:v}; l.attend = attend; render(); if(!demo()) cloud.updateLink(lid, {attend}).then(() => toast(v==='yes'?'코치님께 갈게요라고 알렸어요.':v==='no'?'코치님께 못 간다고 알렸어요.':'코치님께 변경을 요청했어요.')).catch(e => toast(`알리지 못했어요: ${e.message||e}`)); return true; }
   /* 5.4.0 D17 코치: 지금 수업 입력 내용을 '개인 운동 루틴'으로 회원에게 */
   if(t.id==='cs-send-routine'){ const s0 = readSendForm(document.getElementById('coach-send-form'), sendState()); st.send = s0; const ex = rowsToExercises(s0.rows); if(!ex.length){ toast('종목을 하나 이상 적어 주세요.'); return true; } const cs = d.clients.filter(c => s0.clientIds.includes(c.id)); if(!cs.length){ toast('보낼 회원을 골라 주세요.'); return true; }
     const routine = {id:cid('r'), title:s0.title||'개인 운동 루틴', note:s0.memberNote||'', items:ex.map(e => ({name:e.name, ...(e.part?{part:e.part}:(findExercise(e.name)?.part?{part:findExercise(e.name).part}:{})), kind:e.kind, sets:e.sets||[], ...(e.durationMin?{min:e.durationMin}:{})})), createdAt:new Date().toISOString()};
@@ -302,12 +338,23 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
   if(st.plan && t?.matches?.('[data-cp-kind]')){ st.plan = readPlanForm(document.getElementById('coach-plan-form'), st.plan); render(); return true; }
   const form = t?.closest?.('#coach-pt-form'); if(!form) return false; const v = readPassForm(form), c = data().clients.find(x => x.id===form.dataset.client); const box = form.querySelector('[data-cs-preview]'); if(box) box.innerHTML = passPreviewHTML({...v, used:v.used ?? Number(c?.pt?.used||0), name:''}); const per = form.querySelector('[data-cs-per]'); if(per) per.textContent = v.price && v.total ? `회당 ${Math.round(v.price/v.total).toLocaleString('ko-KR')}원` : ''; return true; },
  dietAddItems(path, items){ if(!st.diet) return; const at = dietItemsAt(st.diet, path); if(at) at.push(...items); st.open = st.diet.clientId; st.tab = 'diet'; setPage('coach-clients'); toast(`${items.length}가지를 넣었어요.`); },
- reportRoutine(routineId, entry){ const l = links.find(x => x.memberMine && x.status==='active' && (x.routines||[]).some(r => r.id===routineId)); if(!l || demo()) return; const log = {...(l.routineLog||{}), [routineId]:[...((l.routineLog||{})[routineId]||[]), entry].slice(-20)}; l.routineLog = log; cloud.updateLink(l.id, {routineLog:log}).then(() => toast('코치님께 루틴 했어요를 알렸어요.')).catch(() => {}); },
+ reportRoutine(routineId, entry){ const l = links.find(x => x.memberMine && x.status==='active' && (x.routines||[]).some(r => r.id===routineId)); if(!l) return; markSeen([routineId]); if(demo()) return; const log = {...(l.routineLog||{}), [routineId]:[...((l.routineLog||{})[routineId]||[]), entry].slice(-20)}; l.routineLog = log; cloud.updateLink(l.id, {routineLog:log}).then(() => toast('코치님께 루틴 했어요를 알렸어요.')).catch(() => {}); },
  linkOf(clientId){ const c = data().clients.find(x => x.id===clientId); return c ? links.find(l => l.id===c.linkId) || null : null; },
  quickNotes(){ return prefsOf(data()).quickNotes || []; },
  linkById(id){ return links.find(l => l.id===id) || null; },
  waitingFor(linkId){ const d = data(), c = d.clients.find(x => x.linkId===linkId); if(!c) return []; return d.sessions.filter(x => (x.targets||[]).some(t => t.clientId===c.id && t.status==='sent')).map(x => `${String(x.date).slice(5).replace('-','/')} ${x.title||'수업'}`); },
- memberHomeHTML(pending=0, lastClass=null){ return visible() && !active() ? memberHomeCardHTML(links, {pending, openPlan:st.mplan, lastClass}) : ''; },
+ /* 5.13.67 일반 회원에게도(예전엔 코치 권한이 있어야 그려져서 회원 홈에 카드가 안 나왔다). 아래 세 줄(확정 전·장부·도움받기 안내)은 칩 한 줄 + 내 코치 › 로 */
+ memberHomeHTML(pending=0, lastClass=null){ if(!memberOK() || active() || !activeLinks(links).length) return ''; mc.pending = pending; const nw = newIds(links, seenLocal()); return memberHomeCardHTML(links, {openPlan:st.mplan, lastClass, chipsHTML:homeChipsHTML({routines:routinesOf(links).length, plans:plansOf(links).length, newR:nw.routines.length, newP:nw.plans.length, pending})}); },
+ memberPageHTML(drafts=[]){ mc.pending = trainerDrafts(drafts).length; const t0 = new Date(), days = Array.from({length:7}, (_, i) => { const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()+i); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; });
+  return myCoachPageHTML(links, {drafts, tab:mc.tab, snap:mc.snap, time:t0.toTimeString().slice(0,5), schedFor:st.mcSched, days, headHTML:memberHomeCardHTML(links, {openPlan:st.mplan})}); },
+ hasMemberCoach(){ return memberOK() && activeLinks(links).length>0; },
+ routineStrip(date){ const r = routineForToday(links, schedOf(getDB()).events, date); return r ? routineStripHTML(r, {isNew:!isSeen(r.id)}) : ''; },
+ mealStrip(time){ const pk = planForNow(links, time); return pk ? mealStripHTML(pk, {isNew:!isSeen(pk.plan.id)}) : ''; },
+ coachLines(date){ return coachLinesOn(links, schedOf(getDB()).events, date); },
+ reportPlan(key, entry){ const id = String(key||'').split('~')[0], l = activeLinks(links).find(x => (x.mealPlans||[]).some(p => p.id===id)); if(!l) return; markSeen([id]); const log = Object.fromEntries(Object.entries({...(l.planLog||{}), [id]:[...((l.planLog||{})[id]||[]), entry].slice(-20)}).filter(([k]) => (l.mealPlans||[]).some(p => p.id===k))); l.planLog = log; if(!demo()) cloud.updateLink(l.id, {planLog:log}).catch(() => {}); },
+ markSeen,
+ // 로컬 화면 확인(?coach=demo)에서만: 회원 쪽 연동 예시를 넣어 본다
+ demoLinks(arr){ if(!coachDemo() || user()) return false; links = Array.isArray(arr) ? arr : []; render(); return true; },
  memberRoutines(){ return links.filter(l => l.memberMine && l.status==='active').flatMap(l => (l.routines||[]).map(r => ({...r, trainerName:l.trainerName}))).concat(globalThis.__mylogueDemoRoutines||[]); },
  memberPlans(){ return links.filter(l => l.memberMine && l.status==='active').flatMap(l => (l.mealPlans||[]).map(p => ({...p, trainerName:l.trainerName}))).concat(globalThis.__mylogueDemoPlans||[]); },
  sendFromLive(v){ v2.fromLive(v); },

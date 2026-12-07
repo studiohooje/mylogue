@@ -77,7 +77,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (demo() && !seeded()) seed('pt');
     const d = data(), n = now();
     let html = '';
-    if (page === 'coach-clients') { const c = st.open && d.clients.find(x => x.id === st.open); html = c ? detailHTML(d, c, st, n) : clientsHTML(d, st, n); }
+    if (page === 'coach-clients') { const c = st.open && d.clients.find(x => x.id === st.open); html = c ? detailHTML(d, c, st, n, linkOf(c) || (demo() ? c.demoLink : null)) : clientsHTML(d, st, n); }
     else if (page === 'coach-schedule') html = scheduleHTML(d, st, n);
     else html = todayHTML(d, st, n);
     return html + sheetHTML();

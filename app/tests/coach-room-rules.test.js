@@ -32,6 +32,11 @@ test('5.4.0 코치방·식단 제안·출석 응답 규칙', {skip: !host}, asyn
     // 개인 루틴 했어요: 회원만
     await assertSucceeds(updateDoc(doc(m, 'links', linkId), {routineLog: {r1: [{date: '2026-11-26', done: 4, total: 4}]}, updatedAt: serverTimestamp()}));
     await assertFails(updateDoc(doc(t, 'links', linkId), {routineLog: {}, updatedAt: serverTimestamp()}));
+    // 5.13.67 봤음·식단 제안 기록: 회원만, 크기 제한
+    await assertSucceeds(updateDoc(doc(m, 'links', linkId), {seen: {r1: '2026-12-07'}, planLog: {p1: [{date: '2026-12-07', edited: true}]}, updatedAt: serverTimestamp()}));
+    await assertFails(updateDoc(doc(t, 'links', linkId), {seen: {}, updatedAt: serverTimestamp()}));
+    await assertFails(updateDoc(doc(m, 'links', linkId), {seen: Object.fromEntries(Array.from({length: 49}, (_, i) => [`r${i}`, '2026-12-07'])), updatedAt: serverTimestamp()}));
+    await assertFails(updateDoc(doc(m, 'links', linkId), {planLog: 'x', updatedAt: serverTimestamp()}));
     // 수강권 규칙 확인: 회원만, 글자
     await assertSucceeds(updateDoc(doc(m, 'links', linkId), {ptAgreedAt: '2026-11-26T10:00:00.000Z', updatedAt: serverTimestamp()}));
     await assertFails(updateDoc(doc(t, 'links', linkId), {ptAgreedAt: 'x', updatedAt: serverTimestamp()}));

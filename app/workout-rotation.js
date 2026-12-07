@@ -95,6 +95,7 @@ export function forecast(db, today, days = 14){
   if(r.maxRest){ const w0 = weekStart(from); rests[w0] = (db.workouts || []).filter(w => w.rest && !w.planned && w.date >= w0 && w.date < from).length; }
   const restAhead = d => { let n = 0; for(let x = addDays(d, 1); wdOf(x) !== 1; x = addDays(x, 1)){ if(r.days[x] === 'rest' || (!r.days[x] && r.fixed[wdOf(x)] === 'rest' && !r.off.includes(wdOf(x)))) n++; } return n; };
   const restFull = d => r.maxRest && (rests[weekStart(d)] || 0) + restAhead(d) >= r.maxRest;
+  const useNearest = slot => { const m = slotMain(slot); if(!m.length) return; let i = -1; for(let k = 0; k < Math.min(q.length, n + 1); k++){ if(!q[k].rest && overlap(slotMain(q[k]), m)){ i = k; break; } } if(i >= 0){ q.splice(i, 1); fill(); } };
   for(let i = 0, d = from; i < days; i++, d = addDays(d, 1)){
     const wd = wdOf(d);
     const ov = r.days[d];
@@ -105,12 +106,16 @@ export function forecast(db, today, days = 14){
     if(ov === 'off'){ out[d] = {off: true, ov: true}; run = 0; continue; }
     if(ov === 'rest'){ slot = {rest: true, id: 'rest', ov: true}; if(q[0]?.rest){ q.shift(); fill(); } }
     /* 5.13.39 대표님: 루틴에 없는 부위를 그날만(일회성) — 'x:전신', 'x:이두·삼두'. 차례는 쓰지 않아 뒤 날이 하루씩 밀린다 */
-    else if(typeof ov === 'string' && ov.startsWith('x:')){ slot = {id: ov, parts: ov.slice(2).split('·').filter(Boolean), items: [], ov: true, once: true}; }
-    else if(ov && r.slots.some(s => s.id === ov)){ const i = q.findIndex(s => s.id === ov); slot = i >= 0 ? q.splice(i, 1)[0] : r.slots.find(s => s.id === ov); fill(); slot = {...slot, ov: true}; }
+    else if(typeof ov === 'string' && ov.startsWith('x:')){ slot = {id: ov, parts: ov.slice(2).split('·').filter(Boolean), items: [], ov: true, once: true}; useNearest(slot); }
+    /* 5.13.67 대표님: 목요일을 하체로 고정했더니 금요일에 또 하체 — 고정한 묶음을 뒤에서 당겨 오면서 바로 앞의 '하체·어깨' 차례가 남았다.
+       이제 고정한 날은 큰 부위가 겹치는 가장 가까운 차례를 쓴다(그 차례가 없으면 고른 묶음 자체) */
+    else if(ov && r.slots.some(s => s.id === ov)){ slot = {...r.slots.find(s => s.id === ov), ov: true}; useNearest(slot); }
     else if(fx === 'rest'){ slot = {rest: true, id: 'rest', fixed: true}; }
-    else if(r.mode !== 'order' && fx){ slot = r.slots.find(s => s.id === fx) || null; }
+    else if(r.mode !== 'order' && fx){ slot = (x => x && {...x, fixed: true})(r.slots.find(s => s.id === fx)); }
     else if(r.mode === 'weekday') slot = null;
     else {
+      /* 5.13.67 고정한 휴식 바로 뒤에 순서의 휴식이 또 오면 넘긴다(휴식 고정 + 다음 날 하체 고정 → 그다음 날 또 휴식이던 것) */
+      if(out[addDays(d, -1)]?.slot?.ov && out[addDays(d, -2)]?.rest && q[0]?.rest){ q.shift(); fill(); }
       if(restFull(d)) while(q[0]?.rest){ q.shift(); fill(); }
       if(r.maxRun && run >= r.maxRun && !q[0]?.rest && !restFull(d)) slot = {rest: true, id: 'auto-rest', auto: true};
       else { slot = q.shift(); fill(); }
@@ -128,7 +133,7 @@ export function rotPlanFor(db, date, today){
   if(!f || f.none) return null;
   if(f.off) return {title: '못 가요', parts: [], off: true, rest: true, from: 'rot'};
   const s = f.slot;
-  return {title: slotTitle(s), parts: s.rest ? [] : [...(s.parts || [])], rest: !!s.rest, items: s.items || [], addons: f.addons || [], from: 'rot', auto: !!s.auto};
+  return {title: slotTitle(s), parts: s.rest ? [] : [...(s.parts || [])], rest: !!s.rest, items: s.items || [], addons: f.addons || [], from: 'rot', auto: !!s.auto, fixed: !!(s.ov || s.fixed)/* 5.13.67 대표님: 내가 고정한 날은 순서(점선)와 다르게 */};
 }
 // 다음 차례(설정 화면 요약용)
 export function nextSlot(db, today){ const f = forecast(db, today, 14); const d = Object.keys(f).sort().find(k => f[k].slot && !f[k].rest); return d ? {date: d, title: slotTitle(f[d].slot)} : null; }

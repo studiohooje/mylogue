@@ -339,19 +339,15 @@ export function qrSVG(text){
 }
 
 // 5.4.0 A9 회원 홈 '내 코치' 카드: 남은 회차 · 다음 수업(전날 출석 응답) · 확정 기다리는 수업
-export function memberHomeCardHTML(links=[], {pending=0, now=new Date(), openPlan='', lastClass=null}={}){
+export function memberHomeCardHTML(links=[], {now=new Date(), openPlan='', lastClass=null, chipsHTML=''}={}){
  const mine = links.filter(l => l.memberMine && l.status==='active'); if(!mine.length) return '';
  const nowKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}T${now.toTimeString().slice(0,5)}`;
  const ans = {yes:'갈게요 ✓', change:'변경 요청함', no:'못 가요'};
- return mine.map(l => { const v2 = l.pt?.v2, show = !v2 || l.pt.showLeft !== false; const left = show && l.pt?.total ? Math.max(0, (l.pt.total||0)-(l.pt.used||0)) : null;
-  /* 코치로그 v2: 수강권별 남은 회차와 내 장부(사유·날짜). 센터 장부 장소는 코치가 숨기면 안 보임 */
-  const ledger = v2 && show && (l.pt.passes||[]).length ? `<details class="mh-ledger"><summary>내 장부${(l.pt.passes||[]).length>1?` · ${(l.pt.passes||[]).map(p => `${esc(p.name)} ${p.left}회`).join(' · ')}`:''}${l.pt.ledger==='center'?' · 코치 기록 기준':''}<i class="i-tip c2-tip" tabindex="0" title="차감이 이상하면 수업 기록에서 '이의'를 눌러 코치님께 알려요" style="margin-left:6px">ⓘ</i></summary>${(l.pt.passes||[]).flatMap(p => (p.log||[]).map(e => ({...e, pn:(l.pt.passes||[]).length>1?p.name:''}))).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 20).map(e => `<div class="c2-lrow"><span>${e.at?md(String(e.at).slice(0,10)):''}</span><span>${esc(e.reason)}${e.pn?` · ${esc(e.pn)}`:''}${e.note?` · ${esc(e.note)}`:''}</span><b>${e.delta>0?`+${e.delta}`:e.delta<0?`−${-e.delta}`:'0'}</b></div>`).join('')}</details>` : '';
+ return mine.map((l, li) => { const v2 = l.pt?.v2, show = !v2 || l.pt.showLeft !== false; const left = show && l.pt?.total ? Math.max(0, (l.pt.total||0)-(l.pt.used||0)) : null;
   const next = (l.schedule||[]).filter(x => x.status!=='canceled' && String(x.startAt) >= nowKey).sort((a, b) => String(a.startAt).localeCompare(String(b.startAt)))[0];
   const a = next ? l.attend?.[next.id] : '';
   return `<section class="section card cl-card mh-coach"><h3><span>🏋 ${esc(l.trainerName||'코치')} 코치${left!==null?` <span class="cl-pill">${esc(v2 && l.pt.name ? l.pt.name.replace(/\s*\d+회권$/, '') : 'PT')} ${left}회 남음</span>`:''}</span><button type="button" class="cl-ghost" data-coach-room="${esc(l.id)}">💬 코치방</button></h3>
   ${next?`<div class="cl-row"><span class="cl-time">${esc(String(next.startAt).slice(11,16))}</span><div class="cl-who"><b>${md(String(next.startAt).slice(0,10))} ${esc(next.title||'수업')}</b><small>${planVisible(next)?`코치님이 짠 ${next.plan.items.length}종목 · `:''}${a?esc(ans[a]||''):'갈 수 있는지 알려 주세요'}</small></div>${planVisible(next)?`<button type="button" class="cl-go" data-mc-plan="${esc(l.id)}:${esc(next.id)}">계획 보기</button>`:''}</div>${openPlan===`${l.id}:${next.id}`&&planVisible(next)?`<div class="mc-plan-open">${memberPlanHTML(next, {trainerName:l.trainerName})}</div>`:''}${a?'':`<div class="cl-att3 mh-att" role="group" aria-label="출석 응답"><button type="button" class="cl-go" data-mc-attend="${esc(l.id)}:${esc(next.id)}:yes">갈게요</button><button type="button" class="cl-ghost" data-mc-attend="${esc(l.id)}:${esc(next.id)}:change">변경 요청</button><button type="button" class="cl-ghost" data-mc-attend="${esc(l.id)}:${esc(next.id)}:no">못 가요</button></div>`}`:''}
   ${lastClass?`<div class="cl-row"><span class="cl-pill">지난 수업</span><div class="cl-who"><small>${md(lastClass.date)} ${esc(lastClass.title||'수업')} · ${(lastClass.exercises||[]).length}종목</small></div><button type="button" class="cl-ghost" data-mc-solo="${esc(lastClass.id)}">혼자 해 보기</button></div>`:''}
-  ${pending?`<div class="cl-row"><span class="cl-pill warn">확정 전 ${pending}</span><div class="cl-who"><small>코치님이 보낸 수업 기록이 와 있어요</small></div><button type="button" class="cl-go" data-page="ai-inbox">보기</button></div>`:''}
-  ${ledger}
-  ${(l.mealPlans||[]).length||(l.routines||[]).length?`<p class="hint" style="margin:0">식단 제안 ${(l.mealPlans||[]).length}개 · 루틴 ${(l.routines||[]).length}개 — 식사·운동 창의 '도움받기'에서 써요.</p>`:''}</section>`; }).join('');
+  ${li===mine.length-1?chipsHTML:''}</section>`; }).join('');
 }

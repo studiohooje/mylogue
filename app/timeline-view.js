@@ -69,6 +69,9 @@ export function foodLines(items=[],max=4,{mark=false}={}){const q=x=>`${fmt(x.se
 /* 5.13.40 대표님(목업 C 확정): 일정(외식·회식·인바디·약·D-day 등)을 타임라인 안에 시간 순서로 얇게 한 줄씩. 그날 기록이 메인이라 예정은 자리를 적게.
    한 것은 빠진다 — 식사 약속은 그 무렵 식사를 기록하면, 운동 계획은 운동을 기록하면, 인바디·눈바디는 그날 몸 기록이 있으면. 누르면 일정 화면 */
 const SLOT_AT={아침:'08:00',점심:'12:30',저녁:'19:00',야식:'22:00'};
+/* 5.13.67 대표님: 식사 약속이 이름이 같아 두 개가 똑같아 보였다 → 이름을 안 바꿨으면 끼니로(점심 약속·저녁 약속) */
+export const slotAbout=slot=>{const t=SLOT_AT[slot];if(!t)return '';const [h,m]=t.split(':');return `${+h}시${m==='30'?' 반':''}쯤`};
+export const evTitle=e=>e?.kind==='meal'&&(!e.title||e.title==='식사 약속')&&e.slot?`${e.slot} 약속`:e?.title||'';
 const toMin=s=>{const m=/(\d{2}):(\d{2})/.exec(String(s||''));return m?Number(m[1])*60+Number(m[2]):null};
 /* 5.13.40 대표님(보이는 때·자리): 그날 일정은 시각 자리에(시각 없으면 위), 한 것은 빠짐.
    D-day는 날짜가 남아 있는 한 매일 맨 위(가장 가까운 1개, 'D-45'). 인바디(눈바디 빼고)와 센터 휴관은 전날 맨 아래에 '내일'로 미리, 휴관 당일은 맨 위.
@@ -84,7 +87,9 @@ export function schedRows(db,date,events=[],groups=[],workouts=[],{next=[],ddays
   if(e.kind==='meal'&&ateNear(e.time||SLOT_AT[e.slot]||''))continue;
   if(e.kind==='workout'&&workouts.some(w=>!w.planned&&w.status!=='planned'&&!w.rest))continue;
   if(e.kind==='measure'&&(db.body||[]).some(b=>b.date===date))continue;
-  out.push({...e,pos:e.kind==='closed'||!e.time?'top':'time',right:e.kind==='closed'||!e.time?'종일':e.time});
+  /* 5.13.67 대표님: 식사 약속은 시각을 안 넣어도 '종일'이 아니라 그 끼니 무렵에 */
+  if(e.kind==='meal'&&!e.time&&SLOT_AT[e.slot]){out.push({...e,title:evTitle(e),time:SLOT_AT[e.slot],pos:'time',right:slotAbout(e.slot)});continue}
+  out.push({...e,title:evTitle(e),pos:e.kind==='closed'||!e.time?'top':'time',right:e.kind==='closed'||!e.time?'종일':e.time});
  }
  for(const e of next){
   if((e.kind==='measure'&&!/눈바디/.test(e.title||''))||e.kind==='closed')out.push({...e,pos:'bottom',right:`내일${e.time?` ${e.time}`:''}`});

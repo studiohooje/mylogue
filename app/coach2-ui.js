@@ -1,5 +1,6 @@
 // 코치로그 v2 화면(오늘·회원·일정·코치 설정). 계산은 coach2-data.js, 창은 coach2-sheets.js.
 import * as D from './coach2-data.js';
+import {sentHTML} from './member-coach.js';
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const COLORS = ['#8ce4e0', '#b8aaf2', '#f2a98a', '#8fc9f2', '#f7c270', '#a8e6a1', '#f28a9b'];
 export const av = c => `<span class="cl-av" style="background:${COLORS[[...String(c?.id || '')].reduce((s, ch) => s + ch.charCodeAt(0), 0) % COLORS.length]}" aria-hidden="true">${esc(String(c?.name || '?')[0])}</span>`;
@@ -71,7 +72,7 @@ export function clientsHTML(data, st, now = new Date()) {
   <section class="section card cl-card c2-list">${list.length ? list.map(row).join('') : '<p class="c2-empty">해당하는 회원이 없어요</p>'}</section></div>`;
 }
 
-export function detailHTML(data, c, st, now = new Date()) {
+export function detailHTML(data, c, st, now = new Date(), link = null) {
   const today = D.ymd(now), role = D.prefs2(data).role, tab = st.tab || 'flow';
   const pst = D.passState(c, today), ps = pst.pass, left = ps && ps.kind !== 'period' ? D.passLeft(ps) : null;
   const n = (data.schedules || []).filter(x => x.status === 'planned' && (x.clientIds || []).includes(c.id) && D.endOf(x) > now).sort((a, b) => String(a.startAt).localeCompare(String(b.startAt)))[0];
@@ -79,7 +80,7 @@ export function detailHTML(data, c, st, now = new Date()) {
   const head = `<div class="coach-head2"><button type="button" class="cl-ib" data-c2-open="" aria-label="회원 목록으로">‹</button><div style="flex:1;min-width:0"><h2>${esc(c.name)} ${stage}${c.level ? `<span class="c2-chip">${esc(c.level)}</span>` : ''}</h2></div><button type="button" class="cl-ib" data-c2-more="${c.id}" aria-label="더 보기">⋯</button></div>`;
   const sum = `<section class="section card cl-card"><div class="cl-sum"><div><small>${D.passesOf(c).length > 1 && ps ? esc(ps.name) : '남은'}</small><b>${left === null ? (ps?.kind === 'period' ? '기간권' : '—') : `${left}<span>/${ps.total}</span>`}</b></div><div><small>${pst.state === 'expired' ? '만료됨' : '만료'}</small><b${pst.state === 'expired' ? ' class="c2-warn"' : ''}>${ps?.expiresAt ? D.md(ps.expiresAt) : '—'}</b></div><div><small>다음 수업</small><b>${n ? `${dateOf(n) === today ? '오늘' : D.md(dateOf(n))} ${time(n)}` : '—'}</b></div></div><div class="cl-btns">${n ? `<button type="button" class="cl-go" data-c2-start="${n.id}">수업 시작</button>` : `<button type="button" class="cl-go" data-c2-book="${c.id}">수업 잡기</button>`}${n ? `<button type="button" class="cl-ghost" data-coach-plan="sched:${n.id}">계획</button>` : ''}</div></section>`;
   const tabs = `<div class="cl-tabs" role="tablist">${[['flow', '흐름'], ['pass', '수강권'], ['info', '정보']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-c2-tab="${k}">${l}</button>`).join('')}</div>`;
-  const body = tab === 'pass' ? passTabHTML(data, c, today, st) : tab === 'info' ? infoTabHTML(data, c, role) : flowTabHTML(data, c, st, today);
+  const body = tab === 'pass' ? passTabHTML(data, c, today, st) : tab === 'info' ? infoTabHTML(data, c, role) : sentHTML(c, link) + flowTabHTML(data, c, st, today); /* 5.13.67 E: 흐름 맨 위 '보낸 것' */
   return `<div class="c2">${head}${sum}${tabs}${body}</div>`;
 }
 

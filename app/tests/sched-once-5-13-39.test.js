@@ -19,7 +19,7 @@ test('날짜 칸: ＋를 누르면 부위 칩, 고른 부위는 그날만 넣기
   assert.match(daySheetHTML(db, '2026-12-05', '2026-12-03'), /data-once-open="2026-12-05"/);
   const html = daySheetHTML(db, '2026-12-05', '2026-12-03', {onceDate: '2026-12-05', onceParts: ['삼두', '이두']});
   assert.match(html, /data-dayplan="2026-12-05\|x:이두·삼두"/);
-  assert.match(daySheetHTML(rot({'2026-12-05': 'x:전신'}), '2026-12-05', '2026-12-03'), /data-dayplan="2026-12-05\|x:전신"[^>]*>전신/);
+  assert.match(daySheetHTML(rot({'2026-12-05': 'x:전신'}), '2026-12-05', '2026-12-03'), /data-dayplan="2026-12-05\|x:전신"[^>]*>(<i class="fx-pin">고정<\/i>)?전신/);
 });
 
 test('힙 어덕션은 머신을 골라도 한쪽씩 없음, 라잉 레그 컬은 있음', () => {
