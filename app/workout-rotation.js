@@ -95,16 +95,19 @@ export function forecast(db, today, days = 14){
   if(r.maxRest){ const w0 = weekStart(from); rests[w0] = (db.workouts || []).filter(w => w.rest && !w.planned && w.date >= w0 && w.date < from).length; }
   const restAhead = d => { let n = 0; for(let x = addDays(d, 1); wdOf(x) !== 1; x = addDays(x, 1)){ if(r.days[x] === 'rest' || (!r.days[x] && r.fixed[wdOf(x)] === 'rest' && !r.off.includes(wdOf(x)))) n++; } return n; };
   const restFull = d => r.maxRest && (rests[weekStart(d)] || 0) + restAhead(d) >= r.maxRest;
+  let prevMain = todayClosed ? mainParts(todayDone, r) : mainParts(doneParts(db, addDays(today, -1)), r), prevRest = (db.workouts || []).some(w => w.date === (todayClosed ? today : addDays(today, -1)) && w.rest && !w.planned);
+  /* 그날 사용자가 고정한 묶음(그날만 고정·요일 고정)의 큰 부위 */
+  const fixedMain = x => { const ov = r.days[x]; if(ov === 'rest' || ov === 'off') return []; if(typeof ov === 'string' && ov.startsWith('x:')) return slotMain({parts: ov.slice(2).split('·')}); const byId = id => r.slots.find(s => s.id === id && !s.rest); if(ov) return byId(ov) ? slotMain(byId(ov)) : []; const fx = r.fixed[wdOf(x)]; return r.mode !== 'order' && fx && fx !== 'rest' && !r.off.includes(wdOf(x)) && byId(fx) ? slotMain(byId(fx)) : []; };
   const useNearest = slot => { const m = slotMain(slot); if(!m.length) return; let i = -1; for(let k = 0; k < Math.min(q.length, n + 1); k++){ if(!q[k].rest && overlap(slotMain(q[k]), m)){ i = k; break; } } if(i >= 0){ q.splice(i, 1); fill(); } };
   for(let i = 0, d = from; i < days; i++, d = addDays(d, 1)){
     const wd = wdOf(d);
     const ov = r.days[d];
-    if(r.off.includes(wd) && !ov){ out[d] = {off: true}; run = 0; continue; }
+    if(r.off.includes(wd) && !ov){ out[d] = {off: true}; run = 0; prevMain = []; prevRest = false; continue; }
     let slot = null;
     const fx = r.fixed[wd];
     /* 5.13.4 대표님: 일정에서 그날만 바꾸기 — 휴식·못 감이면 차례가 그대로 남아 뒤 날이 하루씩 밀리고, 다른 묶음이면 그 묶음을 당겨 온다 */
-    if(ov === 'off'){ out[d] = {off: true, ov: true}; run = 0; continue; }
-    if(ov === 'rest'){ slot = {rest: true, id: 'rest', ov: true}; if(q[0]?.rest){ q.shift(); fill(); } }
+    if(ov === 'off'){ out[d] = {off: true, ov: true}; run = 0; prevMain = []; prevRest = false; continue; }
+    if(ov === 'rest'){ slot = {rest: true, id: 'rest', ov: true}; const k = q.slice(0, n).findIndex(s => s.rest); if(k >= 0){ q.splice(k, 1); fill(); } } /* 그날 쉰 만큼 곧 올 순서의 휴식은 당겨 쓴 것으로 */
     /* 5.13.39 대표님: 루틴에 없는 부위를 그날만(일회성) — 'x:전신', 'x:이두·삼두'. 차례는 쓰지 않아 뒤 날이 하루씩 밀린다 */
     else if(typeof ov === 'string' && ov.startsWith('x:')){ slot = {id: ov, parts: ov.slice(2).split('·').filter(Boolean), items: [], ov: true, once: true}; useNearest(slot); }
     /* 5.13.67 대표님: 목요일을 하체로 고정했더니 금요일에 또 하체 — 고정한 묶음을 뒤에서 당겨 오면서 바로 앞의 '하체·어깨' 차례가 남았다.
@@ -114,14 +117,20 @@ export function forecast(db, today, days = 14){
     else if(r.mode !== 'order' && fx){ slot = (x => x && {...x, fixed: true})(r.slots.find(s => s.id === fx)); }
     else if(r.mode === 'weekday') slot = null;
     else {
-      /* 5.13.67 고정한 휴식 바로 뒤에 순서의 휴식이 또 오면 넘긴다(휴식 고정 + 다음 날 하체 고정 → 그다음 날 또 휴식이던 것) */
-      if(out[addDays(d, -1)]?.slot?.ov && out[addDays(d, -2)]?.rest && q[0]?.rest){ q.shift(); fill(); }
       if(restFull(d)) while(q[0]?.rest){ q.shift(); fill(); }
       if(r.maxRun && run >= r.maxRun && !q[0]?.rest && !restFull(d)) slot = {rest: true, id: 'auto-rest', auto: true};
-      else { slot = q.shift(); fill(); }
+      else {
+        /* 5.13.67 대표님(하체 연속): 순서에서 꺼낼 때 — 어제(한 것·고정·예정)나 내일 고정한 날과 큰 부위가 겹치면 겹치지 않는 가까운 차례를 먼저.
+           어제가 휴식이면 순서의 휴식은 넘긴다(휴식 고정이 섞여 휴식이 이틀·사흘 이어지던 것) */
+        const d1 = addDays(d, 1), nxRest = r.days[d1] === 'rest' || (!r.days[d1] && r.fixed[wdOf(d1)] === 'rest' && !r.off.includes(wdOf(d1)));
+        if((prevRest || nxRest) && !restFull(d)) while(q[0]?.rest){ q.shift(); fill(); }
+        const nx = fixedMain(addDays(d, 1)), bad = s => !s.rest && (overlap(slotMain(s), prevMain) > 0 || overlap(slotMain(s), nx) > 0);
+        let i = 0; if(q[0] && bad(q[0])){ const j = q.findIndex((s, k) => k > 0 && k <= n && !s.rest && !bad(s)), jr = prevRest ? -1 : q.findIndex((s, k) => k <= n && s.rest); if(j > 0) i = j; else if(jr >= 0) i = jr; } /* 겹치지 않는 차례가 없으면 가까운 휴식을 당겨 온다 */
+        slot = q.splice(i, 1)[0]; fill();
+      }
     }
-    if(!slot){ out[d] = {none: true}; run = 0; continue; }
-    out[d] = {slot, rest: !!slot.rest}; run = slot.rest ? 0 : run + 1;
+    if(!slot){ out[d] = {none: true}; run = 0; prevMain = []; prevRest = false; continue; }
+    out[d] = {slot, rest: !!slot.rest}; run = slot.rest ? 0 : run + 1; prevMain = slot.rest ? [] : slotMain(slot); prevRest = !!slot.rest;
     if(slot.rest){ const k = weekStart(d); rests[k] = (rests[k] || 0) + 1; }
   }
   /* 5.13.7 얹기는 '운동 종류'(actPlan)로 옮김 */

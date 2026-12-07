@@ -5,7 +5,7 @@
 // - 이모지 반응·여러 달력 겹치기는 넣지 않음(대표님 결정). 데이터는 settings.schedule(계정 설정과 함께 동기화).
 import {dayTone} from './kr-holidays.js';
 import {mealTotals} from './domain.js';
-import {daySummary, mealGroups, evTitle, slotAbout} from './timeline-view.js';
+import {daySummary, mealGroups, evTitle, slotAbout, shortParts} from './timeline-view.js';
 import {setsByPart} from './workout-name.js';
 import {rotOf, rotPlanFor, nextSlot, forecast, slotTitle, actsOf, actPlan} from './workout-rotation.js';
 import {PG_ICON} from './page-more.js';
@@ -44,9 +44,7 @@ export function withSched(db, patch) { return {...db, settings: {...db.settings,
 // 좁은 달력 칸: 띄어쓰기 없는 4~6글자 낱말은 가운데서 줄바꿈(필라테/스 → 필라/테스)
 export const calLabel = t => String(t).split(' ').map(w => { const a = [...w]; return w.includes('·') ? w.split('·').map(esc).join('·<wbr>')/* 5.13.44 전수검사: '가슴·…'으로 잘리던 분할 이름을 ·에서 두 줄로 */ : a.length < 4 || a.length > 6 ? esc(w) : `${esc(a.slice(0, a.length >> 1).join(''))}<wbr>${esc(a.slice(a.length >> 1).join(''))}`; }).join(' ');
 
-/* 5.13.67 대표님: 달력 한 칸에 '어깨·가슴·삼두'처럼 부위가 셋 이상이면 두 줄이 돼 보기 싫다 → 큰 부위 먼저 두 개만(전체 이름은 누르면·올리면) */
-const BIG_FIRST = ['하체', '가슴', '등', '전신', '어깨'];
-export const shortParts = t => { const a = String(t || '').split('·'); if (a.length < 3) return t; const rank = x => { const i = BIG_FIRST.indexOf(x); return i < 0 ? 9 : i; }; return a.map((x, i) => [x, i]).sort((p, q) => rank(p[0]) - rank(q[0]) || p[1] - q[1]).slice(0, 2).sort((p, q) => p[1] - q[1]).map(x => x[0]).join('·'); };
+export {shortParts};
 export function cleanEvent(raw = {}) {
   const kind = kindOf(raw.kind).k, date = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || '')) ? raw.date : null;
   if (!date) throw Error('날짜를 확인해 주세요.');

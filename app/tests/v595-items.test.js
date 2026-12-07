@@ -301,7 +301,7 @@ test('5.13.5 한 주 최대 휴식: 고정 휴식으로 다 차면 순서의 휴
   const S = (id, parts) => ({id, parts, items: []}), REST = {id: 'r', rest: true};
   const base = {on: true, mode: 'mix', slots: [S('a', ['가슴']), S('b', ['등']), REST, S('c', ['하체'])], fixed: {3: 'rest', 0: 'rest'}, off: [6], restMust: true, maxRun: 0, addons: [], start: '2026-11-30', startIdx: 0};
   const T = rot => { const f = R.forecast({settings: {schedule: {rot}}, workouts: []}, '2026-11-30', 7); return Object.keys(f).sort().map(d => f[d].off ? '불가' : R.slotTitle(f[d].slot)); };
-  assert.deepEqual(T(base), ['가슴', '등', '휴식', '휴식', '하체', '불가', '휴식']);
+  assert.deepEqual(T(base), ['가슴', '등', '휴식', '하체', '가슴', '불가', '휴식']); // 5.13.68: 고정 휴식 다음 날 순서의 휴식은 넘김(휴식 이틀 연속 방지)
   assert.deepEqual(T({...base, maxRest: 2}), ['가슴', '등', '휴식', '하체', '가슴', '불가', '휴식']);
 });
 
@@ -542,7 +542,7 @@ test('5.13.25 큰 부위로 차례를 맞추고, 팔만·유산소만 한 날은
   assert.deepEqual(T([mon, tue, W('2026-12-02', [E('러닝머신', '', 1, 'cardio')])], '2026-12-03', 2), ['하체', '어깨·가슴·삼두']);
   // 월요일에 어깨를 가슴만큼 했으면 어깨·가슴·삼두 차례를 한 것 → 남은 가슴·삼두는 뒤에
   const monS = W('2026-11-30', [E('숄더 프레스', '어깨', 15), E('벤치 프레스', '가슴', 15), E('케이블 푸시다운', '삼두', 6)]);
-  assert.deepEqual(T([monS], '2026-12-01', 4), ['가슴·삼두', '휴식', '등·이두', '하체']);
+  assert.deepEqual(T([monS], '2026-12-01', 4), ['등·이두', '휴식', '가슴·삼두', '하체']); // 5.13.68: 어제 가슴을 했으면 오늘은 가슴 아닌 차례 먼저
 });
 
 test('5.13.25 끝낼 때 시작 때 고른 부위를 실제 세트 부위로 덮어씀', async () => {

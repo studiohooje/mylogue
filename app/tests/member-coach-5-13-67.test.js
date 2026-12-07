@@ -88,3 +88,24 @@ test('일정에서 고정한 날은 fixed', () => {
   const db = {workouts: [], settings: {schedule: {rot}}};
   assert.equal(rotPlanFor(db, '2026-12-09', '2026-12-08').fixed, true); assert.equal(rotPlanFor(db, '2026-12-10', '2026-12-08').fixed, false);
 });
+
+test('어떤 순서·고정을 섞어도 같은 큰 부위가 이틀 연속, 휴식이 이틀 연속 예정되지 않는다(둘 다 직접 고정한 날 제외)', () => {
+  let seed = 7; const rnd = n => { seed = (seed * 16807) % 2147483647; return seed % n; };
+  const big = new Set(['하체', '가슴', '등', '어깨', '전신']), dates = Array.from({length: 12}, (_, i) => `2026-12-${String(8 + i).padStart(2, '0')}`);
+  const bad = [];
+  for (let k = 0; k < 400; k++) {
+    const split = ['3x2', '3x2r', '3r', 'pplr', '4r', '2r'][rnd(6)], slots = slotsOf(split), work = slots.filter(s => !s.rest);
+    const fixed = {}; if (rnd(2)) { fixed[0] = 'rest'; fixed[3] = 'rest'; } if (rnd(3) === 0) fixed[4] = work[rnd(work.length)].id;
+    const days = {}; for (const d of dates) if (rnd(6) === 0) days[d] = rnd(3) === 0 ? 'rest' : work[rnd(work.length)].id;
+    const rot = {on: true, mode: ['order', 'mix'][rnd(2)], split, slots, fixed, off: [], restMust: true, start: '2026-12-08', startIdx: rnd(slots.length), days};
+    if (rot.mode === 'mix' && fixed[4] && work.length < 3) continue; // 운동 묶음이 하나만 순서에 남으면 피할 방법이 없다
+    const f = forecast({workouts: [], settings: {schedule: {rot}}}, '2026-12-07', 12);
+    for (let i = 1; i < dates.length; i++) {
+      const a = f[dates[i - 1]], b = f[dates[i]]; if (!a?.slot || !b?.slot) continue;
+      const fa = a.slot.ov || a.slot.fixed, fb = b.slot.ov || b.slot.fixed; if (fa && fb) continue;
+      if (a.slot.rest && b.slot.rest) bad.push(`${split} ${dates[i]} 휴식 연속`);
+      else if (!a.slot.rest && !b.slot.rest && (a.slot.parts || []).some(p => big.has(p) && (b.slot.parts || []).includes(p))) bad.push(`${split} ${dates[i]} ${a.slot.parts}→${b.slot.parts}`);
+    }
+  }
+  assert.deepEqual(bad.slice(0, 5), [], `${bad.length}건`);
+});
