@@ -60,10 +60,13 @@ export function setLevels(db, date, e){
  const ref = base || Math.max(1, ...ss.map(e1));
  return ss.map(s => { const v = e1(s), r = v / ref; return base && v > base ? 'pr' : r < .75 ? 'lv1' : r < .9 ? 'lv2' : r < 1 ? 'lv3' : 'lv4'; });
 }
+// 5.13.66 대표님: 막대·기둥에 올리거나(PC) 꾹 누르면(폰) 그 세트 설명
+const LV_TIP = {pr: '새 최고(지난 최고를 넘음)', lv4: '지난 최고 수준', lv3: '지난 최고의 90% 이상', lv2: '지난 최고의 75~90%', lv1: '지난 최고의 75% 미만'};
+export const setTip = (s, j, lv) => `${j + 1}세트 · ${n0(s.weight)}${unitOf(s)} × ${s.reps ?? '-'}회${s.type === '웜업' ? ' · 웜업' : ''}${LV_TIP[lv] ? ` · ${LV_TIP[lv]}` : ''}`;
 // 세트 기둥(B-1): 위에 무게(단위 붙여), 막대 높이 = 무게, 아래 ×횟수. 앞 세트보다 오르면 민트
 function setCols(e, lv = []){
  const ss = doneSets(e), mx = Math.max(1, ...ss.map(s => +s.weight || 0));
- return `<div class="wd-cols">${ss.map((s, i) => { const w = +s.weight || 0, up = i > 0 && w > (+ss[i - 1].weight || 0), u = unitOf(s); return `<div class="wd-sc${up ? ' up' : ''}${w === 0 ? ' z' : ''}"><b>${n0(w)}<small>${u}</small></b><i class="${lv[i] || ''}" style="height:${Math.max(6, Math.round(w / mx * 30))}px"></i><span>×${s.reps ?? '-'}${s.side === 'single' ? '<em>한쪽</em>' : ''}</span></div>`; }).join('')}</div>`;
+ return `<div class="wd-cols">${ss.map((s, i) => { const w = +s.weight || 0, up = i > 0 && w > (+ss[i - 1].weight || 0), u = unitOf(s); return `<div class="wd-sc${up ? ' up' : ''}${w === 0 ? ' z' : ''}"><b>${n0(w)}<small>${u}</small></b><i class="${lv[i] || ''}" style="height:${Math.max(6, Math.round(w / mx * 30))}px" data-tip="${esc(setTip(s, i, lv[i]))}"></i><span>×${s.reps ?? '-'}${s.side === 'single' ? '<em>한쪽</em>' : ''}</span></div>`; }).join('')}</div>`;
 }
 
 export function exerciseRowHTML(db, date, w, e, i, {open = false, machine = null} = {}){
@@ -71,7 +74,7 @@ export function exerciseRowHTML(db, date, w, e, i, {open = false, machine = null
  const top = topSet(e), u = top ? unitOf(top) : 'kg', one = ss.some(s => s.side === 'single'), lv = e.kind === 'cardio' ? [] : setLevels(db, date, e);
  const topText = e.kind === 'cardio' ? `${n0(e.durationMin || 0)}<small>분</small>` : top && +top.weight ? `${n0(top.weight)}<small>${u}${perHand(e) ? '씩' : ''}</small>` : `${ss.length}<small>세트</small>`;
  const note = open ? exerciseNote(db, date, e) : null;
- return `<article class="wd-ex${open ? ' open' : ''}"><button type="button" class="wd-line" data-wp-open="${esc(id)}" aria-expanded="${open}"><span class="wd-tm"><b>${esc(hm(ss[0]) || '')}</b><small>${esc(part)}</small></span><span class="wd-nm"><b>${esc(e.name)}${one ? '<span class="side">한쪽씩</span>' : ''}</b><span class="wd-sb" aria-hidden="true">${ss.map((s, j) => `<i class="${lv[j] || 'lv3'}" style="background:${col}"></i>`).join('')}</span></span><span class="wd-top">${topText}</span><span class="wd-chev" aria-hidden="true">${open ? '⌃' : '›'}</span></button>${open ? `<div class="wd-body"><div class="wd-bh"><span class="wd-tag">${machine ? machineTagHTML(machine) : ''}${perHand(e) ? '<small>한쪽 무게 · 양쪽 합은 ×2</small>' : ''}</span><button type="button" class="button secondary small" data-qw="${esc(w.id)}">종목 수정</button></div>${e.kind === 'cardio' ? '' : setCols(e, lv)}${note ? `<span class="wd-nt ${note.k}">${note.k === 'up' ? '▲' : note.k === 'new' ? '✦' : '✓'} ${esc(note.t)}</span>` : ''}</div>` : ''}</article>`;
+ return `<article class="wd-ex${open ? ' open' : ''}"><button type="button" class="wd-line" data-wp-open="${esc(id)}" aria-expanded="${open}"><span class="wd-tm"><b>${esc(hm(ss[0]) || '')}</b><small>${esc(part)}</small></span><span class="wd-nm"><b>${esc(e.name)}${one ? '<span class="side">한쪽씩</span>' : ''}</b><span class="wd-sb" aria-hidden="true">${ss.map((s, j) => `<i class="${lv[j] || 'lv3'}" style="background:${col}" data-tip="${esc(setTip(s, j, lv[j]))}"></i>`).join('')}</span></span><span class="wd-top">${topText}</span><span class="wd-chev" aria-hidden="true">${open ? '⌃' : '›'}</span></button>${open ? `<div class="wd-body"><div class="wd-bh"><span class="wd-tag">${machine ? machineTagHTML(machine) : ''}${perHand(e) ? '<small>한쪽 무게 · 양쪽 합은 ×2</small>' : ''}</span><button type="button" class="button secondary small" data-qw="${esc(w.id)}">종목 수정</button></div>${e.kind === 'cardio' ? '' : setCols(e, lv)}${note ? `<span class="wd-nt ${note.k}">${note.k === 'up' ? '▲' : note.k === 'new' ? '✦' : '✓'} ${esc(note.t)}</span>` : ''}</div>` : ''}</article>`;
 }
 
 // 고른 날짜의 운동(요약 + 한 운동). 예정·휴식·기억만 적은 날도 같은 자리에.
@@ -96,7 +99,7 @@ ${parts.length ? `<div class="wd-rows">${parts.map(([p, n]) => `<span class="lb"
 ${tip ? `<p class="wd-tip" role="note"><b>${esc(tipB)}</b>${tipR.length ? `<small>${esc(tipR.join('. '))}</small>` : ''}</p>` : ''}</section>
 ${extra}
 ${workoutFlowRowsHTML(db, date)}
-<div class="wd-title"><h3>종목<i class="i-tip" tabindex="0" title="막대·기둥이 진할수록 같은 종목·기구·방식의 내 지난 최고에 가까운 세트예요. 보라색이면 새 최고. 오른쪽 숫자는 그날 가장 무거운 무게.">ⓘ</i></h3></div>
+<div class="wd-title"><h3>종목<i class="i-tip" tabindex="0" title="막대·기둥이 진할수록 같은 종목·기구·방식의 내 지난 최고에 가까운 세트예요. 흰색이면 새 최고(지난 최고를 넘은 세트). 오른쪽 숫자는 그날 가장 무거운 무게.">ⓘ</i></h3></div>
 <div class="wd-list">${exs.map(({w, e, i}) => exerciseRowHTML(db, date, w, e, i, {open: open === `${w.id}#${i}`, machine: open === `${w.id}#${i}` && e.machineId ? findMachine(e.machineId) : null})).join('')}</div>`;
 }
 
@@ -108,6 +111,6 @@ export function workoutFlowRowsHTML(db, date){
  const used = new Set(ws.flatMap(w => Object.keys(w.parts)));
  const end = k => { const d = new Date(`${k}T12:00:00`); d.setDate(d.getDate() + 6); return `${d.getMonth() + 1}/${d.getDate()}`; };
  return `<div class="wd-title"><h3>운동 흐름</h3><small>주마다 부위별 세트</small></div>
-<section class="wd-card"><div class="wd-wk">${ws.map(w => `<div class="wd-wl"><b>${label(w)} ${w.sets}세트</b><small>${md(w.k)}–${end(w.k)} · ${w.days}일${w.volume ? ` · ${n0(w.volume / 1000)}t` : ''}</small></div><div class="wd-bar" style="width:${Math.max(12, Math.round(w.sets / mx * 100))}%">${Object.entries(w.parts).sort((a, b) => b[1] - a[1]).map(([p, v]) => `<span style="flex:${v};background:${PART_COLORS[p] || PART_COLORS['기타']}" title="${esc(p)} ${v}세트">${v}</span>`).join('')}</div>`).join('')}</div>
+<section class="wd-card"><div class="wd-wk">${ws.map(w => `<div class="wd-wl"><b>${label(w)} ${w.sets}세트</b><small>${md(w.k)}–${end(w.k)} · ${w.days}일${w.volume ? ` · ${n0(w.volume / 1000)}t` : ''}</small></div><div class="wd-bar" style="width:${Math.max(12, Math.round(w.sets / mx * 100))}%">${Object.entries(w.parts).sort((a, b) => b[1] - a[1]).map(([p, v]) => `<span style="flex:${v};background:${PART_COLORS[p] || PART_COLORS['기타']}" title="${esc(label(w))} · ${esc(p)} ${v}세트">${v}</span>`).join('')}</div>`).join('')}</div>
 <div class="wd-legend">${Object.keys(PART_COLORS).filter(p => used.has(p)).map(p => `<span><i style="background:${PART_COLORS[p]}"></i>${p}</span>`).join('')}</div></section>`;
 }

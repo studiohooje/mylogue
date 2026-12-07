@@ -102,10 +102,10 @@ import {createCoachController} from './coach-controller.js';
 import {COACH_PAGES} from './coach.js';
 import {dateBarHTML,dateBarClick,shiftDate,dateLabel,relLabel} from './date-bar.js';
 import {dietFlowHTML} from './diet-trends.js';
-import {installChartHover} from './band-chart.js';
+import {installChartHover} from './band-chart.js';import {tipPop,installTips,tipTarget} from './hover-tip.js';
 import {visitTick,todayLineHTML,hideToday,savedLine} from './motivation.js';
 if(typeof document!=='undefined')visitTick();
-installChartHover();
+installChartHover();installTips();
 import {bodyOverviewHTML} from './body-flow.js';
 import {workoutFlowHTML} from './workout-flow.js';
 import {reminderItems,reminderSettingsHTML,setReminder} from './reminders.js';
@@ -276,8 +276,8 @@ $s.byDate=(arr,date)=>arr.filter(x=>x.date===date);
 // 4.3.0 확인창 대신 되돌리기(개선안 원칙 5)
 function toastUndo(msg,undo,ms=6000,label='되돌리기'){let old=document.querySelector('.toast');old?.remove();const el=document.createElement('div');el.className='toast toast-undo';el.innerHTML='<span></span><button type="button"></button>';el.querySelector('button').textContent=label;el.querySelector('span').textContent=msg;el.querySelector('button').onclick=()=>{el.remove();clearTimeout($s.toastTimer);try{undo()}catch(e){toast(e.message||String(e))}};document.body.append(el);clearTimeout($s.toastTimer);$s.toastTimer=setTimeout(()=>el.remove(),ms)}
 /* 5.13.39 ⓘ: 누르면 설명 말풍선(마우스 올리기만으로는 폰에서 볼 수 없음) */
-function tipPop(tip){document.querySelector('.tip-pop')?.remove();if(!tip)return;const text=tip.dataset.tip||tip.getAttribute('title')||'';if(!text)return;tip.dataset.tip=text;tip.removeAttribute('title');const el=document.createElement('div');el.className='tip-pop';el.setAttribute('role','tooltip');el.textContent=text;document.body.append(el);const r=tip.getBoundingClientRect(),w=Math.min(300,innerWidth-24);el.style.width=w+'px';const x=Math.max(12,Math.min(innerWidth-w-12,r.left+r.width/2-w/2));let y=r.bottom+8;if(y+el.offsetHeight>innerHeight-12)y=Math.max(12,r.top-8-el.offsetHeight);el.style.left=x+'px';el.style.top=y+'px';el.dataset.y=scrollY}
-if(typeof document.addEventListener==='function'&&typeof addEventListener==='function'){document.addEventListener('click',e=>{const tip=e.target.closest?.('.i-tip');if(tip){e.preventDefault();e.stopPropagation();const open=document.querySelector('.tip-pop')&&tip.classList.contains('tip-on');document.querySelectorAll('.tip-on').forEach(x=>x.classList.remove('tip-on'));if(open){tipPop(null);return}tip.classList.add('tip-on');tipPop(tip);return}if(!e.target.closest?.('.tip-pop')){tipPop(null);document.querySelectorAll('.tip-on').forEach(x=>x.classList.remove('tip-on'))}},true);
+
+if(typeof document.addEventListener==='function'&&typeof addEventListener==='function'){document.addEventListener('click',e=>{const tip=e.target.closest?.('.i-tip');if(tip){e.preventDefault();e.stopPropagation();const open=document.querySelector('.tip-pop')&&tip.classList.contains('tip-on');document.querySelectorAll('.tip-on').forEach(x=>x.classList.remove('tip-on'));if(open){tipPop(null);return}tip.classList.add('tip-on');tipPop(tip);return}if(!e.target.closest?.('.tip-pop')&&!(e.pointerType&&e.pointerType!=='mouse'&&tipTarget(e.target))){tipPop(null);document.querySelectorAll('.tip-on').forEach(x=>x.classList.remove('tip-on'))}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList?.contains('i-tip')){e.preventDefault();e.target.click()}else if(e.key==='Escape')tipPop(null)},true);
 addEventListener('scroll',()=>{const p=document.querySelector('.tip-pop');if(p&&Math.abs(scrollY-(+p.dataset.y||0))>40)tipPop(null)},{passive:true,capture:true});}
 function toast(msg,ms=3500){/* 5.13.39 브라우저 영어 오류는 사람 말로 */if(/^(Failed to|Cannot read|Cannot set|The node|.*is not a function|.*is not defined|.*of undefined|.*of null)/.test(String(msg||''))){console.warn(msg);msg='잠깐 화면이 엇갈렸어요. 한 번 더 눌러 주세요.'}let old=document.querySelector('.toast');old?.remove();const el=document.createElement('div');el.className='toast';el.textContent=msg;document.body.append(el);clearTimeout($s.toastTimer);$s.toastTimer=setTimeout(()=>el.remove(),ms||3500)}

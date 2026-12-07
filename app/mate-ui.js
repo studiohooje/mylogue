@@ -146,7 +146,7 @@ const icon = (n, on = false) => brandIcon(n, '', on);
 function head(title, sub = '', {back = '', right = ''} = {}){
   return `<div class="mate-top">${back ? `<button type="button" class="mate-ib" data-mate-go="${esc(back)}" aria-label="뒤로">‹</button>` : ''}<div class="mate-title"><h2>${esc(title)}</h2>${sub ? `<small>${esc(sub)}</small>` : ''}</div>${right}</div>`;
 }
-const scopeTags = r => r.type === 'coach' ? `<span class="mate-tag on">코치방</span>${MATE_KINDS.map(k => `<span class="mate-tag ${r.scope[k] ? 'on' : 'off'}">${MATE_KIND_LABEL[k]}</span>`).join('')}` : r.type === 'mine' ? '<span class="mate-tag">내 방 · 나만 봐요</span>' : `<span class="mate-tag">${r.memberIds.length}명</span>${MATE_KINDS.map(k => `<span class="mate-tag ${r.scope[k] ? 'on' : 'off'}">${MATE_KIND_LABEL[k]}</span>`).join('')}`;
+const scopeTags = r => r.type === 'coach' ? `<span class="mate-tag on">코치방</span>${MATE_KINDS.map(k => `<span class="mate-tag ${r.scope[k] ? 'on' : 'off'}" data-tip="${MATE_KIND_LABEL[k]} ${r.scope[k] ? '· 이 방에 보내요' : '· 이 방에 안 보내요(꺼짐)'}">${MATE_KIND_LABEL[k]}</span>`).join('')}` : r.type === 'mine' ? '<span class="mate-tag">내 방 · 나만 봐요</span>' : `<span class="mate-tag" data-tip="이 방 메이트 ${r.memberIds.length}명">${r.memberIds.length}명</span>${MATE_KINDS.map(k => `<span class="mate-tag ${r.scope[k] ? 'on' : 'off'}" data-tip="${MATE_KIND_LABEL[k]} ${r.scope[k] ? '· 이 방에 보내요' : '· 이 방에 안 보내요(꺼짐)'}">${MATE_KIND_LABEL[k]}</span>`).join('')}`;
 export function mytagSettingsHTML(){
   if(!ready()) return '';
   const t = myTagCached();

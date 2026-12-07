@@ -2812,7 +2812,7 @@ html.coach-theme .quick-choice:hover{border-color:#ff946666}
 /* 운동 */
 .wd-title h3 .wd-parts{color:#8ce4e0!important;font-weight:700!important;margin-left:6px!important}
 .wd-sb i.lv1,.wd-sc i.lv1{opacity:.35!important}.wd-sb i.lv2,.wd-sc i.lv2{opacity:.58!important}.wd-sb i.lv3,.wd-sc i.lv3{opacity:.8!important}.wd-sb i.lv4,.wd-sc i.lv4{opacity:1!important}
-.wd-sb i.pr,.wd-sc i.pr{opacity:1!important;background:#b8aaf2!important;box-shadow:none!important}/* 2026-11-27 대표님: 새 최고는 빛 말고 색(마이로그 보라)으로 */
+.wd-sb i.pr,.wd-sc i.pr{opacity:1!important;background:#ffffff!important;box-shadow:none!important}/* 2026-11-27 대표님: 새 최고는 빛 말고 색 → 5.13.65 보라가 어깨 색과 같아 어깨로 보임 → 흰색(어느 부위 색과도 안 겹침) */
 /* 수치 */
 .gc-grid{position:relative!important;padding-left:38px!important}.gc-grid .gc-ylab{left:0!important}.gc-grid .gc-ylab span{left:0!important;background:none!important;padding:0!important;opacity:.85!important;transform:translateY(-50%)!important}
 .bf-tgrow{display:flex!important;justify-content:flex-end!important;margin:-6px 0 4px!important}
@@ -4052,3 +4052,8 @@ body:has(.net-band:not([hidden])) .toast{bottom:calc(146px + env(safe-area-inset
 .mate-live i{width:8px;height:8px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 0 3px #ff6b6b33;flex:0 0 8px;animation:mlive 1.6s ease-in-out infinite}
 @keyframes mlive{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.mate-live i{animation:none}}
 .qp-row .qp-mk{font-style:normal;font-size:12px;font-weight:700;margin-left:6px;color:var(--muted)}
+/* 5.13.66 공통 말풍선: 헤일로 점(그림은 눌리지 않지만 점만 올리기·누르기) */
+.halo-art .halo-hit{fill:transparent;pointer-events:all;cursor:help}
+.pa-chart .pa-hit{fill:transparent;cursor:help}.pa-chart path[data-tip]{cursor:help}
+/* 홈 운동 카드의 작은 근육 그림도 올리기·꾹 누르기로 부위 설명(단추 안이라 그냥 누르면 여전히 운동 화면으로) */
+.home-stat-work .wv-fig .mini-atlas{pointer-events:auto}.home-stat-work .wv-fig path.muscle{pointer-events:visibleFill}

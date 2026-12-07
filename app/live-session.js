@@ -11,7 +11,10 @@ export function saveLive(s){try{if(!s||!(s.sets||[]).length&&!s.keepLive){localS
 export function readLive(){try{const r=JSON.parse(localStorage.getItem(scopedKey(KEY))||'null');return r&&typeof r==='object'&&Array.isArray(r.sets)?r:null}catch{return null}}
 export function clearLive(){try{localStorage.removeItem(scopedKey(KEY))}catch{}}
 // 진행 중 세션: 세트가 하나라도 있고, 그 운동 기록이 아직 있고, 끝내지 않음
-export const liveActive=(s,db)=>!!(s&&(s.sets||[]).length&&!s.finished&&(!s.workoutId||(db?.workouts||[]).some(w=>w.id===s.workoutId)));
+// 5.13.66 대표님(끝낸 운동이 홈에 '운동 중 · 34세트'로 되살아남): 그 운동을 이미 끝냈거나(finishedAt) 기록 쪽 세트가 이 사본보다 많으면
+// (다른 창·탭에서 이어 쓴 뒤 남은 옛 사본) 진행 중이 아니다. 옛 사본으로 이어 쓰면 기록이 그 세트 수로 덮인다.
+const setCount=w=>(w.exercises||[]).reduce((a,e)=>a+(e.sets||[]).length,0);
+export const liveActive=(s,db)=>{if(!s||!(s.sets||[]).length||s.finished)return false;if(!s.workoutId)return true;const w=(db?.workouts||[]).find(w=>w.id===s.workoutId);return !!w&&!w.finishedAt&&setCount(w)<=s.sets.length};
 const hm=t=>String(t||'').slice(11,16);
 export const liveStart=s=>(s.sets||[]).map(x=>x.completedAt).filter(Boolean).sort()[0]||'';
 export const liveLast=s=>(s.sets||[]).map(x=>x.completedAt).filter(Boolean).sort().at(-1)||'';
