@@ -107,7 +107,7 @@ test('밤샘 A-1: 한식 대표값 교체는 성인 1인분 근거 2행 이상·
   const p = f.proposal, calc = p.carbs * 4 + p.protein * 4 + p.fat * 9;
   assert.ok(Math.abs(calc - p.kcal) / p.kcal <= 0.2, name);
   const row = db.rows.find(r => r[0] === name && ['k', 'e'].includes(r[8]));
-  assert.equal(row[4], p.kcal, name); assert.equal(row.length, 10, name);
+  assert.equal(row[4], p.kcal, name); assert.equal(row.length, p.micro ? 12 : 10, name);
  }
  assert.ok(n >= 30);
 });

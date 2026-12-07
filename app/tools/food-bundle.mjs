@@ -28,7 +28,7 @@ export function applyKrFix(r, fix = KR_FIXES[r[0]]) {
  r[9] = r[9] ?? '';
  // 행 길이 규칙: 10칸(표시 없음) · 11칸(10번=1 확인 필요) · 12칸(10번 0/1 + 미량영양소). 교체하면 옛 미량영양소는 맞지 않아 뺀다.
  const tidy = flag => { if (r.length >= 12 && Array.isArray(r[11])) { r[10] = flag; return; } r.length = 10; if (flag) r[10] = 1; };
- if (fix.verdict === 'replace' && fix.proposal) { const p = fix.proposal; r[2] = p.unit; r[3] = p.grams; r[4] = p.kcal; r[5] = p.carbs; r[6] = p.protein; r[7] = p.fat; r.length = 10; return 'replace'; }
+ if (fix.verdict === 'replace' && fix.proposal) { const p = fix.proposal; r[2] = p.unit; r[3] = p.grams; r[4] = p.kcal; r[5] = p.carbs; r[6] = p.protein; r[7] = p.fat; r.length = 10; if (Array.isArray(p.micro)) { r[10] = 0; r[11] = p.micro; } return 'replace'; }
  if (fix.verdict === 'keep') { if (fix.proposal?.fillGrams && !(r[3] > 0)) r[3] = fix.proposal.fillGrams; tidy(!(r[3] > 0) && /그릇|인분/.test(r[2]) ? 1 : 0); return 'keep'; }
  tidy(1); return 'doubt';
 }
@@ -254,6 +254,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     popular: ['popular', 'convenience'].flatMap(f => fs.existsSync(path.join(BASE, `products_popular/${f}.json`)) ? read(`products_popular/${f}.json`).rows : []),
   });
   const flagged = flagDoubts(rows); console.log('5.0.5 깊은 검산', JSON.stringify(deepFix(rows))); console.log(`품질 검사: 확인 필요 표시 ${flagged}행 추가 · 불가능한 값 제외 ${dropped.length} · 띄어쓰기 중복 합침 ${merged.length}`);
+  /* 5.13.69 출시 검사: 치킨은 '1인분(300g)'뿐이라 반 마리가 434kcal로 들어갔다 — 한 마리 줄(1인분 같은 비율) */
+  for (const e of [['후라이드치킨 한 마리','','마리',800,2312,75.5,180.3,138.9,'k','치킨 통닭 프라이드치킨 후라이드 한마리 반반'], ['양념치킨 한 마리','','마리',800,2600,150,150,155,'k','치킨 양념 한마리 반반']]) if (!rows.some(r => r[0] === e[0] && r[1] === '' && r[8] === 'k')) { const i = rows.findIndex(r => r[0] === '후라이드치킨' && r[8] === 'k'); rows.splice(i < 0 ? 0 : i + 1, 0, e); } /* 검색은 앞에서 300줄까지만 보니 뒤에 두면 안 찾힘 */
   const cnt = {}; for (const r of rows) cnt[r[10] || 0] = (cnt[r[10] || 0] || 0) + 1; console.log('표시별 행 수', cnt);
   const out = {v: 1, builtAt: new Date().toISOString().slice(0, 10), source: '식품의약품안전처 식품영양성분 데이터베이스(공공데이터포털)·농촌진흥청 국가표준식품성분표·제조사 라벨', rows};
   const json = JSON.stringify(out);

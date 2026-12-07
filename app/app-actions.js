@@ -396,7 +396,7 @@ export function prefsClick(t){
  if(t.id==='onb-next'&&$s.onb){onboardingMove($s.onb,1);$f.render();return true}
  if(t.id==='onb-later'&&$s.onb){/* 5.13.12 선택 질문: 나중에 입력할게요 */const Q=QUESTIONS[$s.onb.step];if(Q)$s.onb.answers[Q.key]=null;onboardingMove($s.onb,1);$f.render();return true}
  if(t.id==='onb-prev'&&$s.onb){onboardingMove($s.onb,-1);$f.render();return true}
- if(t.id==='onb-skip'&&$s.onb){$s.onb.step=QUESTIONS.length;$f.render();return true}
+ if(t.id==='onb-skip'&&$s.onb){$s.onb.step=QUESTIONS.length;$s.onb.skipped=true;$f.render();return true}
  if(t.id==='onb-finish'&&$s.onb){$s.db=$f.save(finishOnboarding($s.db,$s.onb.answers));$s.onb=null;$s.modal=null;$s.page='home';if(prefsOf($s.db).tracks.includes('meal')&&!$s.db.settings.nutritionProfile){$s.goalWiz=newGoalWizard($s.db);$s.modal='goal-wizard';$f.render();$f.toast('이어서 식단 목표를 정해 볼게요. 건너뛰어도 돼요.');return true}$f.render();$f.toast('나에게 맞춘 설정으로 시작해요.');return true}
  if(t.dataset.pref){const was=prefsOf($s.db).glp1,r=applyPrefClick($s.db,t);if(r.db!==$s.db)$s.db=$f.save(r.db);$f.render();/* 4.7.0 GLP-1을 켜면 단백질 기준 목표를 다시 제안받게 */if(t.dataset.pref==='glp1'&&!was&&prefsOf($s.db).glp1&&Number($s.db.settings.calorieGoal)){$f.toastUndo('단백질을 체중 기준으로 다시 맞출까요? 목표 문답을 열어요.',()=>{$s.goalWiz=newGoalWizard($s.db);$s.modal='goal-wizard';$f.render()},10000,'다시 제안받기');return true}if(r.message)$f.toast(r.message);return true}
  if(t.dataset.prefJump){$s.page='settings';$s.setSec='record';$s.modal='settings-sec';$f.render();return true}

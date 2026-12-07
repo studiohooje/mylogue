@@ -53,13 +53,13 @@ const sumOf = (items, k) => Math.round((items || []).reduce((a, x) => a + (Numbe
 // ── B. 운동·식사 창 맨 위 한 줄 ──
 export function routineStripHTML(r, {isNew = false} = {}) {
   if (!r) return '';
-  return `<div class="mc-strip"><span class="mc-ico" aria-hidden="true">🏋</span><span class="mc-txt"><small>${esc(r.trainerName || '코치')} 코치 루틴${isNew ? '<em class="mc-new">새로</em>' : ''}</small><b>${esc(r.title || '코치 루틴')}</b><span class="mc-sub">${esc(routineSub(r))}</span></span><span class="mc-acts"><button type="button" class="mc-go" data-mc-start="${esc(r.id)}">이대로 시작</button></span></div>`;
+  return `<div class="mc-strip"><span class="mc-ico" aria-hidden="true">🏋</span><span class="mc-txt"><small>${(r.trainerName&&r.trainerName!=='코치')?esc(r.trainerName)+' ':''}코치 루틴${isNew ? '<em class="mc-new">새로</em>' : ''}</small><b>${esc(r.title || '코치 루틴')}</b><span class="mc-sub">${esc(routineSub(r))}</span></span><span class="mc-acts"><button type="button" class="mc-go" data-mc-start="${esc(r.id)}">이대로 시작</button></span></div>`;
 }
 export function mealStripHTML(pick, {isNew = false} = {}) {
   if (!pick) return '';
   const got = coachPick([pick.plan], pick.key); if (!got?.items?.length) return '';
   const items = got.items, names = items.map(x => x.name).filter(Boolean), kcal = sumOf(items, 'calories'), prot = sumOf(items, 'protein');
-  return `<div class="mc-strip"><span class="mc-ico" aria-hidden="true">🍽</span><span class="mc-txt"><small>${esc(pick.plan.trainerName || '코치')} 코치 제안 · ${esc(pick.slot)}${isNew ? '<em class="mc-new">새로</em>' : ''}</small><b>${esc(names.slice(0, 3).join(' · '))}${names.length > 3 ? ` 외 ${names.length - 3}` : ''}</b><span class="mc-sub">${kcal.toLocaleString('ko-KR')}kcal${prot ? ` · 단백질 ${prot}g` : ''}</span></span><span class="mc-acts mc-col"><button type="button" class="mc-go" data-q-coach-save="${esc(pick.key)}">통째로 기록</button><button type="button" class="mc-line" data-q-coach-meal="${esc(pick.key)}">양 고치기</button></span></div>`;
+  return `<div class="mc-strip"><span class="mc-ico" aria-hidden="true">🍽</span><span class="mc-txt"><small>${(pick.plan.trainerName&&pick.plan.trainerName!=='코치')?esc(pick.plan.trainerName)+' ':''}코치 제안 · ${esc(pick.slot)}${isNew ? '<em class="mc-new">새로</em>' : ''}</small><b>${esc(names.slice(0, 3).join(' · '))}${names.length > 3 ? ` 외 ${names.length - 3}` : ''}</b><span class="mc-sub">${kcal.toLocaleString('ko-KR')}kcal${prot ? ` · 단백질 ${prot}g` : ''}</span></span><span class="mc-acts mc-col"><button type="button" class="mc-go" data-q-coach-save="${esc(pick.key)}">통째로 기록</button><button type="button" class="mc-line" data-q-coach-meal="${esc(pick.key)}">양 고치기</button></span></div>`;
 }
 
 // ── D. 홈 카드 아래 칩 한 줄 + 내 코치 › ──
@@ -93,7 +93,7 @@ function classCard(d) {
 }
 function ledgerTab(links) {
   const out = activeLinks(links).map(l => { const ps = l.pt?.passes || [], show = !l.pt?.v2 || l.pt.showLeft !== false;
-    if (!show || !ps.length) return `<section class="section card cl-card mc-card"><h3><span class="mc-h"><b>${esc(l.trainerName || '코치')} 코치</b></span></h3><p class="mc-meta">${l.pt?.ledger === 'center' ? '이 장소의 회차는 센터에서 관리해요.' : '코치님이 아직 수강권을 보내지 않았어요.'}</p></section>`;
+    if (!show || !ps.length) return `<section class="section card cl-card mc-card"><h3><span class="mc-h"><b>${(l.trainerName&&l.trainerName!=='코치')?esc(l.trainerName)+' ':''}코치</b></span></h3><p class="mc-meta">${l.pt?.ledger === 'center' ? '이 장소의 회차는 센터에서 관리해요.' : '코치님이 아직 수강권을 보내지 않았어요.'}</p></section>`;
     const rows = ps.flatMap(p => (p.log || []).map(e => ({...e, pn: ps.length > 1 ? p.name : ''}))).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30);
     return `<section class="section card cl-card mc-card"><h3><span class="mc-h"><b>${esc(ps.map(p => `${p.name} ${p.left}회 남음`).join(' · '))}</b></span>${l.pt.ledger === 'center' ? '<small>코치 기록 기준</small>' : ''}</h3>${rows.map(e => `<div class="c2-lrow"><span>${md(e.at)}</span><span>${esc(e.reason)}${e.pn ? ` · ${esc(e.pn)}` : ''}${e.note ? ` · ${esc(e.note)}` : ''}</span><b>${e.delta > 0 ? `+${e.delta}` : e.delta < 0 ? `−${-e.delta}` : '0'}</b></div>`).join('') || '<p class="mc-meta">아직 기록이 없어요.</p>'}<p class="mc-meta">차감이 이상하면 받은 수업에서 '이의 있어요'로 알려요.</p></section>`; }).join('');
   return out;

@@ -29,7 +29,8 @@ export function strengthMinutes(workout){
  if(!sets.length) return 0;
  const times = sets.map(s => s.completedAt).filter(Boolean).sort();
  const span = times.length >= 2 ? minutesBetween(times[0], times[times.length-1]) : null;
- if(span != null && span > 0 && span < 240) return Math.round(span + 2);
+ /* 5.13.69 출시 검사: 운동 뒤에 몰아서 적으면 세트 시각이 몇 분 안에 몰려 10세트가 15kcal — 세트당 1.5분(쉬는 시간 포함)보다 짧으면 그 값으로 */
+ if(span != null && span > 0 && span < 240) return Math.max(Math.round(span + 2), Math.round(sets.length * 1.5));
  return sets.length * 3;
 }
 // 한 운동 기록의 대략 소모 칼로리. weightKg가 없으면 null. planned·휴식은 0.

@@ -128,7 +128,8 @@ export function maintBoxHTML(db, today, goal){
 }
 export function bodyOverviewHTML(db, {view = 'day', today}){
  // 4.17.0 페이즈가 진행 중이고 목표 체중이 있으면 그 목표를 쓴다(홈 페이즈 카드와 같은 숫자)
- const ph = db.settings?.phase, tg = ph?.target || {}, sw = Number(ph?.startWeight)||0;
+ /* 5.13.69 출시 검사: 체중을 적기 전에 페이즈를 정하면 시작 체중이 없어 목표 체중을 또 물었다 — 시작 뒤 첫 체중으로 */
+ const ph = db.settings?.phase, tg = ph?.target || {}, sw = Number(ph?.startWeight) || Number([...(db.body||[])].filter(b => ph && b.date >= ph.start && Number(b.weight) > 0).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]?.weight) || 0;
  const phGoal = Number(tg.weight) || (sw && tg.loseKg ? Math.round((sw - tg.loseKg)*10)/10 : sw && tg.gainKg ? Math.round((sw + Number(tg.gainKg))*10)/10 : null) || null;
  const points = weightPoints(db), goal = phGoal || Number(db.settings?.goalWeight)||null, s = summary(points, goal, today);
  const range = view==='day' ? points.slice(-90) : points;

@@ -127,7 +127,7 @@ export function masteryHTML(db) {
   const f = firstTimes(db.workouts || []).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   if (!f.length) return '';
   const byLadder = new Map(); for (const x of f) { if (!byLadder.has(x.ladder) || byLadder.get(x.ladder).step < x.step) byLadder.set(x.ladder, x); }
-  return `<section class="section card mastery-card"><h3>할 수 있게 된 것</h3><ul>${[...byLadder.values()].slice(0, 5).map(x => `<li><b>${esc(x.name)}</b> <small>${esc(x.ladder)} ${x.step}/${x.of}단계 · ${esc(x.date.slice(5).replace('-', '/'))} 처음</small></li>`).join('')}</ul><p class="hint">무게보다 '할 수 있게 된 동작'을 모아 봐요.</p></section>`;
+  return `<section class="section card mastery-card"><h3>할 수 있게 된 것<i class="i-tip" tabindex="0" title="같은 동작을 쉬운 것부터 어려운 것까지 단계로 나눴어요. 다음 단계 동작을 처음 한 날을 모아요">ⓘ</i></h3><ul>${[...byLadder.values()].slice(0, 5).map(x => `<li><b>${esc(x.name)}</b> <small>${esc(x.ladder)} ${x.of}단계 중 ${x.step === x.of ? '마지막' : `${x.step}번째`} · ${esc(x.date.slice(5).replace('-', '/'))} 처음</small></li>`).join('')}</ul><p class="hint">무게보다 '할 수 있게 된 동작'을 모아 봐요.</p></section>`;
 }
 
 // 4.17.0 ⑧ 다음 목표 제안: 같은 무게·같은 횟수가 세 번 이어지면 '한 번 더'를 제안한다(점수 아님, 무게가 안 늘면 횟수·세트로).

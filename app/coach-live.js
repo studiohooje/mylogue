@@ -68,7 +68,7 @@ function readFields(){ const c = coachLive(); if(!c) return; const g = document.
 export function coachLiveClick(t){
   const d = t?.dataset || {};
   if(d.clMealStop !== undefined){ setCoachMeal(null); $f.toast('식단 제안을 그만뒀어요. 지금 담은 건 내 식단으로 남아요.'); $f.render(); return true; }
-  if(t?.id === 'q-save-meal' && coachMeal()){ return coachMealSave(); }
+  if(t?.id === 'q-save-meal' && coachMeal() && !saving){ return coachMealSave(); }
   if(d.clStop !== undefined){ setCoachLive(null); $f.toast('코치 수업을 껐어요. 이 운동은 내 기록으로 남아요.'); $f.render(); return true; }
   if(!coachLive()) return false;
   if(d.clNote){ readFields(); const c = coachLive(), on = new Set(c.notes || []); on.has(d.clNote) ? on.delete(d.clNote) : on.add(d.clNote); setCoachLive({...c, notes: [...on]}); $f.render(); return true; }
@@ -106,14 +106,16 @@ export function startCoachMeal(ctx){ // {clientIds, names, title}
 export function coachMealBandHTML(){
   const c = coachMeal(); if(!c) return '';
   const nm = (c.names || []).join(', ') || '회원';
-  return `<div class="cl-band" role="status"><span class="cl-av" style="background:#f2d36b" aria-hidden="true">${esc(nm[0])}</span><div class="cl-band-t"><b>${esc(nm)} 님 식단 제안${c.label ? ` · ${esc(c.label)}에 넣을 음식` : ''}</b><small>음식·양을 담고 '기록'을 누르면 제안 화면으로 돌아가요(내 식단에는 안 남아요)</small></div><button type="button" class="text-button cl-band-x" data-cl-meal-stop aria-label="식단 제안 그만두기">그만</button></div>`;
+  return `<div class="cl-band" role="status"><span class="cl-av" style="background:#f2d36b" aria-hidden="true">${esc(nm[0])}</span><div class="cl-band-t"><b>${esc(nm)} 님 식단 제안${c.label ? ` · ${esc(c.label)}에 넣을 음식` : ''}</b><small>음식·양을 담고 '제안에 담기'를 누르면 제안 화면으로 돌아가요(내 식단에는 안 남아요)</small></div><button type="button" class="text-button cl-band-x" data-cl-meal-stop aria-label="식단 제안 그만두기">그만</button></div>`;
 }
 export const mealPlanItem = m => { const {id, date, loggedAt, mealGroupId, updatedAt, createdAt, planned, source, ...rest} = m; return {...rest, source: 'coach'}; };
 // 식사 저장을 가로채 제안으로. 처리했으면 true
+let saving = false;
 export function coachMealSave(){
   const c = coachMeal(); if(!c) return false;
-  const before = $s.db.meals, q = $s.quickMeal;
-  $f.quickClickRaw({dataset: {}, id: 'q-save-meal'});
+  const before = $s.db.meals;
+  /* 5.13.69 검사: 저장 버튼 처리가 다시 이 함수로 들어와 끝없이 돌던 것("Maximum call stack") — 한 번만 */
+  saving = true; try{ $f.quickClickRaw({dataset: {}, id: 'q-save-meal'}); } finally { saving = false; }
   const added = ($s.db.meals || []).filter(m => !before.includes(m));
   if(!added.length) return true;
   $s.db = $f.save({...$s.db, meals: $s.db.meals.filter(m => !added.includes(m))});
@@ -123,6 +125,7 @@ export function coachMealSave(){
   $s.coach?.addMealPlan?.(c.clientIds || [], plan);
   return true;
 }
+globalThis.__mylogueCoachMealOn = () => { try{ return !!coachMeal(); }catch{ return false; } };
 globalThis.__mylogueCoachPlans = () => { try{ return $s.coach?.memberPlans?.() || []; }catch{ return []; } };
 globalThis.__myloguePhotoQuota = () => { try{ return photoQuota(isPlus()); }catch{ return photoQuota(false); } };
 globalThis.__mylogueCoachRoutineStrip = date => { try{ return $s.coach?.routineStrip?.(date) || ''; }catch{ return ''; } };

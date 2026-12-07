@@ -11,6 +11,8 @@ export const addDays = (date, n) => { const d = new Date(`${date}T12:00:00`); d.
 export const at = (date, time = '00:00') => new Date(`${date}T${time}:00`);
 export const addMonths = (date, n) => { const [y, m, d] = date.split('-').map(Number); const t = new Date(y, m - 1 + n, 1); const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); return ymd(new Date(t.getFullYear(), t.getMonth(), Math.min(d, last))); };
 export const md = date => `${Number(String(date).slice(5, 7))}/${Number(String(date).slice(8, 10))}`;
+// 5.13.69: 올해가 아니면 연도도(만료일 '3/7'만으론 몇 년인지 모름)
+export const mdY = date => `${String(date).slice(0, 4) !== String(new Date().getFullYear()) ? `${String(date).slice(0, 4)}. ` : ''}${md(date)}`;
 export const W = ['일', '월', '화', '수', '목', '금', '토'];
 export const wd = date => W[at(date, '12:00').getDay()];
 export const daysBetween = (a, b) => Math.round((at(b, '12:00') - at(a, '12:00')) / 864e5);

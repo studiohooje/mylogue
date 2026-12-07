@@ -36,7 +36,7 @@ export function authSheetHTML(){
     body = `${head(up ? '이메일로 가입' : '이메일로 로그인', 'pick')}
     <div class="seg" role="group" aria-label="로그인 또는 가입"><button type="button" data-auth="email-in" class="${up ? '' : 'active'}" aria-pressed="${!up}">로그인</button><button type="button" data-auth="email-up" class="${up ? 'active' : ''}" aria-pressed="${up}">처음이에요(가입)</button></div>
     <form class="auth-form" data-auth-form="${up ? 'up' : 'in'}">
-      ${up ? '<label class="field">이름(메이트에게 보일 이름)<input id="auth-name" maxlength="20" autocomplete="nickname" placeholder="예: 문대표"></label>' : ''}
+      ${up ? '<label class="field">이름(메이트에게 보일 이름)<input id="auth-name" maxlength="20" autocomplete="nickname" placeholder="예: 지민"></label>' : ''}
       <label class="field">이메일<input id="auth-email" type="email" inputmode="email" autocomplete="email" required value="${esc(a.email || '')}"></label>
       <label class="field">비밀번호${up ? ' (8자 이상)' : ''}<input id="auth-pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" required minlength="${up ? 8 : 1}"></label>
       ${up ? '<label class="field">비밀번호 다시<input id="auth-pw2" type="password" autocomplete="new-password" required></label>' : ''}

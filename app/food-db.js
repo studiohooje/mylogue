@@ -109,12 +109,17 @@ const SYN = {계란:'달걀', 달걀:'계란', 참치캔:'참치', 닭가슴:'�
 export function searchFoodDB(query, {limit=30}={}){
  const q = String(query||'').trim(), low = q.toLowerCase().replace(/\s+/g, ' '), en = EN[low], syn = SYN[q.replace(/\s/g, '')];
  const seen = new Set(), uniq = list => list.filter(f => !seen.has(f.id) && seen.add(f.id));
- let out = uniq([...(en ? searchOne(en, limit) : []), ...searchOne(q, limit), ...(syn ? searchOne(syn, limit) : [])]);
+ /* 5.13.69 출시 검사: '편의점 닭가슴살'처럼 파는 곳을 붙이면 덮밥·김밥만 — 파는 곳을 뺀 이름도 함께(그 음식 먼저) */
+ const shop = q.match(/^(편의점|CU|GS25|세븐일레븐|이마트24|마트)\s+(.+)$/i);
+ let out = uniq([...(shop ? searchOne(shop[2], 8) : []), ...(en ? searchOne(en, limit) : []), ...searchOne(q, limit), ...(syn ? searchOne(syn, limit) : [])]);
  // 4.28.0 밤샘 A-6: 결과가 거의 없고 한글 세 글자 이상이면 한 글자 오타(닭가슴쌀·김치찌게)를 너그럽게 — 한 글자를 빼고 찾은 뒤 비슷한 순으로
  if(out.length < 3 && /^[가-힣\s]{3,12}$/.test(q)) out = [...out, ...uniq(typoSearch(q.replace(/\s/g, ''), limit))];
  // 크기는 양 고르기에서: 검색어에 크기를 쓰지 않았으면 대표 크기 한 줄만
  const asked = sizeOf(q)?.label || (/30/.test(q) ? '30cm' : '');
  out = uniq2(out.map(f => !f.sizeIds || f.size === f.sizeMain || f.size === asked ? f : (findFoodDB(f.sizeIds[f.sizeMain]) || f)));
+ /* 5.13.69 출시 검사: '공깃밥'에 한식 대표 쌀밥(1공기)과 원재료 쌀밥(백미, 100g)이 같이 떠서 같은 밥이 두 값 — 한식 대표가 있으면 같은 이름의 원재료 줄은 뺀다 */
+ const reps = new Set(out.filter(f => f.dbTag === 'k').map(f => plain(f.name)));
+ if(reps.size) out = out.filter(f => f.dbTag !== 'r' || ![...reps].some(n => plain(f.name).includes(n)));
  return out.slice(0, limit);
 }
 const uniq2 = list => { const seen = new Set(); return list.filter(f => !seen.has(f.id) && seen.add(f.id)); };

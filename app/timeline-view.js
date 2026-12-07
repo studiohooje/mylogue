@@ -126,9 +126,9 @@ export function renderHomeTimeline(db,date,opts={}){
 
 // 3.18.0 홈 체중 칸: 체중계 체중(인바디 제외) + 최근 30일 작은 그래프, 'N일 전'
 function weightStatHTML(db,date){
- const rec=scaleRecords(db).filter(b=>b.date<=date).at(-1)||inbodyRecords(db).filter(b=>b.date<=date&&b.weight).at(-1);
+ /* 5.13.69 검사: 오늘 인바디로 잰 체중이 있으면 어제 체중계 값보다 오늘 값 */const sc=scaleRecords(db).filter(b=>b.date<=date).at(-1),ib=inbodyRecords(db).filter(b=>b.date<=date&&b.weight).at(-1),rec=sc&&(!ib||sc.date>=ib.date)?sc:ib||sc;
  /* 2026-11-27 대표님: 숫자는 직접 잰 값(추세 체중 아님), 옆에 언제 잰 값인지 */const spark=weightSpark(db,date,30,{trend:false});
- return `<button type="button" class="home-stat home-stat-weight" data-page="body" aria-label="체중 ${rec?`${kg1(rec.weight)}kg, ${daysAgo(rec.date,date)}`:'기록 없음'}, 자세히 보기"><span class="stat-head"><small>체중</small>${rec&&(rec.date!==date||isInbody(rec))?`<em>${esc(daysAgo(rec.date,date))}${isInbody(rec)?' · 인바디':''}</em>`:''}</span><strong>${rec?`${kg1(rec.weight)}<span>kg</span>`:'—'}</strong><div class="stat-vis">${spark||'<span class="stat-empty" aria-hidden="true"></span>'}</div></button>`;
+ return `<button type="button" class="home-stat home-stat-weight" data-page="body" aria-label="체중 ${rec?`${kg1(rec.weight)}kg, ${daysAgo(rec.date,date)}`:'기록 없음'}, 자세히 보기"><span class="stat-head"><small>체중</small>${rec&&(rec.date!==date||(isInbody(rec)&&!rec.alsoScale))?`<em>${esc(daysAgo(rec.date,date))}${isInbody(rec)&&!rec.alsoScale?' · 인바디':''}</em>`:''}</span><strong>${rec?`${kg1(rec.weight)}<span>kg</span>`:'—'}</strong><div class="stat-vis">${spark||'<span class="stat-empty" aria-hidden="true"></span>'}</div></button>`;
 }
 // 3.18.3 그날 운동 요약: 웨이트는 부위를 괄호로, 나머지는 대분류 이름. 예) 웨이트(하체·가슴) + 필라테스
 const CAT_LABEL={'러닝·유산소':'러닝·유산소','필라테스':'필라테스','요가':'요가','기타':'기타'};

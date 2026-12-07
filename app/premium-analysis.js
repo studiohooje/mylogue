@@ -48,8 +48,18 @@ export const forecast = memo(function forecast(db = {}, today){
   return {series, slope, weekly: slope * 7, now, goal, etaDays, eta: etaDays != null ? shift(today, etaDays) : null, reached: goal != null && Math.abs(goal - now) < 0.3};
 });
 
-export function forecastHTML(f, {today} = {}){
-  if(!f) return `<section class="section ttl-sec"><div class="section-title"><h3>목표 도달 예측<i class="i-tip" tabindex="0" title="최근 4주 흐름을 그대로 이어 그린 거예요. 범위는 넓게 잡았고 확정이 아니에요.">ⓘ</i></h3></div><div class="card pa-card"><p class="hint">체중을 4주에 8번 넘게 재면, 지금 흐름으로 앞으로 5주를 그려 드려요.</p></div></section>`;
+/* 5.13.69 출시 검사: 처음 쓰는 사람은 '4주에 8번'만 보고 언제쯤인지 몰랐다 — 기록이 모이기 전에는 계획(페이즈 끝 날·주 0.5kg) 기준 대략 날짜 */
+export function planEta(db, today){
+  if(!db || !today) return '';
+  const goal = goalWeight(db), now = Number(scaleRecords(db).filter(x => x.date <= today).at(-1)?.weight) || Number(db.settings?.phase?.startWeight) || null;
+  if(!goal || !now || Math.abs(goal - now) < 0.3) return '';
+  const ph = db.settings?.phase, md = d => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
+  if(ph?.end && ph.end > today) return `<p class="pa-eta">계획대로면 <b>${md(ph.end)}</b>쯤 ${r1(goal)}kg이에요</p>`;
+  const wk = Math.ceil(Math.abs(goal - now) / 0.5);
+  return `<p class="pa-eta">주 0.5kg씩이면 <b>${md(shift(today, wk * 7))}</b>쯤 ${r1(goal)}kg이에요</p>`;
+}
+export function forecastHTML(f, {today, db = null} = {}){
+  if(!f) return `<section class="section ttl-sec"><div class="section-title"><h3>목표 도달 예측<i class="i-tip" tabindex="0" title="최근 4주 흐름을 그대로 이어 그린 거예요. 범위는 넓게 잡았고 확정이 아니에요.">ⓘ</i></h3></div><div class="card pa-card">${planEta(db, today)}<p class="hint">체중을 4주에 8번 넘게 재면, 지금 흐름으로 앞으로 5주를 그려 드려요.</p></div></section>`;
   const W = 360, H = 150, ahead = 35, n = f.series.length + ahead, X = i => 6 + i * (W - 12) / (n - 1);
   const futEnd = f.now + f.slope * ahead, spread = Math.max(0.6, Math.abs(f.slope) * ahead * 0.5);
   const vals = [...f.series.map(p => p.v).filter(v => v != null), futEnd - spread, futEnd + spread, ...(f.goal ? [f.goal] : [])];

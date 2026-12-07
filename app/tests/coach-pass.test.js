@@ -16,7 +16,7 @@ test('장부: 차감은 회차 번호, 홀딩은 만료일을 뒤로', () => {
   pt = hold(pt, 7, '2026-11-26');
   assert.equal(pt.used, 2); assert.equal(pt.expiresAt, '2027-01-07'); assert.equal(pt.holds[0].days, 7);
   const h = ledgerHTML(passOf({pt}));
-  assert.match(h, /2회차<\/b> · 11\/22 노쇼/); assert.match(h, /1회차<\/b> · 11\/20 수업/); assert.match(h, /회원 확정/); assert.match(h, /홀딩 7일 · 만료 12\/31 → 1\/7/);
+  assert.match(h, /2회차<\/b> · 11\/22 노쇼/); assert.match(h, /1회차<\/b> · 11\/20 수업/); assert.match(h, /회원 확정/); assert.match(h, /홀딩 7일 · 만료 12\/31 → (2027\. )?1\/7/);
   assert.match(passCardHTML(passOf({pt}), {who: 'member', linkId: 'L'}), /data-mc-pass-agree="L"/);
 });
 test('당일 취소 규칙: 시작 N시간 안이면 차감 대상', () => {

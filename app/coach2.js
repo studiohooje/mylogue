@@ -124,7 +124,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     const has = k => ds[k] !== undefined;
     if (st.sheet) syncInputs();
     if (has('c2Close') || (has('c2Bg') && t.classList.contains('c2-sheet'))) { if (st.sheet?.kind === 'rec' && st.f) { st.sheet = {kind: 'fin'}; render(); return true; } close(); return true; }
-    if (has('c2Start')) { const x = sched(ds.c2Start); if (!x) return true; st.f = draftFrom(x); open('cond'); return true; }
+    if (has('c2Start')) { const x = sched(ds.c2Start); if (!x) return true; /* 5.13.69 출시 검사: 내일 수업도 오늘 '수업 시작'으로 끝낼 수 있었다 — 다른 날이면 한 번 묻기 */ const xd = String(x.startAt || '').slice(0, 10); if (xd && xd !== today() && st.startAsk !== x.id) { st.startAsk = x.id; toast(`${D.md(xd)} 수업이에요. 오늘 하려면 한 번 더 눌러요.`); return true; } st.startAsk = ''; st.f = draftFrom(x); open('cond'); return true; }
     if (has('c2Condok')) { st.f.condition = {}; open('rec'); return true; }
     if (has('c2Condgo')) { open('rec'); return true; }
     if (has('c2Pain')) { const [id, a] = ds.c2Pain.split(':'); const c = st.f.condition[id] || {}; const p = new Set(c.pain || []); p.has(a) ? p.delete(a) : p.add(a); st.f.condition[id] = {...c, pain: [...p]}; render(); return true; }
@@ -244,7 +244,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
       toast('코치 설정을 저장했어요.'); render(); return true; }
     if (form.id === 'c2-book') {
       const type = v('type') || 'class', who = fd.getAll('who'), rep = fd.getAll('rep').map(Number), date = v('date'), time = v('time') || '19:00';
-      if (type !== 'block' && !who.length) { toast('회원을 골라 주세요.'); return true; }
+      if (type !== 'block' && !who.length) { /* 5.13.69 출시 검사: 회원을 안 고르고 예약하면 반응이 없어 보였다 — 회원 칸 바로 아래에 */ const fs0 = form.querySelector('.c2-who'); if (fs0 && !fs0.querySelector('.c2-warnline')) fs0.insertAdjacentHTML('beforeend', '<p class="c2-warnline" role="alert">회원을 골라 주세요</p>'); fs0?.scrollIntoView?.({block: 'center', behavior: 'smooth'}); toast('회원을 골라 주세요.'); return true; }
       const cPlace = d.clients.find(c => c.id === who[0])?.placeId || '';
       const base = {type, clientIds: type === 'block' ? [] : who, title: String(v('title') || (type === 'block' ? '막음' : type === 'ot' ? '체험 수업' : '')), durationMin: Number(v('dur')) || 50, placeId: v('place') || (type === 'block' ? '' : cPlace), format: v('format') || (who.length > 2 ? '그룹' : who.length === 2 ? '듀엣' : '1:1'), capacity: Number(v('cap')) || null, status: 'planned', repeat: rep.length ? {days: rep} : null};
       const dates = rep.length ? Array.from({length: 28}, (_, i) => D.addDays(date, i)).filter(x => rep.includes(D.at(x, '12:00').getDay())) : [date];

@@ -99,7 +99,7 @@ export function onboardingHTML(state){
  if(step >= QUESTIONS.length){
   const p = {...PREF_DEFAULTS, ...answers};
   const rows = [['기록할 것', prefLabel('tracks', p.tracks)], ['운동 기록', prefLabel('workoutMode', p.workoutMode)], ['운동 설명', p.level==='new'?'사용 근육 함께 보기':p.level==='pro'?'접어 두기':'필요할 때 펼치기'], ['식단 입력', prefLabel('mealMode', p.mealMode)], ['운동 장소', prefLabel('place', p.place)], ['평소 하는 운동', sportsLabel(p.sports)]];
-  return `<div class="onb"><p class="onb-q">이렇게 시작할게요</p><p class="onb-s">답에 맞춰 기본값을 정했어요. 언제든 바꿀 수 있어요.</p><div class="onb-sum">${rows.map(([k,v])=>`<div class="onb-row"><span>${k}</span><b>${h(v)}</b></div>`).join('')}</div>${changeGuideHTML()}<div class="onb-btns"><button type="button" class="button" id="onb-finish">시작하기</button></div></div>`;
+  return `<div class="onb"><p class="onb-q">이렇게 시작할게요</p><p class="onb-s">${state.skipped?'기본값으로 시작해요':'답에 맞춰 기본값을 정했어요'}. 언제든 바꿀 수 있어요.</p><div class="onb-sum">${rows.map(([k,v])=>`<div class="onb-row"><span>${k}</span><b>${h(v)}</b></div>`).join('')}</div>${changeGuideHTML()}<div class="onb-btns"><button type="button" class="button" id="onb-finish">시작하기</button></div></div>`;
  }
  const Q = QUESTIONS[step], cur = answers[Q.key];
  const on = v => Q.multi ? (cur||[]).includes(v) : cur===v;

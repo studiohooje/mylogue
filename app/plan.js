@@ -52,7 +52,7 @@ export const setFakeAI = on => { if (isSuperAdmin()) put('mylogue.fakeAI', on ? 
 export const topic = w => { const c = String(w).trim().slice(-1).charCodeAt(0); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '은' : '는'); };
 /* 5.13.39 잠긴 도구: 무엇을 하는지·어떻게 켜는지 한 줄씩 */
 const WHAT = {'insight': '내 기록에서 이번 주 눈여겨볼 것을 골라 줘요.', 'better-choice': '자주 먹는 음식과 비슷하지만 더 가벼운 음식을 골라 줘요.', 'what-to-eat': '오늘 남은 칼로리·단백질에 맞는 메뉴를 골라 줘요.', 'discovery': '잠·요일·식사 시각과 체중 사이에 함께 나타난 차이를 찾아 줘요.', 'experiment': '2주 동안 한 가지를 바꿔 보고 전후를 비교해요.', 'situation': '회식·여행 같은 날 전후를 어떻게 맞출지 알려 줘요.', 'simulator': '칼로리를 바꾸면 목표에 언제 닿는지 미리 그려 봐요.', 'micro-report': '나트륨·당류·식이섬유를 참고선과 비교해요.', 'program-auto': '목표·주 횟수·장소로 운동 순서와 세트를 짜 줘요.', 'ai-review': 'AI가 한 주 기록을 읽고 짧게 정리해요.', 'ai-chat': '내 기록을 바탕으로 AI에게 물어봐요.', 'ai-recipe': '레시피 글을 붙이면 재료별 영양을 나눠 줘요.'};
-export const lockHTML = (id, esc = s => s) => { const f = feature(id); return `<p class="plus-lock"><b>플러스</b> ${esc(topic(f?.name || '이 기능'))} 마이로그 플러스에서 쓸 수 있어요.${f?.note && f.free > 0 ? ` <small>${esc(f.note)}</small>` : ''}${WHAT[id] ? `<small class="pl-what">${esc(WHAT[id])}</small>` : ''}<small class="pl-how">결제는 준비 중이라 지금은 운영자가 켜 드려요.</small></p>`; };
+export const lockHTML = (id, esc = s => s) => { const f = feature(id); return `<p class="plus-lock"><b>플러스</b> ${esc(topic(f?.name || '이 기능'))} 마이로그 플러스에서 쓸 수 있어요.${f?.note && f.free > 0 ? ` <small>${esc(f.note)}</small>` : ''}${WHAT[id] ? `<small class="pl-what">${esc(WHAT[id])}</small>` : ''}<small class="pl-how">결제는 곧 열려요</small></p>`; };
 // 관리자 설정 카드
 export function adminPlanCardHTML(esc, {serverInfo = null, aiConnected = false} = {}) {
   if (!isSuperAdmin()) return '';

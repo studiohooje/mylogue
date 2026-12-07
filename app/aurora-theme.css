@@ -4139,3 +4139,17 @@ section.mc-card>.mc-body{margin-top:0}
 .k2.r{background:#c9b8ff;color:#0d1326}
 .k2.e.done{background:var(--c);color:#0d1326;border:0}
 .mc-cal .e.e.bar{color:#0d1326!important}
+/* 5.13.69 출시 검사(헬스장 한 손): 쉬는 화면은 아래 여백 96px 때문에 '휴식 끝'이 '세트 완료'보다 한참 위에 있었다 — 창은 아래에 붙어 있으니 여백만 줄여 두 버튼을 같은 아래 자리로 */
+.modal-backdrop.live-sheet .rest-screen{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.modal-backdrop.live-sheet #rest-go{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6}
+/* 5.13.69 출시 검사: 아래에 붙은 '세트 완료(＋ 추가)'가 횟수 칩 위에 겹쳐 보였다 — 버튼 뒤에 창 색 띠를 깔아 겹친 게 아니라 아래 고정 버튼으로 보이게 */
+.quick-palette .quick-overlay.q-cur .qs-save,.modal-backdrop.live-sheet #rest-go{box-shadow:0 0 0 10px rgb(27,41,67),0 -14px 18px 6px rgb(27,41,67),0 8px 22px rgba(0,0,0,.45)}
+.pa-eta{margin:0 0 8px;font-size:15px;line-height:1.5}.pa-eta b{color:#8ce4e0}
+/* 5.13.69 글자 크기(설정 › 화면): 화면 전체를 한 단계씩 — 폭이 좁아진 것처럼 다시 배치돼 잘림 없이 */
+html[data-fs="l"] body{zoom:1.1}
+html[data-fs="xl"] body{zoom:1.2}
+/* 5.13.69 출시 검사: 코치로그 주황 창 안 '언제' 상자가 마이로그 파랑이었다 */
+.c2-sheet .when-block{background:#2a1c18;border-color:#f2a98a55}
+.c2-sheet .when-chip.strong{border-color:#f2a98a;color:#ffe9df}
+.c2-sheet .when-timebtn{background:#2a1c18;border-color:#f2a98a66}.c2-sheet .when-timebtn[aria-expanded="true"]{border-color:#f2a98a}
+@media (max-width:380px){html[data-fs="l"] body{zoom:1.05}html[data-fs="xl"] body{zoom:1.1}} /* 5.13.69: 가장 좁은 폰은 확대 폭을 줄여 버튼 글자 꺾임 방지 */

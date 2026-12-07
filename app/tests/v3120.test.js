@@ -38,7 +38,7 @@ test('일반 머신: 종목별 연결, 방식·좌우·무게 단계, kg↔lb �
  assert.deepEqual(weightSteps('stack','lb'), [-10,-5,5,10]);
  assert.ok(weightSteps('plate','lb').includes(90));
  assert.equal(otherUnit(100,'lb'), '≈ 45.4 kg');
- assert.equal(otherUnit(20,'kg'), '≈ 44 lb');
+ assert.equal(otherUnit(20,'kg'), '');
  assert.equal(otherUnit('', 'kg'), '');
 });
 

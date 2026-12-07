@@ -20,8 +20,9 @@ export function relTime(v){
  return `${h<12?'오전':'오후'} ${h%12||12}:${pad(m)}`;
 }
 
-function dateChips(id){ return `<div class="when-row" data-when-row="date">${[['d:-1','어제'],['d:0','오늘'],['d:1','내일']].map(([c, l]) => `<button type="button" class="when-chip" data-when="${c}" data-when-target="${id}">${l}</button>`).join('')}</div>`; }
-function timeChips(id){ const now = new Date(), steps = globalThis.document?.getElementById?.(id)?.dataset?.whenAhead !== undefined ? AHEAD : STEPS; return `<div class="when-row" data-when-row="time"><button type="button" class="when-chip strong" data-when="t:now" data-when-target="${id}">지금</button><button type="button" class="when-chip" data-when="t:hour" data-when-target="${id}">${pad(now.getHours())}:00</button>${steps.map(([m, l]) => `<button type="button" class="when-chip step" data-when="t:${m}" data-when-target="${id}">${l}</button>`).join('')}</div><div class="when-tp" data-when-tp="${id}" hidden></div>`; }
+const ahead = id => globalThis.document?.querySelector?.(`[data-when-ahead]`)?.closest?.('form')?.querySelector?.(`#${id}`) != null; // 5.13.69: 예약 창은 앞일만
+function dateChips(id){ return `<div class="when-row" data-when-row="date">${(ahead(id) ? [['d:0','오늘'],['d:1','내일'],['d:2','모레']] : [['d:-1','어제'],['d:0','오늘'],['d:1','내일']]).map(([c, l]) => `<button type="button" class="when-chip" data-when="${c}" data-when-target="${id}">${l}</button>`).join('')}</div>`; }
+function timeChips(id){ const now = new Date(), steps = globalThis.document?.getElementById?.(id)?.dataset?.whenAhead !== undefined ? AHEAD : STEPS; return `<div class="when-row" data-when-row="time">${steps === AHEAD ? '' : `<button type="button" class="when-chip strong" data-when="t:now" data-when-target="${id}">지금</button><button type="button" class="when-chip" data-when="t:hour" data-when-target="${id}">${pad(now.getHours())}:00</button>`}${steps.map(([m, l]) => `<button type="button" class="when-chip step" data-when="t:${m}" data-when-target="${id}">${l}</button>`).join('')}</div><div class="when-tp" data-when-tp="${id}" hidden></div>`; }
 // 4.2.1 시각 고르기 판 → 4.29.x 대표님: 식사 화면과 같은 칩 방식으로 통일.
 // 오전/오후 → 시 칩(24시 표기). 시를 누르면 그 시의 10분 단위 칩(10시·10시 10분…10시 50분)으로 바뀌고, 같은 시를 다시 누르면 시 칩으로.
 // 아래 줄에는 늘 직접 입력 칸(지금 값)과 '완료'. 판의 상태(열린 시·오전/오후)는 판 요소의 data-open-hour·data-half에 둔다.

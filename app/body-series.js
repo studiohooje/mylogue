@@ -5,7 +5,8 @@
 const INBODY_ONLY = ['skeletalMuscle','bodyFatMass','score','visceralFatLevel','bmr'];
 export const isInbody = b => b?.measure==='inbody' || (b?.measure!=='scale' && INBODY_ONLY.some(k => b?.[k]!=null && b[k]!==''));
 const byDate = (a, b) => String(a.date).localeCompare(String(b.date)) || String(a.createdAt||'').localeCompare(String(b.createdAt||''));
-export const scaleRecords = db => (db.body||[]).filter(b => !isInbody(b) && Number(b.weight)>0).sort(byDate);
+/* 5.13.69 검사(막음4): 같은 날 체중 기록을 인바디로 '그 기록 고치기' 하면 체중계 체중에서 빠져 홈이 어제 값을 보였다 — alsoScale이면 양쪽에 */
+export const scaleRecords = db => (db.body||[]).filter(b => (!isInbody(b) || b.alsoScale) && Number(b.weight)>0).sort(byDate);
 export const inbodyRecords = db => (db.body||[]).filter(isInbody).sort(byDate);
 
 export function daysAgo(date, today){

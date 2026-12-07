@@ -19,7 +19,7 @@ export function briefLines({weight = null, kcal = 0, goal = 0, protein = 0, pgoa
   else if(suppLeft.length) out.push({k: 'n', label: '남은 것', main: `영양제 ${suppLeft.join(', ')}`, sub: ''});
   return out;
 }
-export const briefListHTML = lines => `<ul class="hb-list" aria-label="오늘 브리핑">${lines.map(l => `<li class="hb-${l.k}"><b>${esc(l.label)}</b><span>${esc(l.main)}${l.sub ? ` <em>· ${esc(l.sub)}</em>` : ''}</span></li>`).join('')}</ul>`;
-export const briefToggleHTML = open => `<button type="button" class="hb-tog${open ? ' on' : ''}" data-hb-tog aria-expanded="${open}">브리핑<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+export const briefListHTML = lines => `<ul class="hb-list" aria-label="오늘 요약">${lines.map(l => `<li class="hb-${l.k}"><b>${esc(l.label)}</b><span>${esc(l.main)}${l.sub ? ` <em>· ${esc(l.sub)}</em>` : ''}</span></li>`).join('')}</ul>`;
+export const briefToggleHTML = open => `<button type="button" class="hb-tog${open ? ' on' : ''}" data-hb-tog aria-expanded="${open}">오늘 요약<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
 export const briefOpen = () => { try{ return localStorage.getItem('mylogue.heroBrief') === '1'; }catch{ return false; } };
 export const setBriefOpen = v => { try{ localStorage.setItem('mylogue.heroBrief', v ? '1' : '0'); }catch{} };

@@ -2,7 +2,7 @@
 // 수강권은 기존 c.pt를 넓혀 쓴다(total·used·expiresAt 호환). 장부는 pt.log에 쌓여 연동 문서(links.pt)로 회원에게도 간다.
 // 이 파일은 app.js를 import하지 않는다.
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const md = d => d ? `${Number(String(d).slice(5, 7))}/${Number(String(d).slice(8, 10))}` : '';
+const md = d => d ? `${String(d).slice(0, 4) !== String(new Date().getFullYear()) ? `${String(d).slice(0, 4)}. ` : ''}${Number(String(d).slice(5, 7))}/${Number(String(d).slice(8, 10))}` : ''; // 5.13.69: 올해가 아니면 연도도
 const hm = iso => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? `${d.getMonth() + 1}/${d.getDate()} ${d.toTimeString().slice(0, 5)}` : ''; };
 export const LOG_MAX = 60;
 export const FORMATS = ['1:1', '듀엣', '그룹'];

@@ -160,7 +160,7 @@ export function badgeProg(s) {
   return `기간 ${Math.round(s.timePct * 100)}%`;
 }
 export function phaseBadgeHTML(s) {
-  if (!s) return `<button type="button" class="phase-badge empty" data-modal="phase">지금 목표 페이즈 정하기</button>`;
+  if (!s) return `<button type="button" class="phase-badge empty" data-modal="phase">지금 목표 정하기</button>`;
   return `<button type="button" class="phase-badge ph-${s.type.id}" data-modal="phase" title="${esc(s.type.name)} · ${s.over ? '기간 끝' : `${s.weeks}주 중 ${s.week}주째`}" aria-label="${esc(s.type.name)} 페이즈 자세히"><b>${esc((String(s.type.name).match(/\(([^)]+)\)/) || [])[1] || s.type.name)}</b><span class="ph-week">${s.over ? '기간 끝' : `${s.week}/${s.weeks}주`}</span></button>`;/* 2026-11-27 대표님(헤일로 카드 목업 승인): 칩은 작게 '리컴프 1/16주' — 이름 전체·주차는 title(올리기·누르기) */
 }
 
@@ -256,12 +256,13 @@ export function phaseWizardHTML(st, db, today) {
     <span class="ph-done-cheer">하루하루보다 흐름이 중요해요. 기록만 이어 가면 충분해요. 화이팅!</span><span class="ph-done-tap">화면을 누르면 닫혀요</span></button>`;
   }
   if (st.step === 'recap') return `${recapHTML(st.recap)}${shareButtonsHTML('phase')}<div class="onb-btns"><button type="button" class="button" id="ph-after-recap">다음 페이즈 정하기</button><button type="button" class="button secondary" id="ph-close">닫기</button></div>`;
-  if (st.step === 'type') return `<div class="onb gw"><p class="onb-q">지금 어떤 페이즈예요?</p><p class="onb-s">페이즈마다 목표와 기간을 정하고, 기록에 맞춰 제안해 드려요.</p>${err}<div class="onb-opts">${PHASE_TYPES.map(t => `<button type="button" class="onb-opt ${st.type === t.id ? 'on' : ''}" data-ph-type="${t.id}"><span><b>${t.name}</b><small>${t.short}</small></span></button>`).join('')}</div></div>`;
+  if (st.step === 'type') return `<div class="onb gw"><p class="onb-q">지금 목표가 뭐예요?</p><p class="onb-s">몇 주 동안 무엇을 할지(감량·유지·증량 등) 정하면, 기록에 맞춰 제안해 드려요.</p>${err}<div class="onb-opts">${PHASE_TYPES.map(t => `<button type="button" class="onb-opt ${st.type === t.id ? 'on' : ''}" data-ph-type="${t.id}"><span><b>${t.name}</b><small>${t.short}</small></span></button>`).join('')}</div></div>`;
   const t = typeOf(st.type), n = st.now, chk = planCheck(st);
   if (st.step === 'target') return `<form id="ph-form" class="onb gw"><p class="onb-q">${t.name} 목표</p><p class="onb-s">지금 ${n.weight ? `체중 ${kg1(n.weight)}kg` : '체중 기록 없음'}${n.fatPct ? ` · 체지방률 ${n.fatPct}%` : ''}${n.muscle ? ` · 골격근량 ${n.muscle}kg` : ''}</p>${err}
     ${t.fields.map(([k, label, unit, min, max, step, opt]) => `<label class="field" for="ph-${k}">${label}${opt ? ' <small>선택</small>' : ''}<span class="field-unit"><input id="ph-${k}" name="${k}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${st.answers[k] ?? ''}"><em>${unit}</em></span></label>`).join('')}
     <fieldset class="ph-weeks"><legend>기간</legend><div class="chip-row">${t.weeks.map(w => `<button type="button" class="chip ${Number(st.weeks) === w ? 'on' : ''}" data-ph-weeks="${w}" aria-pressed="${Number(st.weeks) === w}">${w}주</button>`).join('')}<label class="field inline" for="ph-weeks-in">직접 <input id="ph-weeks-in" name="weeks" type="number" min="2" max="52" value="${esc(st.weeks)}"> 주</label></div></fieldset>
     <label class="field" for="ph-start">시작일<input id="ph-start" name="start" type="date" value="${esc(st.start || today)}"></label>
+    ${(pf => pf.heightCm && pf.age != null && pf.sex ? '' : `<fieldset class="ph-prof"><legend>하루 칼로리를 맞추려면</legend><label class="field" for="ph-h">키<span class="field-unit"><input id="ph-h" name="heightCm" type="number" inputmode="decimal" min="120" max="230" step="0.1" value="${esc(pf.heightCm ?? '')}"><em>cm</em></span></label><label class="field" for="ph-age">나이<span class="field-unit"><input id="ph-age" name="age" type="number" inputmode="numeric" min="14" max="100" value="${esc(pf.age ?? '')}"><em>세</em></span></label><div class="chip-row" role="group" aria-label="성별">${[['female','여'],['male','남']].map(([k, l]) => `<label class="chip"><input type="radio" name="sex" value="${k}" ${pf.sex === k ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>`)(db.settings?.nutritionProfile || {})}
     ${chk.notes.length || chk.warn.length ? `<div class="ph-check">${chk.notes.map(x => `<p class="hint">${esc(x)}</p>`).join('')}${chk.warn.map(x => `<p class="hint warn">${esc(x)}</p>`).join('')}</div>` : ''}
     <div class="onb-btns"><button type="button" class="button secondary" id="ph-back">이전</button><button type="submit" class="button">이대로 시작</button></div></form>`;
   return '';

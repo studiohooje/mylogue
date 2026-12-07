@@ -48,7 +48,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
   const t = tab || firstTab({newR:mc.snap.routines.length, newP:mc.snap.plans.length, pending:mc.pending});
   mc.tab = t; st.mcSched = '';
   markSeen(t==='rt' ? nw.routines : t==='meal' ? nw.plans : []);
-  if(getPage()!=='my-coach'){ setPage('my-coach'); globalThis.scrollTo?.(0, 0); } else render();
+  if(getPage()!=='my-coach'){ setPage('my-coach'); globalThis.scrollTo?.(0, 0); globalThis.__mylogueRefreshDrafts?.(); } else render();
  }
  function addRoutineDay(rid, date){
   const r = routinesOf(links).find(x => x.id===rid); if(!r || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
@@ -91,6 +91,8 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
    let d = data(), changed = false;
    const clients = d.clients.map(c => { const l = mineAsTrainer.find(x => x.clientId===c.id); if(l && (c.linkId!==l.id || c.memberUid!==l.memberUid || (c.invitePending && l.memberName))){ changed = true; /* 5.13.62 초대로 만든 자리는 회원 이름으로 */return {...c, linkId:l.id, memberUid:l.memberUid, inviteCode:'', ...(c.invitePending ? {name:String(l.memberName||'회원').slice(0, 20), invitePending:false} : {})}; } return c; });
    for(const c of clients){ const l = mineAsTrainer.find(x => x.id===c.linkId); if(l?.ptAgreedAt && c.pt?.total && c.pt.agreedAt!==l.ptAgreedAt){ c.pt = {...c.pt, agreedAt:l.ptAgreedAt}; changed = true; } }
+   /* 5.13.69 출시 검사: 회원이 초대 코드로 연결해도 코치 쪽에 알림이 없었다 — 새로 붙은 회원을 한 번 알린다 */
+   if(changed){ const fresh = clients.filter(c => c.linkId && !d.clients.find(x => x.id===c.id)?.linkId); if(fresh.length) toast(`${fresh.map(c => c.name).join(', ')} 님이 연결했어요`); }
    if(changed){ put({clients}); d = data(); }
    if(mineAsTrainer.length){ acks = await cloud.listAcks(); const r = applyAcks(d, acks); if(r.changed){ put({clients:r.clients, sessions:r.sessions}); syncPT(r.clients).catch(() => {}); } { d = data(); const r2 = applyAcks2(d, acks); if(r2.changed) put({clients:r2.clients, sessions:r2.sessions}); } if(r.changed){ const n = acks.filter(a => !d.seen[a.id]).length; if(n && !quiet) toast(`회원 회신 ${n}건이 도착했어요.`); } }
    // 회원: 동의한 범위의 요약만 올린다(한 세션에 한 번)
