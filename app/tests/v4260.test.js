@@ -105,7 +105,7 @@ test('식사 수정 단위: 무게를 아는 단위만, 바꾸면 양도 환산'
  assert.deepEqual(unitChoices(st.rows[0]), ['팩', 'g']);
  assert.deepEqual(unitChoices(st.rows[1]), ['개'], '무게 모르면 바꿀 수 없음');
  assert.deepEqual(unitChoices(st.rows[2]), ['g', '컵'], '같은 이름 내 음식의 단위 무게로');
- const html = qeHTML(st); assert.doesNotMatch(html, /<option value="병"/); assert.match(html, /qe-unit-fixed/);
+ const html = qeHTML(st); assert.doesNotMatch(html, /<option value="병"/); assert.match(html, /class="qp-val"[^>]*>1개</); /* 2026-12 화면 통일: 단위가 하나면 값 버튼에 같이 보임 */
  assert.equal(convertQty(st.rows[0], 2, '팩', 'g'), 200);
  const root = {querySelector: sel => ({'#qm-unit-0': {value: 'g'}, '#qm-qty-0': {value: '2'}})[sel] || null};
  readQuickMeal(st, root); assert.equal(st.rows[0].unit, 'g'); assert.equal(st.rows[0].qty, 200);

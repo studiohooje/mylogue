@@ -60,7 +60,7 @@ export function gymDetailHTML(key, shared = {}, {admin = false} = {}){
   groups.get(ex).push({id, m, base});
  }
  const specLine = ({id, m, base}) => { const sp = g.specs[id] || {}, load = sp.load || base?.load, sided = sp.sided || base?.sided; return [LOAD_LABEL[load] || '', sp.unit === 'level' ? '단계' : sp.unit || '', SIDE[sided] || ''].filter(Boolean).join(' · '); };
- const row = x => `<div class="gb-m">${x.m.kind === 'brand' ? machineTagHTML(x.m, specLine(x)) : `<span class="m-tag"><b class="m-mk">${esc(x.m.name)}</b></span>`}<small>${esc(specLine(x))}</small>${admin ? `<span class="gb-acts"><button type="button" data-gb-edit="${esc(key)}">수정</button><button type="button" data-gb-del="${esc(key)}|${esc(x.id)}">지우기</button></span>` : ''}</div>`;
+ const row = x => `<div class="gb-m">${x.m.kind === 'brand' ? machineTagHTML(x.m, specLine(x)) : `<span class="m-tag"><b class="m-mk">${esc(x.m.name)}</b></span>`}<small>${esc(specLine(x))}</small>${admin ? `<span class="gb-acts"><button type="button" data-gb-edit="${esc(key)}">고치기</button><button type="button" data-gb-del="${esc(key)}|${esc(x.id)}">지우기</button></span>` : ''}</div>`;
  const sorted = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'ko'));
  return `<section class="section card gym-detail"><h3>${esc(g.name)}</h3><p class="hint">기구 ${g.count}대${g.at ? ` · 마지막 수정 ${esc(g.at.slice(5, 10).replace('-', '/'))}` : ''}</p>
  ${sorted.map(([ex, list]) => `<section class="gb-grp"><h4>${esc(ex)}<small>${list.length}대</small></h4>${list.map(row).join('')}</section>`).join('')}

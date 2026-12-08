@@ -300,7 +300,7 @@ export function coachSettingsHTML(data){
  <section class="section card cl-card"><h3>수강권</h3><label class="ck-sw"><input type="checkbox" name="showPrice" ${p.showPrice?'checked':''}><span><b>결제 금액 칸 보이기</b><small>코치님만 봐요</small></span><i aria-hidden="true"></i></label></section>
  <section class="section card cl-card"><h3>자주 쓰는 코멘트 <small>쉼표로 나눠요</small></h3><input name="quickNotes" value="${esc((p.quickNotes||[]).join(', '))}" autocomplete="off"></section>
  <section class="section card cl-card"><h3>알림</h3><p class="hint" style="margin:0">회원 확정·고침·예약은 앱 안 알림으로 보여 드려요. 휴대폰 푸시는 붙는 대로 여기서 켜고 끌 수 있어요. 회원 ${data.clients.length}명 관리 중 · 지금은 무료예요.</p></section>
- <button class="cs-go" type="submit">설정 저장</button></form>`;
+ <button class="cs-go" type="submit">저장</button></form>`;
 }
 
 

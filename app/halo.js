@@ -124,7 +124,7 @@ export function haloSVG({zone, recs, rh, now, tracks=KINDS}){
   return `${grad?`<defs>${grad}</defs>`:''}${ok?`<path d="${arc(t1,t2)}" fill="none" stroke="${stroke}" stroke-width="7" stroke-opacity=".25" filter="url(#halo-blur)"/>`:''}<path d="${arc(t1,t2)}" fill="none" stroke="${stroke}" stroke-width="${ok?3:1.4}" stroke-opacity="${ok?1:.55}" stroke-linecap="round"/>`;
  };
  let g = '', h = '';
- g += `<path d="${arc(rh.start, rh.end)}" fill="none" stroke="#c9d6e6" stroke-opacity=".22" stroke-width="1.2" stroke-dasharray="1.5 4" stroke-linecap="round"/>`;
+ /* 2026-12-08 기록 0개면 빈 고리가 또렷하게(실선) */g += recs.length ? `<path d="${arc(rh.start, rh.end)}" fill="none" stroke="#c9d6e6" stroke-opacity=".22" stroke-width="1.2" stroke-dasharray="1.5 4" stroke-linecap="round"/>` : `<path d="${arc(rh.start, rh.end)}" fill="none" stroke="#a9bcd3" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round"/>`;
  g += `<path d="${arc(rh.start, Math.min(now, rh.end))}" fill="none" stroke="#c9d6e6" stroke-opacity=".28" stroke-width="1.4"/>`;
  if(timed.length){
   const f = timed[0], l = timed[timed.length-1];
@@ -149,13 +149,13 @@ export function haloSVG({zone, recs, rh, now, tracks=KINDS}){
   if(done&&want.length===3) g += `<path d="M${f1(x)} ${f1(baseY-R*0.02)}V${f1(dy-5)}" stroke="${C[k]}" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>`;
   g += on
    ? `<circle cx="${f1(x)}" cy="${f1(dy)}" r="7" fill="${C[k]}" opacity=".25" filter="url(#halo-blur)"/><circle cx="${f1(x)}" cy="${f1(dy)}" r="3.6" fill="${C[k]}"/>`
-   : `<circle cx="${f1(x)}" cy="${f1(dy)}" r="3.2" fill="none" stroke="#c9d6e6" stroke-opacity=".45" stroke-width="1.3"/>`;
+   : `<circle cx="${f1(x)}" cy="${f1(dy)}" r="3.2" fill="none" stroke="#a9bcd3" stroke-opacity=".9" stroke-width="1.5"/>`;
   h += `<circle class="halo-hit" cx="${f1(x)}" cy="${f1(dy)}" r="10" data-tip="${LABEL[k]||''} ${on?'기록함':'아직 기록 안 함'}${want.length>1?` · ${want.map(w=>LABEL[w]).join('·')}을 모두 기록하면 오늘의 헤일로가 완성돼요`:''}"/>`;
  });
  if(done&&want.length===3){ const mid=(rh.start+rh.end)/2, q=(rh.end-rh.start)*0.125; g += `<path d="${arc(mid-q, mid+q, R*0.5)}" fill="none" stroke="#b8aaf2" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>`; }
  const fmt = t => `${pad2(Math.floor(t))}:${pad2(Math.round((t%1)*60)%60)}`;
  const [sx,sy] = P(rh.start), [ex,ey] = P(rh.end);
- g += `<text x="${f1(sx)}" y="${f1(sy+13)}" fill="#c9d6e6" fill-opacity=".7" font-size="9" text-anchor="middle">${fmt(rh.start)}</text><text x="${f1(ex)}" y="${f1(ey+13)}" fill="#c9d6e6" fill-opacity=".7" font-size="9" text-anchor="middle">${fmt(rh.end===24?24:rh.end)}</text>`;
+ g += `<text x="${f1(sx)}" y="${f1(sy+13)}" fill="#dce6f3" font-size="9" font-weight="600" stroke="#101625" stroke-opacity=".26" stroke-width="3" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">${fmt(rh.start)}</text><text x="${f1(ex)}" y="${f1(ey+13)}" fill="#dce6f3" font-size="9" font-weight="600" stroke="#101625" stroke-opacity=".26" stroke-width="3" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">${fmt(rh.end===24?24:rh.end)}</text>`;
  const veil = `<ellipse cx="${f1(cx)}" cy="${f1(baseY-R*0.2)}" rx="${f1(R*1.45)}" ry="${f1(R*1.25)}" fill="url(#halo-veil)"/>`;
  const defs = `<defs><filter id="halo-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter><radialGradient id="halo-veil"><stop offset="0" stop-color="#0b1226" stop-opacity=".78"/><stop offset=".65" stop-color="#0b1226" stop-opacity=".45"/><stop offset="1" stop-color="#0b1226" stop-opacity="0"/></radialGradient><radialGradient id="halo-now"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#8ce4e0" stop-opacity="0"/></radialGradient></defs>`;
  return {svg:`${defs}${veil}<g class="halo-draw">${g}</g><g class="halo-hits">${h}</g>`, R, done};

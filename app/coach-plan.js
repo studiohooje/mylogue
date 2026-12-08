@@ -59,7 +59,7 @@ export function planSheetHTML(data, p, {client, today = ''} = {}){
   <div class="cs-step"><b>${rt ? '루틴' : '수업 계획'} <small>${p.items.length}종목 · ↑로 순서 바꾸기</small></b>${p.items.length ? `<ul class="cp-plan">${sections.join('')}</ul>` : '<p class="hint" style="margin:0">위에서 운동을 넣어 주세요.</p>'}</div>
   <label class="cs-step"><b>회원에게 한마디 <small>선택</small></b><input name="note" maxlength="200" value="${esc(p.note)}" placeholder="예: 허리 괜찮으면 벤치 그대로 가요" autocomplete="off"></label>
   ${rt ? '' : `<div class="cs-step"><b>회원에게 보내기 <small>설정의 기본값 · 이 수업만 바꿀 수 있어요</small></b><div class="ck-seg cp-send">${sendOpts.map(([v, l]) => `<label><input type="radio" name="send" value="${v}" ${p.send === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>`}
-  ${rt ? `<button class="cs-go" type="submit">${esc(client?.name || '회원')} 님에게 보내기</button>` : '<div class="mk-2"><button type="button" class="cl-ghost" id="cp-save-tpl">템플릿으로 저장</button><button class="cs-go" type="submit">계획 저장</button></div>'}</form>`;
+  ${rt ? `<button class="cs-go" type="submit">${esc(client?.name || '회원')} 님에게 보내기</button>` : '<div class="mk-2"><button type="button" class="cl-ghost" id="cp-save-tpl">템플릿으로 저장</button><button class="cs-go" type="submit">저장</button></div>'}</form>`;
 }
 // 화면의 값 → 계획(다시 그리기 전에 적던 값 보존)
 export function readPlanForm(form, p){

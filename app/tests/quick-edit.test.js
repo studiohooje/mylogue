@@ -34,7 +34,7 @@ test('운동 빠른 수정: 세트 무게·횟수·삭제, 빈 종목은 막음'
  st.ex[0].sets.forEach(s => s.removed = true);
  assert.throws(() => applyQuickWorkout(db, st), /종목 빼기/);
  assert.match(quickWorkoutHTML(quickWorkoutState(db.workouts[0])), /data-qw-setadd="0"/);
- assert.match(quickWorkoutHTML(quickWorkoutState(db.workouts[0])), /자세히 수정/);
+ assert.match(quickWorkoutHTML(quickWorkoutState(db.workouts[0])), /자세히 고치기/);
 });
 
 test('5.0.4 프로필: 기본 아이콘 10개 중에서만, 성별로 기본값, 테두리는 플러스면 자동 플러스', () => {

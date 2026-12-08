@@ -38,7 +38,7 @@ export function recordPT(f) {
   const rows = (f.exercises || []).map((e, i) => { const s0 = e.sets?.[0] || {}; return `<div class="c2-exrow"><b>${esc(e.name)}</b><span class="c2-exv"><input class="c2-num" data-c2-wv="${i}" value="${s0.weight || 0}" inputmode="decimal" aria-label="${esc(e.name)} 무게(kg)">kg × <input class="c2-num" data-c2-rv="${i}" value="${s0.reps || 0}" inputmode="numeric" aria-label="${esc(e.name)} 횟수">회 × ${e.sets?.length || 0}세트</span>
    <div class="c2-exb"><button type="button" data-c2-w="${i}:-2.5" aria-label="무게 내리기">−2.5</button><button type="button" data-c2-w="${i}:2.5" aria-label="무게 올리기">+2.5</button><button type="button" data-c2-s="${i}:-1" aria-label="세트 빼기">−세트</button><button type="button" data-c2-s="${i}:1" aria-label="세트 더하기">+세트</button><button type="button" class="c2-x" data-c2-rm="${i}" aria-label="종목 빼기">✕</button></div></div>`; }).join('');
   return sheet(`수업 기록${f.title ? ` · ${esc(f.title)}` : ''}`, `${rows || '<p class="c2-empty">종목이 없어요</p>'}
-  <div class="c2-addrow"><input id="c2-exname" list="c2-exlist" placeholder="종목 더하기" autocomplete="off"><datalist id="c2-exlist">${['레그 프레스', '스쿼트', '루마니안 데드리프트', '레그 익스텐션', '레그 컬', '힙 어브덕션', '체스트 프레스', '벤치 프레스', '숄더 프레스 머신', '랫 풀다운', '시티드 케이블 로우', '케이블 컬', '케이블 푸시다운', '런지', '플랭크'].map(n => `<option value="${n}">`).join('')}</datalist><button type="button" class="cl-ghost" data-c2-exadd>더하기</button></div>
+  <div class="c2-addrow"><input id="c2-exname" aria-label="종목 더하기" list="c2-exlist" placeholder="종목 더하기" autocomplete="off"><datalist id="c2-exlist">${['레그 프레스', '스쿼트', '루마니안 데드리프트', '레그 익스텐션', '레그 컬', '힙 어브덕션', '체스트 프레스', '벤치 프레스', '숄더 프레스 머신', '랫 풀다운', '시티드 케이블 로우', '케이블 컬', '케이블 푸시다운', '런지', '플랭크'].map(n => `<option value="${n}">`).join('')}</datalist><button type="button" class="cl-ghost" data-c2-exadd>더하기</button></div>
   <div class="cl-btns"><button type="button" class="cl-go" data-c2-recdone>끝내기로</button><button type="button" class="cl-ghost" data-c2-live>수업 중 실시간 기록</button></div>`, 'c2-rec');
 }
 
@@ -54,7 +54,7 @@ export function recordPilates(data, f) {
   const exc = ids.length > 1 ? `<p class="c2-sub">회원별 예외</p>${ids.map(id => `<label class="c2-exc"><span>${esc(nm(data, id))}</span><input data-c2-exc="${id}" value="${esc(f.exceptions?.[id] || '')}" placeholder="예: 풋워크 스프링 하나 덜" autocomplete="off"></label>`).join('')}` : '';
   return sheet(`레슨 노트 · ${esc(f.title || '')}`, `<div class="c2-tpl"><select data-c2-tpl aria-label="시퀀스 불러오기"><option value="">시퀀스 불러오기</option>${tpls}</select>${f.undoMoves ? '<button type="button" class="text-button" data-c2-tplundo>되돌리기</button>' : ''}</div>
   <div class="c2-mvs">${rows || '<p class="c2-empty">동작이 없어요</p>'}</div>
-  <div class="c2-addrow"><input id="c2-mvname" list="c2-mvlist" placeholder="동작 더하기" autocomplete="off"><datalist id="c2-mvlist">${(MOVES['리포머'] || []).concat(MOVES['매트'] || []).slice(0, 80).map(n => `<option value="${esc(n)}">`).join('')}</datalist><button type="button" class="cl-ghost" data-c2-mvadd>더하기</button></div>
+  <div class="c2-addrow"><input id="c2-mvname" aria-label="동작 더하기" list="c2-mvlist" placeholder="동작 더하기" autocomplete="off"><datalist id="c2-mvlist">${(MOVES['리포머'] || []).concat(MOVES['매트'] || []).slice(0, 80).map(n => `<option value="${esc(n)}">`).join('')}</datalist><button type="button" class="cl-ghost" data-c2-mvadd>더하기</button></div>
   ${exc}<label class="field">수업 메모(큐잉·핸즈온)<textarea id="c2-memo" rows="2" maxlength="300">${esc(f.memo || '')}</textarea></label>
   <button type="button" class="cl-go c2-wide" data-c2-recdone>끝내기로</button>`, 'c2-rec');
 }
@@ -90,7 +90,7 @@ export function slotSheet(data, x, now) {
 export function bookSheet(data, b, role) {
   const p = D.prefs2(data);
   const cl = data.clients.filter(c => c.stage !== 'ended');
-  return sheet('+ 예약', `<form id="c2-book">${seg('type', [['class', '수업'], ['ot', 'OT·체험'], ['block', '막기']], b.type || 'class')}
+  return sheet('수업 예약', `<form id="c2-book">${seg('type', [['class', '수업'], ['ot', 'OT·체험'], ['block', '막기']], b.type || 'class')}
   <fieldset class="c2-who"><legend>회원</legend><div class="c2-qchips">${cl.map(c => `<label class="ck-chip"><input type="checkbox" name="who" value="${c.id}" ${(b.clientIds || []).includes(c.id) || (cl.length === 1 && !(b.clientIds || []).length) ? 'checked' : ''}><span>${esc(c.name)}</span></label>`).join('')}</div></fieldset>
   <label class="field">수업 이름<input name="title" maxlength="30" value="${esc(b.title || '')}" placeholder="${role === 'pt' ? '예: 하체' : '예: 리포머 개인'}"></label>
   <div class="c2-two"><label class="field">날짜<input type="date" name="date" value="${b.date}"></label><label class="field">시간<input type="time" name="time" value="${b.time || '19:00'}" step="600" data-when-ahead></label></div>
@@ -105,7 +105,7 @@ export function clientSheet(data, c, role) {
   const p = D.prefs2(data), isNew = !c?.id;
   /* 5.13.62 대표님: 새 회원은 초대(링크·QR·코드)로 먼저 — 회원이 열면 이름이 들어오고, 회원이 켠 기록 요약이 이어진다. 직접 입력은 아래 */
   const inviteFirst = isNew ? `<div class="c2-addway"><button type="button" class="cl-go c2-wide" data-c2-newinvite>링크·QR로 초대하기</button>${tip('회원이 마이로그에서 링크·QR을 열거나 코드를 넣으면 이름이 자동으로 들어와요. 체중·식단·운동 요약은 회원이 공유를 켠 것만 보여요. 마이로그를 안 쓰는 회원은 아래에 직접 적어요.')}</div><p class="c2-sub c2-or">또는 직접 입력</p>` : '';
-  return sheet(isNew ? '+ 회원' : '정보 고치기', `${inviteFirst}<form id="c2-client" data-id="${esc(c?.id || '')}">
+  return sheet(isNew ? '회원 등록' : '정보 고치기', `${inviteFirst}<form id="c2-client" data-id="${esc(c?.id || '')}">
   <label class="field">이름<input name="name" required maxlength="20" value="${esc(c?.name || '')}"></label>
   <label class="field">장소<select name="place">${p.places.map(pl => `<option value="${pl.id}" ${c?.placeId === pl.id ? 'selected' : ''}>${esc(pl.name)}</option>`).join('')}</select></label>
   ${role === 'pt' ? `<p class="c2-sub">단계</p>${seg('stage', [['active', '등록'], ['ot', 'OT 예정'], ['consult', '상담 중']], c?.stage || 'active')}<label class="field">상담 기록<input name="stageNote" maxlength="60" value="${esc(c?.stageNote || '')}" placeholder="예: 가격 고민 · 다음 주 다시"></label>` : `<label class="field">레벨<select name="level">${['입문 1', '입문 2', '중급', '고급'].map(v => `<option ${c?.level === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`}

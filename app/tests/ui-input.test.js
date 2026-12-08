@@ -26,7 +26,7 @@ test('식단 수량 계산과 수정, 프로그램 운동 저장과 수정을 �
   assert.equal(db.meals[0].calories,400);
   assert.equal(db.meals[0].carbs,40);
   await click({mealEdit:db.meals[0].id});
-  assert.match(root.innerHTML,/식사 수정 저장/);
+  assert.match(root.innerHTML,/<button class="button wide">저장<\/button>/);
   submit({_id:'meal-form',date:'2026-11-01',slot:'저녁',name:'수정한 식사',servingQty:'1',servingUnit:'접시',calories:'250',carbs:'25',protein:'12',fat:'5',note:''});
   db=JSON.parse(data.get('mylogue.v1'));
   assert.equal(db.meals.length,1);

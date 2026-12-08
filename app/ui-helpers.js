@@ -30,7 +30,7 @@ export function mealFormHTML({meal, date, recent=[], presets=[]}) {
       <label class="field">1회 지방 g<input name="fat" type="number" min="0" step="0.1" value="${esc(base('fat'))}"></label>
       <label class="field wide">영양값 출처<select name="source">${(l=>(m.source&&!l.some(x=>x[0]===m.source)?[[m.source,`지금 값 그대로(${m.source})`],...l]:l))([['manual','사용자 직접 입력'],['label','제품 영양 라벨'],['estimate','추정값']]).map(([value,label])=>`<option value="${esc(value)}" ${(m.source||'manual')===value?'selected':''}>${esc(label)}</option>`).join('')}</select></label><label class="field wide">메모<input name="note" value="${esc(m.note||'')}"></label>
       <div id="meal-preview" class="alert wide" role="status"></div>
-      <button class="button wide">${meal?'식사 수정 저장':'식사 저장'}</button>${/* 5.13.41 대표님: 음식 하나 '수정'에서도 그 음식만 빼기(되돌리기·휴지통 30일) */meal?`<button type="button" class="text-button wide meal-del" data-delete="meals:${esc(meal.id)}">이 음식 빼기</button>`:''}
+      <button class="button wide">${meal?'저장':'식사 저장'}</button>${/* 5.13.41 대표님: 음식 하나 '수정'에서도 그 음식만 빼기(되돌리기·휴지통 30일) */meal?`<button type="button" class="text-button wide meal-del" data-delete="meals:${esc(meal.id)}">이 음식 빼기</button>`:''}
     </form></div>`;
 }
 
@@ -77,7 +77,7 @@ export function workoutFormHTML({draft,meta={},routine=false,latest=()=>null,est
  <div class="set-card-footer"><select data-set="type" aria-label="세트 유형">${option(['본세트','워밍업','드롭세트','맨몸'],s.type||'본세트')}</select><button type="button" data-copy-set="${ei}:${si}">복사</button><button type="button" data-remove-set="${ei}:${si}" aria-label="${si+1}세트 삭제">지우기</button></div>${routine?'':`<label class="field set-time">실제 세트 완료 시각 · 수정 가능<input data-set="completedAt" type="datetime-local" value="${esc(s.completedAt||'')}"></label>`}</div>`).join('')}
  <div class="chip-row">${modes.map(([key,label])=>`<button type="button" class="chip" data-assist="${ei}:${key}">${label}</button>`).join('')}</div><div class="actions"><button class="button secondary" type="button" data-add-set="${ei}">세트 추가</button></div>`}</section>`
  }).join('')}</div><button class="button secondary" type="button" id="add-ex">＋ 직접 종목 추가</button>
- ${routine?'':`<label class="field">운동 메모<input name="note" value="${esc(meta.note||'')}"></label>`}<button class="button">${routine?'루틴 저장':'완료한 세트 저장'}</button></form>`;
+ ${routine?'':`<label class="field">운동 메모<input name="note" value="${esc(meta.note||'')}"></label>`}<button class="button">${routine?'저장':'완료한 세트 저장'}</button></form>`;
 }
 
 function photoDB(){return new Promise((resolve,reject)=>{if(!globalThis.indexedDB)return reject(Error('이 기기에서는 사진 보관 기능을 사용할 수 없어요.'));const req=indexedDB.open(photoDatabaseName(),2);req.onupgradeneeded=()=>{for(const name of ['progress','recovery'])if(!req.result.objectStoreNames.contains(name))req.result.createObjectStore(name,{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}

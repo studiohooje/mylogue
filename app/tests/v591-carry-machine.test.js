@@ -77,7 +77,7 @@ test('2026-11-28 쉬는 화면: 다음 세트 머신(소분류)이 보이고 바
  const base = {date: '2026-11-28', exerciseId: ex.id, machineId: 'bm:a', sets: [{exerciseId: ex.id, machineId: 'bm:a', weight: 40, reps: 10, unit: 'kg', type: '본세트'}], targets: [], queue: [], rest: {at: Date.now(), target: 90}, next: {exerciseId: ex.id, machineId: 'bm:a', weight: 40, reps: 10, unit: 'kg', kind: 'main', side: 'both', changed: false}};
  const opts = {selected: ex, machine: null, catalog: EXERCISE_CATALOG, recent: [], lastSession, exKeyOf: e => e.exerciseId || e.name, machOpts: () => [{id: 'bm:a', label: '뉴텍 · 레그 익스텐션'}, {id: 'bm:b', label: '드랙스 · 레그 익스텐션'}], machName: id => ({'bm:a': '뉴텍 · 레그 익스텐션'})[id] || ''};
  const db = {settings: {restMode: 'alarm'}, workouts: [], machines: []};
- assert.match(restScreenHTML(db, {...base, restPanel: 'weight'}, opts), /class="rt-mach"><span>뉴텍 · 레그 익스텐션<\/span><button type="button" class="rt-mach-btn" data-rest-mach-open="weight">바꾸기/); // 5.13.31 머신은 다음 세트 창 안에
+ assert.match(restScreenHTML(db, {...base, restPanel: 'weight'}, opts), /class="q-pill" data-rest-mach-open="weight">머신 <b>뉴텍 · 레그 익스텐션<\/b>/); // 5.13.31 머신은 다음 세트 창 안에
  assert.match(restScreenHTML(db, {...base, restPanel: 'weight'}, opts), /data-rest-mach-open="weight"/);
  const p = restScreenHTML(db, {...base, restPanel: 'mach', restMachBack: 'weight'}, opts);
  assert.match(p, /data-rest-mach="bm:b"/); assert.match(p, /class="rt-exopt on" data-rest-mach="bm:a"/); assert.match(p, /data-rest-mach=""/); assert.match(p, /data-rest-panel="weight"/);

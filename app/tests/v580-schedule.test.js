@@ -7,7 +7,7 @@ import {cleanWorkout} from '../domain.js';
 const ex = (name, part, n) => ({name, part, sets: Array.from({length: n}, () => ({weight: 50, reps: 10, completed: true}))});
 test('일정 정리: 종류 기본 이름·색, 식사 약속 술, 날짜 없으면 거절', () => {
   const e = cleanEvent({kind: 'meal', date: '2026-11-28', alcohol: true});
-  assert.equal(e.title, '식사 약속'); assert.equal(e.alcohol, true); assert.equal(e.slot, '저녁'); assert.equal(e.color, '#8fc9f2');
+  assert.equal(e.title, '식사 약속'); assert.equal(e.alcohol, true); assert.equal(e.slot, '저녁'); assert.equal(e.color, '#8ce4e0');
   assert.throws(() => cleanEvent({kind: 'meal'}), /날짜/);
   assert.equal(cleanEvent({kind: '이상한', date: '2026-11-28'}).kind, 'etc');
 });

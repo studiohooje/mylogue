@@ -20,8 +20,8 @@ const uid = () => (globalThis.crypto?.randomUUID?.() || `ev-${Date.now()}-${Math
 
 // 종류(추천 이름·색). 사용자가 일정마다 이름·색을 바꿀 수 있다.
 export const KINDS = [
-  {k: 'workout', name: '운동 계획', icon: '🏋', color: '#8ce4e0'},
-  {k: 'meal', name: '식사 약속', icon: '🍽', color: '#8fc9f2'},
+  {k: 'workout', name: '운동 계획', icon: '🏋', color: '#b8aaf2'},
+  {k: 'meal', name: '식사 약속', icon: '🍽', color: '#8ce4e0'},
   {k: 'med', name: '약·주사', icon: '💉', color: '#b8aaf2'},
   {k: 'closed', name: '센터 휴관', icon: '🚪', color: '#9aa7b8'},
   {k: 'measure', name: '인바디·눈바디', icon: '📏', color: '#f2a98a'},
@@ -152,7 +152,7 @@ export function monthCalendarHTML(db, selected, today, month) {
 }
 
 export const ACT_COLOR = {'유산소': '#f7a35c', '필라테스': '#c39bf2', '요가': '#7fd6a0', '스트레칭': '#8fc9f2', '기타': '#d4a6dc'};
-const ICON = {b: ['⚖', '#f2a98a'], w: ['🏋', '#8ce4e0'], m: ['🍴', '#8fc9f2']};
+const ICON = {b: ['⚖', '#f2b49b'], w: ['🏋', '#b8aaf2'], m: ['🍴', '#8ce4e0']};
 const row = (ic, title, sub, right = '', cls = '', attr = '') => `<div class="sk-row ${cls}" ${attr}><span class="sk-ic" style="background:${ic[1]}22;color:${ic[1]}">${ic[0]}</span><span class="t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right}</div>`;
 export function dayViewHTML(db, date, today, o = {}) {
   const wd = WD[new Date(`${date}T12:00:00`).getDay()], rel = date === today ? ' · 오늘' : date === addDays(today, 1) ? ' · 내일' : date === addDays(today, -1) ? ' · 어제' : '';
