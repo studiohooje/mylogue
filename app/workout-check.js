@@ -16,7 +16,9 @@ export function checkWorkout(w,db={}){
   sets.forEach((s,si)=>{const v=kg(s);if(v==null)return;const push=(text,fix)=>issues.push({ei,si,name:e.name,n:si+1,weight:s.weight,unit:s.unit,reps:s.reps,text,fix});
    if(units.length>1&&s.unit!==major&&(s.unit==='kg'||s.unit==='lb')&&units.filter(u=>u===s.unit).length<units.length/2){push(`이 종목은 다른 세트가 모두 ${major}인데 이 세트만 ${s.unit}이에요.`,{unit:major});return}
    if(Number(s.weight)===0&&s.type!=='웜업'&&!/맨몸|푸시업|풀업|딥스|크런치|플랭크/.test(e.name)&&item.equipment!=='맨몸'){const prev=sets.find((x,i)=>i!==si&&Number(x.weight)>0);push('0으로 적혔어요. 빈 봉·맨몸이었다면 그대로 두세요.',prev?{weight:prev.weight,unit:prev.unit}:null);return}
-   if(item.equipment==='덤벨'&&s.unit!=='level'&&v>60){push(`덤벨 한 개 ${r1(v)}kg은 흔하지 않아요. 기구를 잘못 골랐거나 단위가 다를 수 있어요.`,null);return}
+   if(item.equipment==='덤벨'&&s.unit!=='level'&&v>60){push(`덤벨 한 개 ${r1(v)}kg은 흔하지 않아요. 머신을 잘못 골랐거나 단위가 다를 수 있어요.`,null);return}
+   /* 5.16.0 실수 값: 지난 기록이 없어도 너무 큰 무게(300kg 이상)·100회 이상은 한 번 묻기(막지 않음) */if(!hist.length&&v>=300){push(`${r1(v)}kg은 아주 큰 무게예요. 자릿수를 확인해 주세요.`,null);return}
+   if(Number(s.reps)>=100){push(`${s.reps}회로 적혔어요. 횟수를 확인해 주세요.`,null);return}
    const prev=sets.slice(0,si).reverse().find(x=>kg(x)>0&&x.unit===s.unit);
    if(prev&&v>kg(prev)*2.5&&v-kg(prev)>=20){push(`바로 앞 세트(${prev.weight}${prev.unit})보다 ${r1(v/kg(prev))}배예요.`,{weight:prev.weight,unit:prev.unit});return}
    if(typ>0&&hist.length>=1&&v>typ*2.5&&v-typ>=15){const asLb=s.unit==='kg'?v*LB:null;push(`평소 이 종목은 ${r1(typ)}kg 안팎인데 ${r1(v)}kg이에요.`,asLb&&Math.abs(asLb-typ)<typ*0.35?{unit:'lb'}:prev?{weight:prev.weight,unit:prev.unit}:null);return}

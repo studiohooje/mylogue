@@ -103,3 +103,11 @@ test('회원 → 코치 날짜별 요약은 동의한 범위만', async () => {
   const card = memberHomeCardHTML([{id: 'L', memberMine: true, status: 'active', trainerName: '도윤', pt: {v2: true, showLeft: false, total: 10, used: 3, passes: [{name: 'PT 10회권', left: 7, log: []}]}}]);
   assert.equal(card.includes('7회 남음'), false, '센터가 숨기면 남은 회차 안 보임');
 });
+
+// 5.16.0 옛 수강권을 읽을 때 '시작 +20'·홀딩(0) 줄을 차감으로 세지 않는다(20회권 3회 사용 + 홀딩 1번 = 남은 17)
+test('옛 수강권 변환: 시작·홀딩 줄은 빼고 차감만', () => {
+  const c = {pt: {total: 20, used: 3, log: [{at: '2026-11-01', delta: 20, reason: '시작'}, {at: '2026-11-03', delta: -1}, {at: '2026-11-05', delta: 0, reason: '홀딩'}, {at: '2026-11-07', delta: -1}, {at: '2026-11-09'}]}};
+  const [p] = D.passesOf(c);
+  assert.equal(D.passLeft(p), 17);
+  assert.ok(p.log.every(x => x.delta < 0));
+});

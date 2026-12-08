@@ -41,6 +41,31 @@ await fs.copyFile(path.join(root,'food-db.json'),path.join(out,'food-db.json'));
 // 5.0.6 속도(대표님: '획기적으로'): 첫 화면에 필요한 JS 모듈 147개를 브라우저가 import를 따라 한 단계씩 받느라(깊이 × 왕복 시간)
 // 폰 네트워크에서 4~6초가 걸렸다. 빌드 때 app.js에서 시작하는 정적 import 그래프 전체를 계산해 index.html에 modulepreload로 적으면
 // 첫 요청과 함께 모두 동시에 받기 시작한다. (동적 import()로 나중에 부르는 모듈은 넣지 않는다)
+// 5.16.0 첫 방문 속도: 배포본(dist)에서만 app.js와 그 모듈들을 몇 개 파일로 묶고 줄인다(원본 app/의 모듈 구조는 그대로).
+// 나중에 부르는 모듈(import())은 따로 떨어진 조각이 된다. vendor/는 묶지 않는다. 끄려면 BUNDLE=0 npm run build.
+const BUNDLE=process.env.BUNDLE!=='0';
+if(BUNDLE){
+ const esbuild=await import('esbuild'),tmp=path.join(out,'.bundle');
+ const r=await esbuild.build({entryPoints:[path.join(out,'app.js')],bundle:true,format:'esm',splitting:true,minify:true,target:'es2022',outdir:tmp,entryNames:'[name]',chunkNames:'c-[hash]',external:['./vendor/*'],metafile:true,logLevel:'warning'});
+ const rel=f=>path.relative(out,path.resolve(root,f)).split(path.sep).join('/');
+ const bundled=new Set(Object.keys(r.metafile.inputs).map(rel)),outs=Object.keys(r.metafile.outputs).map(f=>path.basename(f));
+ for(const f of outs)await fs.copyFile(path.join(tmp,f),path.join(out,f));
+ await fs.rm(tmp,{recursive:true,force:true});
+ // 첫 화면에 바로 필요한 조각만 미리 받기
+ const stat=new Set(),walk=f=>{for(const i of r.metafile.outputs[f]?.imports||[])if(i.kind==='import-statement'&&!i.external&&!stat.has(i.path)){stat.add(i.path);walk(i.path)}};
+ walk(Object.keys(r.metafile.outputs).find(f=>path.basename(f)==='app.js'));
+ const idx=path.join(out,'index.html');let html=await fs.readFile(idx,'utf8');
+ html=html.replace('<script type="module" src="app.js',`${[...stat].map(f=>`<link rel="modulepreload" href="${path.basename(f)}">`).join('')}<script type="module" src="app.js`);
+ await fs.writeFile(idx,html);
+ // 오프라인 목록: 묶인 낱개 모듈은 빼고 조각을 넣는다
+ const swp=path.join(out,'sw.js');let sw=await fs.readFile(swp,'utf8');
+ const m=sw.match(/const FILES=\[(.*?)\];/s);if(!m)throw Error('sw.js FILES 목록을 찾지 못했어요');
+ const keep=m[1].split(',').map(x=>x.trim()).filter(Boolean).filter(x=>{const f=x.replace(/^'\.\//,'').replace(/'$/,'').split('?')[0];return f==='app.js'||!bundled.has(f)});
+ const list=[...keep,...outs.filter(f=>f!=='app.js').map(f=>`'./${f}'`)];
+ sw=sw.replace(m[0],`const FILES=[${list.join(',')}];`);await fs.writeFile(swp,sw);
+ const size=async f=>(await fs.stat(path.join(out,f))).size;let total=0;for(const f of outs)total+=await size(f);
+ console.log(`묶기: 모듈 ${bundled.size}개 → 파일 ${outs.length}개(${Math.round(total/1024)}KB), 첫 화면 미리 받기 ${stat.size}개, 오프라인 목록 ${m[1].split(',').length} → ${list.length}`);
+}else
 {
  const seen=new Set(),order=[];
  const visit=async f=>{if(seen.has(f))return;seen.add(f);let src='';try{src=await fs.readFile(path.join(out,f),'utf8')}catch{return}

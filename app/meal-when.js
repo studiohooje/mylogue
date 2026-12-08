@@ -2,6 +2,7 @@
 // 방금 먹은 것(지금 · 정각 · −10분·−30분·−1시간) / 전에 먹은 것(오늘·어제·그제 + 시각 칩) / 앞으로 먹을 것 미리(예정 → 하루 칼로리·탄단지 미리 계산).
 // 이 파일은 app.js를 import하지 않는다.
 import {PG_ICON} from './page-more.js';
+import {scopedKey, onStorageScopeChange} from './storage-scope.js';
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const todayStr = (now = new Date()) => ymd(now);
@@ -105,3 +106,9 @@ export function mealHeldCardHTML(q){
  const names = rows.map(x => x.name).filter(Boolean);
  return `<section class="live-card" role="status"><span class="live-dot" aria-hidden="true"></span><span class="live-tx"><b>식사 적는 중</b><small>${e(names.slice(0, 2).join(' · '))}${names.length > 2 ? ` 외 ${names.length - 2}개` : ''} · ${rows.length}개 담음</small></span><button type="button" class="button live-resume" data-modal="meal">이어서 입력하기</button></section>`;
 }
+
+// 5.16.0 식사 초안을 이 기기에 저장(운동의 mylogue.live와 같은 방식, 계정별 키). 앱이 꺼져도 홈의 '이어서 입력하기'로 돌아온다.
+const DRAFT_KEY = 'mylogue.mealdraft', DRAFT_MAX_AGE = 24*3600*1000;
+export function saveMealDraft(q){ try { if (!q?.rows?.length) { localStorage.removeItem(scopedKey(DRAFT_KEY)); return; } localStorage.setItem(scopedKey(DRAFT_KEY), JSON.stringify({...q, picked: null, reg: null, query: '', savedAt: Date.now()})); } catch {} }
+export function readMealDraft(now = Date.now()){ try { const r = JSON.parse(localStorage.getItem(scopedKey(DRAFT_KEY)) || 'null'); return r && Array.isArray(r.rows) && r.rows.length && now - (r.savedAt || 0) < DRAFT_MAX_AGE ? r : null; } catch { return null; } }
+export { onStorageScopeChange as onMealScopeChange };

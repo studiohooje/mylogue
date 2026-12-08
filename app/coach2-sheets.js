@@ -77,7 +77,7 @@ export function slotSheet(data, x, now) {
   const d = String(x.startAt).slice(0, 10), t = String(x.startAt).slice(11, 16);
   const shift = (dd, mm) => { const base = D.at(d, t); base.setDate(base.getDate() + dd); base.setMinutes(base.getMinutes() + mm); return `${D.ymd(base)}T${D.hm(base)}`; };
   if (x.type === 'block') return sheet(x.title || '막음', `<p>${D.md(d)} ${t} · ${x.durationMin}분</p><button type="button" class="cl-ghost c2-wide" data-c2-cancel="${x.id}">막음 풀기</button>`);
-  if (x.status === 'done') { const s = (data.sessions || []).find(y => y.id === x.sessionId); return sheet(whoLine(data, x), `<p>${D.md(d)} ${t} · 끝냄</p>${s && String(s.finishedAt).slice(0, 10) === today ? `<button type="button" class="cl-ghost c2-wide" data-c2-undo="${s.id}">되돌리기</button>` : ''}`); }
+  if (x.status === 'done') { const s = (data.sessions || []).find(y => y.id === x.sessionId); return sheet(whoLine(data, x), `<p>${D.md(d)} ${t} · 끝냄</p>${s && s.finishedAt && D.ymd(new Date(s.finishedAt)) === today ? `<button type="button" class="cl-ghost c2-wide" data-c2-undo="${s.id}">되돌리기</button>` : ''}`); }
   const reply = x.reply?.state === 'change' ? `<p class="c2-warnline">회원 요청: ${esc(x.reply.wish || '시간 변경')}</p>` : '';
   return sheet(whoLine(data, x), `<p class="c2-fsum">${D.md(d)} (${D.wd(d)}) ${t} · ${esc(x.title || '')}</p>${reply}
   ${ended ? `<button type="button" class="cl-go c2-big" data-c2-finish="${x.id}">끝내기</button>` : `<div class="cl-btns"><button type="button" class="cl-go" data-c2-start="${x.id}">수업 시작</button><button type="button" class="cl-ghost" data-coach-plan="sched:${x.id}">계획</button></div>`}

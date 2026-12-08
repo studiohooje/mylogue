@@ -62,13 +62,16 @@ export function forecast(db, today, days = 14){
   const cycle = () => r.slots.filter(s => r.mode !== 'mix' || !fixedIds.has(s.id));
   let q = []; const fill = () => { while(q.length < n * 3){ const c = cycle(); if(!c.length) break; q.push(...c); } };
   { const c = cycle(); const i0 = Math.min(r.startIdx, Math.max(0, c.length - 1)); q = [...c.slice(i0), ...c.slice(0, i0)]; fill(); }
+  const pend = new Set(); // 한 번 건너뛴 채 줄 앞에 남아 있는 차례
   const take = (parts) => { // 실제로 한 부위를 따라 줄에서 지운다
     if(r.mode === 'weekday') return;
     let best = -1, bs = -Infinity; for(let i = 0; i < Math.min(q.length, n + 1); i++){ const s = q[i]; if(s.rest) continue; const o = fit(s, parts); if(o >= 0 && o > bs){ bs = o; best = i; } }
     if(best < 0) return;
-    if(q[0]?.rest && best > 0 && r.restMust) { q.splice(best, 1); fill(); return; }
     if(!r.restMust) { while(q[0]?.rest && best > 0){ q.shift(); best--; } }
-    q.splice(best, 1); fill();
+    /* 5.16.0 대표님: 하체 다음다음 날 또 하체 — 순서와 다르게 한 날마다 건너뛴 차례가 줄 앞에 계속 남아, 묵은 차례가 새 차례 앞에 끼어들었다.
+       건너뛴 차례는 한 번만 남기고(하루 바꿔 한 것은 다음 날 이어짐), 한 번 더 건너뛰면 버린다(내가 앞서 간 것). 휴식 차례는 그대로 */
+    const keep = []; for(let k = 0; k < best; k++){ const s = q[k]; if(s.rest) keep.push(s); else if(pend.has(s.id)) pend.delete(s.id); else { pend.add(s.id); keep.push(s); } }
+    pend.delete(q[best].id); q = [...keep, ...q.slice(best + 1)]; fill();
   };
   let run = 0;
   const todayDone = doneParts(db, today);
@@ -76,7 +79,7 @@ export function forecast(db, today, days = 14){
   const todayClosed = mainParts(todayDone, r).length > 0 || (db.workouts || []).some(w => w.date === today && w.rest && !w.planned);
   const histEnd = todayClosed ? today : addDays(today, -1);
   /* 2026-11-29 대표님: '이번 차례 건너뛰기' — 그날 차례(휴식이 아닌 맨 앞)를 지우고 다음으로 */
-  const skip = () => { if(r.mode === 'weekday') return; const i = q.findIndex(s => !s.rest); if(i >= 0){ q.splice(i, 1); fill(); } };
+  const skip = () => { if(r.mode === 'weekday') return; const i = q.findIndex(s => !s.rest); if(i >= 0){ pend.delete(q[i].id); q.splice(i, 1); fill(); } };
   for(let d = r.start; d <= histEnd; d = addDays(d, 1)){
     const dp = doneParts(db, d), mp = mainParts(dp, r);
     /* 5.13.7 대표님: 계획에 없던 유산소·복근 홈트만 한 날은 웨이트 순서를 건드리지 않는다(웨이트는 쉰 날로) */

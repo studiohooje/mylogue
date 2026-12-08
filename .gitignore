@@ -38,3 +38,6 @@ app/exercise-art/
 /.claude/
 /.agents/
 .claude/settings.local.json
+
+# 화면 회귀 비교 그림(tools/visual-diff.mjs)
+app/.visual/

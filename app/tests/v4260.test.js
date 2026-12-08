@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {saveMealDraft, readMealDraft} from '../meal-when.js';
+import {setStorageAccount} from '../storage-scope.js';
 import {isRepeat, foodUsage, rankByUsage, isTimeHabit, pastMeals, mealLabel, dayLabel, clockGap, pastMealsHTML} from '../meal-rank.js';
 import {newReg, setUnit, toPreset, applySimilar, similarFoods, parseLabel, applyLabel, regHTML, macroCheck} from '../food-register.js';
 import {shiftWhen, hourChips, applyWhen, mealWhenChooserHTML, mealWhenBarHTML} from '../meal-when.js';
@@ -132,4 +134,17 @@ test('5.15.0 하루만 먹은 음식·끼니는 어제 이 시간에 먹었어�
  const list = pastMeals(meals, D, '12:00');
  assert.equal(list.at(-1).label, '어제 점심', '한 번 먹은 끼니는 맨 뒤');
  assert.equal(list[0].items[0].name, '닭가슴살');
+});
+
+test('5.16.0 식사 초안: 기기에 저장 → 다시 읽기, 비면 지움, 계정마다 따로, 하루 지나면 버림', () => {
+ const mem = new Map(); globalThis.localStorage = {getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k)};
+ try {
+  setStorageAccount('');
+  saveMealDraft({date: D, time: '12:00', when: 'now', rows: [{name: '현미밥'}], picked: {name: 'x'}});
+  assert.equal(readMealDraft().rows[0].name, '현미밥'); assert.equal(readMealDraft().picked, null);
+  assert.equal(readMealDraft(Date.now() + 25*3600*1000), null, '하루 지난 초안은 버림');
+  setStorageAccount('other-user'); assert.equal(readMealDraft(), null, '다른 계정에는 안 보임');
+  setStorageAccount(''); saveMealDraft({rows: []}); assert.equal(readMealDraft(), null); assert.equal(mem.size, 0);
+  saveMealDraft({rows: [{name: 'a'}]}); saveMealDraft(null); assert.equal(mem.size, 0, '저장 뒤(null)에는 초안 없음');
+ } finally { setStorageAccount(''); delete globalThis.localStorage; }
 });

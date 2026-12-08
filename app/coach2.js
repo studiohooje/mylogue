@@ -57,8 +57,8 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     else { f.exercises = D.prefillExercises(d, x); f.from = x.plan?.items?.length ? '수업 계획' : '지난 같은 수업'; }
     return f;
   }
-  const open = (kind, extra = {}) => { st.sheet = {kind, ...extra}; render(); };
-  const close = () => { st.sheet = null; render(); };
+  const open = (kind, extra = {}) => { st.bookForce = false; st.sheet = {kind, ...extra}; render(); };
+  const close = () => { st.bookForce = false; st.sheet = null; render(); };
   function syncInputs() {
     if (!st.f) return;
     const g = id => document.getElementById(id);
@@ -200,6 +200,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (has('c2Hold')) { const [c, p] = ds.c2Hold.split(':'); open('pass', {sub: 'hold', clientId: c, passId: p}); return true; }
     if (has('c2Newpass')) { open('pass', {sub: 'new', clientId: ds.c2Newpass}); return true; }
     // 회원 화면 미리보기에서 회원 쪽 동작 흉내
+    /* 5.16.0 본 앱에서는 코치가 회원 확인·이의·출석 답을 대신 만들 수 없게 */if (!demo() && (has('c2Mreply') || has('c2Mconf') || has('c2Mdisp'))) { toast('미리보기예요. 회원이 직접 누를 때만 바뀌어요.'); return true; }
     if (has('c2Mreply')) { const [id, v] = ds.c2Mreply.split(':'); put({schedules: d.schedules.map(x => x.id === id ? {...x, reply: {state: v, at: new Date().toISOString(), wish: v === 'change' ? '다른 시간 원함' : ''}} : x)}); render(); return true; }
     if (has('c2Mconf') || has('c2Mdisp')) { const sid = ds.c2Mconf || ds.c2Mdisp, cId = st.sheet?.clientId, key = has('c2Mconf') ? 'confirmedAt' : 'disputedAt', ts = new Date().toISOString();
       put({sessions: d.sessions.map(s => s.id !== sid ? s : {...s, targets: s.targets.map(x => x.clientId === cId ? {...x, [key]: ts} : x)}), clients: d.clients.map(c => c.id !== cId ? c : {...c, passes: D.passesOf(c).map(p => ({...p, log: (p.log || []).map(e => e.sessionId === sid ? {...e, [key]: ts} : e)}))})});
@@ -282,7 +283,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
   function fromLive(v) {
     const x = sched(v.scheduleId) || {id: '', startAt: `${v.date}T${v.time || '19:00'}`, clientIds: v.clientIds, title: v.title};
     st.f = draftFrom(x);
-    st.f.exercises = (v.rows || []).map(r => ({name: r.name, kind: 'strength', sets: r.exSets?.length ? r.exSets.map(s => ({...s})) : Array.from({length: Number(r.sets) || 1}, () => ({weight: Number(r.weight) || 0, unit: 'kg', reps: Number(r.reps) || 0}))}));
+    st.f.exercises = (v.rows || []).map(r => r.kind === 'timed' ? {name: r.name, kind: 'cardio', durationMin: Number(r.min) || null, sets: []} : ({name: r.name, kind: 'strength', sets: r.exSets?.length ? r.exSets.map(s => ({...s})) : Array.from({length: Number(r.sets) || 1}, () => ({weight: Number(r.weight) || 0, unit: 'kg', reps: Number(r.reps) || 0}))}));
     st.f.note = v.memberNote || ''; st.sheet = {kind: 'fin'}; setPage('coach-dash');
   }
   return {pageHTML, settingsTop, click, input, submit, fromLive, get st() { return st; }};

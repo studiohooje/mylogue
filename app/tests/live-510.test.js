@@ -85,3 +85,10 @@ test('여러 창 보호: 다른 탭이 저장한 뒤 오래된 탭이 덮어쓰�
   store.load();
   assert.equal(store.isStale(), false);
 });
+
+test('5.16.0 실수 값: 지난 기록 없이 300kg 이상·100회 이상은 한 번 묻기(막지 않음), 평범한 값은 통과', () => {
+ const w = {id: 'x', date: '2026-12-08', exercises: [{name: '스쿼트', sets: [{weight: 999.5, unit: 'kg', reps: 100}, {weight: 100, unit: 'kg', reps: 8}]}, {name: '랫풀다운', sets: [{weight: 40, unit: 'kg', reps: 120}, {weight: 40, unit: 'kg', reps: 12}]}]};
+ const is = checkWorkout(w, {workouts: []});
+ assert.deepEqual(is.map(x => [x.ei, x.si]), [[0, 0], [1, 0]]);
+ assert.match(is[0].text, /아주 큰 무게/); assert.match(is[1].text, /120회/);
+});

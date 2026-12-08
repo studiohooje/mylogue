@@ -36,13 +36,13 @@ export function myBookClick(t){
  if(d.mybookDel){
   const [kind, ...rest] = d.mybookDel.split(':'), id = rest.join(':'), key = kind === 'food' ? 'foods' : 'customExercises';
   const item = ($s.db[key] || []).find(x => x.id === id); if(!item) return true;
-  if(!confirm(`'${item.name}'${josa(item.name,'을','를').slice(String(item.name).length)} 내 ${kind === 'food' ? '음식' : '종목'}에서 지울까요? 지난 기록의 숫자는 그대로예요.`)) return true;
+  if(!$f.askSync(t,`'${item.name}'${josa(item.name,'을','를').slice(String(item.name).length)} 내 ${kind === 'food' ? '음식' : '종목'}에서 지울까요? 지난 기록의 숫자는 그대로예요.`)) return true;
   $s.db = $f.save({...$s.db, [key]: ($s.db[key] || []).filter(x => x.id !== id)}); $f.render(); $f.toast(`'${item.name}'${josa(item.name,'을','를').slice(String(item.name).length)} 지웠어요.`); return true;
  }
  if(d.mybookDupdel){
   const food = d.mybookDupdel === 'food', key = food ? 'foods' : 'customExercises';
   const gone = ($s.db[key] || []).filter(x => (food ? foodInBase(x) : exerciseInBase(x)) === true); if(!gone.length) return true;
-  if(!confirm(`${food ? '기본 DB' : '기본 종목'}에 이미 있는 ${gone.length}개를 내 ${food ? '음식' : '종목'}에서 지울까요?\n${gone.map(x => '· ' + x.name).join('\n')}\n지난 기록의 숫자는 그대로예요.`)) return true;
+  if(!$f.askSync(t,`${food ? '기본 DB' : '기본 종목'}에 이미 있는 ${gone.length}개를 내 ${food ? '음식' : '종목'}에서 지울까요?\n${gone.map(x => '· ' + x.name).join('\n')}\n지난 기록의 숫자는 그대로예요.`)) return true;
   const ids = new Set(gone.map(x => x.id));
   $s.db = $f.save({...$s.db, [key]: ($s.db[key] || []).filter(x => !ids.has(x.id))}); $f.render(); $f.toast(`${gone.length}개를 지웠어요.`); return true;
  }

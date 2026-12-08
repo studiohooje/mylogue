@@ -43,7 +43,7 @@ export const ruleOf = (data, pass, placeId) => pass?.ruleFrom === 'own' && pass.
 export function passesOf(c) {
   if (Array.isArray(c?.passes)) return c.passes;
   const pt = c?.pt; if (!pt || (!pt.total && pt.kind !== 'period')) return [];
-  const log = (pt.log || []).map((x, i) => ({id: `old${i}`, at: x.at, delta: Number(x.delta) || -1, reason: x.reason || x.note || '출석', sessionId: x.sessionId || ''}));
+  const log = (pt.log || []).map((x, i) => ({id: `old${i}`, at: x.at, delta: x.delta == null ? -1 : Number(x.delta), reason: x.reason || x.note || '출석', sessionId: x.sessionId || ''})).filter(x => x.delta < 0); /* 5.16.0 옛 장부의 '시작 +20'·홀딩(0) 줄을 차감으로 세어 남은 회차가 틀렸다 */
   const used = Number(pt.used) || 0, logged = -log.reduce((s, x) => s + Math.min(0, x.delta), 0);
   if (used > logged) log.unshift({id: 'old-base', at: pt.start || '', delta: -(used - logged), reason: '이전 기록', sessionId: ''});
   return [{id: 'p0', name: pt.name || `PT ${pt.total}회권`, kind: pt.kind || 'count', format: pt.format || '1:1', total: Number(pt.total) || 0, start: pt.start || '', expiresAt: pt.expiresAt || '', price: pt.price || null, log}];
@@ -108,7 +108,7 @@ export function finishClass(data, draft, today = ymd(), now = new Date()) {
     const c = clients.find(x => x.id === id); if (!c) continue;
     const status = statuses[id] || 'attended';
     const others = (draft.clientIds || []).filter(x => x !== id).map(x => statuses[x] || 'attended');
-    const d = deductionFor(data, c, {status, format: draft.format, placeId: draft.placeId, others, type: draft.type || sch?.type || 'class'}, today);
+    const d = deductionFor(data, c, {status, format: draft.format, placeId: draft.placeId, others, type: draft.type || sch?.type || 'class'}, /* 5.16.0 만료는 끝내기 누른 날이 아니라 수업 날짜로 */draft.date || today);
     let next = c;
     if (d.passId && d.delta && netFor(c, sid) === 0) next = addLog(c, d.passId, {delta: d.delta, reason: d.reason, sessionId: sid});
     else if (d.passId && !d.delta) next = addLog(c, d.passId, {delta: 0, reason: d.reason, sessionId: sid});
@@ -195,12 +195,12 @@ export function todos(data, now = new Date()) {
     for (const ps of passesOf(c)) for (const e of ps.log || []) if (e.disputedAt && !e.resolvedAt) cands.push([0.5, c, 'dispute', `${e.reason} 차감에 이의`, 'pass', {}]);
     const pst = passState(c, today), pass = pst.pass, left = pass && pst.state !== 'expired' ? passLeft(pass) : null;
     if (c.stage === 'ot' || c.stage === 'consult') cands.push([2, c, 'stage', c.stage === 'ot' ? 'OT 뒤 상담 전' : `상담 보류${c.stageNote ? ` · ${c.stageNote}` : ''}`, 'open', {}]);
-    else if (pst.state === 'expired') cands.push([2, c, 'left', `수강권 만료 · ${passLeft(pass)}회 남음`, 'report', {}]);
+    else if (pst.state === 'expired') cands.push([2, c, 'left', passLeft(pass) == null ? '수강권 만료' : `수강권 만료 · ${passLeft(pass)}회 남음`, 'report', {}]);
     else if (left !== null && left <= p.watch.left) cands.push([2, c, 'left', left === 0 ? '수강권 끝남' : `남은 ${left}회`, 'report', {}]);
     else if (pass?.expiresAt && daysBetween(today, pass.expiresAt) <= p.watch.expireDays) cands.push([3, c, 'expire', `${md(pass.expiresAt)} 만료`, 'report', {}]);
     const lastS = sessionsOf(data, c.id)[0], future = (data.schedules || []).some(x => x.status === 'planned' && (x.clientIds || []).includes(c.id) && String(x.startAt).slice(0, 10) >= today);
     if (c.stage !== 'ot' && c.stage !== 'consult' && !future && lastS && daysBetween(lastS.date, today) >= p.watch.idleDays) cands.push([4, c, 'idle', `${daysBetween(lastS.date, today)}일 수업 없음`, 'book', {}]);
-    if (c.birthday) { const b = `${today.slice(0, 4)}-${c.birthday.slice(-5)}`, dd = daysBetween(today, b); if (dd >= 0 && dd <= 6) cands.push([5, c, 'bday', dd === 0 ? '오늘 생일' : `${md(b)} 생일`, 'msg', {}]); }
+    if (c.birthday) { let b = `${today.slice(0, 4)}-${c.birthday.slice(-5)}`, dd = daysBetween(today, b); /* 5.16.0 해를 넘기는 생일 주간(12월 말 → 1월 초) */if (dd < 0) { b = `${Number(today.slice(0, 4)) + 1}-${c.birthday.slice(-5)}`; dd = daysBetween(today, b); } if (dd >= 0 && dd <= 6) cands.push([5, c, 'bday', dd === 0 ? '오늘 생일' : `${md(b)} 생일`, 'msg', {}]); }
   }
   cands.sort((a, b) => a[0] - b[0]);
   for (const [prio, c, kind, text, act, extra] of cands) push(c, kind, text, act, prio, extra);
@@ -281,6 +281,8 @@ export function linkPassSummary(data, c, today = ymd()) {
   const pl = placeOf(data, c.placeId), ps = passesOf(c).filter(p => p.kind !== 'period' || !p.expiresAt || p.expiresAt >= addDays(today, -30));
   const act = activePass(c, '', today);
   const passes = ps.map(p => ({name: p.name, total: Number(p.total) || 0, left: passLeft(p), start: p.start || '', expiresAt: p.expiresAt || '', log: (p.log || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30).map(e => ({at: e.at || '', delta: Number(e.delta) || 0, reason: String(e.reason || ''), note: String(e.note || '').slice(0, 60), sessionId: e.sessionId || ''}))}));
+  /* 5.16.0 '남은 회차 안 보냄'(센터 장부)이면 숫자·장부 줄을 아예 보내지 않는다 — 옛 방식으로 읽는 화면에서 회원에게 보였다 */
+  if (!showLeftOf(pl)) return {v2: true, showLeft: false, ledger: pl?.ledger || 'mine', passes: passes.map(p => ({...p, total: 0, left: null, log: []})), total: 0, used: 0, name: act?.name || '', expiresAt: act?.expiresAt || ''};
   return {v2: true, showLeft: showLeftOf(pl), ledger: pl?.ledger || 'mine', passes, total: act ? Number(act.total) || 0 : 0, used: act ? (Number(act.total) || 0) - passLeft(act) : 0, name: act?.name || '', expiresAt: act?.expiresAt || ''};
 }
 // 회원에게 보낼 수업 기록(예전 sessionDraft 모양으로)

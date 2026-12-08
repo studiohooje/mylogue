@@ -9,7 +9,7 @@ export function importClick(t){
  if(t.id==='imp-read-text'){const text=document.getElementById('imp-text')?.value||'';const raw=rawRecordsFromText(text);if(!raw.length)throw Error('AI 답에서 기록을 찾지 못했어요. 코드 블록(```json … ```)을 그대로 붙여 넣어 주세요.');Object.assign(st(),{text,plan:buildImport(raw,{label:'AI 정리'}),choice:{}});$f.render();setTimeout(()=>document.querySelector('.imp-prev')?.scrollIntoView?.({behavior:'smooth',block:'start'}),50);return true}
  if(d.impTemplate){$f.download(`mylogue-${d.impTemplate}-서식.csv`,'﻿'+TEMPLATES[d.impTemplate],'text/csv');return true}
  if(t.id==='imp-apply'){const s=st();if(!s.plan)return true;const r=applyImport($s.db,s.plan,readChoices());$s.db=$f.save(r.db);const batch=r.batch,removed=r.removed;$s.impSt={};$f.render();$f.toastUndo(`${r.added}개 기록을 가져왔어요.`,()=>{$s.db=$f.save(undoImport($s.db,batch,removed));$f.render()},9000);$s.impRemoved={...($s.impRemoved||{}),[batch]:removed};return true}
- if(d.impUndo){const removed=($s.impRemoved||{})[d.impUndo]||[];if(!confirm('이 묶음으로 넣은 기록을 모두 지울까요?'))return true;$s.db=$f.save(undoImport($s.db,d.impUndo,removed));$f.render();$f.toast('가져온 묶음을 되돌렸어요.');return true}
+ if(d.impUndo){const removed=($s.impRemoved||{})[d.impUndo]||[];if(!$f.askSync(t,'이 묶음으로 넣은 기록을 모두 지울까요?'))return true;$s.db=$f.save(undoImport($s.db,d.impUndo,removed));$f.render();$f.toast('가져온 묶음을 되돌렸어요.');return true}
  return false;
 }
 export async function importChange(t){

@@ -140,7 +140,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
   if(ds.mcSolo){ startSoloClass(ds.mcSolo); return true; }
   if(ds.mcPlan!==undefined){ st.mplan = st.mplan===ds.mcPlan ? '' : ds.mcPlan; render(); return true; }
   if(ds.coachRoom!==undefined){ const l = links.find(x => x.id===ds.coachRoom); if(!l){ toast('앱 회원과 연동되면 코치방이 열려요.'); return true; } const {openCoachRoom} = await import('./mate-ui.js'); openCoachRoom(l); return true; }
-  if(ds.mcAttend){ const [lid, sid, v] = ds.mcAttend.split(':'); const l = links.find(x => x.id===lid); if(!l) return true; const attend = {...(l.attend||{}), [sid]:v}; l.attend = attend; render(); if(!demo()) cloud.updateLink(lid, {attend}).then(() => toast(v==='yes'?'코치님께 갈게요라고 알렸어요.':v==='no'?'코치님께 못 간다고 알렸어요.':'코치님께 변경을 요청했어요.')).catch(e => toast(`알리지 못했어요: ${e.message||e}`)); return true; }
+  if(ds.mcAttend){ const [lid, sid, v] = ds.mcAttend.split(':'); const l = links.find(x => x.id===lid); if(!l) return true; /* 5.16.0 서버 한도(60개)를 넘으면 그 뒤로 계속 '알리지 못했어요'가 됐다 → 최근 50개만 남긴다 */const attend = Object.fromEntries(Object.entries({...(l.attend||{}), [sid]:v}).slice(-50)); l.attend = attend; render(); if(!demo()) cloud.updateLink(lid, {attend}).then(() => toast(v==='yes'?'코치님께 갈게요라고 알렸어요.':v==='no'?'코치님께 못 간다고 알렸어요.':'코치님께 변경을 요청했어요.')).catch(e => toast(`알리지 못했어요: ${e.message||e}`)); return true; }
   if(!active()) return false;
   if(await v2.click(t)) return true;
   const d = data();
@@ -216,7 +216,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
   if(ds.coachFromSchedule){ const x = d.schedules.find(y => y.id===ds.coachFromSchedule); if(!x) return true; st.send = {...emptySend(String(x.startAt).slice(0,10), x.clientIds||[]), time:String(x.startAt).slice(11,16), title:x.title||'', scheduleId:x.id, place:x.place||''}; setPage('coach-send'); return true; }
   if(ds.coachUseTpl){ const tp = d.templates.find(x => x.id===ds.coachUseTpl); if(!tp) return true; st.send = {...emptySend(today(), tp.clientId?[tp.clientId]:[]), title:tp.title, rows:exercisesToRows(tp.exercises), memberNote:tp.notes||''}; setPage('coach-send'); return true; }
   if(ds.coachDupTpl){ const tp = d.templates.find(x => x.id===ds.coachDupTpl); if(tp) put({templates:[...d.templates, {...structuredClone(tp), id:cid('t'), title:`${tp.title} (복사)`, lastUsedAt:''}]}); render(); return true; }
-  if(ds.coachDelTpl){ if(!confirmInline(t, '다시 누르면 삭제돼요')) return true; put({templates:d.templates.filter(x => x.id!==ds.coachDelTpl)}); render(); return true; }
+  if(ds.coachDelTpl){ if(!confirmInline(t, '다시 누르면 지워져요')) return true; put({templates:d.templates.filter(x => x.id!==ds.coachDelTpl)}); render(); return true; }
   // 수업 입력 화면
   const form = document.getElementById('coach-send-form');
   if(ds.csClient || ds.csGroup || ds.csLoad || ds.csAdd || ds.csDel!==undefined || ds.pmAdd!==undefined || ds.pmTpl || ds.pmDel || ds.pmSpring || ds.pmFill || ds.csFromLast || t.id==='cs-save-group' || t.id==='cs-save-tpl' || ds.coachStep){
@@ -340,7 +340,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
   if(st.plan && t?.matches?.('[data-cp-kind]')){ st.plan = readPlanForm(document.getElementById('coach-plan-form'), st.plan); render(); return true; }
   const form = t?.closest?.('#coach-pt-form'); if(!form) return false; const v = readPassForm(form), c = data().clients.find(x => x.id===form.dataset.client); const box = form.querySelector('[data-cs-preview]'); if(box) box.innerHTML = passPreviewHTML({...v, used:v.used ?? Number(c?.pt?.used||0), name:''}); const per = form.querySelector('[data-cs-per]'); if(per) per.textContent = v.price && v.total ? `회당 ${Math.round(v.price/v.total).toLocaleString('ko-KR')}원` : ''; return true; },
  dietAddItems(path, items){ if(!st.diet) return; const at = dietItemsAt(st.diet, path); if(at) at.push(...items); st.open = st.diet.clientId; st.tab = 'diet'; setPage('coach-clients'); toast(`${items.length}가지를 넣었어요.`); },
- reportRoutine(routineId, entry){ const l = links.find(x => x.memberMine && x.status==='active' && (x.routines||[]).some(r => r.id===routineId)); if(!l) return; markSeen([routineId]); if(demo()) return; const log = {...(l.routineLog||{}), [routineId]:[...((l.routineLog||{})[routineId]||[]), entry].slice(-20)}; l.routineLog = log; cloud.updateLink(l.id, {routineLog:log}).then(() => toast('코치님께 루틴 했어요를 알렸어요.')).catch(() => {}); },
+ reportRoutine(routineId, entry){ const l = links.find(x => x.memberMine && x.status==='active' && (x.routines||[]).some(r => r.id===routineId)); if(!l) return; markSeen([routineId]); if(demo()) return; const log = {...(l.routineLog||{}), [routineId]:[...((l.routineLog||{})[routineId]||[]), entry].slice(-20)}; /* 5.16.0 서버 한도(루틴 24개): 지금 있는 루틴 것만 남긴다 */{ const live = new Set((l.routines||[]).map(r => r.id)); for(const k of Object.keys(log)) if(!live.has(k)) delete log[k]; } l.routineLog = log; cloud.updateLink(l.id, {routineLog:log}).then(() => toast('코치님께 루틴 했어요를 알렸어요.')).catch(() => {}); },
  linkOf(clientId){ const c = data().clients.find(x => x.id===clientId); return c ? links.find(l => l.id===c.linkId) || null : null; },
  quickNotes(){ return prefsOf(data()).quickNotes || []; },
  linkById(id){ return links.find(l => l.id===id) || null; },

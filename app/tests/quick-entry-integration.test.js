@@ -34,7 +34,7 @@ test('실제 앱 버튼에서 빠른 식사와 연속 운동 세트를 같은 �
   assert.doesNotMatch(root.innerHTML,/새 운동 기록 시작/);await click({},'q-ex-clear');
   const bulgarian=EXERCISE_CATALOG.find(x=>x.name==='불가리안 스플릿 스쿼트');
   await click({qEx:bulgarian.id});
-  assert.match(root.innerHTML,/중량은 한 손 기준 · 양손 각각/);
+  assert.match(root.innerHTML,/무게는 한 손 기준 · 양손 각각/);
   assert.match(root.innerHTML,/한쪽 다리 기준/);
   await click({},'q-first-set');
   assert.match(root.innerHTML,/value="0"/);

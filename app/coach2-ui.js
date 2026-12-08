@@ -17,7 +17,7 @@ export const fmtWon = n => n ? `${Number(n).toLocaleString('ko-KR')}원` : '';
 export function todayHTML(data, st, now = new Date()) {
   const p = D.prefs2(data), today = D.ymd(now);
   const justEnded = D.unprocessed(data, now).filter(x => dateOf(x) === today).slice(0, 3);
-  const doneToday = (data.sessions || []).filter(s => s.v2 && !s.undone && String(s.finishedAt || '').slice(0, 10) === today).slice(-3).reverse();
+  const doneToday = (data.sessions || []).filter(s => s.v2 && !s.undone && (s.finishedAt ? D.ymd(new Date(s.finishedAt)) : '') === today).slice(-3).reverse();
   const nx = D.nextClass(data, now);
   const rest = D.classesOn(data, today).filter(x => x.status === 'planned' && D.endOf(x) > now && x.id !== nx?.id);
   const shown = new Set([...justEnded, ...(nx ? [nx] : [])].flatMap(x => x.clientIds || []).concat(doneToday.flatMap(s => s.targets.map(t => t.clientId))));

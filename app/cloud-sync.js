@@ -373,7 +373,7 @@ async function syncOnce(db, save, choices={}, {pushOnly=false}={}) {await fsRead
   for(const part of chunk(plan.writes,SYNC_CHUNK))await fsSDK.runTransaction(firestore,async tx=>{
     const refs=part.map(w=>fsSDK.doc(collection,w.key));
     const docs=await Promise.all(refs.map(ref=>tx.get(ref)));meter('syncTx',docs.length);
-    for(let i=0;i<docs.length;i++)if((docs[i].exists()?docs[i].data().revision:0)!==part[i].expectedRevision)throw Object.assign(Error('다른 기기에서 기록을 수정했어요. 다시 동기화하고 변경 내용을 확인해 주세요.'),{stale:true});
+    for(let i=0;i<docs.length;i++)if((docs[i].exists()?docs[i].data().revision:0)!==part[i].expectedRevision)throw Object.assign(Error('다른 기기에서 기록을 고쳤어요. 다시 동기화하고 변경 내용을 확인해 주세요.'),{stale:true});
     for(let i=0;i<refs.length;i++){
       const w=part[i];
       tx.set(refs[i],{revision:w.expectedRevision+1,payload:w.payload,updatedAt:fsSDK.serverTimestamp()});

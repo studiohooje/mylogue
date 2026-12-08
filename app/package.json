@@ -1,6 +1,6 @@
 {
   "name": "mylogue",
-  "version": "5.15.0",
+  "version": "5.16.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,8 @@
     "serve": "node server.mjs",
     "build": "node build.mjs",
     "smoke": "node tools/smoke.mjs",
+    "shots:base": "node tools/visual-diff.mjs base",
+    "shots:check": "node tools/visual-diff.mjs check",
     "build:icons": "node build-icons.mjs",
     "art": "node art-sync.mjs"
   },
@@ -23,7 +25,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.0",
-    "@firebase/rules-unit-testing": "^5.0.2"
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "esbuild": "^0.28.2"
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.7"

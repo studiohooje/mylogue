@@ -82,7 +82,7 @@ export function workoutDayHTML(db, date, {today = date, goal = 3, open = '', wei
  const all = (db.workouts || []).filter(w => w.date === date), ws = all.filter(real);
  const head = date === today ? '오늘 운동' : `${md(date)} 운동`;
  const extra = all.filter(w => !real(w)).map(w => w.rest ? `<article class="wd-misc rest"><b>🌙 의도적 휴식</b><button type="button" class="text-button" data-delete="workouts:${esc(w.id)}">지우기</button></article>` : `<article class="wd-misc${w.planned ? ' planned' : ''}"><div><b>${w.planned ? '<span class="plan-badge">예정</span> ' : ''}${esc(workoutTitle(w))}</b>${w.recalled ? '<small>기억나는 만큼 적은 운동</small>' : ''}</div>${workoutMenuHTML(w, db)}</article>`).join('');
- if(!ws.length) return `<div class="wd-title"><h3>${head}</h3></div>${extra || `<section class="wd-card wd-empty"><p class="hint">이 날은 운동 기록이 없어요. ‘＋ 운동’이나 일정에서 예정을 넣을 수 있어요.</p>${weekBlock(db, date, goal)}</section>`}`;
+ if(!ws.length) return `<div class="wd-title"><h3>${head}</h3></div>${extra || `<section class="wd-card wd-empty"><p class="hint">이 날은 운동 기록이 없어요.</p>${weekBlock(db, date, goal)}</section>`}`;
  const exs = ws.flatMap(w => (w.exercises || []).map((e, i) => ({w, e, i}))).filter(x => doneSets(x.e).length || x.e.kind === 'cardio');
  exs.sort((a, b) => (hm(doneSets(a.e)[0]) || '99').localeCompare(hm(doneSets(b.e)[0]) || '99'));
  const tot = ws.map(workoutTotals).reduce((a, t) => ({sets: a.sets + t.sets, volume: a.volume + t.volume}), {sets: 0, volume: 0});
@@ -99,7 +99,7 @@ ${parts.length ? `<div class="wd-rows">${parts.map(([p, n]) => `<span class="lb"
 ${tip ? `<p class="wd-tip" role="note"><b>${esc(tipB)}</b>${tipR.length ? `<small>${esc(tipR.join('. '))}</small>` : ''}</p>` : ''}</section>
 ${extra}
 ${workoutFlowRowsHTML(db, date)}
-<div class="wd-title"><h3>종목<i class="i-tip" tabindex="0" title="막대·기둥이 진할수록 같은 종목·기구·방식의 내 지난 최고에 가까운 세트예요. 흰색이면 새 최고(지난 최고를 넘은 세트). 오른쪽 숫자는 그날 가장 무거운 무게.">ⓘ</i></h3></div>
+<div class="wd-title"><h3>종목<i class="i-tip" tabindex="0" title="막대·기둥이 진할수록 같은 종목·머신·방식의 내 지난 최고에 가까운 세트예요. 흰색이면 새 최고(지난 최고를 넘은 세트). 오른쪽 숫자는 그날 가장 무거운 무게.">ⓘ</i></h3></div>
 <div class="wd-list">${exs.map(({w, e, i}) => exerciseRowHTML(db, date, w, e, i, {open: open === `${w.id}#${i}`, machine: open === `${w.id}#${i}` && e.machineId ? findMachine(e.machineId) : null})).join('')}</div>`;
 }
 

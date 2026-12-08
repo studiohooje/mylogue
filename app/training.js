@@ -11,7 +11,7 @@ export const setIntensityPct=(weight,oneRM)=>Number.isFinite(oneRM)&&oneRM>0?Mat
 export function plateLoadPerSide(totalWeightKg,barbellWeightKg=20){
  const total=Number(totalWeightKg),bar=Number(barbellWeightKg);
  if(!Number.isFinite(total)||!Number.isFinite(bar)||total<0||bar<0)throw Error('중량을 확인해 주세요.');
- if(total<bar)throw Error('총 중량이 바벨 중량보다 작아요.');
+ if(total<bar)throw Error('총 무게가 바벨 무게보다 작아요.');
  return round((total-bar)/2,2);
 }
 export const SET_MODES=Object.freeze([
@@ -34,7 +34,7 @@ const modeSets={
  'warmup':[{pct:.4,reps:10,type:'워밍업'},{pct:.6,reps:5,type:'워밍업'},{pct:.75,reps:5}]
 };
 export function suggestSets(mode,oneRM){
- if(!Number.isFinite(oneRM)||oneRM<=0)throw Error('이 종목의 과거 중량 기록이 있어야 제안할 수 있어요.');
+ if(!Number.isFinite(oneRM)||oneRM<=0)throw Error('이 종목의 과거 무게 기록이 있어야 제안할 수 있어요.');
  const defs=modeSets[mode];if(!defs)throw Error('알 수 없는 세트 구성이에요.');
  return defs.map(x=>({weight:plate(oneRM*x.pct),unit:'kg',reps:x.reps,type:x.type||'본세트',rpe:null,completed:true}));
 }

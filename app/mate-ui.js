@@ -76,6 +76,9 @@ function liveNow(){
   const a = liveStart(q), t = Date.parse(liveLast(q)); if(!a) return null;
   return {since: a.slice(11, 16), at: Number.isFinite(t) ? t : Date.now(), gym: String(q.gymName || '').slice(0, 30)};
 }
+/* 5.16.0 대표님: 아침에 실시간 운동을 했는데 메이트에 안 떴다 — 메이트 화면에 들어가거나 앱을 오갈 때만 올리고 있었다. 운동 중 상태가 바뀌면(시작·5분마다·끝) 바로 올린다 */
+let liveSig = '';
+export function mateLiveSoon(){ const l = liveNow(), sig = l ? `${l.since}|${Math.floor(l.at / 300_000)}` : ''; if(sig === liveSig) return; liveSig = sig; mateShareSoon(1500); }
 function liveAnnounce(rooms, live){
   if(!live || Date.now() - live.at > 15 * 60_000) return;
   const key = scopedKey('mylogue.mate.liveSent'), id = `${$f.today()}|${live.since}`;
@@ -85,6 +88,7 @@ function liveAnnounce(rooms, live){
 }
 const liveBandHTML = r => { const all = st().all?.[r.id] || {}, now = Date.now(), my = me();
   const on = Object.entries(all).filter(([u, x]) => u !== my && liveShown(x?.work?.live, now)).map(([u, x]) => ({name: r.memberNames?.[u] || '메이트', ...x.work.live}));
+  /* 5.16.0 내가 운동 중인 것도 보이게(올라갔는지 알 수 있게) */const mine = r.scope?.work ? liveNow() : null; if(mine) on.unshift({name: '나', ...mine});
   return on.length ? `<div class="mate-live" role="status">${on.map(p => `<p><i aria-hidden="true"></i><b>${esc(p.name)}</b>운동 중 · ${esc(p.since)}부터${p.gym ? ` · ${esc(p.gym)}` : ''}</p>`).join('')}</div>` : ''; };
 const withCoachScope = r => { if(r?.type !== 'coach') return r; const l = $s.coach?.linkById?.(r.linkId), sc = l?.status === 'active' ? l.scope || {} : {}; return {...r, scope: {body: !!sc.body, meal: !!sc.diet, work: !!sc.workouts}}; };
 async function loadRooms(force = false){
@@ -120,14 +124,14 @@ async function loadRoom(id, {force = false} = {}){
   s.loading = ''; $f.render(); scrollFeedSeen(); fillPhotos();
 }
 /* 5.13.8 대표님: 방을 열면 무조건 맨 아래(가장 최근). 사진이 늦게 떠서 화면이 길어져도 6초 동안은 다시 맨 아래로 — 직접 손가락·휠로 움직이면 멈춤 */
-let stickTill = 0;
+let stickTill = 0, stickGo = null; /* 5.16.0 붙들 자리: 맨 아래 또는 '여기까지 봤어요' */
 /* 마지막 글을 화면 끝에 맞추면 그 아래 입력칸 자리(약 200px)가 남아 덜 내려감 → 페이지(와 대화 칸) 맨 끝까지 */
 const feedEnd = () => { const f = document.querySelector('.mate-feed'); if(!f) return; for(let e = f; e; e = e.parentElement){ if(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) e.scrollTop = e.scrollHeight; } const se = document.scrollingElement; if(se) se.scrollTop = se.scrollHeight; };
 globalThis.addEventListener?.('wheel', () => { stickTill = 0; }, {passive: true});
 globalThis.addEventListener?.('touchmove', () => { stickTill = 0; }, {passive: true});
-function scrollFeedEnd(){ stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(feedEnd); globalThis.setTimeout?.(feedEnd, 60); }
+function scrollFeedEnd(){ stickGo = feedEnd; stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(feedEnd); globalThis.setTimeout?.(feedEnd, 60); }
 /* 5.13.42 대표님: 방을 열면 마지막으로 본 곳('여기까지 봤어요')에서, 아래 ↓ 버튼으로 가장 최근까지 */
-function scrollFeedSeen(){ const go = () => { const m = document.querySelector('.mate-seen'); if(m) m.scrollIntoView({block: 'start'}); else feedEnd(); endBtn(); }; if(!document.querySelector?.('.mate-seen')) return scrollFeedEnd(); globalThis.requestAnimationFrame?.(go); globalThis.setTimeout?.(go, 60); }
+function scrollFeedSeen(){ const go = () => { const m = document.querySelector('.mate-seen'); if(m) m.scrollIntoView({block: 'start'}); else feedEnd(); endBtn(); }; if(!document.querySelector?.('.mate-seen')) return scrollFeedEnd(); /* 5.16.0 대표님: 대화창이 아무 중간에서 열림 — 본 곳으로 한 번만 내려가고, 위쪽 사진이 늦게 뜨면 밀려났다 → 6초 동안 그 자리를 붙든다(손으로 움직이면 멈춤) */stickGo = go; stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(go); globalThis.setTimeout?.(go, 60); }
 const endBtn = () => { const b = document.querySelector?.('.mate-end'); if(!b) return; const se = document.scrollingElement, far = se && se.scrollHeight - se.scrollTop - innerHeight > 320; b.hidden = !far; };
 globalThis.addEventListener?.('scroll', () => globalThis.requestAnimationFrame?.(endBtn), {passive: true});
 // 사진은 받아서 blob 주소로(로그인 토큰이 필요). 한 번 받은 사진은 이 실행 동안 다시 받지 않는다.
@@ -135,7 +139,7 @@ export function fillPhotos(){
   globalThis.requestAnimationFrame?.(() => {
     for(const img of document.querySelectorAll('img[data-mate-key]')){
       if(img.dataset.loaded) continue; img.dataset.loaded = '1';
-      img.addEventListener('load', () => { if(Date.now() < stickTill) feedEnd(); }, {once: true});
+      img.addEventListener('load', () => { if(Date.now() < stickTill) (stickGo || feedEnd)(); }, {once: true});
       photoURL(img.dataset.mateKey).then(u => { img.src = u; img.classList.add('on'); }).catch(() => { img.alt = '사진을 불러오지 못했어요'; img.closest('.mate-photo')?.classList.add('fail'); });
     }
   });

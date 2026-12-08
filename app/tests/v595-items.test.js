@@ -369,7 +369,7 @@ test('5.13.7 계획에 없던 유산소·복근 홈트는 웨이트 순서를 �
 
 test('5.13.8 메이트 방: 사진이 늦게 떠도 맨 아래로(직접 움직이면 멈춤)', () => {
   const mu = readFileSync(new URL('../mate-ui.js', import.meta.url), 'utf8');
-  assert.match(mu, /img\.addEventListener\('load', \(\) => \{ if\(Date\.now\(\) < stickTill\) feedEnd\(\); \}/);
+  assert.match(mu, /img\.addEventListener\('load', \(\) => \{ if\(Date\.now\(\) < stickTill\) \(stickGo \|\| feedEnd\)\(\); \}/); /* 5.16.0 '여기까지 봤어요' 자리도 같은 방식으로 붙든다 */ assert.match(mu, /stickGo = go; stickTill = Date\.now\(\) \+ 6000/);
   assert.match(mu, /addEventListener\?\.\('touchmove', \(\) => \{ stickTill = 0; \}/);
 });
 
