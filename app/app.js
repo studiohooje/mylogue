@@ -354,7 +354,7 @@ $s.root.addEventListener('input',event=>{if(event.target.id==='ss-name-input'&&$
 $s.root.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.classList?.contains('brand-home')){event.preventDefault();event.target.click()}});
 /* 2026-11-28 대표님: 입력이 끝나면(확인 키·결과 고르기·빈 곳 누르기) 폰 키보드를 닫는다 */try{installKeyboardClose(document)}catch{}
 // 3.11.0 팝업 바깥(어두운 배경)을 누르면 닫기. 작성 중인 내용이 있으면 먼저 묻는다.
-$s.root.addEventListener('input',event=>{const t=event.target;if(t.closest?.('.sheet')&&t.id!=='pf-photo'&&!/^chat-/.test(t.id||'')&&t.type!=='search'&&!/search/i.test(t.id||'')){$s.sheetDirty=true;$s.dirtyModal=$s.modal}},true);
+$s.root.addEventListener('input',event=>{const t=event.target;if(t.closest?.('.sheet')&&t.id!=='pf-photo'&&!/^chat-/.test(t.id||'')&&t.type!=='search'&&!/search/i.test(t.id||'')&&/* 5.16.5 대표님: 설정 창의 스위치·고르기는 누르는 순간 저장되는데(저장 버튼 없음) 닫을 때 '저장되지 않았어요'가 떴다 — 저장 버튼이 있는 양식 안에서만 */!(t.closest('.set-pop')&&!t.closest('form'))){$s.sheetDirty=true;$s.dirtyModal=$s.modal}},true);
 // 3.16.3 종을 눌러 연 알림은 바깥을 누르면 닫힌다(자동으로 뜬 중요한 알림은 '나중에 확인'으로만 닫힘). 누른 곳의 원래 동작은 그대로 한다.
 $s.root.addEventListener('click',event=>{if(!closesOnOutside($s.adminState,event.target))return;$s.adminState.open=false;$s.adminState.via='';document.querySelector('.admin-panel')?.remove()},true);
 // 4.2.1 입력칸에서 드래그해 바깥에서 손을 떼도 창이 닫히지 않게: 누른 곳과 뗀 곳이 모두 바깥(배경)일 때만 닫는다
