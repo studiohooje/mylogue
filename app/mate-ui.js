@@ -179,7 +179,7 @@ function postHTML(p, r, cont = false){
   const who = mine ? '' : cont ? '<span class="mate-av-sp" aria-hidden="true"></span>' : `<button type="button" class="mate-av" style="--c:${colorOf(p.uid)}" data-mate-who="${esc(p.uid)}" aria-label="${esc(name)} 기록 보기">${esc(name.slice(0, 1))}</button>`;
   const nameBtn = mine || cont ? '' : `<div class="mate-who"><button type="button" class="mate-name" data-mate-who="${esc(p.uid)}">${esc(name)}</button></div>`;
   const bub = p.kind === 'text' ? `<div class="mate-bub mate-txt">${esc(p.text)}</div>`
-    : `<div class="mate-bub mate-pic"><div class="mate-photo"><img alt="${esc(name)}님이 ${esc(hmOf(p.takenAt))}에 찍은 사진" data-mate-key="${esc(p.photoKey)}"></div>${p.rec ? `<div class="mate-rec">✓ ${esc(p.rec)}</div>` : ''}</div>`;
+    : `<div class="mate-bub mate-pic"><button type="button" class="mate-photo" data-mate-view aria-label="사진 크게 보기"><img alt="${esc(name)}님이 ${esc(hmOf(p.takenAt))}에 찍은 사진" data-mate-key="${esc(p.photoKey)}"></button>${p.rec ? `<div class="mate-rec">✓ ${esc(p.rec)}</div>` : ''}</div>`;
   const acts = mine ? `<div class="mate-acts">${p.kind !== 'text' && p.photoKind !== 'scale' ? `<button type="button" data-mate-tofood="${esc(p.id)}">식단으로 가져오기</button>` : ''}${/* 5.13.22 대표님: 내 사진만 저장 */p.photoKey ? `<button type="button" data-mate-save="${esc(p.id)}">저장</button>` : ''}<button type="button" data-mate-del="${esc(p.id)}">지우기</button></div>` : '';
   return `<div class="mate-msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}${reactCounts(p.claps).length || !mine ? ' has-rx' : ''}" data-post-id="${esc(p.id)}">${who}<div class="mate-col">${nameBtn}<div class="mate-line"><div class="rx-host">${bub}${clapHTML(p, mine, r)}</div><time>${esc(hmOf(p.takenAt || p.createdAt))}</time>${/* 5.13.41 대표님(목업 확정): 내 글의 가져오기·저장·지우기는 ⋯를 눌렀을 때만 */acts ? `<button type="button" class="mate-more" data-mate-more aria-label="이 글 메뉴">⋯</button>` : ''}</div>${acts}</div></div>`;
 }
@@ -491,7 +491,20 @@ async function quickShoot(){
   if(!top){ s.view = 'rooms'; $f.toast('먼저 메이트로그 방을 하나 만들어 주세요(내 방도 돼요).'); $f.render(); return; }
   s.roomId = top.id; s.quick = true; s.mate = null; s.err = ''; s.view = 'cam'; s.mode = 'food'; /* 2026-11-28 대표님: 홈 바로 찍기는 마지막 종류가 아니라 늘 음식으로 시작(체중계·운동은 골라서) */ $f.render(); startCam();
 }
+/* 5.16.4 대표님: 사진을 누르면 화면 가득 크게(저장한 사진 그대로 — 긴 변 720px). 한 번 더 누르거나 뒤로 가기·Esc로 닫는다 */
+function viewPhoto(img){
+  if(!img?.src || document.querySelector('.mate-view')) return;
+  const v = document.createElement('div'); v.className = 'mate-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', '사진 크게 보기'); v.tabIndex = -1;
+  const big = document.createElement('img'); big.src = img.src; big.alt = img.alt; v.append(big);
+  const close = fromPop => { if(!v.isConnected) return; v.remove(); removeEventListener('popstate', onPop); removeEventListener('keydown', onKey); if(!fromPop) history.back(); };
+  const onPop = () => close(true), onKey = e => { if(e.key === 'Escape') close(false); };
+  /* 뒤로 가기는 방을 나가지 않고 사진만 닫는다: 앱의 뒤로 가기 처리는 한 번 건너뛴다 */
+  $s.ignorePop = true; history.pushState({...(history.state || {}), mateView: 1}, '');
+  addEventListener('popstate', onPop); addEventListener('keydown', onKey); v.addEventListener('click', () => close(false));
+  document.body.append(v); v.focus();
+}
 export async function mateClick(t){
+  if(t.dataset?.mateView !== undefined){ viewPhoto(t.querySelector('img.on')); return true; }
   if(t.dataset?.mateEnd !== undefined){ scrollFeedEnd(); t.hidden = true; return true; }
   if(t.dataset?.mateMore !== undefined){ t.closest('.mate-msg')?.classList.toggle('acts-on'); return true; }
   if(!t?.closest) return false;

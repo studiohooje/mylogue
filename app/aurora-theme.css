@@ -2303,6 +2303,10 @@ html[data-theme="light"] .mplan-bar>*,html[data-theme="light"] .macro-label i,ht
 .cl-tag{font-size:12px;font-weight:700;color:#b8aaf2;letter-spacing:.02em}
 /* 5.4.0 대표님: 메이트로그 사진이 카메라 화면 구도 그대로 보이게 — 5.1.0부터 가로 4:3으로 저장하는데 세로 3:4 칸에 꽉 채워(cover) 가운데만 보였음. 사진 전체를 그대로(contain) */
 .mate-photo{aspect-ratio:4/3;width:min(240px,64vw)}
+/* 5.16.4 사진 크게 보기 */
+button.mate-photo{display:block;padding:0;border:0;cursor:zoom-in;font:inherit;color:inherit}
+.mate-view{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(3,8,16,.94);cursor:zoom-out;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.mate-view img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
 .mate-photo img{object-fit:contain;background:#0d1526}
 .mate-prev{width:128px;aspect-ratio:4/3;object-fit:contain;background:#0d1526}
 .mate-pickph img{aspect-ratio:4/3;object-fit:contain;background:#0d1526}
