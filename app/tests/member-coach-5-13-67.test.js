@@ -109,3 +109,16 @@ test('어떤 순서·고정을 섞어도 같은 큰 부위가 이틀 연속, 휴
   }
   assert.deepEqual(bad.slice(0, 5), [], `${bad.length}건`);
 });
+
+// 5.16.1 보관함: 끊긴 연동의 루틴·식단 제안을 한 번만 보관하고 화면에 탭으로
+test('5.16.1 끊긴 코치의 루틴·식단 제안은 보관함에 남는다', async () => {
+  const {withArchives, myCoachPageHTML} = await import('../member-coach.js');
+  const ended = {id: 't_m', memberMine: true, status: 'ended', inviteCode: 'ABCD2345', trainerName: '김코치', createdAt: '2026-11-02T01:00:00Z', endedAt: '2026-12-08T03:00:00Z', routines: [{id: 'r1', title: '하체 루틴', items: [{name: '스쿼트', weight: 60, reps: 10, sets: 3}]}], mealPlans: [{id: 'p1', slot: '점심', title: '점심 제안', items: [{name: '닭가슴살', servingQty: 150, servingUnit: 'g', calories: 250}]}]};
+  const a1 = withArchives([], [ended, {id: 'x', memberMine: true, status: 'active', routines: [{id: 'r9'}]}, {id: 'y', trainerMine: true, status: 'ended', routines: [{id: 'r8'}]}]);
+  assert.equal(a1.length, 1); assert.equal(a1[0].trainerName, '김코치'); assert.equal(a1[0].routines.length, 1);
+  assert.equal(withArchives(a1, [ended]), a1); // 같은 연동은 다시 넣지 않는다
+  assert.equal(withArchives(a1, [{...ended, inviteCode: 'NEWC2345', routines: [{id: 'r2', title: '상체', items: []}]}]).length, 2); // 다시 연결했다 끊으면 따로
+  const html = myCoachPageHTML([ended], {archive: a1});
+  assert.match(html, /보관함/); assert.match(html, /김코치 코치/); assert.match(html, /하체 루틴/); assert.match(html, /닭가슴살/);
+  assert.doesNotMatch(myCoachPageHTML([], {}), /보관함/);
+});

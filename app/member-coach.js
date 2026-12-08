@@ -70,7 +70,7 @@ export function homeChipsHTML({routines = 0, plans = 0, newR = 0, newP = 0, pend
 }
 
 // ── A·C. 내 코치 화면 ──
-const TABS = [['rt', '루틴'], ['meal', '식단 제안'], ['cls', '받은 수업'], ['led', '내 장부']];
+const TABS0 = [['rt', '루틴'], ['meal', '식단 제안'], ['cls', '받은 수업'], ['led', '내 장부']];
 export function firstTab({newR = 0, newP = 0, pending = 0} = {}) { return pending ? 'cls' : newR ? 'rt' : newP ? 'meal' : 'rt'; }
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -118,17 +118,35 @@ function mealTab(ps, snap, time) {
   return cards.map(({pk, p}) => mealCard(pk, p, snap.plans.includes(p.id))).join('');
 }
 
-export function myCoachPageHTML(links, {drafts = [], tab = '', snap = {routines: [], plans: []}, time = '12:00', headHTML = '', schedFor = '', days = []} = {}) {
+// ── 5.16.1 대표님: 연결을 끊어도 코치가 줬던 루틴·식단 제안은 보관함에 남는다(내 기록 settings.coachArchive, 읽기 전용) ──
+export function withArchives(list = [], links = []) {
+  let out = list;
+  for (const l of links || []) {
+    if (!l.memberMine || l.status !== 'ended') continue;
+    const key = `${l.id}|${l.inviteCode || ''}`, rs = l.routines || [], ps = l.mealPlans || [];
+    if (out.some(a => a.key === key) || (!rs.length && !ps.length)) continue;
+    out = [...out, {key, trainerName: String(l.trainerName || '코치').slice(0, 20), from: String(l.createdAt || '').slice(0, 10), endedAt: String(l.endedAt || l.updatedAt || '').slice(0, 10), routines: rs.slice(0, 12), mealPlans: ps.slice(0, 12)}].slice(-6);
+  }
+  return out;
+}
+function archiveTab(list) {
+  return [...list].reverse().map(a => `<section class="section card cl-card mc-card"><h3><span class="mc-h"><b>${esc(a.trainerName)} 코치</b></span><small>${[md(a.from), md(a.endedAt)].filter(Boolean).join(' ~ ')}</small></h3></section>
+${(a.routines || []).map(r => `<details class="section card cl-card mc-card"><summary><span class="mc-h"><b>${esc(r.title || '코치 루틴')}</b></span><small>루틴 · ${esc(routineSub(r))}</small></summary><div class="mc-body"><ul class="mc-ex">${(r.items || []).map(it => `<li><span>${esc(it.name)}</span><b>${itemLine(it)}</b></li>`).join('')}</ul>${r.note ? `<p class="mc-note">“${esc(r.note)}”</p>` : ''}</div></details>`).join('')}
+${(a.mealPlans || []).flatMap(p => mealPicks(p).filter(pk => pk.items.length).map(pk => `<details class="section card cl-card mc-card"><summary><span class="mc-h"><b>${esc(pk.title)}</b></span><small>식단 · ${sumOf(pk.items, 'calories').toLocaleString('ko-KR')}kcal</small></summary><div class="mc-body"><ul class="mc-ex">${pk.items.map(x => `<li><span>${esc(x.name)}</span><b>${qtyOf(x)}</b></li>`).join('')}</ul>${p.note ? `<p class="mc-note">“${esc(p.note)}”</p>` : ''}</div></details>`)).join('')}`).join('');
+}
+export function myCoachPageHTML(links, {drafts = [], tab = '', snap = {routines: [], plans: []}, time = '12:00', headHTML = '', schedFor = '', days = [], archive = []} = {}) {
   const ls = activeLinks(links), rs = routinesOf(links), ps = plansOf(links), cls = trainerDrafts(drafts);
-  const dotR = snap.routines.length, dotP = snap.plans.length, t = tab || firstTab({newR: dotR, newP: dotP, pending: cls.length});
+  const dotR = snap.routines.length, dotP = snap.plans.length, t = tab === 'arc' && !archive.length ? 'rt' : tab || (!ls.length && archive.length ? 'arc' : firstTab({newR: dotR, newP: dotP, pending: cls.length}));
+  const TABS = archive.length ? [...TABS0, ['arc', '보관함']] : TABS0;
   const tabs = `<div class="cl-tabs mc-tabs" role="tablist">${TABS.map(([k, l]) => { const n = k === 'cls' && cls.length ? ` ${cls.length}` : '', dot = (k === 'rt' && dotR) || (k === 'meal' && dotP); return `<button type="button" role="tab" aria-selected="${t === k}" class="${t === k ? 'on' : ''}" data-mc-tab="${k}">${l}${n}${dot ? '<i class="mc-dot" aria-label="새로 온 것 있음"></i>' : ''}</button>`; }).join('')}</div>`;
   let body = '';
   if (t === 'rt') body = rs.length ? rs.map((r, i) => routineCard(r, i === 0 || snap.routines.includes(r.id) || schedFor === r.id, snap.routines.includes(r.id), {schedFor, days})).join('') : empty('코치님이 혼자 할 운동 루틴을 보내면 여기에 모여요.');
   else if (t === 'meal') body = ps.length ? mealTab(ps, snap, time) : empty('코치님이 식단을 제안하면 여기에 모여요.');
   else if (t === 'cls') body = cls.length ? cls.map(classCard).join('') : empty('확인할 수업 기록이 없어요. 코치님이 수업을 끝내면 여기로 와요.');
+  else if (t === 'arc') body = archiveTab(archive);
   else body = ledgerTab(links) || empty('연결된 코치가 없어요.');
   const top = `<div class="coach-head2 mcp-head"><button type="button" class="cl-ib" data-page="home" aria-label="홈으로">‹</button><div style="flex:1;min-width:0"><h2>내 코치</h2></div><button type="button" class="cl-ghost" data-set-sec="coach">연결·공유</button></div>`;
-  return `<div class="mc-page">${top}${ls.length ? headHTML : '<section class="section card cl-card"><p class="mc-meta">연결된 코치가 없어요. 코치님께 받은 초대 코드를 \'연결·공유\'에서 넣어요.</p></section>'}${ls.length || cls.length ? tabs + body : ''}</div>`;
+  return `<div class="mc-page">${top}${ls.length ? headHTML : '<section class="section card cl-card"><p class="mc-meta">연결된 코치가 없어요. 코치님께 받은 초대 코드를 \'연결·공유\'에서 넣어요.</p></section>'}${ls.length || cls.length || archive.length ? tabs + body : ''}</div>`;
 }
 
 // ── F. 일정(주·달력)에 코치 수업·루틴: [줄 종류, 이름, 색, 시각 없음, 보조글] ──

@@ -67,7 +67,7 @@ export function mateShareSoon(delay = 8000, tries = 6){
   clearTimeout(shareTimer);
   shareTimer = setTimeout(async () => {
     if(!ready()){ if(tries > 0) mateShareSoon(5000, tries - 1); return; } /* 로그인·승인 확인이 늦게 끝나도 다시 시도 */
-    try{ const s = st(); if(!s.rooms) s.rooms = (await listRooms()).map(withCoachScope); lastShareSync = Date.now(); const live = liveNow(); await syncMyShares(s.rooms, $s.db, $f.today(), live); liveAnnounce(s.rooms, live); }catch(e){ console.warn('메이트 요약 올리기', e); }
+    try{ const s = st(); if(!s.rooms) s.rooms = (await listRooms()).filter(coachRoomOn).map(withCoachScope); lastShareSync = Date.now(); const live = liveNow(); await syncMyShares(s.rooms, $s.db, $f.today(), live); liveAnnounce(s.rooms, live); }catch(e){ console.warn('메이트 요약 올리기', e); }
   }, delay);
 }
 /* 5.13.65 대표님: 실시간 운동(오늘)을 첫 세트 완료부터 메이트에 '운동 중'으로. 알림은 운동 한 번에 한 번, 방 알림을 켠 사람에게만(방마다 끄기 그대로) */
@@ -90,13 +90,15 @@ const liveBandHTML = r => { const all = st().all?.[r.id] || {}, now = Date.now()
   const on = Object.entries(all).filter(([u, x]) => u !== my && liveShown(x?.work?.live, now)).map(([u, x]) => ({name: r.memberNames?.[u] || '메이트', ...x.work.live}));
   /* 5.16.0 내가 운동 중인 것도 보이게(올라갔는지 알 수 있게) */const mine = r.scope?.work ? liveNow() : null; if(mine) on.unshift({name: '나', ...mine});
   return on.length ? `<div class="mate-live" role="status">${on.map(p => `<p><i aria-hidden="true"></i><b>${esc(p.name)}</b>운동 중 · ${esc(p.since)}부터${p.gym ? ` · ${esc(p.gym)}` : ''}</p>`).join('')}</div>` : ''; };
+/* 5.16.1 연동이 끊긴 코치방은 목록에서 뺀다(서버도 글 읽기·쓰기를 막음). 연동을 아직 못 받아 왔으면 그대로 둔다 */
+const coachRoomOn = r => r?.type !== 'coach' || $s.coach?.linkById?.(r.linkId)?.status !== 'ended';
 const withCoachScope = r => { if(r?.type !== 'coach') return r; const l = $s.coach?.linkById?.(r.linkId), sc = l?.status === 'active' ? l.scope || {} : {}; return {...r, scope: {body: !!sc.body, meal: !!sc.diet, work: !!sc.workouts}}; };
 async function loadRooms(force = false){
   const s = st(); if(!ready()) return;
   if(s.rooms && !force) return;
   s.loading = 'rooms'; $f.render();
   try{
-    s.rooms = (await listRooms()).map(withCoachScope); s.err = '';
+    s.rooms = (await listRooms()).filter(coachRoomOn).map(withCoachScope); s.err = '';
     /* 2026-11-29 새로고침해도 보던 방에 그대로(이 탭에서 마지막으로 연 방) */
     if(s.view === 'rooms' && !s.roomId){ let id = ''; try{ id = sessionStorage.getItem('mylogue.mateRoom') || ''; }catch{} if(id && s.rooms.some(r => r.id === id) && $s.page === 'mate'){ s.roomId = id; s.view = 'room'; s.loading = ''; $f.render(); loadRoom(id); return; } }
     if(Date.now() - lastShareSync > 60_000){ lastShareSync = Date.now(); const live = liveNow(); syncMyShares(s.rooms, $s.db, $f.today(), live).then(() => liveAnnounce(s.rooms, live)).catch(e => console.warn(e)); }
@@ -483,7 +485,7 @@ async function quickShoot(){
   const s = st();
   if(!ready()){ openAuth('pick', {reason: '메이트로그는 로그인하고 이용 승인을 받으면 쓸 수 있어요.'}); return; }
   if(!cameraSupported()){ $f.toast('이 기기·브라우저에서는 카메라를 열 수 없어요.'); return; }
-  try{ if(!s.rooms) s.rooms = (await listRooms()).map(withCoachScope); }catch(e){ $f.toast(e.message || '방을 불러오지 못했어요.'); return; }
+  try{ if(!s.rooms) s.rooms = (await listRooms()).filter(coachRoomOn).map(withCoachScope); }catch(e){ $f.toast(e.message || '방을 불러오지 못했어요.'); return; }
   const top = orderRooms(s.rooms)[0];
   $s.page = 'mate';
   if(!top){ s.view = 'rooms'; $f.toast('먼저 메이트로그 방을 하나 만들어 주세요(내 방도 돼요).'); $f.render(); return; }
@@ -568,7 +570,7 @@ export async function mateClick(t){
   if(d.mateCreateok !== undefined){
     const c = s.create; if(s.busy) return true; c.name = document.getElementById('mate-cname')?.value || c.name;
     s.busy = true; $f.render();
-    try{ const id = await createRoom(c); s.create = null; s.busy = false; s.rooms = (await listRooms()).map(withCoachScope); s.roomId = id; s.posts[id] = []; s.props[id] = []; /* 5.13.59 F-24 방을 만들면 내 요약을 바로 올림(상대에게 0kcal로 보이지 않게) */mateShareSoon(300); if(c.type === 'friends') go('invite'); else { s.view = 'room'; $f.render(); } }
+    try{ const id = await createRoom(c); s.create = null; s.busy = false; s.rooms = (await listRooms()).filter(coachRoomOn).map(withCoachScope); s.roomId = id; s.posts[id] = []; s.props[id] = []; /* 5.13.59 F-24 방을 만들면 내 요약을 바로 올림(상대에게 0kcal로 보이지 않게) */mateShareSoon(300); if(c.type === 'friends') go('invite'); else { s.view = 'room'; $f.render(); } }
     catch(e){ s.busy = false; $f.toast(e.message || '방을 만들지 못했어요.'); $f.render(); }
     return true;
   }
@@ -579,7 +581,7 @@ export async function mateClick(t){
     const inv = s.join?.inv; if(!inv || s.busy) return true;
     if(!Array.isArray(s.rooms)){ try{ s.rooms = await listRooms(); }catch{} } if(roomsFull()){ $f.toast(FULL_WHY); $f.render(); return true; }
     s.busy = true; $f.render();
-    try{ const id = await joinRoom(inv); s.busy = false; s.join = null; try{ history.replaceState(history.state, '', location.pathname + location.search); }catch{} s.rooms = (await listRooms()).map(withCoachScope); s.roomId = id; s.view = 'room'; $f.toast(`'${inv.roomName}'에 들어왔어요`); /* 5.13.59 F-24 들어가면 내 요약을 바로 */mateShareSoon(300); loadRoom(id); }
+    try{ const id = await joinRoom(inv); s.busy = false; s.join = null; try{ history.replaceState(history.state, '', location.pathname + location.search); }catch{} s.rooms = (await listRooms()).filter(coachRoomOn).map(withCoachScope); s.roomId = id; s.view = 'room'; $f.toast(`'${inv.roomName}'에 들어왔어요`); /* 5.13.59 F-24 들어가면 내 요약을 바로 */mateShareSoon(300); loadRoom(id); }
     catch(e){ s.busy = false; $f.toast(e.message); $f.render(); }
     return true;
   }

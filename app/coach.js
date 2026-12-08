@@ -305,9 +305,9 @@ export function coachSettingsHTML(data){
 
 
 // ---- 회원 쪽(지금은 마스터 계정만) ----
-export function memberCoachHTML(links=[], {code='', agree=false, scope={}, busy=false, msg=''}={}){
+export function memberCoachHTML(links=[], {code='', agree=false, scope={}, busy=false, msg='', archive=0}={}){
  const mine = links.filter(l => l.memberMine);
- return `<section class="section card member-coach" id="my-coach"><h3>내 코치</h3>
+ return `<section class="section card member-coach" id="my-coach"><h3>내 코치</h3>${archive?'<button type="button" class="cl-ghost" data-mc-tab="arc">지난 코치 보관함</button>':''}
  ${mine.filter(l => l.status==='active').map(l => `<div class="mc-link"><div class="mc-head"><b>${l.trainerName?`${esc(l.trainerName)} 코치님`:'코치님'}</b><span class="status-badge ok">연동</span></div>${l.pt?.total?`<p class="hint">PT 남은 ${Math.max(0,(l.pt.total||0)-(l.pt.used||0))}회${l.pt.expiresAt?` · ${md(l.pt.expiresAt)} 만료`:''} (코치님이 관리)</p>`:''}<div class="mc-scope"><small>공유 범위</small><label class="check-row disabled"><input type="checkbox" checked disabled> 코치님이 보낸 수업(항상)</label>${[['workouts','내가 따로 한 운동'], ['diet','식단'], ['body','수치']].map(([k, t]) => `<label class="check-row"><input type="checkbox" data-mc-scope="${esc(l.id)}:${k}" ${l.scope?.[k]?'checked':''}> ${t}</label>`).join('')}</div>${(l.schedule||[]).length?`<div class="mc-sched"><small>예약된 수업</small>${l.schedule.slice(0,5).map(x => `<p>${md(String(x.startAt).slice(0,10))} ${esc(String(x.startAt).slice(11,16))} · ${esc(x.title||'수업')}</p>`).join('')}</div>`:''}<button type="button" class="text-button danger" data-mc-end="${esc(l.id)}">연동 끊기</button></div>`).join('')}
  ${mine.some(l => l.status==='active')?'<details class="mc-more"><summary>다른 코치와 연결하기</summary>':''}<form id="member-coach-form" class="mc-join"><label class="field">초대 코드<input name="code" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="코치님께 받은 8자리" value="${esc(code)}"></label>
  <div class="mc-scope"><small>처음 공유 범위(모두 꺼 둬도 돼요)</small>${[['workouts','내가 따로 한 운동'], ['diet','식단'], ['body','수치']].map(([k, t]) => `<label class="check-row"><input type="checkbox" name="scope-${k}" ${scope[k]?'checked':''}> ${t}</label>`).join('')}</div>

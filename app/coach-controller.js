@@ -17,7 +17,7 @@ import * as cloud from './coach-cloud.js';
 import {createV2, V2_NAV} from './coach2.js';
 import {applyAcks2} from './coach2-data.js';
 import {coachDemo} from './coach.js';
-import {activeLinks, routinesOf, newIds, firstTab, trainerDrafts, routineForToday, planForNow, routineStripHTML, mealStripHTML, homeChipsHTML, myCoachPageHTML, coachLinesOn, plansOf, sentHTML} from './member-coach.js';
+import {activeLinks, routinesOf, newIds, firstTab, trainerDrafts, routineForToday, planForNow, routineStripHTML, mealStripHTML, homeChipsHTML, myCoachPageHTML, coachLinesOn, plansOf, sentHTML, withArchives} from './member-coach.js';
 import {cleanEvent, schedOf, withSched} from './schedule-plan.js';
 import {scopedKey} from './storage-scope.js';
 
@@ -98,6 +98,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
    // 회원: 동의한 범위의 요약만 올린다(한 세션에 한 번)
    for(const l of links.filter(x => x.memberMine && x.status==='active')){ const sc = l.scope||{}; if(!(sc.workouts||sc.diet||sc.body) || sharedPushed.has(l.id)) continue; sharedPushed.add(l.id); cloud.updateLink(l.id, {shared:sharedSummary(getDB(), sc, today())}).catch(() => {}); }
    markLinked(links.some(x => x.memberMine && x.status==='active'));
+   /* 5.16.1 끊긴 연동의 루틴·식단 제안을 내 기록의 보관함으로(한 번만) */{ const db0 = getDB(), a0 = db0.settings?.coachArchive || [], a1 = withArchives(a0, links); if(a1 !== a0) save({...db0, settings:{...db0.settings, coachArchive:a1}}); }
    loaded = true;
   }catch(e){ console.error('코치 연동 불러오기', e); }
   finally{ busy = false; render(); }
@@ -120,7 +121,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
   return coachDashHTML(d, {today:t, links, warn});
  }
  const settingsTop = () => active() ? v2.settingsTop() : '';
- const settingsMember = () => { if(!memberOK() || active()) return ''; if(!loaded && !busy && !autoTried && user()){ autoTried = true; refresh(); }/* 실패해도 다시 그릴 때마다 부르지 않게 한 번만 */ return memberCoachHTML(links, member); };
+ const settingsMember = () => { if(!memberOK() || active()) return ''; if(!loaded && !busy && !autoTried && user()){ autoTried = true; refresh(); }/* 실패해도 다시 그릴 때마다 부르지 않게 한 번만 */ return memberCoachHTML(links, {...member, archive:(getDB().settings?.coachArchive||[]).length}); };
  const bootLoad = () => visible() || linkedBefore();
  // 회원 일정에 코치 예약 표시
  const memberSchedule = date => links.filter(l => l.memberMine && l.status==='active').flatMap(l => (l.schedule||[]).filter(x => String(x.startAt).slice(0,10)===date).map(x => ({...x, trainerName:l.trainerName})));
@@ -348,7 +349,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  /* 5.13.67 일반 회원에게도(예전엔 코치 권한이 있어야 그려져서 회원 홈에 카드가 안 나왔다). 아래 세 줄(확정 전·장부·도움받기 안내)은 칩 한 줄 + 내 코치 › 로 */
  memberHomeHTML(pending=0, lastClass=null){ if(!memberOK() || active() || !activeLinks(links).length) return ''; mc.pending = pending; const nw = newIds(links, seenLocal()); return memberHomeCardHTML(links, {openPlan:st.mplan, lastClass, chipsHTML:homeChipsHTML({routines:routinesOf(links).length, plans:plansOf(links).length, newR:nw.routines.length, newP:nw.plans.length, pending})}); },
  memberPageHTML(drafts=[]){ mc.pending = trainerDrafts(drafts).length; const t0 = new Date(), days = Array.from({length:7}, (_, i) => { const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()+i); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; });
-  return myCoachPageHTML(links, {drafts, tab:mc.tab, snap:mc.snap, time:t0.toTimeString().slice(0,5), schedFor:st.mcSched, days, headHTML:memberHomeCardHTML(links, {openPlan:st.mplan})}); },
+  return myCoachPageHTML(links, {drafts, tab:mc.tab, snap:mc.snap, time:t0.toTimeString().slice(0,5), schedFor:st.mcSched, days, archive:getDB().settings?.coachArchive||[], headHTML:memberHomeCardHTML(links, {openPlan:st.mplan})}); },
  hasMemberCoach(){ return memberOK() && activeLinks(links).length>0; },
  routineStrip(date){ const r = routineForToday(links, schedOf(getDB()).events, date); return r ? routineStripHTML(r, {isNew:!isSeen(r.id)}) : ''; },
  mealStrip(time){ const pk = planForNow(links, time); return pk ? mealStripHTML(pk, {isNew:!isSeen(pk.plan.id)}) : ''; },
