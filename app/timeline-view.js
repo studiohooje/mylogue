@@ -166,7 +166,8 @@ const $wlOpen={};export function toggleWeekPart(k){$wlOpen[k]=!$wlOpen[k]}
    운동 전·쉬는 날 = 왼쪽 '회복 중' / 오른쪽 '준비됨'. 운동을 적으면 = 왼쪽 '오늘 쓴 근육' / 오른쪽 '회복 중 · 준비됨'.
    준비된 부위는 전부 적는다. 기록이 한 번도 없으면 줄을 내지 않는다. 숫자·퍼센트 없음 */
 export function muscleRowHTML(db,date){
- const m=muscleState(db,date);if(!m.hasHistory)return '';
+ const m0=muscleState(db,date);if(!m0.hasHistory)return '';
+ /* 5.18.1 대표님: 홈 한 줄에서는 척추기립근·승모근·옆구리를 뺀다(운동 탭 큰 그림에는 그대로) */const HIDE=['erectors','traps','obliques'],keep=a=>a.filter(id=>!HIDE.includes(id)),m={...m0,used:keep(m0.used),recovering:keep(m0.recovering),ready:keep(m0.ready),state:Object.fromEntries(Object.entries(m0.state).filter(([id])=>!HIDE.includes(id)))};
  const pick=(...k)=>Object.fromEntries(Object.entries(m.state).filter(([,v])=>k.includes(v)));
  const figs=(st,key)=>`<span class="mr-figs" aria-hidden="true">${anatomySvg([],[],{side:'front',mode:'load',states:st,key:`mr-${key}f`})}${anatomySvg([],[],{side:'back',mode:'load',states:st,key:`mr-${key}b`})}</span>`;
  const ln=(c,ids)=>ids.length?`<span class="mr-ln"><i class="mr-dot ${c}"></i>${esc(muscleWords(ids).join(' · '))}</span>`:'';

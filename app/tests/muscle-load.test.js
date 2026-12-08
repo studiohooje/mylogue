@@ -77,7 +77,7 @@ test('사람 보정: 나이는 길게, 여성은 조금 짧게, 없으면 1', ()
   assert.ok(personFactor({sex: 'female'}) < 1);
 });
 test('글로 묶기와 그림용 타깃', () => {
-  assert.deepEqual(muscleWords(['lats', 'upperBack', 'biceps']), ['등', '이두']);
+  assert.deepEqual(muscleWords(['lats', 'upperBack', 'biceps']), ['광배', '상부 등', '이두'], '등은 묶지 않는다');
   assert.deepEqual(muscleWords(['quads', 'glutes', 'hamstrings']), ['하체']);
   assert.ok(targetsOf(ex('벤치프레스', [])).primary.includes('chest'));
 });
@@ -116,4 +116,15 @@ test('가입 문답: 성별·나이대는 선택 — 안 골라도 끝나고, �
   assert.equal(P.prefsOf(none).onboarded, true);assert.equal(none.settings.nutritionProfile.sex, undefined);
   const some = P.finishOnboarding(emptyDB(), {...st.answers, sex: 'female', ageBand: '40'});
   assert.equal(some.settings.nutritionProfile.sex, 'female');assert.equal(P.prefsOf(some).ageBand, '40');
+});
+test('홈 근육 줄: 척추기립근·승모근·옆구리는 빼고, 등은 광배·상부 등으로 따로', async () => {
+  const {muscleRowHTML} = await import('../timeline-view.js');
+  const three = [set(60, 8), set(60, 8), set(60, 8)];
+  const db = {workouts: [wk('2026-12-05', [ex('데드리프트', three), ex('랫풀다운', three), ex('시티드 케이블 로우', three)])], settings: {}};
+  assert.ok(muscleState(db, '2026-12-05').state.erectors, '계산에는 그대로 있다(운동 탭 큰 그림)');
+  const html = muscleRowHTML(db, '2026-12-05');
+  assert.ok(!/척추기립근|승모근|옆구리/.test(html.replace(/<svg[\s\S]*?<\/svg>/g, '')), '글에 없다');
+  assert.ok(/광배/.test(html) && /상부 등/.test(html));
+  assert.ok(!/aria-label="(척추기립근|승모근|옆구리) (오늘|회복|준비)/.test(html), '그림에도 칠하지 않는다');
+  assert.ok(/aria-label="광배 오늘/.test(html));
 });

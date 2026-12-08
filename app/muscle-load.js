@@ -186,8 +186,8 @@ export function recoveryLeft(db, date, now = null){
  if (f.lats || f.upperBack) f.back = Math.max(f.lats || 0, f.upperBack || 0);
  return f;
 }
-// 글로 나열할 때: 비슷한 근육을 묶어 짧게(광배+상부 등 → 등, 허벅지·둔근 등 셋 이상 → 하체)
-const GROUPS = [['등', ['lats', 'upperBack']], ['하체', ['quads', 'hamstrings', 'glutes', 'adductors', 'calves']], ['코어', ['abs', 'obliques']], ['팔', ['biceps', 'triceps', 'forearms']]];
+// 글로 나열할 때: 비슷한 근육을 묶어 짧게(허벅지·둔근 등 셋 이상 → 하체). 5.18.1 대표님: 등은 묶지 않고 광배·상부 등으로 따로.
+const GROUPS = [['하체', ['quads', 'hamstrings', 'glutes', 'adductors', 'calves']], ['코어', ['abs', 'obliques']], ['팔', ['biceps', 'triceps', 'forearms']]];
 export function muscleWords(ids = []){
  let rest = [...ids]; const out = [];
  for (const m of ids) {
