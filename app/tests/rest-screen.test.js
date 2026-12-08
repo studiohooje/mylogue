@@ -83,3 +83,14 @@ test('2026-11-28 다음 세트를 바꾸면 바꿈 옆에 초기화, 초기화 �
   const n = defaultNext(ch, {lastSession, db: base('alarm')});
   assert.equal(n.weight, 70); assert.equal(n.reps, 8); assert.equal(n.changed, false);
 });
+
+test('5.16.3 실시간 입력: 세트를 시작한 뒤에는 오늘 할 운동을 한 줄로 접고, 바꾸기를 누르면 펼친다', async () => {
+  const {planTopHTML} = await import('../quick-entry.js');
+  const db = {workouts: [], settings: {}}, s0 = {date: '2020-01-01', live: true, targets: ['웨이트', '웨이트:등'], title: ''};
+  const first = planTopHTML(db, {...s0, sets: []}, []);
+  assert.match(first, /q-cats/); assert.doesNotMatch(first, /q-plan-fold/);
+  const next = planTopHTML(db, {...s0, sets: [{}]}, []);
+  assert.match(next, /q-plan-fold/); assert.doesNotMatch(next, /q-cats/); assert.match(next, /<span class="chip active">등<\/span>/); assert.doesNotMatch(next, />웨이트<\/span>/);
+  const open = planTopHTML(db, {...s0, sets: [{}], planOpen: true}, []);
+  assert.match(open, /q-cats/); assert.match(open, /접기/);
+});

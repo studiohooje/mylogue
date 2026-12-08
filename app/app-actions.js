@@ -135,6 +135,8 @@ export function quickClick(t){
   if(t.id==='q-ex-clear'||t.id==='q-ex-back'){if(s.rest)cancelRestNotice();s.rest=null;s.next=null;s.restPanel='main';s.exerciseId='';s.machineId='';s.editing=false;s.query='';$f.render();document.querySelector?.('.sheet')?.scrollTo?.({top:0});return true}
   if(t.dataset.qTmin){const m=document.getElementById('q-t-min');if(m){m.value=t.dataset.qTmin;m.dispatchEvent(new Event('input',{bubbles:true}))}document.querySelectorAll('[data-q-tmin]').forEach(b=>b.classList.toggle('active',b===t||b.dataset?.qTmin===t.dataset.qTmin));return true}
   if(t.id==='q-list-toggle'){s.listOpen=!s.listOpen;$f.render();return true}
+  /* 5.16.3 실시간 입력: 찾기용 필터 펼치기, 정한 뒤 '오늘 할 운동' 펼치기 */if(t.id==='q-filter-toggle'){s.filterOpen=!s.filterOpen;$f.render();return true}
+  if(t.id==='q-plan-open'){s.planOpen=!s.planOpen;$f.render();return true}
   if(t.id==='q-again-toggle'){s.againOpen=!s.againOpen;$f.render();return true}
   if(t.dataset.qPmapp){s.pmApp=t.dataset.qPmapp;$f.render();return true}
   if(t.dataset.qPmove){const [,app]=t.dataset.qPmove.split('|');const cls=pmClassOf(app),item=$f.allExercises().find(x=>x.name===cls);if(!item)return true;Object.assign(s,addPickedMove(s,t.dataset.qPmove));if(s.exerciseId!==(item.id||item.name)){s.exerciseId=item.id||item.name;s.machineId=''}$s.sheetDirty=true;$f.render();$f.toast(`${t.dataset.qPmove.split('|')[0]} 담았어요 · ${cls}`);return true}

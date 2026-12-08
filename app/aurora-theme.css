@@ -1628,6 +1628,12 @@ html[data-theme="light"] img,html[data-theme="light"] video,html[data-theme="lig
 .q-plan-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .q-plan-head h3{margin:0;font-size:18px}
 .q-plan-head small{font-size:12px;color:var(--muted)}
+/* 5.16.3 실시간 입력: 정한 뒤 한 줄로 접은 '오늘 할 운동', 찾기용 필터 펼치기 버튼(줄 높이는 그대로, 누르는 영역만 44) */
+.q-plan-fold{align-items:center;flex-wrap:nowrap;justify-content:flex-start}
+.q-plan-fold .chip{height:32px!important;min-height:32px!important;padding:0 12px;pointer-events:none;flex:none}
+.q-plan-head .text-button{margin:-10px 0 -10px auto;min-height:44px;min-width:44px;padding:0 4px;flex:none}
+.quick-choices .section-title small{margin-left:auto}
+.q-filter-btn{margin:-10px 0 -10px 0;min-height:44px;min-width:44px;padding:0 4px;flex:none}
 .q-cats .chip,.q-sub .chip{min-height:40px}
 .q-sub{display:grid;gap:6px;padding-left:10px;border-left:2px solid #8ce4e055}
 .q-sub>small{font-size:12px;color:#8ce4e0}

@@ -47,7 +47,8 @@ test('2026-11-28 종목 고르기 필터: 오늘 고른 종류·부위가 눌린
  assert.deepEqual(pickFilter({targets: ['웨이트', '웨이트:하체'], cat: '전체', parts: []}), {cat: '전체', parts: []});
  const db = {settings: {gyms: []}, workouts: [], machines: [], meals: []};
  const s = {date: '2026-11-28', gymName: '', targets: ['웨이트', '웨이트:하체', '웨이트:어깨'], title: '', query: '', exerciseId: '', machineId: '', sets: [{exerciseId: 'x', weight: 1, reps: 1, completedAt: '2026-11-28T10:00'}], editIndex: -1, workoutId: 'w', live: true};
- const h = quickWorkoutHTML(db, s, EXERCISE_CATALOG);
+ /* 5.16.3 실시간 입력은 찾기용 필터를 '필터' 버튼으로 펼쳐야 보인다 */assert.doesNotMatch(quickWorkoutHTML(db, s, EXERCISE_CATALOG), /data-q-cat=/); assert.match(quickWorkoutHTML(db, s, EXERCISE_CATALOG), /id="q-filter-toggle"/);
+ const h = quickWorkoutHTML(db, {...s, filterOpen: true}, EXERCISE_CATALOG);
  assert.match(h, /class="chip active" data-q-cat="웨이트" aria-pressed="true"/);
  assert.match(h, /class="chip small active" data-q-part="하체"/);
  assert.match(h, /class="chip small active" data-q-part="어깨"/);
