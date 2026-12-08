@@ -6,7 +6,7 @@
 import {MUSCLE_SHARES} from './muscle-shares-data.js';
 import {EXERCISE_META} from './exercise-meta.js';
 import {EXERCISE_CATALOG} from './catalog.js';
-import {PILATES_DICT} from './pilates-moves-data.js';
+import {moveInfo} from './pilates.js';
 import {familyOfExercise} from './exercise-family.js';
 
 export const MUSCLES = ['chest', 'lats', 'upperBack', 'traps', 'erectors', 'shoulders', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'glutes', 'quads', 'hamstrings', 'adductors', 'calves'];
@@ -109,7 +109,7 @@ const PILATES_FOCUS = [[/코어|복부|굴곡/, 'abs'], [/측면|측굴|회전|�
 const isPilates = e => e.kind === 'cardio' && (e.part === '필라테스' || /필라테스/.test(e.name || '') || (e.moves || []).length > 0);
 function pilatesMuscles(e){
  const hit = new Map();
- for (const mv of e.moves || []) { const row = PILATES_DICT.find(r => r[0] === (mv.name || mv)); for (const f of row?.[5] || []) for (const [re, id] of PILATES_FOCUS) if (re.test(f)) hit.set(id, (hit.get(id) || 0) + 1); }
+ for (const mv of e.moves || []) { for (const f of moveInfo(mv.name || mv, mv.apparatus)?.focus || []) for (const [re, id] of PILATES_FOCUS) if (re.test(f)) hit.set(id, (hit.get(id) || 0) + 1); }
  if (!hit.size) return ['abs', 'obliques', 'glutes', 'erectors'];
  const top = Math.max(...hit.values());
  return [...hit.entries()].filter(([, n]) => n >= top * .4).map(([id]) => id);

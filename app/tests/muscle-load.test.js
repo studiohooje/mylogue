@@ -65,6 +65,11 @@ test('필라테스(가): 한 날 연한 주황, 다음 날만 연한 파랑', ()
   assert.equal(muscleState(db, '2026-12-06', '2026-12-06T12:00:00').state.abs, 'rec2');
   assert.equal(muscleState(db, '2026-12-07', '2026-12-07T12:00:00').state.abs, 'ready');
 });
+test('필라테스 동작은 띄어쓰기·다른 이름으로 적어도 초점을 찾는다', () => {
+  const day = moves => muscleState({workouts: [wk('2026-12-05', [{name: '필라테스', kind: 'cardio', part: '필라테스', sets: [], moves}])], settings: {}}, '2026-12-05').used.map(u => u.id || u).sort().join();
+  assert.equal(day([{name: '롱스트레치'}]), day([{name: '롱 스트레치'}]));
+  assert.notEqual(day([{name: '롱스트레치'}]), day([]), '못 찾으면 기본 코어 묶음으로 떨어진다');
+});
 test('사람 보정: 나이는 길게, 여성은 조금 짧게, 없으면 1', () => {
   assert.equal(personFactor({}), 1);
   assert.ok(personFactor({age: 56}) > personFactor({age: 26}));
