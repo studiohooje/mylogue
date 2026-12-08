@@ -77,6 +77,8 @@ export function nearWeights(w, unit = "kg", equipment = ""){
   for (let k = -2; out.length < 6 && k < 12; k++){ const x = Math.round((v + k * step) * 100) / 100; if (x > 0) out.push(x); }
   return out;
 }
+// 5.15.0 세트 입력에서도 같은 칩을 쓴다(attr만 다름)
+export const weightChipsHTML = (w, unit, eq, attr = "data-rest-wpick") => `<div class="chip-row qs-reps" role="group" aria-label="근처 무게">${nearWeights(w, unit, eq).map(x => `<button type="button" class="chip small ${Number(w) === x ? "active" : ""}" ${attr}="${x}">${fmt(x)}${unit === "level" ? "단계" : unitText(unit) || "kg"}</button>`).join("")}</div>`;
 export function restScreenHTML(db, s, {selected, machine, catalog = [], recent = [], lastSession, exKeyOf, machOpts = null, machName = null, ssBar = ''}){
   const mode = restMode(db), n = s.next, panel = s.restPanel || 'main';
   const exOf = id => catalog.find(x => (x.id || x.name) === id) || recent.find(x => x.exerciseId === id) || null;
@@ -103,7 +105,7 @@ export function restScreenHTML(db, s, {selected, machine, catalog = [], recent =
   const PRE = [[-10, '−10초', 'add'], [60, '1분'], [90, '1분30초'], [120, '2분'], [180, '3분'], [10, '+10초', 'add']];
   const top = `<section class="rt-top${mode === 'off' ? ' off' : ''}"><div class="rt-row">${capL}${mode === 'off' ? '' : dialHTML(s, mode)}${capR}</div>${mode === 'alarm' ? `<div class="rt-presets one" role="group" aria-label="휴식 시간">${PRE.map(([v, l, k]) => k ? `<button type="button" class="chip small" data-rest-add="${v}">${l}</button>` : `<button type="button" class="chip small ${s.rest.target === v ? 'active' : ''}" data-rest-set="${v}">${l}</button>`).join('')}</div>` : ''}</section>`;
   /* 2026-12 화면 통일(큰 변경 1): 쉬는 화면의 무게·횟수 칸도 세트 입력과 같은 부품(.qs-steppers) — 근처 무게 칩은 세트 입력에 없어서 뺌 */
-  /* 2026-12-08 대표님: 근처 무게 칩은 자주 쓰던 것 → 다음 세트·방금 세트 고치기 두 곳에 같은 모양으로 */const wChips = (w, unit, eq) => `<div class="chip-row qs-reps" role="group" aria-label="근처 무게">${nearWeights(w, unit, eq).map(x => `<button type="button" class="chip small ${Number(w) === x ? "active" : ""}" data-rest-wpick="${x}">${fmt(x)}${unit === "level" ? "단계" : unitText(unit) || "kg"}</button>`).join("")}</div>`;
+  /* 2026-12-08 대표님: 근처 무게 칩은 자주 쓰던 것 → 다음 세트·방금 세트 고치기 두 곳에 같은 모양으로 */const wChips = weightChipsHTML;
   const setCard = (wLabel, who, w, r, step, chips = '') => `<div class="quick-overlay q-cur"><div class="qs-steppers"><div class="qs-field"><span class="qs-label">${wLabel}</span><div class="qs-row"><button type="button" class="qs-btn" data-rest-w="-${step}" aria-label="${step} 줄이기">−</button><input id="rest-w" type="number" inputmode="decimal" min="0" step="any" value="${esc(w)}" aria-label="${who} 무게"><button type="button" class="qs-btn" data-rest-w="${step}" aria-label="${step} 늘리기">+</button></div></div><div class="qs-field"><span class="qs-label">횟수</span><div class="qs-row"><button type="button" class="qs-btn" data-rest-r="-1" aria-label="1회 줄이기">−</button><input id="rest-r" type="number" inputmode="numeric" min="1" step="1" value="${esc(r)}" aria-label="${who} 횟수"><button type="button" class="qs-btn" data-rest-r="1" aria-label="1회 늘리기">+</button></div></div></div>${chips}</div>`;
   let body = '';
   if (panel === 'weight') {

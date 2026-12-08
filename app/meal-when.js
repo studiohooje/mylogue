@@ -97,3 +97,11 @@ export function setManualTime(s, value){
  if (!/^\d{2}:\d{2}$/.test(String(value || ''))) return false;
  s.time = value; s.hourOpen = Number(value.slice(0, 2)); return true;
 }
+
+// 5.15.0 홈: 음식을 담다 닫았을 때 '식사 적는 중 · 이어서 입력하기'(운동 카드와 같은 모양)
+export function mealHeldCardHTML(q){
+ const rows = q?.rows || []; if (!rows.length) return '';
+ const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const names = rows.map(x => x.name).filter(Boolean);
+ return `<section class="live-card" role="status"><span class="live-dot" aria-hidden="true"></span><span class="live-tx"><b>식사 적는 중</b><small>${e(names.slice(0, 2).join(' · '))}${names.length > 2 ? ` 외 ${names.length - 2}개` : ''} · ${rows.length}개 담음</small></span><button type="button" class="button live-resume" data-modal="meal">이어서 입력하기</button></section>`;
+}

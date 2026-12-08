@@ -21,17 +21,19 @@ export function foodUsage(meals = [], date = '', time = '12:00', {days = 60, hal
   if (m.planned || !m.name || !m.date || (date && m.date > date)) continue;
   const age = (d0 - noon(m.date)) / DAY; if (age < 0 || age > days) continue;
   const w = Math.pow(0.5, age / halfLife), at = minsOf(m.loggedAt), tm = at == null ? 0 : Math.exp(-Math.pow(clockGap(at, target) / width, 2));
-  const k = usageKey(m), v = out.get(k) || {score: 0, timeScore: 0, count: 0};
-  v.score += w * (1 + 2*tm); v.timeScore += w * tm; v.count++; out.set(k, v);
+  const k = usageKey(m), v = out.get(k) || {score: 0, timeScore: 0, count: 0, days: 0, seen: new Set()};
+  v.score += w * (1 + 2*tm); v.timeScore += w * tm; v.count++; v.seen.add(m.date); v.days = v.seen.size; out.set(k, v);
  }
  return out;
 }
 // '이 시간에 자주': 이 시간대에 최근 여러 번 먹은 음식
 export const isTimeHabit = u => !!u && u.count >= 2 && u.timeScore >= 1.2;
-// 이 시간에 자주 먹은 것 먼저, 그다음 기록 점수 순, 기록 없는 건 원래 순서대로 뒤에.
+// 5.15.0 대표님: 딱 하루 먹은(이벤트성) 음식이 어제 이 시간에 먹었다는 이유로 맨 앞에 오지 않게, 여러 날 먹은 것을 먼저.
+export const isRepeat = u => !!u && u.days >= 2;
+// 이 시간에 자주 먹은 것 먼저, 그다음 여러 날 먹은 것, 그다음 기록 점수 순, 기록 없는 건 원래 순서대로 뒤에.
 // (예전 주석) 기록이 있는 음식을 점수 순으로 앞에, 나머지는 원래 순서 그대로 뒤에.
 export function rankByUsage(list = [], usage = new Map()){
- return list.map((x, i) => { const u = usage.get(usageKey(x)); return {x, i, h: isTimeHabit(u) ? 1 : 0, s: u?.score || 0}; }).sort((a, b) => (b.h - a.h) || (b.s - a.s) || (a.i - b.i)).map(r => r.x);
+ return list.map((x, i) => { const u = usage.get(usageKey(x)); return {x, i, h: isTimeHabit(u) ? 2 : isRepeat(u) ? 1 : 0, s: u?.score || 0}; }).sort((a, b) => (b.h - a.h) || (b.s - a.s) || (a.i - b.i)).map(r => r.x);
 }
 
 // 끼니 이름: 기록 시각으로(05~10 아침, 10~11 아점, 11~15 점심, 15~17 간식, 17~21 저녁, 그 밖 야식)
@@ -40,7 +42,7 @@ export function dayLabel(d, today){ const n = Math.round((noon(today) - noon(d))
 
 // 지난 식사 그대로: 오늘 이전 N일의 끼니 묶음. 같은 구성은 가장 최근 하나만. 지금 시각에 가까운 끼니 → 최근 순.
 export function pastMeals(meals = [], date, time = '12:00', {days = 7, limit = 8} = {}){
- const d0 = noon(date), target = hmMins(time), groups = new Map();
+ const d0 = noon(date), target = hmMins(time), groups = new Map(), usage = foodUsage(meals, date, time);
  for (const m of meals) {
   if (m.planned || !m.date || m.date >= date) continue;
   const age = (d0 - noon(m.date)) / DAY; if (age > days) continue;
@@ -52,9 +54,10 @@ export function pastMeals(meals = [], date, time = '12:00', {days = 7, limit = 8
  for (const g of [...groups.values()].sort((a, b) => String(b.at).localeCompare(String(a.at)))) {
   const sig = g.items.map(x => x.name).sort().join('|'); if (!g.items.length || seen.has(sig)) continue; seen.add(sig);
   const at = minsOf(g.at), gap = at == null ? 720 : clockGap(at, target), age = (d0 - noon(g.date)) / DAY;
-  list.push({...g, label: `${dayLabel(g.date, date)} ${mealLabel(g.at)}`, kcal: g.items.reduce((a, x) => a + (Number(x.calories) || 0), 0), score: Math.exp(-Math.pow(gap / 120, 2)) * 2 + Math.pow(0.5, age / 3)});
+  const often = g.items.filter(x => isRepeat(usage.get(usageKey(x)))).length * 2 >= g.items.length ? 1 : 0; // 절반 이상이 여러 날 먹던 음식인 끼니
+  list.push({...g, often, label: `${dayLabel(g.date, date)} ${mealLabel(g.at)}`, kcal: g.items.reduce((a, x) => a + (Number(x.calories) || 0), 0), score: Math.exp(-Math.pow(gap / 120, 2)) * 2 + Math.pow(0.5, age / 3)});
  }
- return list.sort((a, b) => b.score - a.score || String(b.at).localeCompare(String(a.at))).slice(0, limit);
+ return list.sort((a, b) => b.often - a.often || b.score - a.score || String(b.at).localeCompare(String(a.at))).slice(0, limit);
 }
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 5.1.0 대표님(식사 창 목업 확정): '지난 식사에서 · 메이트로그에서 · 직접 입력하기' 세 갈래, 지난 식사는 좁은 카드(한 줄에 한 음식 · 앞부분… + 양, 3개 + 외 N, 총 칼로리)

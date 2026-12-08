@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {foodUsage, rankByUsage, isTimeHabit, pastMeals, mealLabel, dayLabel, clockGap, pastMealsHTML} from '../meal-rank.js';
+import {isRepeat, foodUsage, rankByUsage, isTimeHabit, pastMeals, mealLabel, dayLabel, clockGap, pastMealsHTML} from '../meal-rank.js';
 import {newReg, setUnit, toPreset, applySimilar, similarFoods, parseLabel, applyLabel, regHTML, macroCheck} from '../food-register.js';
 import {shiftWhen, hourChips, applyWhen, mealWhenChooserHTML, mealWhenBarHTML} from '../meal-when.js';
 import {quickMealState, rowTotals, convertQty, unitChoices, readQuickMeal, applyQuickMeal, quickMealHTML as qeHTML} from '../quick-edit.js';
@@ -121,4 +121,15 @@ test('예전 휴식 알약 함수 호출이 남아 있지 않다(4.25.0 시작 �
   const s = fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   assert.doesNotMatch(s, /updateRestTimer|startRestTimer|stopRestTimer/, f);
  }
+});
+
+test('5.15.0 하루만 먹은 음식·끼니는 어제 이 시간에 먹었어도 뒤로', () => {
+ const meals = [meal(daysAgo(1), '12:00', '마라탕'), meal(daysAgo(1), '12:00', '꿔바로우')];
+ for (const i of [2, 4, 6]) meals.push(meal(daysAgo(i), '19:00', '닭가슴살'), meal(daysAgo(i), '19:00', '현미밥'));
+ const u = foodUsage(meals, D, '12:00');
+ assert.ok(isRepeat(u.get('닭가슴살|개'))); assert.ok(!isRepeat(u.get('마라탕|개')));
+ assert.equal(rankByUsage([{name: '마라탕', servingUnit: '개'}, {name: '닭가슴살', servingUnit: '개'}], u)[0].name, '닭가슴살');
+ const list = pastMeals(meals, D, '12:00');
+ assert.equal(list.at(-1).label, '어제 점심', '한 번 먹은 끼니는 맨 뒤');
+ assert.equal(list[0].items[0].name, '닭가슴살');
 });
