@@ -3,6 +3,8 @@ import * as D from './coach2-data.js';
 import {todayHTML, clientsHTML, detailHTML, scheduleHTML, settingsHTML} from './coach2-ui.js';
 import * as S from './coach2-sheets.js';
 import {demoPT, demoPilates} from './coach2-demo.js';
+import * as P from './pilates-coach.js';
+import {moveInfo} from './pilates.js';
 
 // 5.13.59 F-17: 코치 설정 폼을 읽어 prefs로(저장할 때와 '+ 장소'·'장소 빼기' 전에 — 고치던 값이 원래대로 돌아가지 않게)
 // 5.13.62 대표님: 정해진 곳 없이(원격·출장·프리랜서) 하는 코치 — 장소 하나로 두되 remote 표시(회원에게 장소 이름은 보내지 않음은 그대로)
@@ -57,11 +59,16 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     else { f.exercises = D.prefillExercises(d, x); f.from = x.plan?.items?.length ? '수업 계획' : '지난 같은 수업'; }
     return f;
   }
+  /* 5.18.0 레슨 노트·수업 계획·시퀀스가 같은 동작 줄을 쓴다 */ const cur = () => st.sheet?.kind === 'pplan' ? st.p : st.sheet?.kind === 'seq' ? st.sq : st.f;
+  const bare = ({chg, isNew, moved, why, ...m}) => m;
   const open = (kind, extra = {}) => { st.bookForce = false; st.sheet = {kind, ...extra}; render(); };
   const close = () => { st.bookForce = false; st.sheet = null; render(); };
   function syncInputs() {
-    if (!st.f) return;
     const g = id => document.getElementById(id);
+    if (st.sheet?.kind === 'pplan' && st.p) { if (g('c2-pnote')) st.p.note = g('c2-pnote').value; if (g('c2-psend')) st.p.send = g('c2-psend').value; return; }
+    if (st.sheet?.kind === 'seq' && st.sq) { if (g('c2-seqname')) st.sq.title = g('c2-seqname').value; st.sq.mins = {...(st.sq.mins || {})}; document.querySelectorAll('[data-c2-secmin]').forEach(i => { const n = parseInt(i.value, 10); st.sq.mins[i.dataset.c2Secmin] = Number.isFinite(n) ? Math.min(99, Math.max(0, n)) : ''; }); st.sq.len = Number(document.querySelector('input[name="seqlen"]:checked')?.value) || st.sq.len || 50; st.sq.addSec = document.querySelector('input[name="seqsec"]:checked')?.value || st.sq.addSec || '메인'; return; }
+    if (!st.f) return;
+    if (g('c2-say')) st.f.sayText = g('c2-say').value;
     if (g('c2-note')) st.f.note = g('c2-note').value;
     if (g('c2-focus')) st.f.nextFocus = g('c2-focus').value;
     if (g('c2-memo')) st.f.memo = g('c2-memo').value;
@@ -88,6 +95,8 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (s.kind === 'fin') return S.finishSheet(d, st.f, today());
     if (s.kind === 'rec') return role() === 'pilates' ? S.recordPilates(d, st.f) : S.recordPT(st.f);
     if (s.kind === 'cond') return S.condSheet(d, st.f, role());
+    if (s.kind === 'pplan' && st.p) return S.planPilates(d, st.p);
+    if (s.kind === 'seq' && st.sq) return S.seqSheet(d, st.sq);
     if (s.kind === 'slot') { const x = sched(s.id); return x ? S.slotSheet(d, x, n) : ''; }
     if (s.kind === 'book') return S.bookSheet(d, s, role());
     if (s.kind === 'client') return S.clientSheet(d, c, role());
@@ -105,7 +114,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
   function done() {
     syncInputs();
     const d = data(), f = st.f; if (!f) return;
-    const r = D.finishClass(d, {...f, note: f.note, nextFocus: f.nextFocus, condition: f.condition}, today());
+    const r = D.finishClass(d, {...f, ...(f.moves ? {moves: f.moves.map(bare)} : {}), note: f.note, nextFocus: f.nextFocus, condition: f.condition}, today());
     if (r.skipped) { toast('이미 끝낸 수업이에요.'); close(); return; }
     put({clients: r.data.clients, schedules: r.data.schedules, sessions: r.data.sessions});
     if (!demo() && cloud) { const s = r.data.sessions.find(x => x.id === r.sessionId), pl = D.placeOf(d, f.placeId);
@@ -123,7 +132,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     const ds = t.dataset || {}, d = data();
     const has = k => ds[k] !== undefined;
     if (st.sheet) syncInputs();
-    if (has('c2Close') || (has('c2Bg') && t.classList.contains('c2-sheet'))) { if (st.sheet?.kind === 'rec' && st.f) { st.sheet = {kind: 'fin'}; render(); return true; } close(); return true; }
+    if (has('c2Close') || (has('c2Bg') && t.classList.contains('c2-sheet'))) { if (st.sheet?.kind === 'rec' && st.f) { st.sheet = {kind: 'fin'}; render(); return true; } if (st.sheet?.kind === 'seq' && st.sq?.back) { st.sheet = {kind: st.sq.back}; st.sq = null; render(); return true; } close(); return true; }
     if (has('c2Start')) { const x = sched(ds.c2Start); if (!x) return true; /* 5.13.69 출시 검사: 내일 수업도 오늘 '수업 시작'으로 끝낼 수 있었다 — 다른 날이면 한 번 묻기 */ const xd = String(x.startAt || '').slice(0, 10); if (xd && xd !== today() && st.startAsk !== x.id) { st.startAsk = x.id; toast(`${D.md(xd)} 수업이에요. 오늘 하려면 한 번 더 눌러요.`); return true; } st.startAsk = ''; st.f = draftFrom(x); open('cond'); return true; }
     if (has('c2Condok')) { st.f.condition = {}; open('rec'); return true; }
     if (has('c2Condgo')) { open('rec'); return true; }
@@ -145,11 +154,34 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (has('c2Rm')) { st.f.exercises.splice(+ds.c2Rm, 1); render(); return true; }
     if (has('c2Exadd')) { const n = document.getElementById('c2-exname')?.value.trim(); if (!n) { document.getElementById('c2-exname')?.focus(); return true; } st.f.exercises.push({name: n, kind: 'strength', sets: [{weight: 0, unit: 'kg', reps: 10}, {weight: 0, unit: 'kg', reps: 10}, {weight: 0, unit: 'kg', reps: 10}]}); render(); return true; }
     // 레슨 노트(필라)
-    if (has('c2Mv')) { const m = st.f.moves[+ds.c2Mv]; m.on = m.on === false; render(); return true; }
-    if (has('c2Spedit')) { st.f.spEdit = st.f.spEdit === +ds.c2Spedit ? -1 : +ds.c2Spedit; render(); return true; }
-    if (has('c2Sp')) { const [i, id, v] = ds.c2Sp.split(':'); const m = st.f.moves[+i]; const sp = [...(m.springs || [])]; const k = sp.findIndex(x => x.id === id); if (k < 0) sp.push({id, n: Math.max(0, +v)}); else sp[k] = {...sp[k], n: Math.max(0, sp[k].n + +v)}; m.springs = sp.filter(x => x.n > 0); render(); return true; }
+    if (has('c2Mv')) { const m = cur().moves[+ds.c2Mv]; m.on = m.on === false; render(); return true; }
+    if (has('c2Spedit')) { const f = cur(); f.spEdit = f.spEdit === +ds.c2Spedit ? -1 : +ds.c2Spedit; render(); return true; }
+    if (has('c2Sp')) { const [i, id, v] = ds.c2Sp.split(':'); const m = cur().moves[+i]; const sp = [...(m.springs || [])]; const k = sp.findIndex(x => x.id === id); if (k < 0) sp.push({id, n: Math.max(0, +v)}); else sp[k] = {...sp[k], n: Math.max(0, sp[k].n + +v)}; m.springs = sp.filter(x => x.n > 0); render(); return true; }
     if (has('c2Obs')) { const m = st.f.moves[+ds.c2Obs], o = ['', '좋아짐', '어려워함', '불편감']; m.obs = o[(o.indexOf(m.obs || '') + 1) % o.length]; render(); return true; }
-    if (has('c2Mvadd')) { const n = document.getElementById('c2-mvname')?.value.trim(); if (!n) { document.getElementById('c2-mvname')?.focus(); return true; } st.f.moves.push({name: n, apparatus: '리포머', springs: [], on: true, obs: ''}); render(); return true; }
+    if (has('c2Mvadd')) { const n = document.getElementById('c2-mvname')?.value.trim(); if (!n) { document.getElementById('c2-mvname')?.focus(); return true; } const f = cur(); f.moves.push({name: n, apparatus: moveInfo(n)?.apparatus || '리포머', springs: [], on: true, obs: '', ...(st.sheet?.kind === 'seq' ? {sec: f.addSec || '메인'} : {})}); render(); return true; }
+    // 5.18.0 필라테스: 수업 계획(다음 레슨 노트 미리 채우기) · 시퀀스 짜기 · 말로 남기기
+    if (has('c2Pplan')) { const x = sched(ds.c2Pplan); if (!x) return true; const sg = P.suggestMoves(d, x, 0), saved = x.plan?.moves?.length;
+      st.p = {scheduleId: x.id, clientIds: [...(x.clientIds || [])], placeId: x.placeId || '', date: String(x.startAt).slice(0, 10), time: String(x.startAt).slice(11, 16), title: x.title || '', variant: 0, variants: sg.variants, group: sg.group, moves: saved ? x.plan.moves.map(m => ({...m, on: true, obs: ''})) : sg.moves, from: saved ? '저장한 계획' : sg.from, note: x.plan?.note || '', send: x.plan?.send || d.prefs?.planSend || 'dayBefore', spEdit: -1};
+      open('pplan'); return true; }
+    if (has('c2Pvar')) { const x = sched(st.p?.scheduleId); if (!x) return true; const v = (st.p.variant || 0) + (st.p.from === '저장한 계획' ? 0 : 1), sg = P.suggestMoves(d, x, v); st.p = {...st.p, undoMoves: st.p.moves.map(m => ({...m})), variant: v, moves: sg.moves, from: sg.from, spEdit: -1}; render(); return true; }
+    if (has('c2Mvup')) { const f = cur(), i = +ds.c2Mvup, sec = m => P.SECS.includes(m.sec) ? m.sec : '메인'; let j = i - 1; if (st.sheet?.kind === 'seq') while (j >= 0 && sec(f.moves[j]) !== sec(f.moves[i])) j--; if (j >= 0) { [f.moves[j], f.moves[i]] = [f.moves[i], f.moves[j]]; f.spEdit = -1; } render(); return true; }
+    if (has('c2Mvsec')) { const m = st.sq.moves[+ds.c2Mvsec]; m.sec = P.SECS[(P.SECS.indexOf(P.SECS.includes(m.sec) ? m.sec : '메인') + 1) % 3]; st.sq.spEdit = -1; render(); return true; }
+    if (has('c2Psave')) { const p = st.p, br = D.placeOf(d, p.placeId)?.apparatus?.brand, on = p.moves.filter(m => m.on !== false).map(bare); if (!on.length) { toast('동작을 하나 이상 넣어 주세요.'); return true; }
+      const t = new Date().toISOString(), plan = {moves: on.map(({on: _o, obs, ...m}) => m), items: P.planItemsFromMoves(on, br), note: p.note || '', send: p.send, savedAt: t, ...(p.send === 'now' ? {sentAt: t} : {})};
+      put({schedules: d.schedules.map(x => x.id === p.scheduleId ? {...x, plan: {...(x.plan || {}), ...plan}} : x)}); st.p = null; st.sheet = null; toast('계획을 저장했어요. 그날 레슨 노트에 미리 채워져요.'); render(); return true; }
+    if (has('c2Seqsave')) { const f = cur(), on = (f.moves || []).filter(m => m.on !== false); if (!on.length) { toast('동작을 하나 이상 넣어 주세요.'); return true; } st.sq = {id: '', title: '', moves: on.map(m => ({...bare(m), on: true, obs: ''})), mins: {}, len: 50, brand: D.placeOf(d, f.placeId)?.apparatus?.brand || '', back: st.sheet.kind, spEdit: -1}; f.spEdit = -1; open('seq'); return true; }
+    if (has('c2Seqedit')) { const tp = (d.templates || []).find(x => x.id === ds.c2Seqedit); st.sq = tp ? {id: tp.id, title: tp.title, moves: tp.moves.map(m => ({...m, on: true, obs: ''})), mins: {...(tp.mins || {})}, len: tp.len || 50, back: '', spEdit: -1} : {id: '', title: '', moves: [], mins: {}, len: 50, back: '', spEdit: -1}; open('seq'); return true; }
+    if (has('c2Seqtidy')) { const q = st.sq, br = q.brand || D.prefs2(d).places[0]?.apparatus?.brand; q.tidyFrom = P.springChanges(q.moves, br); q.tidyUndo = q.moves.map(m => ({...m})); q.moves = P.tidyOrder(q.moves.map(bare), br); q.spEdit = -1; render(); return true; }
+    if (has('c2Sequndo')) { if (st.sq?.tidyUndo) { st.sq.moves = st.sq.tidyUndo; st.sq.tidyUndo = null; render(); } return true; }
+    if (has('c2Seqdone')) { const q = st.sq, title = String(q.title || '').trim(), on = q.moves.filter(m => m.on !== false); if (!title) { document.getElementById('c2-seqname')?.focus(); toast('시퀀스 이름을 적어 주세요.'); return true; } if (!on.length) { toast('동작을 하나 이상 넣어 주세요.'); return true; }
+      const tp = {id: q.id || D.cid('t'), title, moves: on.map(({on: _o, obs, ...m}) => bare(m)), mins: q.mins || {}, len: q.len || 50};
+      put({templates: q.id ? (d.templates || []).map(x => x.id === q.id ? tp : x) : [...(d.templates || []), tp]}); st.sheet = q.back ? {kind: q.back} : null; st.sq = null; toast('시퀀스를 저장했어요.'); render(); return true; }
+    if (has('c2Seqdel')) { if (!st.sq.delArm) { st.sq.delArm = true; render(); return true; } put({templates: (d.templates || []).filter(x => x.id !== st.sq.id)}); st.sq = null; st.sheet = null; toast('시퀀스를 지웠어요.'); render(); return true; }
+    if (has('c2Say')) { st.f.say = !st.f.say; render(); if (st.f.say) setTimeout(() => { const el = document.getElementById('c2-say'); el?.scrollIntoView?.({block: 'center'}); el?.focus(); }, 60); return true; }
+    if (has('c2Saygo')) { const f = st.f, txt = String(f.sayText || '').trim(); if (!txt) { document.getElementById('c2-say')?.focus(); return true; }
+      const r = P.parseSpoken(txt, f, {brand: D.placeOf(d, f.placeId)?.apparatus?.brand || '', names: Object.fromEntries(f.clientIds.map(id => [id, d.clients.find(c => c.id === id)?.name || '']))});
+      f.sayUndo = {moves: f.moves.map(m => ({...m})), memo: f.memo || '', nextFocus: f.nextFocus || '', exceptions: {...f.exceptions}}; f.moves = r.moves; f.memo = r.memo; f.nextFocus = r.nextFocus; f.exceptions = r.exceptions; f.sayN = r.n; f.say = false; f.sayText = ''; f.spEdit = -1; render(); return true; }
+    if (has('c2Sayundo')) { const u = st.f?.sayUndo; if (u) { Object.assign(st.f, u, {sayUndo: null}); render(); } return true; }
     // 오늘·할 일
     if (has('c2Snooze')) { const p = d.prefs || {}; put({prefs: {...p, snooze: {...(p.snooze || {}), [ds.c2Snooze]: D.weekKey(today())}}}); toast('이번 주에는 숨겨요.'); render(); return true; }
     if (has('c2Todo')) { const [act, id, sid] = ds.c2Todo.split(':');
@@ -167,7 +199,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (has('c2Tab')) { st.tab = ds.c2Tab; st.more = false; render(); return true; }
     if (has('c2Moreflow')) { st.more = true; render(); return true; }
     if (has('c2Ledgerall')) { st.ledgerAll = true; render(); return true; }
-    if (has('c2Tplundo')) { if (st.f?.undoMoves) { st.f.moves = st.f.undoMoves; st.f.undoMoves = null; render(); } return true; }
+    if (has('c2Tplundo')) { const f = cur(); if (f?.undoMoves) { f.moves = f.undoMoves; f.undoMoves = null; render(); } return true; }
     if (has('c2Resolve')) { const [cId, pId, eId] = ds.c2Resolve.split(':'); put({clients: d.clients.map(c => c.id !== cId ? c : {...c, passes: D.passesOf(c).map(p => p.id !== pId ? p : {...p, log: p.log.map(e => e.id === eId ? {...e, resolvedAt: new Date().toISOString()} : e)})})}); toast('이의를 처리했어요. 차감을 바꾸려면 그 줄의 고치기를 눌러요.'); render(); return true; }
     if (has('c2Filter')) { st.filter = ds.c2Filter; render(); return true; }
     if (has('c2Newclient')) { open('client', {clientId: ''}); return true; }
@@ -229,7 +261,8 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
   // ---------- 입력·바꿈 ----------
   function input(t) {
     if (t?.matches?.('[data-c2-q]')) { st.q = t.value; const pos = t.selectionStart; render(); const n = document.querySelector('[data-c2-q]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } return true; }
-    if (t?.matches?.('[data-c2-tpl]') && t.value) { const tp = (data().templates || []).find(x => x.id === t.value); if (tp && st.f) { st.f.undoMoves = st.f.moves.map(m => ({...m})); const br = D.placeOf(data(), st.f.placeId)?.apparatus?.brand; st.f.moves = tp.moves.map(m => ({...m, on: true, obs: '', springs: D.normSprings(m.springs, br)})); st.f.from = tp.title; render(); } return true; }
+    if (t?.matches?.('[data-c2-tpl]') && t.value) { const tp = (data().templates || []).find(x => x.id === t.value), f = cur(); if (tp?.moves && f) { syncInputs(); f.undoMoves = f.moves.map(m => ({...m})); const br = D.placeOf(data(), f.placeId)?.apparatus?.brand; f.moves = tp.moves.map(m => ({...m, on: true, obs: '', springs: D.normSprings(m.springs, br)})); f.from = tp.title; f.spEdit = -1; render(); } return true; }
+    if (t?.matches?.('input[name="seqlen"],input[name="seqsec"],[data-c2-secmin]') && st.sq) { syncInputs(); if (!t.matches('[data-c2-secmin]')) render(); else { const el = document.querySelector('.c2-seq .c2-stat span'); if (el) el.textContent = `합계 ${P.SECS.reduce((a, k) => a + (Number(st.sq.mins?.[k]) || 0), 0)}분 / ${st.sq.len || 50}분`; } return true; }
     if (t?.matches?.('select[name="pl-brand"]')) { const box = t.closest('.c2-rule')?.querySelector('[data-c2-brandprev]'); if (box) box.innerHTML = D.springsOf(t.value).map(s => `<i style="background:${s.color}"></i>${s.name}`).join(' '); return true; }
     if (t?.matches?.('input[name="role"]') && demo()) { seed(t.value); st.open = ''; toast(t.value === 'pilates' ? '필라테스 강사 샘플로 바꿨어요.' : 'PT 트레이너 샘플로 바꿨어요.'); render(); return true; }
     return false;

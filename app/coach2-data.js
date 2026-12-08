@@ -156,6 +156,12 @@ export const monthCounts = (data, month) => {
 
 // ---------- 브리핑 ----------
 export const sessionsOf = (data, clientId) => (data.sessions || []).filter(s => !s.undone && (s.targets || []).some(t => t.clientId === clientId)).sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
+// 5.18.0 수업 전 브리핑: 회원이 혼자 한 운동 한 줄(회원이 '운동' 공유를 켰을 때만, 어제·오늘). 그림·숫자는 보내지 않는다.
+export function selfWorkLine(c, today = ymd()) {
+  if (!c?.shared?.scope?.workouts) return '';
+  const d = sharedDays(c).find(x => x.workout && x.date >= addDays(today, -1) && x.date <= today);
+  return d ? `${d.date === today ? '오늘' : '어제'} ${d.workout}` : '';
+}
 export function briefOf(data, x, today = ymd()) {
   const role = prefs2(data).role, ids = x.clientIds || [];
   const c = data.clients.find(y => y.id === ids[0]); if (!c) return [];
@@ -171,6 +177,7 @@ export function briefOf(data, x, today = ymd()) {
     const on = last.moves.filter(m => m.on !== false);
     out.push(['last', `지난 ${md(last.date)} · ${on.slice(0, 3).map(m => m.name).join('·')}${on.length > 3 ? ` 외 ${on.length - 3}` : ''}`]);
   }
+  if (role === 'pilates') for (const id of ids) { const m = data.clients.find(y => y.id === id), w = selfWorkLine(m, today); if (w) out.push(['self', ids.length > 1 ? `${m.name}: ${w}` : w]); }
   const warns = [];
   for (const id of ids) { const m = data.clients.find(y => y.id === id); if (!m) continue;
     const inj = (m.injuries || []).filter(i => !i.date || daysBetween(i.date, today) <= 180).slice(-1)[0];
@@ -244,6 +251,7 @@ export function prefillMoves(data, x) {
   const ids = x.clientIds || [];
   const ss = (data.sessions || []).filter(s => !s.undone && s.moves?.length && s.placeId === x.placeId && (s.targets || []).some(t => ids.includes(t.clientId))).sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
   const brand = placeOf(data, x.placeId)?.apparatus?.brand;
+  /* 5.18.0 필라테스의 '계획' = 다음 레슨 노트 미리 채우기 */ if (x.plan?.moves?.length) return {moves: x.plan.moves.map(m => ({name: m.name, apparatus: m.apparatus || '리포머', on: true, obs: '', springs: normSprings(m.springs, brand)})), from: '수업 계획', exceptions: {...(ss[0]?.exceptions || {})}};
   if (ss[0]) return {moves: ss[0].moves.map(m => ({...m, on: m.on !== false, obs: '', springs: normSprings(m.springs, brand)})), from: `지난 ${md(ss[0].date)}`, exceptions: {...(ss[0].exceptions || {})}};
   const c = data.clients.find(y => y.id === ids[0]);
   const t = (data.templates || []).find(t => c?.level && t.title.startsWith(c.level)) || (data.templates || [])[0];

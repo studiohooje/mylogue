@@ -1,7 +1,8 @@
 // 코치로그 v2 창(시트): 끝내기·기록·컨디션·예약·회원·수강권·변화 리포트·회원 화면 미리보기.
 import * as D from './coach2-data.js';
 import {esc, tip, whoLine, fmtWon} from './coach2-ui.js';
-import {MOVES, AREAS} from './pilates.js';
+import {ALL_MOVES, AREAS} from './pilates.js';
+import * as P from './pilates-coach.js';
 import {qrSVG} from './coach.js';
 
 export const sheet = (title, inner, cls = '') => `<div class="modal-backdrop quick-palette coach-sheet c2-sheet ${cls}" data-c2-bg><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><h2>${esc(title)}</h2><button type="button" class="close" data-c2-close aria-label="닫기">✕</button></div><div class="cs-body">${inner}</div></div></div>`;
@@ -43,20 +44,63 @@ export function recordPT(f) {
 }
 
 // ---------- 레슨 노트(필라테스) ----------
+// 레슨 노트·수업 계획·시퀀스가 같이 쓰는 동작 줄(5.18.0)
+function mvRows(f, brand, tail, {marks = false} = {}) {
+  const sp = D.springsOf(brand), mk = marks ? P.changeMarks(f.moves, brand) : [];
+  return (f.moves || []).map((m, i) => `<div class="c2-mvrow${m.on === false ? ' off' : ''}${m.chg || m.moved ? ' chg' : ''}" data-mv="${i}"><button type="button" class="c2-mvname" data-c2-mv="${i}" aria-pressed="${m.on !== false}"><i class="c2-check" aria-hidden="true">${m.on === false ? '' : '✓'}</i>${esc(m.name)}${m.isNew ? '<em class="c2-tag">새로</em>' : ''}${m.why ? `<em class="c2-tag">${esc(m.why)}</em>` : ''}${mk[i] ? '<i class="c2-dot" title="스프링 바꾸기"></i>' : ''}</button>
+   <button type="button" class="c2-spr${f.spEdit === i ? ' on' : ''}" data-c2-spedit="${i}">${f.spEdit === i ? '닫기' : esc((m.apparatus || '리포머') === '리포머' ? D.springText(m.springs, brand) : m.apparatus)}</button>
+   ${tail(m, i)}</div>
+   ${f.spEdit === i ? `<div class="c2-spedit">${sp.map(s => { const n = D.normSprings(m.springs, brand).find(x => x.id === s.id)?.n || 0; return `<span><i style="background:${s.color}"></i>${esc(s.name)}<button type="button" data-c2-sp="${i}:${s.id}:-1" aria-label="${esc(s.name)} 빼기">−</button><b>${n}</b><button type="button" data-c2-sp="${i}:${s.id}:1" aria-label="${esc(s.name)} 더하기">+</button></span>`; }).join('')}</div>` : ''}`);
+}
+const addRow = () => `<div class="c2-addrow"><input id="c2-mvname" aria-label="동작 더하기" list="c2-mvlist" placeholder="동작 더하기" autocomplete="off"><datalist id="c2-mvlist">${ALL_MOVES.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button type="button" class="cl-ghost" data-c2-mvadd>더하기</button></div>`;
+const seqOpts = data => (data.templates || []).filter(t => t.moves?.length).map(t => `<option value="${t.id}">${esc(t.title)}</option>`).join('');
+const brandOf = (data, placeId) => D.placeOf(data, placeId)?.apparatus?.brand || '밸런스드 바디';
+
 export function recordPilates(data, f) {
-  const pl = D.placeOf(data, f.placeId), brand = pl?.apparatus?.brand || '밸런스드 바디', sp = D.springsOf(brand);
-  const ids = f.clientIds || [];
-  const rows = (f.moves || []).map((m, i) => `<div class="c2-mvrow${m.on === false ? ' off' : ''}"><button type="button" class="c2-mvname" data-c2-mv="${i}" aria-pressed="${m.on !== false}"><i class="c2-check" aria-hidden="true">${m.on === false ? '' : '✓'}</i>${esc(m.name)}</button>
-   <button type="button" class="c2-spr${f.spEdit === i ? ' on' : ''}" data-c2-spedit="${i}">${f.spEdit === i ? '닫기' : esc(D.springText(m.springs, brand))}</button>
-   <button type="button" class="c2-obs ${m.obs ? 'on' : ''}" data-c2-obs="${i}">${esc(m.obs || '관찰')}</button></div>
-   ${f.spEdit === i ? `<div class="c2-spedit">${sp.map(s => { const n = D.normSprings(m.springs, brand).find(x => x.id === s.id)?.n || 0; return `<span><i style="background:${s.color}"></i>${esc(s.name)}<button type="button" data-c2-sp="${i}:${s.id}:-1" aria-label="${esc(s.name)} 빼기">−</button><b>${n}</b><button type="button" data-c2-sp="${i}:${s.id}:1" aria-label="${esc(s.name)} 더하기">+</button></span>`; }).join('')}</div>` : ''}`).join('');
-  const tpls = (data.templates || []).map(t => `<option value="${t.id}">${esc(t.title)}</option>`).join('');
+  const brand = brandOf(data, f.placeId), ids = f.clientIds || [];
+  const rows = mvRows(f, brand, (m, i) => `<button type="button" class="c2-obs ${m.obs ? 'on' : ''}" data-c2-obs="${i}">${esc(m.obs || '관찰')}</button>`).join('');
   const exc = ids.length > 1 ? `<p class="c2-sub">회원별 예외</p>${ids.map(id => `<label class="c2-exc"><span>${esc(nm(data, id))}</span><input data-c2-exc="${id}" value="${esc(f.exceptions?.[id] || '')}" placeholder="예: 풋워크 스프링 하나 덜" autocomplete="off"></label>`).join('')}` : '';
-  return sheet(`레슨 노트 · ${esc(f.title || '')}`, `<div class="c2-tpl"><select data-c2-tpl aria-label="시퀀스 불러오기"><option value="">시퀀스 불러오기</option>${tpls}</select>${f.undoMoves ? '<button type="button" class="text-button" data-c2-tplundo>되돌리기</button>' : ''}</div>
+  return sheet(`레슨 노트 · ${esc(f.title || '')}`, `<div class="c2-tpl"><select data-c2-tpl aria-label="시퀀스 불러오기"><option value="">시퀀스 불러오기</option>${seqOpts(data)}</select>${f.undoMoves ? '<button type="button" class="text-button" data-c2-tplundo>되돌리기</button>' : ''}<button type="button" class="text-button" data-c2-seqsave>시퀀스로 저장</button></div>
+  ${f.sayUndo ? `<p class="c2-said">말한 대로 ${f.sayN}곳 고쳤어요<button type="button" class="text-button" data-c2-sayundo>되돌리기</button></p>` : ''}
   <div class="c2-mvs">${rows || '<p class="c2-empty">동작이 없어요</p>'}</div>
-  <div class="c2-addrow"><input id="c2-mvname" aria-label="동작 더하기" list="c2-mvlist" placeholder="동작 더하기" autocomplete="off"><datalist id="c2-mvlist">${(MOVES['리포머'] || []).concat(MOVES['매트'] || []).slice(0, 80).map(n => `<option value="${esc(n)}">`).join('')}</datalist><button type="button" class="cl-ghost" data-c2-mvadd>더하기</button></div>
+  ${addRow()}
   ${exc}<label class="field">수업 메모(큐잉·핸즈온)<textarea id="c2-memo" rows="2" maxlength="300">${esc(f.memo || '')}</textarea></label>
-  <button type="button" class="cl-go c2-wide" data-c2-recdone>끝내기로</button>`, 'c2-rec');
+  ${f.say ? `<div class="c2-say"><textarea id="c2-say" rows="3" maxlength="600" aria-label="말로 남기기" placeholder="달라진 것만 말해요 · 키보드의 마이크를 눌러요">${esc(f.sayText || '')}</textarea><div class="c2-two"><button type="button" class="cl-ghost" data-c2-say>닫기</button><button type="button" class="cl-go" data-c2-saygo>정리하기</button></div></div>`
+   : '<div class="c2-recbar"><button type="button" class="cl-ghost" data-c2-say>말로 남기기</button><button type="button" class="cl-go" data-c2-recdone>끝내기로</button></div>'}`, 'c2-rec');
+}
+
+// ---------- 수업 계획(필라테스): 다음 레슨 노트를 미리 채워 둔다 ----------
+export function planPilates(data, p) {
+  const brand = brandOf(data, p.placeId), ids = p.clientIds || [], c = data.clients.find(x => x.id === ids[0]);
+  const rows = mvRows(p, brand, (m, i) => `<button type="button" class="c2-up" data-c2-mvup="${i}"${i === 0 ? ' disabled' : ''} aria-label="위로">↑</button>`, {marks: true}).join('');
+  const on = (p.moves || []).filter(m => m.on !== false);
+  const send = [['now', '지금'], ['dayBefore', '하루 전'], ['hoursBefore', 'N시간 전'], ['manual', '직접 보낼게요'], ['none', '안 보냄']];
+  return sheet(`수업 계획 · ${esc(ids.length > 1 ? whoLine(data, p) : c?.name || '')}`, `<div class="cl-band" style="margin:0"><span class="cl-av" style="background:#ffb36b">${esc(String(c?.name || '회')[0])}</span><div class="cl-band-t"><b>${esc(D.md(p.date))} ${esc(p.time || '')} · ${esc(p.title || '수업')}</b><small>${esc(ids.length === 1 ? c?.goal || '' : `${ids.length}명`)}</small></div></div>
+  <p class="c2-sub">다음 수업 제안${p.from ? ` <small>${esc(p.from)}</small>` : ''}${tip(p.group ? '그룹 수업은 회원별 표시 없이 지난 수업·시퀀스 그대로 가져와요.' : '지난 수업의 관찰과 회원 목표로 표시를 붙여요. 표시는 코치만 보고, 스프링은 앱이 바꾸지 않아요.')}</p>
+  <div class="c2-tpl"><select data-c2-tpl aria-label="시퀀스 불러오기"><option value="">시퀀스 불러오기</option>${seqOpts(data)}</select>${p.undoMoves ? '<button type="button" class="text-button" data-c2-tplundo>되돌리기</button>' : ''}<button type="button" class="text-button" data-c2-pvar${p.variants > 1 ? '' : ' disabled'}>다른 안</button></div>
+  <div class="c2-mvs">${rows || '<p class="c2-empty">동작이 없어요</p>'}</div>
+  ${addRow()}
+  <p class="c2-grey c2-stat">${on.length}동작 · 스프링 바꾸기 ${P.springChanges(p.moves, brand)}번</p>
+  <label class="field">회원에게 한마디<input id="c2-pnote" maxlength="200" value="${esc(p.note || '')}" autocomplete="off"></label>
+  <label class="field">회원에게 보내기<select id="c2-psend">${send.map(([v, l]) => `<option value="${v}" ${p.send === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+  <div class="c2-two c2-sticky"><button type="button" class="cl-ghost" data-c2-seqsave>시퀀스로 저장</button><button type="button" class="cl-go" data-c2-psave>저장</button></div>`, 'c2-rec c2-pplan');
+}
+
+// ---------- 시퀀스 짜기: 웜업 · 메인 · 마무리 ----------
+export function seqSheet(data, q) {
+  const brand = q.brand || brandOf(data, D.prefs2(data).places[0]?.id);
+  const all = mvRows(q, brand, (m, i) => `<button type="button" class="c2-up" data-c2-mvsec="${i}" aria-label="칸 바꾸기">${esc((P.SECS.includes(m.sec) ? m.sec : '메인')[0])}</button><button type="button" class="c2-up" data-c2-mvup="${i}" aria-label="위로">↑</button>`, {marks: true});
+  const secs = P.SECS.map(sec => { const idx = (q.moves || []).map((m, i) => (P.SECS.includes(m.sec) ? m.sec : '메인') === sec ? i : -1).filter(i => i >= 0);
+    return `<p class="c2-sub c2-sech"><span>${sec}</span><label><input data-c2-secmin="${sec}" inputmode="numeric" maxlength="2" value="${esc(q.mins?.[sec] ?? '')}" aria-label="${sec} 시간">분</label></p>${idx.map(i => all[i]).join('') || '<p class="c2-empty">동작이 없어요</p>'}`; }).join('');
+  const sum = P.SECS.reduce((a, k) => a + (Number(q.mins?.[k]) || 0), 0), len = Number(q.len) || 50;
+  return sheet(q.id ? '시퀀스 고치기' : '새 시퀀스', `<label class="field">이름<input id="c2-seqname" maxlength="30" value="${esc(q.title || '')}" placeholder="예: 허리 편하게 · 중급" autocomplete="off"></label>
+  <div class="c2-seqlen"><span class="c2-grey">수업 시간</span><div class="c2-seg2">${[30, 50].map(v => `<label><input type="radio" name="seqlen" value="${v}" ${len === v ? 'checked' : ''}><span>${v}분</span></label>`).join('')}</div></div>
+  ${q.tidyUndo ? `<p class="c2-said">스프링 바꾸기 ${q.tidyFrom} → ${P.springChanges(q.moves, brand)}번<button type="button" class="text-button" data-c2-sequndo>되돌리기</button></p>` : ''}
+  <div class="c2-mvs">${secs}</div>
+  <div class="c2-seqadd"><div class="c2-seg2">${P.SECS.map(k => `<label><input type="radio" name="seqsec" value="${k}" ${(q.addSec || '메인') === k ? 'checked' : ''}><span>${k}</span></label>`).join('')}</div>${addRow()}</div>
+  <p class="c2-grey c2-stat${sum > len ? ' over' : ''}"><span>합계 ${sum}분 / ${len}분</span><span>스프링 바꾸기 ${P.springChanges(q.moves, brand)}번</span></p>
+  <div class="c2-two c2-sticky"><button type="button" class="cl-ghost" data-c2-seqtidy>순서 다듬기</button><button type="button" class="cl-go" data-c2-seqdone>저장</button></div>
+  ${q.id ? `<button type="button" class="text-button c2-seqdel" data-c2-seqdel>${q.delArm ? '다시 누르면 지워요' : '시퀀스 지우기'}</button>` : ''}`, 'c2-rec c2-seq');
 }
 
 // ---------- 수업 전 컨디션 ----------
@@ -71,7 +115,7 @@ export function condSheet(data, f, role) {
 
 // ---------- 일정 한 칸 ----------
 export function slotSheet(data, x, now) {
-  const ended = D.endOf(x) <= now, today = D.ymd(now);
+  const ended = D.endOf(x) <= now, today = D.ymd(now), role = D.prefs2(data).role;
   const ids = x.clientIds || [];
   const linkedAsk = ids.some(id => data.clients.find(c => c.id === id)?.linked) && D.placeOf(data, x.placeId)?.directMsg !== false;
   const d = String(x.startAt).slice(0, 10), t = String(x.startAt).slice(11, 16);
@@ -80,7 +124,7 @@ export function slotSheet(data, x, now) {
   if (x.status === 'done') { const s = (data.sessions || []).find(y => y.id === x.sessionId); return sheet(whoLine(data, x), `<p>${D.md(d)} ${t} · 끝냄</p>${s && s.finishedAt && D.ymd(new Date(s.finishedAt)) === today ? `<button type="button" class="cl-ghost c2-wide" data-c2-undo="${s.id}">되돌리기</button>` : ''}`); }
   const reply = x.reply?.state === 'change' ? `<p class="c2-warnline">회원 요청: ${esc(x.reply.wish || '시간 변경')}</p>` : '';
   return sheet(whoLine(data, x), `<p class="c2-fsum">${D.md(d)} (${D.wd(d)}) ${t} · ${esc(x.title || '')}</p>${reply}
-  ${ended ? `<button type="button" class="cl-go c2-big" data-c2-finish="${x.id}">끝내기</button>` : `<div class="cl-btns"><button type="button" class="cl-go" data-c2-start="${x.id}">수업 시작</button><button type="button" class="cl-ghost" data-coach-plan="sched:${x.id}">계획</button></div>`}
+  ${ended ? `<button type="button" class="cl-go c2-big" data-c2-finish="${x.id}">끝내기</button>` : `<div class="cl-btns"><button type="button" class="cl-go" data-c2-start="${x.id}">수업 시작</button><button type="button" class="cl-ghost" ${role === 'pilates' ? `data-c2-pplan="${x.id}"` : `data-coach-plan="sched:${x.id}"`}>계획</button></div>`}
   ${!ended ? `<p class="c2-sub">시간 바꾸기</p><div class="c2-qchips"><button type="button" class="chip" data-c2-move="${x.id}|${shift(1, 0)}">다음 날 같은 시간</button><button type="button" class="chip" data-c2-move="${x.id}|${shift(0, 60)}">1시간 뒤</button><button type="button" class="chip" data-c2-move="${x.id}|${shift(0, -60)}">1시간 앞</button><button type="button" class="chip" data-c2-move="${x.id}|${shift(7, 0)}">다음 주</button></div>
   ${x.reply?.state ? '' : `<div class="c2-qchips">${linkedAsk ? '' : `<button type="button" class="chip" data-c2-kakao="${x.id}">카톡으로 확인함</button>`}</div>`}
   <button type="button" class="text-button c2-danger" data-c2-cancel="${x.id}">수업 취소</button>` : ''}`);

@@ -4070,3 +4070,32 @@ html.coach-theme .ask-box{background:#2a1c20;border-color:#7a4a44}
 .muscle-board .mr-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .muscle-board .mr-dot.o{background:#ff8a5c}.muscle-board .mr-dot.b{background:#4da6ff}.muscle-board .mr-dot.r{background:#2f5560;box-shadow:0 0 0 1.5px #8ce4e0}
 @media(max-width:650px){.muscle-board .mb-body{flex-direction:column;align-items:stretch}.muscle-board .mb-figs{justify-content:center}.muscle-board .mb-figs svg.anatomy-map{height:220px}}
+
+/* ===== 5.18.0 필라테스 강사: 수업 계획(제안) · 시퀀스 짜기 · 말로 남기기 ===== */
+.c2-mvrow.chg{box-shadow:inset 3px 0 0 #ff8a5c;padding-left:8px}
+.c2-mvname{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.c2-tag{font-style:normal;font-size:12px;font-weight:700;line-height:20px;padding:0 7px;border-radius:999px;background:#f2a98a26;color:#f6c3ab;white-space:nowrap}
+.c2-dot{width:6px;height:6px;border-radius:50%;background:#ff8a5c;flex:none}
+.c2-up{min-width:36px;min-height:36px;border-radius:10px;border:1px solid #ffffff24;background:none;color:#cfdbe7;font:inherit;font-size:13px}
+.c2-up:disabled{opacity:.35}
+.c2-pplan .c2-mvrow,.c2-seq .c2-mvrow{grid-template-columns:1fr auto auto}
+.c2-seq .c2-mvrow{grid-template-columns:1fr auto auto auto}
+.c2-said{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:8px 12px;border-radius:12px;border:1px solid #f2a98a55;background:#f2a98a14;font-size:14px}
+.c2-recbar{display:grid;grid-template-columns:auto 1fr;gap:8px;position:sticky;bottom:0;box-shadow:0 -10px 20px #1a12105c}
+.c2-recbar button{min-height:48px}
+.c2-say{display:grid;gap:8px;padding:10px;border-radius:14px;border:1px solid #f2a98a55;background:#f2a98a0f}
+.c2-say textarea{width:100%;font-size:16px;border-radius:12px;border:1px solid #ffffff1f;background:#ffffff08;color:inherit;padding:10px 12px}
+.c2-stat{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.c2-stat.over span:first-child{color:#f6c3ab}
+.c2-sech{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.c2-sech label{display:inline-flex;align-items:center;gap:4px;font-weight:400}
+.c2-sech input{width:52px;min-height:36px;font-size:16px;text-align:right;border-radius:10px;border:1px solid #ffffff1f;background:#ffffff08;color:inherit;padding:0 8px;font-variant-numeric:tabular-nums}
+.c2-seqlen{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.c2-seqadd{display:grid;gap:8px;margin-top:12px}
+.c2-seqlist{display:grid;gap:8px;margin-bottom:8px}
+.c2-seqlist button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;text-align:left}
+.c2-seqlist small{color:#a9bbce}
+.c2-seqdel{display:block;margin:10px auto 0}
+.c2-tpl{flex-wrap:wrap}.c2-tpl select{min-width:140px}
+.c2-pplan .c2-two,.c2-seq .c2-two{margin-top:10px}
+.c2-recbar,.c2-pplan .c2-two.c2-sticky,.c2-seq .c2-two.c2-sticky{background:#25181e;padding:8px 0 4px;margin-top:8px;z-index:1}
