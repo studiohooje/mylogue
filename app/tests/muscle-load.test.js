@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {MUSCLES, sharesOf, variantGroups, cleanVariant, setDose, muscleState, recoveryLeft, personFactor, muscleWords, targetsOf} from '../muscle-load.js';
+import {MUSCLE_SHARES} from '../muscle-shares-data.js';
+import {EXERCISE_CATALOG} from '../catalog.js';
+
+const set = (weight, reps, o = {}) => ({weight, reps, unit: 'kg', type: '본세트', completed: true, ...o});
+const ex = (name, sets, o = {}) => ({name, exerciseId: `exercise:${name}`, kind: 'strength', sets, ...o});
+const wk = (date, exercises) => ({id: date, date, exercises, loggedAt: ''});
+
+test('비율표: 근력 종목 전부, 근육 16개 안, 최댓값 1', () => {
+  for (const c of EXERCISE_CATALOG.filter(x => x.kind === 'strength')) {
+    const s = MUSCLE_SHARES[c.id];
+    assert.ok(s, `${c.id} 비율 없음`);
+    assert.equal(Math.max(...Object.values(s)), 1, c.id);
+    for (const [m, v] of Object.entries(s)) { assert.ok(MUSCLES.includes(m), `${c.id} ${m}`); assert.ok(v >= .15 && v <= 1); }
+  }
+});
+test('등은 광배·상부 등으로 나뉜다', () => {
+  assert.equal(sharesOf(ex('랫풀다운', [])).lats, 1);
+  assert.equal(sharesOf(ex('시티드 케이블 로우', [])).upperBack, 1);
+  // 도감에 없는 옛 기록(back)도 나뉜다
+  const old = sharesOf({name: '내 로우', primaryMuscleIds: ['back'], secondaryMuscleIds: ['biceps']});
+  assert.ok(old.lats && old.upperBack && old.biceps < old.upperBack);
+});
+test('방식: 머신·케이블만, 고르면 비율이 바뀐다. 이미 방식 묶음에 있는 그립은 다시 묻지 않는다', () => {
+  assert.equal(variantGroups(ex('벤치프레스', [])).length, 0);
+  assert.equal(variantGroups(ex('랫풀다운', [])).some(g => /그립|잡는/.test(g.dim)), false, '랫풀다운은 와이드·클로즈·언더가 이미 따로 된 종목');
+  const row = ex('시티드 로우 머신', []);
+  assert.ok(variantGroups(row).length >= 2);
+  assert.ok(sharesOf(row, 'under').biceps > sharesOf(row).biceps);
+  assert.ok(sharesOf(row, 'wide').biceps < sharesOf(row).biceps);
+  assert.equal(cleanVariant('wide+narrow+under+이상한값', row), 'narrow+under');
+  assert.equal(cleanVariant('wide', ex('벤치프레스', [])), '');
+  const lp = ex('레그 프레스', []);
+  assert.ok(sharesOf(lp, 'feetHigh').glutes > sharesOf(lp).glutes);
+});
+test('세트 강도: 웜업은 작게, 최고 기록에 가까울수록 크게', () => {
+  assert.equal(setDose(set(20, 10, {type: '웜업'}), 100), .15);
+  assert.ok(setDose(set(60, 10), 80) > setDose(set(40, 10), 80));
+  assert.equal(setDose(set(60, 10, {completed: false}), 80), 0);
+});
+test('상태: 한 날은 주황, 다음 날은 파랑, 며칠 지나면 준비됨', () => {
+  const db = {workouts: [wk('2026-12-01', [ex('랫풀다운', [set(50, 10), set(50, 10), set(50, 10), set(50, 10), set(50, 10)])])], settings: {}};
+  const d0 = muscleState(db, '2026-12-01');
+  assert.equal(d0.state.lats, 'use1');
+  assert.equal(d0.state.biceps, 'use2', '조금 개입한 근육은 연하게');
+  const d1 = muscleState(db, '2026-12-02', '2026-12-02T12:00:00');
+  assert.ok(['rec1', 'rec2'].includes(d1.state.lats));
+  const d7 = muscleState(db, '2026-12-08', '2026-12-08T12:00:00');
+  assert.equal(d7.state.lats, 'ready');
+  assert.ok(d7.ready.includes('biceps'), '준비된 부위는 전부');
+  assert.equal(d7.state.quads, undefined, '한 적 없는 부위는 표시 없음');
+  assert.equal(d7.info.lats.items[0].name, '랫풀다운');
+  assert.ok(recoveryLeft(db, '2026-12-02', '2026-12-02T12:00:00').back > 0);
+});
+test('가볍게 조금만 쓴 근육은 빨리 준비된다', () => {
+  const db = {workouts: [wk('2026-12-01', [ex('랫풀다운', [set(50, 10), set(50, 10), set(50, 10), set(50, 10), set(50, 10)])])], settings: {}};
+  const s = muscleState(db, '2026-12-03', '2026-12-03T08:00:00');
+  assert.ok((s.fatigue.forearms || 0) < (s.fatigue.lats || 0));
+});
+test('필라테스(가): 한 날 연한 주황, 다음 날만 연한 파랑', () => {
+  const db = {workouts: [wk('2026-12-05', [{name: '필라테스', kind: 'cardio', part: '필라테스', durationMin: 50, sets: []}])], settings: {}};
+  assert.equal(muscleState(db, '2026-12-05').state.abs, 'use2');
+  assert.equal(muscleState(db, '2026-12-06', '2026-12-06T12:00:00').state.abs, 'rec2');
+  assert.equal(muscleState(db, '2026-12-07', '2026-12-07T12:00:00').state.abs, 'ready');
+});
+test('사람 보정: 나이는 길게, 여성은 조금 짧게, 없으면 1', () => {
+  assert.equal(personFactor({}), 1);
+  assert.ok(personFactor({age: 56}) > personFactor({age: 26}));
+  assert.ok(personFactor({ageBand: '50'}) > personFactor({ageBand: '20'}), '가입 때 고른 나이대');
+  assert.ok(personFactor({sex: 'female'}) < 1);
+});
+test('글로 묶기와 그림용 타깃', () => {
+  assert.deepEqual(muscleWords(['lats', 'upperBack', 'biceps']), ['등', '이두']);
+  assert.deepEqual(muscleWords(['quads', 'glutes', 'hamstrings']), ['하체']);
+  assert.ok(targetsOf(ex('벤치프레스', [])).primary.includes('chest'));
+});
+
+test('방식 칸: 기록에 남고, 이 종목에 없는 값은 버리고, 방식마다 무게를 따로 기억한다', async () => {
+  const {cleanWorkout} = await import('../domain.js');
+  const {lastSession, quickWorkoutRecord} = await import('../quick-entry.js');
+  const {prefillFor, variantNow} = await import('../set-prefill.js');
+  const mk = (date, variant, weight) => cleanWorkout({date, exercises: [{name: '시티드 로우 머신', exerciseId: 'exercise:시티드 로우 머신', variant, sets: [{weight, reps: 10}]}]});
+  const a = mk('2026-12-01', 'wide', 40), b = mk('2026-12-02', 'under+이상한값', 55), c = mk('2026-12-03', '', 50);
+  assert.equal(a.exercises[0].variant, 'wide');
+  assert.equal(b.exercises[0].variant, 'under');
+  assert.equal(c.exercises[0].variant, undefined, '안 고르면 칸 자체가 없다(옛 기록과 같은 모양)');
+  assert.equal(cleanWorkout({date: '2026-12-01', exercises: [{name: '벤치프레스', variant: 'wide', sets: [{weight: 60, reps: 5}]}]}).exercises[0].variant, undefined, '프리웨이트는 방식 칸 없음');
+  const db = {workouts: [a, b, c], machines: [], settings: {}};
+  const s = {date: '2026-12-08', exerciseId: 'exercise:시티드 로우 머신', machineId: '', sets: [], workoutId: null};
+  assert.equal(variantNow(s, db), '', '마지막에 한 방식(기본)');
+  assert.equal(lastSession(db, s).sets[0].weight, 50);
+  const wide = {...s, variants: {'exercise:시티드 로우 머신|': 'wide'}};
+  assert.equal(lastSession(db, wide).sets[0].weight, 40);
+  assert.equal(prefillFor(wide, db, {lastSession}).weight, 40);
+  assert.equal(lastSession(db, {...s, variants: {'exercise:시티드 로우 머신|': 'narrow'}}), null, '처음 하는 방식은 지난 기록 없음');
+  // 한 번의 운동에서 방식을 바꾸면 종목이 둘로 나뉘어 저장된다
+  const item = {exerciseId: 'exercise:시티드 로우 머신', machineId: '', exercise: {name: '시티드 로우 머신', kind: 'strength'}, unit: 'kg', reps: 10, completedAt: '2026-12-08T10:00'};
+  const rec = quickWorkoutRecord({...s, gymName: '', title: '', sets: [{...item, id: '1', weight: 40, variant: 'wide'}, {...item, id: '2', weight: 55, variant: 'under'}]}, db);
+  assert.deepEqual(rec.exercises.map(e => e.variant), ['wide', 'under']);
+});
+
+test('가입 문답: 성별·나이대는 선택 — 안 골라도 끝나고, 고르면 저장된다', async () => {
+  const P = await import('../prefs.js');
+  const {emptyDB} = await import('../domain.js');
+  for (const k of ['sex', 'ageBand']) { const q = P.QUESTIONS.find(x => x.key === k); assert.ok(q.optional && /선택 입력/.test(q.s)); }
+  const st = P.newOnboarding(emptyDB());
+  assert.equal(st.answers.sex, null);
+  const none = P.finishOnboarding(emptyDB(), st.answers);
+  assert.equal(P.prefsOf(none).onboarded, true);assert.equal(none.settings.nutritionProfile.sex, undefined);
+  const some = P.finishOnboarding(emptyDB(), {...st.answers, sex: 'female', ageBand: '40'});
+  assert.equal(some.settings.nutritionProfile.sex, 'female');assert.equal(P.prefsOf(some).ageBand, '40');
+});

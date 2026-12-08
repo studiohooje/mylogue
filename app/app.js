@@ -354,7 +354,7 @@ $s.root.addEventListener('input',event=>{if(event.target.id==='ss-name-input'&&$
 $s.root.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.classList?.contains('brand-home')){event.preventDefault();event.target.click()}});
 /* 2026-11-28 대표님: 입력이 끝나면(확인 키·결과 고르기·빈 곳 누르기) 폰 키보드를 닫는다 */try{installKeyboardClose(document)}catch{}
 // 3.11.0 팝업 바깥(어두운 배경)을 누르면 닫기. 작성 중인 내용이 있으면 먼저 묻는다.
-$s.root.addEventListener('input',event=>{const t=event.target;if(t.closest?.('.sheet')&&t.id!=='pf-photo'&&!/^chat-/.test(t.id||'')&&t.type!=='search'&&!/search/i.test(t.id||'')&&/* 5.16.5 대표님: 설정 창의 스위치·고르기는 누르는 순간 저장되는데(저장 버튼 없음) 닫을 때 '저장되지 않았어요'가 떴다 — 저장 버튼이 있는 양식 안에서만 */!(t.closest('.set-pop')&&!t.closest('form'))){$s.sheetDirty=true;$s.dirtyModal=$s.modal}},true);
+$s.root.addEventListener('input',event=>{const t=event.target;if(t.closest?.('.sheet')&&t.id!=='pf-photo'&&!/^chat-/.test(t.id||'')&&t.type!=='search'&&!/search/i.test(t.id||'')&&/* 5.16.5 대표님: 설정 창의 스위치·고르기는 누르는 순간 저장되는데(저장 버튼 없음) 닫을 때 '저장되지 않았어요'가 떴다 — 저장 버튼이 있는 양식 안에서만 */!(t.closest('.set-pop')&&!t.closest('form')&&/* 글로 적는 칸(가져오기 붙여 넣기 등)은 그대로 지킨다 */(t.tagName==='SELECT'||/^(checkbox|radio|range|time)$/.test(t.type||'')))){$s.sheetDirty=true;$s.dirtyModal=$s.modal}},true);
 // 3.16.3 종을 눌러 연 알림은 바깥을 누르면 닫힌다(자동으로 뜬 중요한 알림은 '나중에 확인'으로만 닫힘). 누른 곳의 원래 동작은 그대로 한다.
 $s.root.addEventListener('click',event=>{if(!closesOnOutside($s.adminState,event.target))return;$s.adminState.open=false;$s.adminState.via='';document.querySelector('.admin-panel')?.remove()},true);
 // 4.2.1 입력칸에서 드래그해 바깥에서 손을 떼도 창이 닫히지 않게: 누른 곳과 뗀 곳이 모두 바깥(배경)일 때만 닫는다
@@ -484,6 +484,7 @@ globalThis.__mylogueRecordTools={admin:()=>isCatalogAdmin(cloudState.user),backu
 $f.openGymPick=(name,key='')=>{if(cloudState.approval!=='approved')throw Error('로그인하고 승인된 뒤에 헬스장 머신을 등록할 수 있어요.');$s.gymPick=newGymPicker($s.sharedCatalog,$s.db.settings,name,key);$s.gymPick.newModels=new Map();$s.modal='gym-machines';render()};
 $s.root.addEventListener('click',async event=>{
  if($s.wmenu&&!event.target.closest?.('.wmenu-wrap')&&!event.target.closest?.('[data-qw]')){/* 2026-11-27 대표님: ⋯ 메뉴는 빈 곳을 눌러도 닫힘(버튼 아닌 곳을 누르면 메뉴 처리까지 안 가서 남아 있었음) */$s.wmenu=null;render()}
+ if($s.dbOpen&&!event.target.closest?.('.db-wrap')){/* 날짜 달력을 연 채 다른 버튼을 누르면 달력이 새 창 위에 남던 것 */$s.dbOpen=false;render()}
  if(handleWhenClick(event.target))return;
  {const tg=event.target.closest?.('.m-tag'),mm=tg?.querySelector?.('.m-more');if(mm){/* 2026-11-27 기구 전체 이름: 제조사 이름이나 '…'을 누르면 펼치고 다시 누르면 닫음. 카드는 고르지 않음. 칸이 넘침을 숨겨 안에 두면 잘려서 화면 맨 위층에 띄운다 */toggleMachinePop(mm);return}closeMachinePop()}
  {const wm=event.target.closest?.('[data-wl-more]');if(wm?.dataset?.wlMore){/* 5.4.6 홈 운동 칸 요일별 부위 '…' 펼치기(칸 전체를 눌러 이동하지 않게) */toggleWeekPart(wm.dataset.wlMore);render();return}}

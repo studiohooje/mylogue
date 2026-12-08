@@ -1,5 +1,7 @@
 // 4.16.0 운동 화면 개선(대표님 2026-11-23): 점수 없이 '운동했다'를 칭찬하고, 내 기록을 눈으로 구경하게 한다.
 // 원칙: 무게·세트로 점수를 매기지 않는다. 링은 '이번 주 운동한 날 / 주간 횟수' 하나. 재촉·비교 없음. 과하게 하면 쉬라고 말한다.
+import {muscleState, MUSCLE_NAMES} from './muscle-load.js';
+import {anatomySvg} from './exercise-ui.js';
 import {partOf, oneSide, sideLabel} from './body-part.js';
 import {workoutTotals, setWeightKg, estimate1RM} from './domain.js';
 import {exArtHTML} from './exercise-art-ui.js';
@@ -45,10 +47,17 @@ export function recovery(db, date) {
   }
   return PART_ORDER.map(p => { const d = last[p]; const ago = d ? Math.round((toD(date) - toD(d)) / DAY) : null; return {part: p, ago, sets: sets[p] || 0, state: ago == null ? 'none' : ago <= 1 ? 'fresh' : ago <= 2 ? 'mid' : 'ready'}; });
 }
+/* 5.17.0 큰 근육 그림의 본진(대표님: 큰 그림은 한 곳만). 상태별로 근육을 모두 적고, 옆에 근거(언제·어떤 종목·몇 세트)를 붙인다. 숫자·퍼센트 없음 */
+export function muscleBoardBody(db, date) {
+  const m = muscleState(db, date); if (!m.hasHistory) return '';
+  const ago = d => { const n = Math.round((toD(date) - toD(d)) / DAY); return n <= 0 ? '오늘' : n === 1 ? '어제' : `${n}일 전`; };
+  const why = id => { const f = m.info[id]; return f ? `${ago(f.date)} · ${f.items.slice(0, 2).map(x => x.sets ? `${x.name} ${x.sets}세트` : x.name).join(', ')}` : ''; };
+  const group = (cls, label, ids) => ids.length ? `<div class="mb-group"><b><i class="mr-dot ${cls}"></i>${label}</b>${ids.map(id => `<div class="mb-row"><span>${MUSCLE_NAMES[id]}</span><small>${esc(why(id))}</small></div>`).join('')}</div>` : '';
+  return `<div class="mb-body"><div class="mb-figs">${anatomySvg([], [], {side: 'front', mode: 'load', states: m.state, key: 'mb-f'})}${anatomySvg([], [], {side: 'back', mode: 'load', states: m.state, key: 'mb-b'})}</div><div class="mb-list">${group('o', '오늘 쓴 근육', m.used)}${group('b', '회복 중', m.recovering)}${group('r', '준비됨', m.ready)}</div></div>`;
+}
 export function recoveryHTML(db, date) {
-  const r = recovery(db, date); if (r.every(x => x.state === 'none')) return '';
-  const label = {fresh: '회복 중', mid: '거의 회복', ready: '준비됨', none: '기록 없음'};
-  return `<section class="section card recovery-card"><h3>부위별 회복</h3><p class="hint">최근에 한 부위는 쉬게, 오래 쉰 부위는 오늘 해 보기 좋아요.</p><div class="rec-grid">${r.map(x => `<div class="rec rec-${x.state}"><b>${x.part}</b><small>${x.ago == null ? '아직 기록 없음' : `${x.ago === 0 ? '오늘' : `${x.ago}일 전`} · ${label[x.state]}`}</small></div>`).join('')}</div></section>`;
+  const body = muscleBoardBody(db, date);
+  return body ? `<section class="section card recovery-card muscle-board"><h3>근육 상태<i class="i-tip" tabindex="0" title="종목마다 근육이 쓰이는 비율, 무게·횟수·세트, 근육별 회복 시간으로 계산해요. 몸 상태는 사람마다 달라요.">ⓘ</i></h3>${body}</section>` : '';
 }
 
 // 과하게 할 때 한 줄: 이번 주 세트가 지난 4주 평균의 1.5배를 넘고 30세트 이상이면

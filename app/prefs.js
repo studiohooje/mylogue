@@ -77,7 +77,10 @@ export const QUESTIONS = [
  {key:'life', q:'평소 생활은 어떤 편이에요?', s:'하루가 바뀌는 시각을 맞추는 데 써요.', o:[
   ['regular','규','규칙적인 편','대체로 비슷한 시각에 일어나고 자요'], ['irregular','불','불규칙한 편','교대 근무 등으로 날마다 달라요']]},
  {key:'wake', optional:true, chips:true, q:'보통 몇 시쯤 일어나요?', s:'나중에 입력해도 돼요. 설정 › 기록 항목·목표 › 생활 패턴에서 언제든 바꿀 수 있어요.', o:[4,5,6,7,8,9,10,11,12].map(x=>[String(x),'',`${x}시`])},
- {key:'sleepAt', optional:true, chips:true, q:'보통 몇 시쯤 자요?', s:'나중에 입력해도 돼요. 설정 › 기록 항목·목표 › 생활 패턴에서 언제든 바꿀 수 있어요.', o:[21,22,23,0,1,2,3,4].map(x=>[String(x),'',x===0?'밤 12시':x<12?`새벽 ${x}시`:`${x-12===0?12:x-12}시`.replace(/^(\d+)시$/,'밤 $1시')])}
+ {key:'sleepAt', optional:true, chips:true, q:'보통 몇 시쯤 자요?', s:'나중에 입력해도 돼요. 설정 › 기록 항목·목표 › 생활 패턴에서 언제든 바꿀 수 있어요.', o:[21,22,23,0,1,2,3,4].map(x=>[String(x),'',x===0?'밤 12시':x<12?`새벽 ${x}시`:`${x-12===0?12:x-12}시`.replace(/^(\d+)시$/,'밤 $1시')])},
+ /* 5.17.0 대표님: 가입할 때 성별·나이를 묻되 선택 입력임을 알리고, 안 넣어도 가입된다(근육 회복 시간 보정에 씀) */
+ {key:'sex', optional:true, chips:true, q:'성별을 알려 주세요', s:'선택 입력이에요. 고르지 않고 다음으로 넘어가도 돼요. 근육 회복 시간과 영양 계산을 맞추는 데 써요.', o:[['female','','여성'],['male','','남성']]},
+ {key:'ageBand', optional:true, chips:true, q:'나이대를 알려 주세요', s:'선택 입력이에요. 고르지 않고 다음으로 넘어가도 돼요. 근육 회복 시간을 맞추는 데 써요.', o:[['10','','10대'],['20','','20대'],['30','','30대'],['40','','40대'],['50','','50대'],['60','','60대 이상']]}
 ];
 
 const LABELS = {
@@ -124,7 +127,7 @@ export function onboardingPick(state, value){
 
 export const newOnboarding = db => {
  const p = prefsOf(db);
- return {step:0, answers:{tracks:[...p.tracks], level:p.level, workoutMode:p.workoutMode, mealMode:p.mealMode==='off'&&p.tracks.includes('meal')?'exact':p.mealMode, mealLabel:p.mealLabel, glp1:p.glp1?'yes':'no', place:p.place, sports:[...p.sports], life:p.life||'', wake:p.wake==null?null:String(p.wake), sleepAt:p.sleepAt==null?null:String(p.sleepAt)}};
+ return {step:0, answers:{tracks:[...p.tracks], level:p.level, workoutMode:p.workoutMode, mealMode:p.mealMode==='off'&&p.tracks.includes('meal')?'exact':p.mealMode, mealLabel:p.mealLabel, glp1:p.glp1?'yes':'no', place:p.place, sports:[...p.sports], sex:['female','male'].includes(db?.settings?.nutritionProfile?.sex)?db.settings.nutritionProfile.sex:null, ageBand:p.ageBand||null, life:p.life||'', wake:p.wake==null?null:String(p.wake), sleepAt:p.sleepAt==null?null:String(p.sleepAt)}};
 };
 
 export function finishOnboarding(db, answers){
@@ -132,9 +135,10 @@ export function finishOnboarding(db, answers){
  if(!(a.tracks||[]).includes('meal')) a.mealMode = 'off';
  else if(a.mealMode==='off') a.mealMode = 'exact';
  const glp = a.glp1==='yes'; delete a.glp1;
+ const sex = a.sex; delete a.sex; a.ageBand = ['10','20','30','40','50','60'].includes(a.ageBand) ? a.ageBand : null;
  for(const k of ['wake','sleepAt']) a[k] = a.life==='regular' && a[k]!=null && a[k]!=='' ? Number(a[k]) : null;
  let next = withPrefs(db, {...a, glp1:glp, onboarded:true});
- { const prof = next.settings.nutritionProfile||{}, diets = new Set(prof.diets||[]); glp ? diets.add('glp1') : diets.delete('glp1'); next = {...next, settings:{...next.settings, nutritionProfile:{...prof, diets:[...diets]}}}; }
+ { const prof = next.settings.nutritionProfile||{}, diets = new Set(prof.diets||[]); glp ? diets.add('glp1') : diets.delete('glp1'); next = {...next, settings:{...next.settings, nutritionProfile:{...prof, ...(sex==='female'||sex==='male'?{sex}:{}), diets:[...diets]}}}; }
  if(a.place==='home'){ const gyms = next.settings.gyms||[]; if(!gyms.includes('집')) next = {...next, settings:{...next.settings, gyms:[...gyms, '집']}}; }
  return next;
 }

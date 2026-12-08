@@ -87,15 +87,16 @@ test('운동 대분류·시간 기록 종목(러닝·필라테스·요가)', () 
  assert.ok(EXERCISE_CATALOG.filter(x => x.part==='요가').length >= 3);
 });
 
-test('4.18.0 의도적 휴식일에만 회복 펄스, 아무것도 안 적은 날·운동한 날엔 없음', () => {
- const svg = anatomySvg([], [], {side:'front', mode:'load', loads:[], recover:['quads']});
- assert.match(svg, /class="muscle recover"/);
+test('5.17.0 홈 근육 줄: 운동 전·쉬는 날은 회복 중/준비됨, 운동을 적으면 오늘 쓴 근육(4.18.0 "휴식일에만 파랑"을 대표님 2026-12-08 요청으로 바꿈)', () => {
+ assert.match(anatomySvg([], [], {side:'front', mode:'load', loads:[], recover:['quads']}), /class="muscle m-rec1"/);
  const y = '2026-11-20';
  const squat = cleanWorkout({date:y, exercises:[{name:'스쿼트', sets:[1,2,3,4].map(()=>({weight:60, reps:8}))}]});
- assert.doesNotMatch(renderHomeTimeline({meals:[], body:[], settings:{}, workouts:[squat]}, D), /muscle recover/);
+ const before = renderHomeTimeline({meals:[], body:[], settings:{}, workouts:[squat]}, D);
+ assert.match(before, /class="muscle-row"/);assert.match(before, /<b>회복 중<\/b>/);assert.match(before, /<b>준비됨<\/b>/);assert.match(before, /m-rec[12]/);
  const rest = cleanWorkout({date:D, rest:true, title:'의도적 휴식', exercises:[]});
- // 5.11.2 어제 1세트뿐이면 '거의 회복'(옅은 색) 단계
- assert.match(renderHomeTimeline({meals:[], body:[], settings:{}, workouts:[squat, rest]}, D), /fill="#235b57"|muscle recover/);
+ assert.match(renderHomeTimeline({meals:[], body:[], settings:{}, workouts:[squat, rest]}, D), /<b>회복 중<\/b>/);
  const bench = cleanWorkout({date:D, exercises:[{name:'벤치프레스', sets:[{weight:40, reps:8}]}]});
- assert.doesNotMatch(renderHomeTimeline({meals:[], body:[], settings:{}, workouts:[squat, bench]}, D), /muscle recover/);
+ const after = renderHomeTimeline({meals:[], body:[], settings:{}, workouts:[squat, bench]}, D);
+ assert.match(after, /<b>오늘 쓴 근육<\/b>/);assert.match(after, /<b>회복 중 · 준비됨<\/b>/);assert.match(after, /m-use1/);
+ assert.doesNotMatch(renderHomeTimeline({meals:[], body:[], settings:{}, workouts:[]}, D), /muscle-row/, '기록이 없으면 줄을 내지 않는다');
 });

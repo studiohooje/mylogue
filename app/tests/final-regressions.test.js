@@ -2,11 +2,12 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {emptyDB,cleanMeal,dietState} from '../domain.js';
 import {periodReport} from '../reports.js';
 import {muscleMapHTML,anatomySvg} from '../exercise-ui.js';
-test('approved technical atlas separates general target from actual record load',()=>{
+test('5.17.0 근육 그림: 종목 타깃(흰색 계열)과 기록 부하(주황)를 따로 칠한다',()=>{
  const target=muscleMapHTML(['chest'],['triceps'],{key:'test'});
- assert.match(target,/data-atlas-design="technical-03"/);assert.match(target,/가슴 주 타깃/);assert.match(target,/삼두 보조 타깃/);
+ assert.match(target,/가슴 주 타깃/);assert.match(target,/삼두 보조 타깃/);
  const load=muscleMapHTML([],[],{mode:'load',loads:[{muscleId:'chest',score:7,sets:12}],key:'load'});
- assert.match(load,/가슴 많이/);assert.match(load,/삼두 자료 없음/);assert.doesNotMatch(load,/가슴 주 타깃/);
+ assert.match(load,/가슴 오늘 많이 씀/);assert.doesNotMatch(load,/가슴 주 타깃/);assert.doesNotMatch(load,/추정/,'추정이라는 글자는 내지 않는다');
+ assert.match(muscleMapHTML(['back'],[],{key:'old'}),/광배 주 타깃/,'옛 등(back)은 광배·상부 등으로');
  assert.match(anatomySvg(['chest'],[],{side:'front'}),/xmlns="http:\/\/www.w3.org\/2000\/svg"/);
 });
 test('completed days cannot turn missing nutrients or removed records into zero intake',()=>{

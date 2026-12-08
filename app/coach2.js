@@ -143,13 +143,13 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (has('c2W')) { const [i, v] = ds.c2W.split(':'); const e = st.f.exercises[+i]; e.sets = e.sets.map(s => ({...s, weight: Math.max(0, Math.round(((Number(s.weight) || 0) + Number(v)) * 10) / 10)})); render(); return true; }
     if (has('c2S')) { const [i, v] = ds.c2S.split(':'); const e = st.f.exercises[+i]; if (+v > 0) e.sets.push({...(e.sets.at(-1) || {weight: 0, reps: 10, unit: 'kg'})}); else if (e.sets.length > 1) e.sets.pop(); render(); return true; }
     if (has('c2Rm')) { st.f.exercises.splice(+ds.c2Rm, 1); render(); return true; }
-    if (has('c2Exadd')) { const n = document.getElementById('c2-exname')?.value.trim(); if (n) st.f.exercises.push({name: n, kind: 'strength', sets: [{weight: 0, unit: 'kg', reps: 10}, {weight: 0, unit: 'kg', reps: 10}, {weight: 0, unit: 'kg', reps: 10}]}); render(); return true; }
+    if (has('c2Exadd')) { const n = document.getElementById('c2-exname')?.value.trim(); if (!n) { document.getElementById('c2-exname')?.focus(); return true; } st.f.exercises.push({name: n, kind: 'strength', sets: [{weight: 0, unit: 'kg', reps: 10}, {weight: 0, unit: 'kg', reps: 10}, {weight: 0, unit: 'kg', reps: 10}]}); render(); return true; }
     // 레슨 노트(필라)
     if (has('c2Mv')) { const m = st.f.moves[+ds.c2Mv]; m.on = m.on === false; render(); return true; }
     if (has('c2Spedit')) { st.f.spEdit = st.f.spEdit === +ds.c2Spedit ? -1 : +ds.c2Spedit; render(); return true; }
     if (has('c2Sp')) { const [i, id, v] = ds.c2Sp.split(':'); const m = st.f.moves[+i]; const sp = [...(m.springs || [])]; const k = sp.findIndex(x => x.id === id); if (k < 0) sp.push({id, n: Math.max(0, +v)}); else sp[k] = {...sp[k], n: Math.max(0, sp[k].n + +v)}; m.springs = sp.filter(x => x.n > 0); render(); return true; }
     if (has('c2Obs')) { const m = st.f.moves[+ds.c2Obs], o = ['', '좋아짐', '어려워함', '불편감']; m.obs = o[(o.indexOf(m.obs || '') + 1) % o.length]; render(); return true; }
-    if (has('c2Mvadd')) { const n = document.getElementById('c2-mvname')?.value.trim(); if (n) st.f.moves.push({name: n, apparatus: '리포머', springs: [], on: true, obs: ''}); render(); return true; }
+    if (has('c2Mvadd')) { const n = document.getElementById('c2-mvname')?.value.trim(); if (!n) { document.getElementById('c2-mvname')?.focus(); return true; } st.f.moves.push({name: n, apparatus: '리포머', springs: [], on: true, obs: ''}); render(); return true; }
     // 오늘·할 일
     if (has('c2Snooze')) { const p = d.prefs || {}; put({prefs: {...p, snooze: {...(p.snooze || {}), [ds.c2Snooze]: D.weekKey(today())}}}); toast('이번 주에는 숨겨요.'); render(); return true; }
     if (has('c2Todo')) { const [act, id, sid] = ds.c2Todo.split(':');

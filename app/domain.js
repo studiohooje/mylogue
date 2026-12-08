@@ -1,3 +1,4 @@
+import {cleanVariant} from './muscle-load.js';
 import {partOf} from './body-part.js';
 import {EXERCISE_CATALOG,findExercise,inferTargets} from './catalog.js';
 import {cleanGymPlaces} from './places.js';
@@ -54,7 +55,7 @@ export function cleanExercise(raw){
  const repBasis=raw.repBasis==='per-side'?'per-side':'total';
  const effort=number(raw.effort),avgHr=number(raw.avgHr);if(effort!==null&&(effort<1||effort>10))throw Error('느낀 강도는 1~10 사이로 적어 주세요.');if(avgHr!==null&&(avgHr<30||avgHr>250))throw Error('평균 심박을 확인해 주세요.');
  const timed=kind==='cardio'?{effort,avgHr,sessionType:['개인','듀엣','트리오','그룹'].includes(raw.sessionType)?raw.sessionType:'',note:String(raw.note??'').trim().slice(0,300),completedAt:String(raw.completedAt||''),...(moves.length?{moves}:{})}:{};
- return {id:raw.id||uid(),name,exerciseId:String(raw.exerciseId||known?.id||'')||null,machineId:String(raw.machineId||'')||null,...exerciseTargets(raw,name,known),anatomyMapVersion:1,part:String(raw.part||known?.part||'기타'),kind,weightBasis,handCount,...(weightBasis==='per-hand'&&handCount===2&&raw.oneLever===true?{oneLever:true}:{}),repBasis,durationMin,distanceKm,...timed,supersetGroup:String(raw.supersetGroup||'').trim()||null,sets}
+ return {id:raw.id||uid(),name,exerciseId:String(raw.exerciseId||known?.id||'')||null,machineId:String(raw.machineId||'')||null,...exerciseTargets(raw,name,known),anatomyMapVersion:1,part:String(raw.part||known?.part||'기타'),kind,weightBasis,handCount,...(weightBasis==='per-hand'&&handCount===2&&raw.oneLever===true?{oneLever:true}:{}),repBasis,durationMin,distanceKm,...timed,supersetGroup:String(raw.supersetGroup||'').trim()||null,/* 5.17.0 방식(그립·각도·발 위치): 머신·케이블만, 이 종목에 있는 값만 */...((v=>v?{variant:v}:{})(kind==='strength'?cleanVariant(raw.variant,{exerciseId:String(raw.exerciseId||known?.id||'')}):'')),sets}
 }
 function workoutLoggedAt(raw,date){const t=String(raw.loggedAtTime||'').trim();if(/^\d{2}:\d{2}$/.test(t)){const d=new Date(`${date}T${t}:00`);if(!Number.isNaN(d.getTime()))return d.toISOString()}const v=String(raw.loggedAt||'');if(v&&!Number.isNaN(new Date(v).getTime())){if(raw.loggedAtTime===undefined&&!v.startsWith(date)){const o=new Date(v),d=new Date(`${date}T${String(o.getHours()).padStart(2,'0')}:${String(o.getMinutes()).padStart(2,'0')}:00`);return d.toISOString()}return v}return ''}
 // 3.18.0 rest:true = 의도적 휴식(종목 없이 저장, 헤일로에서는 운동을 채운 날로 본다)

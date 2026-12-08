@@ -2415,7 +2415,7 @@ html:not(.coach-theme) .cp-sec{color:#8ce4e0}
 .cp-item .n{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffffff14;font-size:12px;font-weight:800}
 .cp-in{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);margin-top:2px;flex-wrap:wrap}
 .cp-in input{width:56px;min-height:36px!important;padding:0 6px;font-size:16px;text-align:center}.cp-in input.cp-memo{width:140px;text-align:left}
-.cp-acts{display:flex;gap:4px}.cp-acts button{width:36px;height:36px;border-radius:10px;border:1px solid #ffffff24;background:transparent;color:var(--text);cursor:pointer}
+.cp-acts{display:flex;gap:4px}.cp-acts button{width:36px;height:36px;border-radius:10px;border:1px solid #ffffff24;background:transparent;color:var(--text);cursor:pointer}.cp-acts button:disabled{opacity:.35;cursor:default}
 .cp-send{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
 .cp-row{align-items:center}
 .cp-plan-btn{min-height:36px;padding:0 10px;font-size:12px}
@@ -4037,3 +4037,36 @@ html[data-fs="xl"] body{zoom:1.2}
 html.coach-theme .ask-box{background:#2a1c20;border-color:#7a4a44}
 @keyframes ask-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.ask-back{animation:none}}
+
+/* ── 5.17.0 근육 지도 새로 ── */
+.atlas-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:baseline}
+/* 홈: 운동 칸 안의 작은 그림은 없애고(아래 한 줄로 옮김) 최근 7일만 */
+.home-stat-work .stat-vis.work-vis{display:block!important}.home-stat-work .wv-week{width:100%!important;max-width:100%!important;flex:1 1 100%!important}
+.home-stat-work .wl-txt .wl-parts{font-style:normal;display:inline!important}
+/* 홈: 통계 줄 아래 한 줄(반반) */
+.muscle-row{display:flex;align-items:stretch;width:100%;margin:0;padding:12px 0;background:none;border:0;border-bottom:1px solid #ffffff14;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.muscle-row .mr-half{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 8px}
+.muscle-row .mr-half+.mr-half{border-left:1px solid #ffffff14}
+.muscle-row .mr-figs{display:flex;gap:3px;flex:none}
+.muscle-row .mr-figs svg.anatomy-map{height:64px;width:auto;max-width:none;flex:none;display:block}
+.muscle-row .mr-txt{min-width:0}
+.muscle-row .mr-txt b{display:block;font-size:13px;color:#9fb2c8;font-weight:500;margin-bottom:2px}
+.muscle-row .mr-ln{display:block;font-size:15px;font-weight:600;color:#fff;line-height:1.5;word-break:keep-all}
+.muscle-row .mr-none{color:#6f8198;font-weight:400}
+.muscle-row .mr-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.muscle-row .mr-dot.o{background:#ff8a5c}.muscle-row .mr-dot.o2{background:#a36a5c}.muscle-row .mr-dot.b{background:#4da6ff}.muscle-row .mr-dot.r{background:#2f5560;box-shadow:0 0 0 1.5px #8ce4e0}
+@media(max-width:650px){.muscle-row .mr-ln{font-size:13px;line-height:1.45}.muscle-row .mr-txt b{font-size:12px}}
+@media(max-width:380px){.muscle-row .mr-figs svg.anatomy-map{height:58px}.muscle-row .mr-half{gap:8px;padding:0 4px}}
+@media(min-width:651px){.muscle-row .mr-figs svg.anatomy-map{height:88px}.muscle-row .mr-half{gap:20px}.muscle-row .mr-figs{gap:8px}}
+/* 운동 탭: 근육 상태(큰 그림의 본진) */
+.muscle-board .mb-body{display:flex;gap:20px;align-items:flex-start;margin-top:12px}
+.muscle-board .mb-figs{display:flex;gap:8px;flex:none}
+.muscle-board .mb-figs svg.anatomy-map{height:clamp(200px,34vh,300px);width:auto;max-width:none;display:block}
+.muscle-board .mb-list{flex:1;min-width:0;display:grid;gap:14px}
+.muscle-board .mb-group>b{display:block;font-size:13px;color:#9fb2c8;font-weight:500;margin-bottom:4px}
+.muscle-board .mb-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:4px 0;border-bottom:1px solid #ffffff0f}
+.muscle-board .mb-row span{font-size:15px;font-weight:600;color:#fff;white-space:nowrap}
+.muscle-board .mb-row small{font-size:12px;color:#9fb2c8;text-align:right;word-break:keep-all;min-width:0}
+.muscle-board .mr-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.muscle-board .mr-dot.o{background:#ff8a5c}.muscle-board .mr-dot.b{background:#4da6ff}.muscle-board .mr-dot.r{background:#2f5560;box-shadow:0 0 0 1.5px #8ce4e0}
+@media(max-width:650px){.muscle-board .mb-body{flex-direction:column;align-items:stretch}.muscle-board .mb-figs{justify-content:center}.muscle-board .mb-figs svg.anatomy-map{height:220px}}

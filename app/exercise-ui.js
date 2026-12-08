@@ -1,27 +1,27 @@
 import {partOf} from './body-part.js';
-import {torso,regions,fiberLines} from './atlas-art.js';
+import {head,body,regions} from './atlas-art.js';
 import {exArtHTML} from './exercise-art-ui.js';
+import {MUSCLE_NAMES,expandIds} from './muscle-load.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const MUSCLE_LABELS={chest:'가슴',back:'등',erectors:'척추기립근',adductors:'내전근',shoulders:'어깨',biceps:'이두',triceps:'삼두',abs:'복근',glutes:'둔근',quads:'앞 허벅지',hamstrings:'뒤 허벅지',calves:'종아리',obliques:'옆구리',traps:'승모근',forearms:'전완'};
-const musclePart={chest:'가슴',back:'등',erectors:'등',adductors:'하체',shoulders:'어깨',biceps:'이두',triceps:'삼두',abs:'복근',glutes:'하체',quads:'하체',hamstrings:'하체',calves:'하체',obliques:'복근',traps:'등',forearms:'이두'};
-// Targets and record-derived load deliberately use separate palettes and legends.
-// 3.18.0 recover: 어제까지 부하가 남은 부위(파랑·초록으로 가볍게 깜빡임, 글자 없이)
-export function anatomySvg(primary=[],secondary=[],{side='front',interactive=false,key='map',mode='target',loads=[],recover=[],recoverLight=[]}={}){
- const rec=new Set(recover),recL=new Set(recoverLight);
- const p=new Set(primary),s=new Set(secondary),prefix=`atlas-${String(key).replace(/[^a-zA-Z0-9_-]/g,'')}-${side}`;
- const byMuscle=new Map(loads.map(x=>[x.muscleId,x]));
- const level=id=>{const v=byMuscle.get(id)?.score||0;return v>=6?3:v>=3?2:v>0?1:0};
- const status=id=>mode==='load'?(['자료 없음','조금','보통','많이'][level(id)]):(p.has(id)?'주 타깃':s.has(id)?'보조 타깃':'비강조');
- const paint=id=>mode==='load'?(!level(id)&&rec.has(id)?'#3fb6a8':!level(id)&&recL.has(id)?'#235b57':['#19212a','#f5c84b','#ff9a3c','#ef4b4b'][level(id)]):(p.has(id)?'#a84659':s.has(id)?`url(#${prefix}-hatch)`:'#19212a');
- const head='M66 24Q66 7 80 7Q94 7 94 24L91 38Q80 49 69 38Z';
- const muscles=regions[side].map(([id,path])=>[false,true].map(mirror=>`<path class="muscle${mode==='load'&&!level(id)&&rec.has(id)?' recover':''}" d="${path}" ${mirror?'transform="translate(160 0) scale(-1 1)"':''} fill="${paint(id)}" stroke="${status(id)==='비강조'||status(id)==='자료 없음'?'#9eaac0':'#f1c4d3'}" stroke-width=".65" ${interactive?`role="button" tabindex="0" data-filter-part="${musclePart[id]}"`:''} aria-label="${MUSCLE_LABELS[id]} ${status(id)}"><title>${MUSCLE_LABELS[id]} · ${status(id)}${mode==='load'&&byMuscle.has(id)?` · 추정 지표 ${byMuscle.get(id).score}`:''}</title></path>`).join('')).join('');
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 342" class="anatomy-map technical-atlas" role="${interactive?'group':'img'}" aria-label="테크니컬 아틀라스 ${side==='front'?'앞면':'뒷면'} · ${mode==='load'?'최근 기록 기반 추정부하':'일반적인 근육 타깃'}"><defs><pattern id="${prefix}-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><rect width="4" height="4" fill="#644257"/><path d="M1 0V4" stroke="#dfadbd" stroke-width=".7"/></pattern></defs><path d="M80 0V341M36 60H124M48 147H112M48 233H112M48 310H112" stroke="#69819b" stroke-width=".45" stroke-dasharray="2 4" opacity=".45"/><ellipse cx="80" cy="334" rx="36" ry="4" fill="#000" opacity=".12"/><path d="${head}" fill="#121a24" stroke="#b1bdcd" stroke-width=".8"/><path d="${torso}" fill="#121a24" stroke="#b1bdcd" stroke-width=".9"/>${muscles}<g pointer-events="none">${fiberLines(side)}<path d="M71 45L68 55L58 59M89 45L92 55L102 59" fill="none" stroke="#a8b5c5" stroke-width=".7" opacity=".7"/></g></svg>`;
+/* 5.17.0 근육 16개(등 → 광배·상부 등). 'back'은 옛 기록 표시용으로만 남긴다 */
+export const MUSCLE_LABELS={...MUSCLE_NAMES,back:'등'};
+const musclePart={chest:'가슴',lats:'등',upperBack:'등',erectors:'등',adductors:'하체',shoulders:'어깨',biceps:'이두',triceps:'삼두',abs:'복근',glutes:'하체',quads:'하체',hamstrings:'하체',calves:'하체',obliques:'복근',traps:'등',forearms:'이두'};
+/* 5.17.0 대표님 승인 색 규칙: 주황 = 오늘 쓴 근육(진하게·연하게), 파랑 = 회복 중(많이·조금), 민트 테두리 = 준비됨, 흰색 계열 = 종목의 타깃 */
+const PAINT={use1:'#ff8a5c',use2:'#a36a5c',rec1:'#4da6ff',rec2:'#4075ad',t1:'#f2f6fb',t2:'#8a9bb3'},IDLE='#33445c',BODY='#22314a';
+const STATE_TEXT={use1:'오늘 많이 씀',use2:'오늘 조금 씀',rec1:'회복 중',rec2:'거의 회복',ready:'준비됨',t1:'주 타깃',t2:'보조 타깃'};
+// states: {근육: 'use1'|'use2'|'rec1'|'rec2'|'ready'} — muscle-load.js의 muscleState().state. loads·recover는 예전 호출 방식(그대로 받는다)
+export function anatomySvg(primary=[],secondary=[],{side='front',interactive=false,key='map',mode='target',loads=[],recover=[],recoverLight=[],states=null}={}){
+ const st={};
+ if(mode==='load'){for(const id of expandIds(recoverLight))st[id]='rec2';for(const id of expandIds(recover))st[id]='rec1';for(const x of loads)for(const id of expandIds([x.muscleId]))st[id]=x.score>=6?'use1':'use2';Object.assign(st,states||{})}
+ else{for(const id of expandIds(secondary))st[id]='t2';for(const id of expandIds(primary))st[id]='t1'}
+ const muscles=regions[side].map(([id,path])=>[false,true].map(mirror=>`<path class="muscle${st[id]?' m-'+st[id]:''}" d="${path}" ${mirror?'transform="translate(200 0) scale(-1 1)"':''} ${st[id]==='ready'?'fill="#2f5560" stroke="#8ce4e0" stroke-width="4" stroke-linejoin="round"':`fill="${PAINT[st[id]]||IDLE}"`} ${interactive?`role="button" tabindex="0" data-filter-part="${musclePart[id]}"`:''} aria-label="${MUSCLE_LABELS[id]}${st[id]?' '+STATE_TEXT[st[id]]:''}"><title>${MUSCLE_LABELS[id]}${st[id]?' · '+STATE_TEXT[st[id]]:''}</title></path>`).join('')).join('');
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 0 168 344" class="anatomy-map" data-atlas-key="${String(key).replace(/[^a-zA-Z0-9_-]/g,'')}-${side}" role="${interactive?'group':'img'}" aria-label="근육 그림 ${side==='front'?'앞면':'뒷면'}"><g transform="translate(100 0) scale(.84 1) translate(-100 0)"><path d="${head}" fill="${BODY}"/><path d="${body}" fill="${BODY}"/><path d="${body}" transform="translate(200 0) scale(-1 1)" fill="${BODY}"/>${muscles}</g></svg>`;
 }
+const dot=c=>`<i class="atlas-dot" style="background:${c}"></i>`;
 export function muscleMapHTML(primary=[],secondary=[],options={}){
- const mode=options.mode||'target',p=[...new Set(primary)],s=[...new Set(secondary)].filter(x=>!p.includes(x));
+ const mode=options.mode||'target',p=expandIds(primary),s=expandIds(secondary).filter(x=>!p.includes(x));
  const labels=ids=>ids.map(x=>esc(MUSCLE_LABELS[x]||x)).join(', ');
- const drawn=new Set([...regions.front,...regions.back].map(([id])=>id)),textOnly=[...p,...s].filter(id=>!drawn.has(id));
- return `<div class="atlas-block" data-atlas-design="technical-03" data-atlas-mode="${mode}"><div class="atlas-heading"><strong>${mode==='load'?'최근 기록의 추정부하':'운동의 주·보조 타깃'}</strong></div><div class="anatomy-pair">${['front','back'].map(side=>`<figure class="atlas-figure">${anatomySvg(p,s,{...options,side})}<figcaption>${side==='front'?'앞면':'뒷면'}</figcaption></figure>`).join('')}</div>${mode==='load'?'<p class="target-legend"><span class="load-dot high"></span>많이 · <span class="load-dot"></span>보통 · <span class="load-dot low"></span>조금 · 회색은 자료 없음</p><p class="hint">최근 14일 완료 세트·RPE·경과일 기반 추정이에요. 실제 피로·회복률이 아니에요.</p>':`<p class="target-legend"><span class="primary-dot"></span>주 타깃 · <span class="secondary-dot"></span>보조 타깃 · 사선</p><p class="hint">${p.length?`주: ${labels(p)}${s.length?` · 보조: ${labels(s)}`:''}`:options.interactive?'그림 또는 아래 부위 버튼으로 운동을 고르세요.':'이 종목은 타깃 정보가 아직 없어요.'}</p>${textOnly.length?`<p class="hint">그림에 표시되지 않는 부위: ${labels(textOnly)}</p>`:''}`}</div>`;
+ return `<div class="atlas-block" data-atlas-mode="${mode}"><div class="anatomy-pair">${['front','back'].map(side=>`<figure class="atlas-figure">${anatomySvg(p,s,{...options,side})}<figcaption>${side==='front'?'앞면':'뒷면'}</figcaption></figure>`).join('')}</div>${mode==='load'?`<p class="target-legend">${dot(PAINT.use1)}많이 쓴 근육 · ${dot(PAINT.use2)}조금 쓴 근육</p>`:`<p class="target-legend">${dot(PAINT.t1)}주 타깃 · ${dot(PAINT.t2)}보조 타깃</p>${p.length?`<p class="hint">주: ${labels(p)}${s.length?` · 보조: ${labels(s)}`:''}</p>`:options.interactive?'<p class="hint">그림 또는 아래 부위 버튼으로 운동을 고르세요.</p>':''}`}</div>`;
 }
 
 export function machineIconHTML(){return '<svg class="machine-icon" viewBox="0 0 80 70" role="img" aria-label="일반 머신 도감 그림"><path d="M12 62H70M20 60V13H59V60M20 14L9 24M59 14L70 24M13 27H27M53 27H67M39 21V39M32 40H48M39 42V60" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M24 51H33V59H24Z" fill="#3b8dff"/><path d="M52 31H58M52 37H58M52 43H58" stroke="#9ddcff" stroke-width="3"/></svg>'}
