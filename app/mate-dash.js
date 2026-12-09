@@ -32,6 +32,14 @@ const mbars = m => `<span class="md-mb">${[['carbs', '#f5c84b'], ['protein', '#6
 const kbar = m => `<span class="md-kb">${seg(m.kcal || 0, m.plan?.kcal, m.goal, '#59cfe6')}</span>`;
 const strip = (arr, f) => `<span class="md-dt">${arr.map(f).join('')}</span>`;
 
+/* 5.18.11 대표님: '내일' 한 칸 → 1일 뒤·2일 뒤·3일 뒤 세 칸, 칸마다 예정 운동 + 약속(🍺) 한 줄씩. 카드는 하루 3개까지, 펼친 창은 전부 */
+const WDS = ['일', '월', '화', '수', '목', '금', '토'];
+function upcoming(next = [], max = 99, wd = false){
+  const ds = next.slice(0, 3);
+  if(!ds.some(x => x.t || (x.ev || []).length)) return '';
+  return `<span class="md-up">${ds.map((x, i) => { const items = [...(x.t ? [`<span class="u ${x.k === 'r' ? 'r' : x.k === 'x' ? 'x' : ''}">${esc(x.t)}</span>`] : []), ...(x.ev || []).map(e => `<span class="u e"><span class="n">${esc(e.t)}</span>${e.a ? '<span class="b">🍺</span>' : ''}</span>`)];
+    return `<span class="c"><span class="d">${i + 1}일 뒤${wd && x.date ? ` · ${WDS[new Date(`${x.date}T12:00:00`).getDay()]}` : ''}</span>${items.slice(0, max).join('')}</span>`; }).join('')}</span>`;
+}
 function card(p, n, today, headOnly = false){
   const x = p.x, kg = x.body.kg, tw = x.k30.slice(-7), ts = x.s30.slice(-7);
   const stamps = [!x.lock.body && x.body.date === today, !x.lock.meal && (x.meal.date === today && (x.meal.kcal || 0) > 0), !x.lock.work && ['w', 'r'].includes(x.k30[29])];
@@ -39,7 +47,7 @@ function card(p, n, today, headOnly = false){
   <span class="md-ch"><span class="md-av" style="background:${p.color}">${esc(ini(p.name))}</span><b>${esc(p.name)}</b><span class="md-sts" aria-label="오늘 기록">${stamps.map(v => `<i class="${v ? 'on' : ''}"></i>`).join('')}</span></span>
   ${headOnly ? '' : `${x.lock.body ? off('체중 비공개') : kg == null ? off('체중 기록 없음') : `<span class="md-kg"><strong>${kg1(kg)}<small>kg</small></strong>${chg(x.w30, n)}</span>`}
   ${x.lock.meal ? off('식단 비공개') : `<span class="md-food"><span class="md-kc"><b>${(x.meal.kcal || 0).toLocaleString()}</b>${x.meal.goal ? ` / ${x.meal.goal.toLocaleString()}` : ''}kcal</span>${kbar(x.meal)}${mbars(x.meal)}</span>`}
-  <span class="md-strips">${x.lock.meal ? '' : `<span class="md-lb">식단${strip(ts, v => `<s class="${scoreTone(v)}"></s>`)}</span>`}${x.lock.work ? off('운동 비공개') : `<span class="md-lb">운동${strip(tw, (v, i) => `<s class="${workTone(v, i === 6)}"></s>`)}</span>${(n0 => n0?.t ? `<span class="md-nx">내일 <span class="k2 ${n0.k === 'r' ? 'pr' : n0.k}">${esc(n0.t)}</span></span>` : '')((x.work.next || [])[0])}`}</span>`}
+  <span class="md-strips">${x.lock.meal ? '' : `<span class="md-lb">식단${strip(ts, v => `<s class="${scoreTone(v)}"></s>`)}</span>`}${x.lock.work ? off('운동 비공개') : `<span class="md-lb">운동${strip(tw, (v, i) => `<s class="${workTone(v, i === 6)}"></s>`)}</span>${upcoming(x.work.next, 3)}`}</span>`}
   </button>`;
 }
 function detail(p, today){
@@ -52,6 +60,7 @@ function detail(p, today){
    ${x.lock.meal ? off('식단 비공개') : `<div><span class="md-kc"><b>${(x.meal.kcal || 0).toLocaleString()}</b>${x.meal.goal ? ` / ${x.meal.goal.toLocaleString()}` : ''}kcal</span><span class="md-brs"><span class="md-br"><b style="color:#59cfe6">칼</b><span><b style="width:${x.meal.goal ? Math.min(100, (x.meal.kcal || 0) / x.meal.goal * 100) : 0}%;background:#59cfe6"></b></span><em>${Math.round((x.meal.kcal || 0) / ((x.meal.goal || 1)) * 100)}%</em></span>${bar('탄', 'carbs', '#f5c84b')}${bar('단', 'protein', '#6fd6a0')}${bar('지', 'fat', '#ff7d8c')}</span></div>`}</div>
    ${x.lock.meal || !(x.meal.meals || []).length ? '' : `<h4>오늘 먹은 것</h4><div class="md-ml">${mealRowsHTML(x.meal.meals)}</div>`}
    ${x.lock.work || !s0 ? '' : `<h4>최근 운동 <small>${esc(s0.date.slice(5).replace('-', '/'))} · ${esc(s0.title)}</small></h4><div class="md-two"><div class="md-ml">${s0.items.map(i => `<div><span>${esc(i.name)}</span><em>${i.sets != null ? `${i.sets}세트` : i.min ? `${i.min}분` : ''}</em></div>`).join('')}</div>${loads.length ? `<div class="md-fig">${anatomySvg([], [], {side: 'front', mode: 'load', loads, key: `md-${p.uid}-f`})}${anatomySvg([], [], {side: 'back', mode: 'load', loads, key: `md-${p.uid}-b`})}</div>` : ''}</div>`}
+   ${x.lock.work ? '' : (u => u ? `<h4>다가오는 일정</h4>${u.replace('class="md-up"', 'class="md-up full"')}` : '')(upcoming(x.work.next, 99, true))}
   </div>`;
 }
 // 2026-11-29 대표님(시안 D 확정): 부드러운 곡선 + kg 눈금·날짜(요일) + 점, '변화|체중' 눌러 바꾸기(마지막 고른 것 기억)

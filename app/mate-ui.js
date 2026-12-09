@@ -19,7 +19,7 @@ import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported
 import {swipeDeck} from './swipe-motion.js';
 // 5.0.4 카메라 미리보기 도장: 저장되는 사진(drawStamp)과 같은 모양
 const stampHTML = () => { const t = stampParts(); return `<div class="mate-stamp" id="mate-stamp" aria-label="찍은 시각 ${esc(stampText())}"><i aria-hidden="true"></i><p><b>${t.time}</b><span>${t.date} · <em>mylogue</em></span></p></div>`; };
-import {ensureCoachRoom, coachRoomId, listOlder, toggleClap} from './mate-cloud.js';
+import {ensureCoachRoom, coachRoomId, listOlder, toggleClap, syncMateName, loadDupTags, dupUids, nameWithTag} from './mate-cloud.js';
 import {REACTS, reactKey, reactCounts, nextReact, emojiOf} from './mate-react.js';
 import {passOf, passCardHTML, ledgerHTML} from './coach-pass.js';
 import {logError} from './error-log.js';
@@ -31,6 +31,7 @@ import {TAG_RE, tagProblem, loadMyTag, myTagCached, tagAvailable, setMyTag, invi
 import {newProfileEdit} from './profile.js';
 import {openAuth, authInlineHTML, rememberInvite, pendingInvite, clearPendingInvite} from './auth-ui.js';
 import {kg1} from './domain.js';
+import {withPrefs} from './prefs.js';
 import {aiRequest, aiUsable} from './ai-client.js';
 import {scaleQuota, useScale} from './input-sources.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 
@@ -101,6 +102,7 @@ async function loadRooms(force = false){
   s.loading = 'rooms'; $f.render();
   try{
     s.rooms = (await listRooms()).filter(coachRoomOn).map(withCoachScope); s.err = '';
+    syncMateName(s.rooms).then(() => loadDupTags(s.rooms.flatMap(r => dupUids(r.memberNames)))).then(ch => { if(ch) $f.render(); }).catch(() => {}); /* 5.18.11 본명으로 맞추고, 같은 이름은 마이태그로 구분 */
     /* 2026-11-29 새로고침해도 보던 방에 그대로(이 탭에서 마지막으로 연 방) */
     if(s.view === 'rooms' && !s.roomId){ let id = ''; try{ id = sessionStorage.getItem('mylogue.mateRoom') || ''; }catch{} if(id && s.rooms.some(r => r.id === id) && $s.page === 'mate'){ s.roomId = id; s.view = 'room'; s.loading = ''; $f.render(); loadRoom(id); return; } }
     if(Date.now() - lastShareSync > 60_000){ lastShareSync = Date.now(); const live = liveNow(); syncMyShares(s.rooms, $s.db, $f.today(), live).then(() => liveAnnounce(s.rooms, live)).catch(e => console.warn(e)); }
@@ -177,7 +179,7 @@ function roomsView(){
 }
 function postHTML(p, r, cont = false){
   /* 5.3.0 전수검사 17: 메신저처럼 — 내 글은 오른쪽 민트 말풍선, 남의 글은 왼쪽(이어 쓴 글은 얼굴·이름 생략), 시각은 말풍선 옆, 사진도 말풍선 안 */
-  const mine = p.uid === me(), name = r.memberNames[p.uid] || p.name || '메이트';
+  const mine = p.uid === me(), name = nameWithTag(r.memberNames, p.uid) || p.name || '메이트';
   const who = mine ? '' : cont ? '<span class="mate-av-sp" aria-hidden="true"></span>' : `<button type="button" class="mate-av" style="--c:${colorOf(p.uid)}" data-mate-who="${esc(p.uid)}" aria-label="${esc(name)} 기록 보기">${esc(name.slice(0, 1))}</button>`;
   const nameBtn = mine || cont ? '' : `<div class="mate-who"><button type="button" class="mate-name" data-mate-who="${esc(p.uid)}">${esc(name)}</button></div>`;
   const bub = p.kind === 'text' ? `<div class="mate-bub mate-txt">${esc(p.text)}</div>`
@@ -238,7 +240,7 @@ function dashMembers(r){
   const s = st(), my = me(), all = s.all?.[r.id] || {}, today = $f.today();
   const lockAll = sh => Object.fromEntries(MATE_KINDS.map(k => [k, r.scope[k] ? (sh?.[k] || {empty: true}) : {locked: true}]));
   const ids = [my, ...r.memberIds.filter(u => u !== my)].filter(u => r.memberIds.includes(u));
-  return ids.map((uid, i) => ({uid, name: r.memberNames?.[uid] || '메이트', color: DASH_COLORS[i % DASH_COLORS.length], share: uid === my ? lockAll(sharesFor($s.db, today, r.scope)) : (all[uid] ? lockAll(all[uid]) : null)})).filter(m => m.share);
+  return ids.map((uid, i) => ({uid, name: nameWithTag(r.memberNames, uid) || '메이트', color: DASH_COLORS[i % DASH_COLORS.length], share: uid === my ? lockAll(sharesFor($s.db, today, r.scope)) : (all[uid] ? lockAll(all[uid]) : null)})).filter(m => m.share);
 }
 const dashLoaded = new Map();
 async function loadDash(r, force = false){
@@ -306,7 +308,7 @@ function spark(arr){
 }
 function mateSheet(){
   const s = st(), r = roomById(s.roomId), uid = s.mate, sh = s.shares; if(!r || !uid) return '';
-  const name = r.memberNames[uid] || '메이트';
+  const name = nameWithTag(r.memberNames, uid) || '메이트';
   const lock = l => `<div class="mate-lock">🔒 이 방은 ${esc(eul(l))} 공유하지 않아요</div>`;
   const empty = '<p class="hint">아직 올라온 기록이 없어요.</p>';
   const card = (k, inner) => `<button type="button" class="mate-dc" data-mate-detail="${k}" ${sh?.[k]?.locked || sh?.[k]?.empty || !sh ? 'disabled' : ''}><span class="h"><span>${MATE_KIND_LABEL[k] === '수치' ? '체중' : MATE_KIND_LABEL[k]}</span><span>${k === 'work' && sh?.work?.rest ? '☾ 휴식' : '오늘'}</span></span>${!sh ? '<p class="hint">불러오는 중…</p>' : sh[k]?.locked ? lock(MATE_KIND_LABEL[k]) : sh[k]?.empty ? empty : inner}${sh && !sh[k]?.locked && !sh[k]?.empty ? '<span class="go">상세 보기 ›</span>' : ''}</button>`;
@@ -320,7 +322,7 @@ function mateSheet(){
   </div></div></div>`;
 }
 function detailView(){
-  const s = st(), r = roomById(s.roomId), uid = s.mate, k = s.detail, d = s.shares?.[k] || {}, name = r?.memberNames?.[uid] || '메이트';
+  const s = st(), r = roomById(s.roomId), uid = s.mate, k = s.detail, d = s.shares?.[k] || {}, name = nameWithTag(r?.memberNames, uid) || '메이트';
   let inner = '';
   if(k === 'body') inner = `${spark(d.trend)}<div class="mate-list">${(d.list || []).map(x => `<div class="mate-li"><b>${x.kg}kg</b><span>${esc(x.date)}${x.fat != null ? ` · 체지방 ${x.fat}%` : ''}${x.muscle != null ? ` · 골격근 ${x.muscle}kg` : ''}</span></div>`).join('')}</div>`;
   if(k === 'meal') inner = `<div class="mate-card"><b>오늘 ${(d.kcal ?? 0).toLocaleString()} kcal${d.goal ? ` / 목표 ${d.goal.toLocaleString()}` : ''}</b>${bars(d)}</div><div class="mate-list">${(d.meals || []).map(x => `<div class="mate-li"><span>${esc(x.slot)}${x.at ? ` ${esc(x.at)}` : ''}</span><b>${esc(x.name)}</b><span>${x.kcal != null ? `${x.kcal}kcal` : ''}</span></div>`).join('') || '<p class="hint">오늘 식사 기록이 아직 없어요.</p>'}</div><h3>지난 7일</h3><div class="mate-list">${(d.days || []).slice().reverse().map(x => `<div class="mate-li"><span>${esc(x.date)}</span><b>${x.kcal.toLocaleString()} kcal</b></div>`).join('')}</div>`;
@@ -337,11 +339,12 @@ function settingsView(){
     <p class="mate-foot">연동을 끊으면 이 방도 더는 쓸 수 없어요</p>`; }
   const owner = r.ownerUid === me(), pending = (s.props[r.id] || []).some(p => p.status === 'open');
   return `${head('방 설정', r.name, {back: 'room'})}
-  ${r.type === 'friends' ? `<div class="mate-card"><b>메이트 ${r.memberIds.length}명 <small class="hint">(${(cap => cap ? `최대 ${cap}명` : `최대 ${MATE_MAX}명 · 방장이 플러스면 ${MATE_MAX_PLUS}명`)(mateRoomCap(r, me(), isPlus()))})</small></b>${r.memberIds.map(m => `<div class="mate-row" style="justify-content:space-between"><span><span class="mate-av sm" style="--c:${colorOf(m)}">${esc((r.memberNames[m] || '메')[0])}</span>${esc(r.memberNames[m] || '메이트')}${m === r.ownerUid ? ' <span class="mate-tag on">방장</span>' : ''}${m === me() ? ' <small class="hint">나</small>' : ''}</span>${owner && m !== me() ? `<button type="button" class="button secondary" data-mate-hand="${esc(m)}">방장 넘기기</button>` : ''}</div>`).join('')}</div>
+  ${r.type === 'friends' ? `<div class="mate-card"><b>메이트 ${r.memberIds.length}명 <small class="hint">(${(cap => cap ? `최대 ${cap}명` : `최대 ${MATE_MAX}명 · 방장이 플러스면 ${MATE_MAX_PLUS}명`)(mateRoomCap(r, me(), isPlus()))})</small></b>${r.memberIds.map(m => `<div class="mate-row" style="justify-content:space-between"><span><span class="mate-av sm" style="--c:${colorOf(m)}">${esc((r.memberNames[m] || '메')[0])}</span>${esc(nameWithTag(r.memberNames, m) || '메이트')}${m === r.ownerUid ? ' <span class="mate-tag on">방장</span>' : ''}${m === me() ? ' <small class="hint">나</small>' : ''}</span>${owner && m !== me() ? `<button type="button" class="button secondary" data-mate-hand="${esc(m)}">방장 넘기기</button>` : ''}</div>`).join('')}</div>
   <button type="button" class="button" data-mate-go="invite" ${r.memberIds.length >= (mateRoomCap(r, me(), isPlus()) || MATE_MAX_PLUS) ? 'disabled' : ''}>메이트 초대하기 · 링크·QR</button><form class="mate-row" data-mate-form="taginv"><span class="mate-at">@</span><input id="mate-taginv" maxlength="17" autocomplete="off" autocapitalize="off" placeholder="마이태그로 초대" aria-label="초대할 마이태그"><button type="submit" class="button secondary" ${r.memberIds.length >= (mateRoomCap(r, me(), isPlus()) || MATE_MAX_PLUS) ? 'disabled' : ''}>초대</button></form><p class="hint">방장이 아니어도 초대할 수 있어요. 마이태그로 초대하면 상대의 메이트 탭 '받은 초대'에 떠요.</p>
   <div class="mate-card"><b>메이트끼리 볼 수 있는 기록</b><p class="hint">세 가지를 따로 정해요. 바꿀 때마다 메이트 모두 동의해야 해요. 한 명이라도 거절하면 그대로예요.</p>
   ${MATE_KINDS.map(k => `<button type="button" class="mate-sw ${r.scope[k] ? 'on' : ''}" data-mate-scope="${k}" ${pending ? 'disabled' : ''} aria-pressed="${r.scope[k]}"><span>${MATE_KIND_LABEL[k]}<small class="hint">${r.scope[k] ? '공개 중' : '비공개'}</small></span><span class="tog"></span></button>`).join('')}
-  ${pending ? '<p class="hint warn">변경 요청이 진행 중이에요. 끝나면 다시 바꿀 수 있어요.</p>' : ''}</div>` : '<p class="hint">내 방은 나만 봐요.</p>'}
+  ${pending ? '<p class="hint warn">변경 요청이 진행 중이에요. 끝나면 다시 바꿀 수 있어요.</p>' : ''}
+  ${(on => `<button type="button" class="mate-sw ${on ? 'on' : ''}" data-mate-evshare aria-pressed="${on}"><span>다가오는 약속<small class="hint">${on ? '운동을 공개한 방에 이름만 보여요' : '안 보여요'}</small></span><span class="tog"></span></button>`)($s.db?.settings?.preferences?.mateEvents !== false)}</div>` : '<p class="hint">내 방은 나만 봐요.</p>'}
   ${/* 5.13.34 대표님: 방마다 새 사진 알림 켜기/끄기 */(()=>{const ok=pushSupported(),on=ok&&pushOn()&&!roomMuted(r.id);return `<div class="mate-card"><b>알림</b><button type="button" class="mate-sw ${on ? 'on' : ''}" data-mate-notify ${ok ? '' : 'disabled'} aria-pressed="${on}"><span>새 사진 알림<small class="hint">${ok ? (on ? '켜짐' : '꺼짐') : '알림 준비 중이에요'}</small></span><span class="tog"></span></button></div>`})()}
   ${s.confirmLeave ? `<div class="mate-card"><b>정말 나갈까요?</b><p class="hint">${r.memberIds.length <= 1 ? '혼자 있는 방이라 나가면 방이 지워져요.' : '내가 올린 사진·글은 방에 남아요. 메이트에게 보이던 내 기록 요약은 바로 지워져요.'}</p><div class="mate-row"><button type="button" class="button" data-mate-leave="yes">나가기</button><button type="button" class="button secondary" data-mate-leave="no">그만두기</button></div></div>` : `<button type="button" class="button secondary" data-mate-leave="ask">방 나가기</button>`}`;
 }
@@ -631,6 +634,7 @@ export async function mateClick(t){
   if(d.mateRx){ const [pid, k] = d.mateRx.split('|'), id = s.roomId, p = (s.posts[id] || []).find(x => x.id === pid); if(!p) return true; const prev = (p.claps || {})[me()], v = nextReact(p.claps, me(), k); p.claps = {...(p.claps || {}), [me()]: v}; s.rxOpen = ''; $f.render(); toggleClap(id, p.id, v).catch(e => { p.claps = {...p.claps, [me()]: prev ?? false}; $f.toast(e.message || '반응을 보내지 못했어요.'); $f.render(); }); return true; }
   if(d.mateOlder !== undefined){ const id = s.roomId, list = s.posts[id] || []; if(!id || !list.length || s.olderBusy) return true; s.olderBusy = true; stickTill = 0; $f.render(); const first = list[0]?.id;
     listOlder(id, Math.min(...list.map(p => p.createdAt || Date.now()))).then(older => { s.more = {...(s.more || {}), [id]: older.length >= 40}; const ids = new Set(list.map(p => p.id)); s.posts[id] = [...older.filter(p => !ids.has(p.id)), ...list]; }).catch(e => $f.toast(e.message || '불러오지 못했어요.')).finally(() => { s.olderBusy = false; $f.render(); fillPhotos(); const el = first && document.querySelector(`[data-post-id="${CSS.escape(first)}"]`); el?.scrollIntoView?.({block: 'start'}); }); return true; }
+  if(d.mateEvshare !== undefined){ const on = $s.db?.settings?.preferences?.mateEvents !== false; $s.db = $f.save(withPrefs($s.db, {mateEvents: !on})); $f.render(); return true; }
   if(d.mateNotify !== undefined){ const r = roomById(s.roomId); if(!r) return true; const on = pushOn() && !roomMuted(r.id); setRoomMute(r.id, on).then(() => $f.toast(on ? '이 방 새 사진 알림을 껐어요.' : '이 방에 사진이 올라오면 알려 드릴게요.')).catch(e => $f.toast(e.message || '알림을 바꾸지 못했어요.')).finally(() => $f.render()); return true; }
   if(d.mateScope){
     const r = roomById(s.roomId), k = d.mateScope, to = !r.scope[k];

@@ -1,3 +1,4 @@
+import {maintUsable} from './maintenance.js';
 import {gymsWithMachines,nearWithMachines} from './gym-browse.js';
 import {nearbyGyms,kmBetween,FAR_KM,addressAt} from './places.js';
 import {myBookClick} from './my-book.js';
@@ -14,6 +15,7 @@ import {markCostSeen} from './cost-alert.js';
 import {$s,$f} from './app-state.js';
 import {openAuth} from './auth-ui.js';
 import {myTagCached,loadMyTag,tagAvailable,setMyTag} from './mytag.js';
+import {syncMateName} from './mate-cloud.js';
 import {QUESTIONS,prefsOf,withPrefs,onboardingPick,onboardingMove,newOnboarding,finishOnboarding,skipOnboarding,applyPrefClick,emptyAfterWorkout,afterWorkoutFromLast,readAfterWorkoutForm} from './prefs.js';
 import {emptyPlan,planFromWorkout,planFromRoutine,readPlanForm,completeSet,skipExercise,finishRun,addRest,endRest,editCurrent,current as guideCurrent,scheduleRestAlert,cancelRestAlert} from './guide.js';
 import {addGymPlace,removeGym,centerFor} from './places.js';
@@ -315,7 +317,7 @@ export function quickEditClick(t){
   if(t.dataset.pfAvatar){keepName();const tg=document.getElementById('pf-tag');if(tg)$s.pfEdit.tag=tg.value;$s.pfEdit.id=t.dataset.pfAvatar;$f.render();return true}
   if(t.id==='pf-tagcheck'){const v=document.getElementById('pf-tag')?.value||'';$s.pfEdit.tag=v;$s.pfEdit.tagMsg='확인하는 중…';$s.pfEdit.tagOptions=[];$f.render();tagAvailable(v).then(r=>{if(!$s.pfEdit)return;$s.pfEdit.tagMsg=r.msg;$s.pfEdit.tagOk=r.ok;$s.pfEdit.tagOptions=r.options||[];$f.render()}).catch(e=>{if($s.pfEdit){$s.pfEdit.tagMsg=e.message;$f.render()}});return true}
  if(t.dataset.pfTagpick){$s.pfEdit.tag=t.dataset.pfTagpick;$s.pfEdit.tagOptions=[];$s.pfEdit.tagMsg='';$f.render();document.getElementById('pf-tagcheck')?.click();return true}
- if(t.id==='pf-save'){keepName();const tagIn=document.getElementById('pf-tag');const finish=()=>{if(tagIn)$s.pfEdit.nickname=myTagCached()||$s.pfEdit.nickname;$s.db=$f.save(applyProfile($s.db,$s.pfEdit));$s.pfEdit=null;$s.modal=null;$f.render();$f.toast(tagIn?`마이태그 @${myTagCached()}·아이콘을 저장했어요.`:'프로필을 바꿨어요.')};const v=tagIn?tagIn.value.trim().replace(/^@/,''):'';if(tagIn&&v!==myTagCached()){if($s.pfEdit.busy)return true;$s.pfEdit.busy=true;setMyTag(v,{rooms:$s.mate?.rooms||[]}).then(()=>{$s.pfEdit.busy=false;finish()}).catch(e=>{$s.pfEdit.busy=false;$s.pfEdit.tag=v;$s.pfEdit.tagMsg=e.message;$s.pfEdit.tagOk=false;$f.render()});return true}finish();return true}
+ if(t.id==='pf-save'){keepName();const tagIn=document.getElementById('pf-tag');const finish=()=>{$s.db=$f.save(applyProfile($s.db,$s.pfEdit));syncMateName($s.mate?.rooms||[]);$s.pfEdit=null;$s.modal=null;$f.render();$f.toast('프로필을 저장했어요.')};const v=tagIn?tagIn.value.trim().replace(/^@/,''):'';if(tagIn&&v!==myTagCached()){if($s.pfEdit.busy)return true;$s.pfEdit.busy=true;setMyTag(v,{rooms:$s.mate?.rooms||[]}).then(()=>{$s.pfEdit.busy=false;finish()}).catch(e=>{$s.pfEdit.busy=false;$s.pfEdit.tag=v;$s.pfEdit.tagMsg=e.message;$s.pfEdit.tagOk=false;$f.render()});return true}finish();return true}
  }
  if(t.dataset.qm!==undefined){$s.qm=quickMealState($s.db,t.dataset.qmDate||$s.selectedDate,t.dataset.qm);if(!$s.qm){$f.toast('식사를 찾지 못했어요.');return true}$s.modal='quick-meal-edit';$f.render();return true}
  if(t.dataset.qw!==undefined){$s.wmenu=null;/* ⋯ 메뉴가 고치기 창 위에 남던 것 */$s.qw=quickWorkoutState($s.db.workouts.find(x=>x.id===t.dataset.qw),$s.db.settings.gyms||[]);if(!$s.qw){$f.toast('운동을 찾지 못했어요.');return true}$s.modal='quick-work-edit';$f.render();return true}
@@ -416,7 +418,7 @@ export function prefsClick(t){
 }
 export function goalWizClick(t){
  if(t.id==='gw-open'){$s.goalWiz=newGoalWizard($s.db);$s.modal='goal-wizard';$f.render();return true}
-  if(t.dataset.gwMine!==undefined){/* 2026-11-27 몸 화면 C안: 내 유지칼로리로 목표 다시 계산 */$s.goalWiz=newGoalWizard($s.db);if(['ready','stale'].includes($s.goalWiz.mine?.status))$s.goalWiz.useMine=true;$s.modal='goal-wizard';$f.render();return true}
+  if(t.dataset.gwMine!==undefined){/* 2026-11-27 몸 화면 C안: 내 유지칼로리로 목표 다시 계산 */$s.goalWiz=newGoalWizard($s.db);if(maintUsable($s.goalWiz.mine))$s.goalWiz.useMine=true;$s.modal='goal-wizard';$f.render();return true}
  if(!$s.goalWiz)return false;const st=$s.goalWiz,step=WIZ_STEPS[st.step];
  if(t.dataset.gwSex){$f.gwReadBasic();st.profile.sex=t.dataset.gwSex;$f.render();return true}
  if(t.dataset.gwActivity){st.profile.activity=t.dataset.gwActivity;st.kcal=null;$f.render();return true}

@@ -121,10 +121,10 @@ function weekdayCard(points, today){
 // 2026-11-27 대표님 C안: 기록이 쌓인 사람(나만의 유지칼로리 계산이 된 사람)에게만, 몸 화면에 내 유지 칼로리 추정 — 무료. AI 아님, 실제 먹은 양과 체중 흐름으로 계산
 export function maintBoxHTML(db, today, goal){
  const m = myMaintenance(db, today, energyEstimate(db.settings?.nutritionProfile || {})?.tdee);
- if(m.status !== 'ready') return '';
+ if(m.status !== 'ready' && m.status !== 'rough') return ''; /* 5.18.11 대략 값도(정확도 %와 함께) */
  const n0 = v => Math.round(v).toLocaleString('ko-KR'), G = Number(db.settings?.calorieGoal) || 0;
  /* 위 칸의 주당 페이스·목표 도달 주수와 겹치거나 엇갈리는 숫자는 넣지 않는다 */
- return `<div class="bf-maint"><small>내 유지 칼로리<i class="i-tip" tabindex="0" title="최근 8주 동안 실제로 먹은 양(평균 ${n0(m.meanIntake)}kcal)과 체중 흐름으로 계산했어요.${G > 0 ? ` 지금 식단 목표는 ${n0(G)}kcal예요.` : ''}">ⓘ</i></small><b>약 ${n0(m.kcal)}kcal</b><button type="button" class="text-button" data-gw-mine>이 값으로 식단 목표 맞추기 ›</button></div>`;
+ return `<div class="bf-maint"><small>내 유지 칼로리<i class="i-tip" tabindex="0" title="최근 8주 동안 실제로 먹은 양(평균 ${n0(m.meanIntake)}kcal)과 체중 흐름으로 계산했어요.${G > 0 ? ` 지금 식단 목표는 ${n0(G)}kcal예요.` : ''}">ⓘ</i></small><b>약 ${n0(m.kcal)}kcal</b>${m.status === 'rough' ? `<small class="mt-acc">정확도 ${m.acc}%</small>` : ''}<button type="button" class="text-button" data-gw-mine>이 값으로 식단 목표 맞추기 ›</button></div>`;
 }
 export function bodyOverviewHTML(db, {view = 'day', today}){
  // 4.17.0 페이즈가 진행 중이고 목표 체중이 있으면 그 목표를 쓴다(홈 페이즈 카드와 같은 숫자)

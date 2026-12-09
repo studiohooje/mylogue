@@ -14,7 +14,9 @@ function make(n, {kcal = 2200, slope = -0.05, end = TODAY} = {}){
 }
 
 test('2주는 아직 모으는 중, 4주면 내 기록으로 계산(실제값 근처)', () => {
-  assert.equal(myMaintenance(make(14), TODAY, 2300).status, 'collecting');
+  const two = myMaintenance(make(14), TODAY, 2300);// 5.18.11: 2주면 '대략'(정확도 %) — 정식 단계는 아직
+  assert.equal(two.status, 'rough'); assert.ok(two.acc >= 10 && two.acc < 95, `${two.acc}`); assert.equal(two.level, 0);
+  assert.equal(myMaintenance(make(3), TODAY, 2300).status, 'collecting');
   const m = myMaintenance(make(30), TODAY, 2300);
   assert.equal(m.status, 'ready'); assert.ok(m.level >= 2);
   const truth = 2200 + 0.05 * 7700; // 2585

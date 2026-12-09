@@ -60,8 +60,7 @@ export async function setMyTag(t, {rooms = []} = {}){
   if(old && tagKey(old) !== tagKey(tag)) b.delete(fs.doc(c.db, 'tags', tagKey(old)));
   try{ await b.commit(); }catch(e){ throw Error(/permission/i.test(String(e?.code || e?.message)) ? '이미 누가 쓰고 있거나 쓸 수 없는 마이태그예요.' : '저장하지 못했어요. 잠시 뒤 다시 해 주세요.'); }
   mine = {tag};
-  // 메이트 방에 보이는 내 이름도 새 태그로(실패해도 괜찮음)
-  for(const r of rooms){ try{ await fs.updateDoc(fs.doc(c.db, 'rooms', r.id), {[`memberNames.${uid}`]: tag, updatedAt: fs.serverTimestamp()}); r.memberNames = {...r.memberNames, [uid]: tag}; }catch{} }
+  /* 5.18.11 방에 보이는 이름은 본명이라 태그를 바꿔도 그대로 */ void rooms;
   return tag;
 }
 export async function uidOfTag(t){

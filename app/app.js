@@ -54,7 +54,7 @@ import {periodSummary,threeLiftTotal,simpleRecommendation} from './insights.js';
 import {latestEstimate,suggestSets,plateLoadPerSide} from './training.js';
 import {EXERCISE_CATALOG,searchExercises,PROGRAM_TEMPLATES,createRoutineFromProgram,findExercise as findExerciseByName,resolveExercise} from './catalog.js';
 import {FOOD_CATALOG} from './food-catalog.js';
-import {scaleNutrition,recentFoods,upsertFoodPreset} from './nutrition.js';
+import {scaleNutrition,recentFoods,upsertFoodPreset,toFoodPreset} from './nutrition.js';
 import {goalSettingsHTML,saveGoalSettings} from './nutrition-goals.js';
 import {buildReport,reportHTML,drawShareCard} from './analysis-report.js';
 import {foodSuggestHTML,exerciseSuggestHTML} from './suggest-ui.js';
@@ -92,7 +92,7 @@ import {can as planCan,isPlus as scaleIsPlus,isDemo as scaleIsDemo} from './plan
 import {scaleQuota,useScale} from './input-sources.js';
 import {openSnapCamera} from './snap-camera.js';
 import {classOf as pmClassOf,addPickedMove} from './pilates-pick.js';
-import {myMaintenance} from './maintenance.js';
+import {myMaintenance,maintUsable} from './maintenance.js';
 import {newPhaseWizard,phaseWizardHTML,phaseStatus,phaseBadgeHTML,phaseSettingsHTML,readPhaseAnswers,buildPhase,kcalDelta,nutritionGoalOf,phaseRecap,endPhase} from './phase.js';
 import {estimate as phaseEstimate,cleanProfile as phaseProfile} from './nutrition-plan.js';
 import {allowance,lockHTML as plusLockHTML} from './plan.js';
@@ -205,7 +205,7 @@ $s.adminState={open:false,via:'',snoozed:new Set(),done:[],autoShown:false},$s.a
 $s.catalogRequests=[],$s.catalogRequestError='',$s.catalogRequestMode='manual',$s.catalogRequestType='machine',$s.catalogAdminFood=null,$s.catalogPhotoView=null;
 $s.autoSyncTimer=null,$s.autoSyncBusy=false,$s.autoSyncStatus='';
 $s.aiDrafts=[],$s.aiDraftError='',$s.aiDraftLoading=false;
-$s.aiInput={text:'',msg:'',busy:false};$s.aiChat=newChat();$s.aiCoach={busy:'',review:'',chat:[],q:'',msg:'',left:null},$s.aiRecipe={text:'',busy:false,msg:'',match:null},$s.aiMe=null,$s.phaseWiz=null,$s.consentUploadTried=false,$s.wte={mood:'balance',place:'out',results:null,key:''},$s.simSt={kcal:0,workouts:0,weeks:12},$s.pbSt={goal:'muscle',level:'new',days:3,place:'gym',minutes:60},$s.sitSt={sit:''};
+$s.aiInput={text:'',msg:'',busy:false};$s.aiChat=newChat();$s.aiCoach={busy:'',review:'',chat:[],q:'',msg:'',left:null},$s.aiRecipe={text:'',busy:false,msg:'',match:null},$s.aiMe=null,$s.phaseWiz=null,$s.consentUploadTried=false,$s.wte={mood:'balance',place:'mine',results:null,key:''},$s.simSt={kcal:0,workouts:0,weeks:12},$s.pbSt={goal:'muscle',level:'new',days:3,place:'gym',minutes:60},$s.sitSt={sit:''};
 $s.gymPick=null,$s.motivOpen=false,$s.bodyPreset=null,$s.prMuscle='',$s.wfMetric='sets',$s.bfView='day',$s.dfMetric='score',$s.dfPeriod=30,$s.dbOpen=false,$s.dbMonth=null,$s.mpPlan=null,$s.placeFormOpen=false,$s.planDraft={cat:'웨이트',parts:[]};
 // 3.19.0 최근 체중(체중계 우선)과 체중 대비 목표 자동 갱신
 $s.latestWeight=()=>{const w=scaleRecords($s.db).at(-1)?.weight||[...($s.db.body||[])].filter(x=>x.weight).sort((a,b)=>String(a.date).localeCompare(String(b.date))).at(-1)?.weight;return w?Number(w):null};
@@ -323,7 +323,7 @@ async function aiConfirmMany(list){let ok=0;const failed=[],errs=[];if(list.leng
 
 같은 걸 한 번 더 먹은 거라면 ‘확인’을 눌러 따로 저장해요.`)){try{await resolveAIDraft(d,{action:'confirm',reviewedData:d.parsedData,allowDuplicate:true});add(d);ok++;continue}catch(e2){e=e2}}console.error(e);failed.push(d);errs.push(e?.message||String(e))}}if(ok){try{const synced=await synchronize(freshDB(),saveLocal);if(synced.db)$s.db=synced.db}catch(error){console.error(error)}}await refreshAIDrafts();toast(failed.length?(list.length===1?errs[0]:`${ok}건 확정 · ${failed.length}건은 확정하지 못했어요. ${errs[0]}`):`${ok}건 확정했어요. 내 기록에 저장됐어요.`,failed.length?8000:undefined);return {ok,failed:failed.length}}
 function gwReadBasic(){const f=document.getElementById('gw-basic');if(!f||!$s.goalWiz)return;const d=new FormData(f);for(const k of ['age','heightCm','weightKg']){const v=String(d.get(k)||'').trim();$s.goalWiz.profile[k]=v===''?null:Number(v)}}
-function gwEnter(){const st=$s.goalWiz,step=WIZ_STEPS[st.step];if(step==='calories'&&!st.kcal){const o=calorieOptions(st.profile,st.useMine&&['ready','stale'].includes(st.mine?.status)?st.mine.kcal:null);st.kcal=(o.find(x=>x.rec)||o.find(x=>!x.below)||o[0])?.kcal||null}if(step==='macros'&&!st.preset&&!st.custom.on)st.preset=presetOrder(st.profile).rec}
+function gwEnter(){const st=$s.goalWiz,step=WIZ_STEPS[st.step];if(step==='calories'&&!st.kcal){const o=calorieOptions(st.profile,st.useMine&&maintUsable(st.mine)?st.mine.kcal:null);st.kcal=(o.find(x=>x.rec)||o.find(x=>!x.below)||o[0])?.kcal||null}if(step==='macros'&&!st.preset&&!st.custom.on)st.preset=presetOrder(st.profile).rec}
 
 
 $s.root.addEventListener('change',event=>{if(extrasChange(event.target))return;const t=event.target;/* 2026-12 화면 통일: 식사 수정에서 단위를 바꾸면 바로 양을 환산해 다시 그림(값 버튼이 옛 단위로 남지 않게) */if(t.classList?.contains('qe-unit-sel')&&$s.qm){readQuickMeal($s.qm,document.querySelector('.sheet'));$s.sheetDirty=true;$s.dirtyModal=$s.modal;render();return}if(t.name==='measure'&&t.closest('#body-form')){/* 5.0.4 인바디를 고르면 체성분 칸을 펼친다 */const d=document.querySelector('#body-form .b-more');if(d&&t.value==='inbody')d.open=true}});
@@ -619,7 +619,7 @@ $s.root.addEventListener('click',async event=>{
   if(target.dataset.sit){$s.sitSt.sit=$s.sitSt.sit===target.dataset.sit?'':target.dataset.sit;render();return}
   if(target.dataset.wteMood){$s.wte.mood=target.dataset.wteMood;render();return}
   if(target.dataset.wtePlace){$s.wte.place=target.dataset.wtePlace;render();return}
-  if(target.dataset.wteAdd!=null){const x=($s.wte.results||[])[Number(target.dataset.wteAdd)];if(!x)return;const food=findFoodDB(rowId(x.row));if(!food)return toast('음식을 찾지 못했어요.');$s.modal='quick-meal';$s.quickMeal=emptyQuickMeal(today(),new Date().toTimeString().slice(0,5));$s.quickMeal.picked=structuredClone(food);$s.quickMeal.share=1;$s.quickMeal.editIndex=-1;$s.quickMeal.usual=usualQty($s.db.meals,food.name,food.servingUnit);$s.quickMeal.qty=MASS.has(food.servingUnit)?Math.round(x.qty):x.factor;$s.quickMeal.gramOptions=[100,200,250,300];render();return}
+  if(target.dataset.wteAdd!=null){const x=($s.wte.results||[])[Number(target.dataset.wteAdd)];if(!x)return;if(x.mine){/* 5.18.11 자주 먹던 것: 그때 먹은 양 그대로 */let food;try{food=toFoodPreset(x.meal)}catch{return toast('음식을 찾지 못했어요.')}$s.modal='quick-meal';$s.quickMeal=emptyQuickMeal(today(),new Date().toTimeString().slice(0,5));$s.quickMeal.picked=food;$s.quickMeal.share=1;$s.quickMeal.editIndex=-1;$s.quickMeal.usual=usualQty($s.db.meals,food.name,food.servingUnit);$s.quickMeal.qty=Number(x.meal.servingQty)||1;render();return}const food=findFoodDB(rowId(x.row));if(!food)return toast('음식을 찾지 못했어요.');$s.modal='quick-meal';$s.quickMeal=emptyQuickMeal(today(),new Date().toTimeString().slice(0,5));$s.quickMeal.picked=structuredClone(food);$s.quickMeal.share=1;$s.quickMeal.editIndex=-1;$s.quickMeal.usual=usualQty($s.db.meals,food.name,food.servingUnit);$s.quickMeal.qty=MASS.has(food.servingUnit)?Math.round(x.qty):x.factor;$s.quickMeal.gramOptions=[100,200,250,300];render();return}
   if(target.dataset.planView){setAdminView(target.dataset.planView);toast(target.dataset.planView==='plus'?'플러스 사용자 기준으로 보고 있어요.':'일반 사용자 기준으로 보고 있어요.');render();return}
   if(target.id==='plan-fake-ai'){setFakeAI(target.getAttribute('aria-pressed')!=='true');render();return}
   if(target.id==='plan-ai-check'){aiRequest('me').then(r=>{$s.aiMe=r;if(r?.global)refreshCostInfo(()=>Promise.resolve(r),{force:true});render()}).catch(error=>toast(error.message));return}

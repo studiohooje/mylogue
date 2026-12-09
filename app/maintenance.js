@@ -46,7 +46,10 @@ export function estimateAt(db, end, formula = null){
  const halos = haloDays(db, from, end);
  const span = weights.length ? Math.round((weights.at(-1).t - weights[0].t) / DAY) : 0, lastGap = weights.length ? Math.round((endT - Math.max(...weights.map(x => x.t))) / DAY) : 99;
  const facts = {halos, intakeDays: full.length, weighIns: weights.length, span, lastGap, from, end};
- if(full.length < 14 || weights.length < 10 || span < 18 || lastGap > 10) return {ok: false, ...facts};
+ /* 5.18.11 대표님: 한 달 가까이 적어도 계산이 안 돼 답답 — 조금만 쌓여도(식단 5일·체중 4번·6일) '대략'을 정확도 %와 함께 보여 준다.
+    정식 단계(가닥·나만의·꽤 정확)는 예전 조건 그대로 */
+ if(full.length < 5 || weights.length < 4 || span < 6 || lastGap > 10) return {ok: false, ...facts};
+ const thin = full.length < 14 || weights.length < 10 || span < 18;
  // 가중 평균 섭취
  let sw = 0, si = 0; for(const [d, k] of full){ const x = w(toT(d)); sw += x; si += x * k; } const meanIn = si / sw;
  let sv = 0; for(const [d, k] of full){ const x = w(toT(d)); sv += x * (k - meanIn) ** 2; } const sdIn = Math.sqrt(sv / sw), seIn = sdIn / Math.sqrt(full.length);
@@ -73,9 +76,11 @@ export function estimateAt(db, end, formula = null){
  // 4.27.0 전수검사 C-06: 결과가 공식값의 ±40% 밖이거나 체중이 주 1.5kg 넘게 변하면 계산을 보류(덜 적은 식단·물 체중이면 1,250kcal '꽤 정확' 같은 값이 나왔다)
  const weeklyKg = Math.abs(slope * 7), implausible = weeklyKg > 1.5 || (prior ? (kcal < prior * 0.6 || kcal > prior * 1.4) : (kcal < 1400 || kcal > 4500));
  if(implausible && !prior) facts.noFormula = true;
- const level = implausible ? 0 : Math.min(byHalo, byErr);
+ const level = implausible || thin ? 0 : Math.min(byHalo, byErr);
+ /* 정확도 %: 내 기록만으로 낸 값의 오차(±seObs)가 작을수록 높게 — ±450kcal 이상이면 10%, ±45kcal면 90%대 */
+ const acc = Math.round(Math.min(95, Math.max(10, 100 * (1 - seObs / 450))) / 5) * 5;
  if(implausible) facts.implausible = true;
- return {ok: level > 0, level, kcal: r50(kcal), lo: r50(Math.max(0, kcal - 1.28 * se)), hi: r50(kcal + 1.28 * se), observed: Math.round(obs), seObs: Math.round(seObs), slopeKgWeek: Math.round(slope * 7 * 100) / 100, meanIntake: Math.round(meanIn), ...facts};
+ return {ok: level > 0, rough: !implausible, acc, level, kcal: r50(kcal), lo: r50(Math.max(0, kcal - 1.28 * se)), hi: r50(kcal + 1.28 * se), observed: Math.round(obs), seObs: Math.round(seObs), slopeKgWeek: Math.round(slope * 7 * 100) / 100, meanIntake: Math.round(meanIn), ...facts};
 }
 
 // 지금 보여 줄 것: 오늘 기준으로 되면 'ready', 안 되면 예전(최대 26주 전)에 됐던 값을 'stale'로, 그것도 없으면 'collecting'
@@ -86,8 +91,10 @@ export function myMaintenance(db, today, formula = null){
   const end = ymd(toT(today) - wk * 7 * DAY), past = estimateAt(db, end, formula);
   if(past.ok) return {status: 'stale', ...past, weeksAgo: wk, now, formula};
  }
- return {status: 'collecting', ...now, formula};
+ return {status: now.rough ? 'rough' : 'collecting', ...now, formula};
 }
+/* 보여 줄 수 있는 값인지(대략 포함) */
+export const maintUsable = m => ['ready', 'stale', 'rough'].includes(m?.status);
 
 // 진행 막대·남은 것
 export function progressOf(m){
@@ -117,18 +124,19 @@ export function helpHTML(m){
 }
 export function progressBarHTML(m){
  const p = progressOf(m);
- return `<div class="mt-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${p.target}" aria-valuenow="${p.halos}" aria-label="나만의 유지칼로리까지 헤일로"><i style="width:${Math.round(p.pct * 100)}%"></i></div><p class="mt-progress-label">헤일로 <b>${p.halos}</b> / ${p.target}번${p.halos < p.target ? ` · ${p.target - p.halos}번 더 쌓으면 계산할 수 있어요` : ''}${p.need.length ? `<small>${esc(p.need.join(' · '))}</small>` : ''}</p>`;
+ return `<div class="mt-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${p.target}" aria-valuenow="${p.halos}" aria-label="나만의 유지칼로리까지 헤일로"><i style="width:${Math.round(p.pct * 100)}%"></i></div><p class="mt-progress-label">헤일로 <b>${p.halos}</b> / ${p.target}번${p.halos < p.target ? ` · ${p.target - p.halos}번 더 쌓으면 ${m.status === 'rough' ? '더 정확해져요' : '계산할 수 있어요'}` : ''}${p.need.length ? `<small>${esc(p.need.join(' · '))}</small>` : ''}</p>`;
 }
 // 분석 탭 카드
 export function maintenanceCardHTML(m){
  const head = `<div class="section-title"><h3>나만의 유지칼로리 ${helpHTML(m)}</h3></div>`;
  const formula = m.formula ? `<p class="hint">계산식(키·체중·나이·활동량) 기준 ${n0(m.formula)}kcal — 참고값이에요.</p>` : '';
  if(m.status === 'ready') return `<section class="section ttl-sec">${head}<div class="card mt-card"><p class="mt-value"><b>${n0(m.kcal)}</b><small>kcal</small></p><p class="mt-range">${n0(m.lo)}~${n0(m.hi)}kcal · ${LEVEL[m.level]} <span class="mt-dots" aria-label="정확도 ${m.level}/3">${'●'.repeat(m.level)}${'○'.repeat(3 - m.level)}</span></p><p class="hint">최근 8주 평균 ${n0(m.meanIntake)}kcal를 먹었고 체중은 주 ${m.slopeKgWeek > 0 ? '+' : ''}${m.slopeKgWeek}kg 흐름이에요. 완벽하진 않지만 내 진짜 기록으로 만든 값이에요.</p>${m.adjusted && (m.adjusted.step || m.adjusted.soft) ? `<p class="hint">${m.adjusted.step ? `${esc(m.adjusted.step.slice(5).replace('-', '/'))}에 바뀐 체중 높이(약·크레아틴)를 따로 맞췄어요. ` : ''}${m.adjusted.soft ? `체중이 흔들릴 만한 날 ${m.adjusted.soft}번은 덜 반영했어요.` : ''}</p>` : ''}${m.level < 3 ? progressBarHTML(m) : ''}${formula}</div></section>`;
+ if(m.status === 'rough') return `<section class="section ttl-sec">${head}<div class="card mt-card"><p class="mt-value"><b>약 ${n0(m.kcal)}</b><small>kcal</small></p><p class="mt-range">지금까지 기록으로 어림한 값<span class="mt-acc">정확도 ${m.acc}%</span></p>${progressBarHTML(m)}${formula}</div></section>`;
  if(m.status === 'stale') return `<section class="section ttl-sec">${head}<div class="card mt-card stale"><p class="mt-value"><b>약 ${n0(m.kcal)}</b><small>kcal</small></p><p class="mt-range warn">${m.weeksAgo}주 전 기록으로 계산한 값이에요. 최근 기록이 부족해 지금은 부정확할 수 있어요.</p>${progressBarHTML(m)}${formula}</div></section>`;
  return `<section class="section ttl-sec">${head}<div class="card mt-card"><p class="hint">내 기록이 쌓이면 계산식이 아닌 진짜 내 유지칼로리를 알려 드려요.</p>${progressBarHTML(m)}${formula}</div></section>`;
 }
 // 식단 목표(칼로리 고르기)의 '내 유지칼로리를 기반으로 계산하기'
 export function useMineHTML(m, on){
- const usable = m && (m.status === 'ready' || m.status === 'stale');
- return `<div class="mt-use"><button type="button" class="onb-opt ${on && usable ? 'on' : ''}" id="gw-use-mine" aria-pressed="${!!(on && usable)}" ${usable ? '' : 'disabled'}><span><b>내 유지칼로리를 기반으로 계산하기</b><small>${usable ? `${m.status === 'stale' ? '약 ' : ''}${n0(m.kcal)}kcal${m.status === 'stale' ? ` · ${m.weeksAgo}주 전 기록이라 부정확할 수 있어요` : ` · ${LEVEL[m.level]}`}` : '아직 기록이 부족해요'}</small></span></button>${helpHTML(m || {status: 'collecting', halos: 0, weighIns: 0, intakeDays: 0, lastGap: 99})}${usable ? '' : progressBarHTML(m || {status: 'collecting', halos: 0, weighIns: 0, intakeDays: 0, lastGap: 99})}</div>`;
+ const usable = maintUsable(m);
+ return `<div class="mt-use"><button type="button" class="onb-opt ${on && usable ? 'on' : ''}" id="gw-use-mine" aria-pressed="${!!(on && usable)}" ${usable ? '' : 'disabled'}><span><b>내 유지칼로리를 기반으로 계산하기</b><small>${usable ? `${m.status === 'ready' ? '' : '약 '}${n0(m.kcal)}kcal${m.status === 'stale' ? ` · ${m.weeksAgo}주 전 기록이라 부정확할 수 있어요` : m.status === 'rough' ? ` · 정확도 ${m.acc}%` : ` · ${LEVEL[m.level]}`}` : '아직 기록이 부족해요'}</small></span></button>${helpHTML(m || {status: 'collecting', halos: 0, weighIns: 0, intakeDays: 0, lastGap: 99})}${usable ? '' : progressBarHTML(m || {status: 'collecting', halos: 0, weighIns: 0, intakeDays: 0, lastGap: 99})}</div>`;
 }

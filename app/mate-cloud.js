@@ -6,6 +6,7 @@ import {meterSnap, meterDoc} from './read-meter.js';
 import {aiWorkerUrl} from './ai-config.js';
 import {sharesFor, shareKey, MATE_KINDS} from './mate-share.js';
 import {myTagCached} from './mytag.js';
+import {$s} from './app-state.js';
 
 // 5.4.9 대표님(2026-11-26): 방 인원은 무료 10명, 방장이 플러스면 50명. 무료 사용자는 들어가 있는 방(만든 방 + 초대받은 방, 코치방 제외) 5개까지.
 export const MATE_MAX = 10;
@@ -21,7 +22,22 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz0123456789';
 export const randomId = (n = 16, chars = ID_CHARS) => { const a = new Uint8Array(n); (globalThis.crypto || {getRandomValues: x => x.map(() => Math.floor(Math.random() * 256))}).getRandomValues(a); return Array.from(a, v => chars[v % chars.length]).join(''); };
 export const newMateCode = () => randomId(8, CODE_CHARS);
-export const myMateName = user => String(myTagCached() || user?.displayName || (user?.email || '').split('@')[0] || '나').trim().slice(0, 20) || '나';
+/* 5.18.11 대표님: 메이트·코치에게 보이는 이름은 본명(프로필 '이름') → 없으면 구글 이름 → 마이태그. 같은 이름이면 화면에서 마이태그로 구분 */
+export const myMateName = user => String($s.db?.settings?.profile?.nickname || user?.displayName || myTagCached() || (user?.email || '').split('@')[0] || '나').trim().slice(0, 20) || '나';
+export async function syncMateName(rooms = []){
+  try{ const c = await firestoreContext(), fs = c.fs, uid = c.user?.uid, n = myMateName(c.user); if(!uid) return;
+    for(const r of rooms){ if(!r?.id || (r.memberNames || {})[uid] === n) continue; try{ await fs.updateDoc(fs.doc(c.db, 'rooms', r.id), {[`memberNames.${uid}`]: n, updatedAt: fs.serverTimestamp()}); r.memberNames = {...r.memberNames, [uid]: n}; }catch{} } }catch{}
+}
+/* 같은 방에 같은 이름이 둘 이상일 때만 그 사람들의 마이태그를 읽어 둔다(profiles/{uid}.tag) */
+const tagOfUid = new Map();
+export const cachedTagOf = uid => tagOfUid.get(uid) || '';
+export async function loadDupTags(uids = []){
+  const need = uids.filter(u => !tagOfUid.has(u)); if(!need.length) return false;
+  try{ const c = await firestoreContext(); for(const u of need){ try{ const sn = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'profiles', u)), 'tag'); tagOfUid.set(u, sn.exists() ? String(sn.data().tag || '') : ''); }catch{ tagOfUid.set(u, ''); } } }catch{ return false; }
+  return true;
+}
+export const dupUids = names => { const by = {}; for(const [u, n] of Object.entries(names || {})) (by[n] ||= []).push(u); return Object.values(by).filter(a => a.length > 1).flat(); };
+export const nameWithTag = (names, uid) => { const n = (names || {})[uid] || ''; return dupUids(names).includes(uid) && cachedTagOf(uid) ? `${n} · @${cachedTagOf(uid)}` : n; };
 const ms = t => t?.toMillis ? t.toMillis() : (typeof t === 'number' ? t : Date.parse(t || '') || 0);
 const roomOf = snap => { const d = snap.data() || {}; return {id: snap.id, name: d.name, type: d.type, ownerUid: d.ownerUid, memberIds: d.memberIds || [], memberNames: d.memberNames || {}, scope: {body: false, meal: false, work: false, ...(d.scope || {})}, appliedProposal: d.appliedProposal || '', lastPostAt: ms(d.lastPostAt) || 0, linkId: d.linkId || '', updatedAt: ms(d.updatedAt)}; };
 

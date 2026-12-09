@@ -47,6 +47,15 @@ export function mealSummary(db, today){
   };
 }
 
+/* 5.18.11 대표님: 메이트 대시보드에 다가오는 약속(이름·술 🍺)도 — 식사 약속·D-day·기타만(약·생리·휴관은 안 보냄). 설정 '메이트에게 약속 보이기'로 끔 */
+export const MATE_EV_KINDS = ['meal', 'dday', 'etc'];
+export function mateEvents(db, date){
+  if(db?.settings?.preferences?.mateEvents === false) return [];
+  const evs = Array.isArray(db?.settings?.schedule?.events) ? db.settings.schedule.events : [], gap = d => Math.round((new Date(`${date}T12:00:00`) - new Date(`${d}T12:00:00`)) / 864e5);
+  return evs.filter(e => MATE_EV_KINDS.includes(e.kind) && (e.date === date || (e.repeat === 'week' && gap(e.date) > 0 && gap(e.date) % 7 === 0)))
+    .sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).slice(0, 8)
+    .map(e => ({t: String(e.kind === 'meal' && (!e.title || e.title === '식사 약속') && e.slot ? `${e.slot} 약속` : e.title || '').slice(0, 20), ...(e.kind === 'meal' && e.alcohol ? {a: true} : {})})).filter(e => e.t);
+}
 const doneSets = ex => (ex.sets || []).filter(x => x && x.completed !== false && x.type !== '웜업').length;
 export function workSummary(db, today){
   const ws = (db.workouts || []).filter(real).filter(w => w.date <= today);
@@ -62,7 +71,7 @@ export function workSummary(db, today){
   const mc = new Map(), wk = new Set(last30(today).slice(-7)); for(const w of ws) if(wk.has(w.date)) for(const e of w.exercises || []){ const n = doneSets(e); if(!n || e.kind === 'cardio') continue; for(const m of e.primaryMuscleIds || []) mc.set(m, (mc.get(m) || 0) + n); for(const m of e.secondaryMuscleIds || []) mc.set(m, (mc.get(m) || 0) + n / 2); }
   const mx = Math.max(0, ...mc.values()), m7 = [...mc].map(([m, v]) => ({m, s: v >= mx * 0.6 ? 6 : v >= mx * 0.3 ? 3 : 1})); /* 5.13.11 서버(Firestore)는 목록 안의 목록을 못 받아 운동 요약 올리기가 통째로 실패했음 → {m, s} */
   return {date: today, sets: t.reduce((a, w) => a + (w.exercises || []).reduce((b, e) => b + (e.kind === 'cardio' ? 0 : doneSets(e)), 0), 0), rest: !t.length, days, sessions, muscles, d30, m7, lr: !!longRestOn(db, today),
-    /* 2026-11-29 운동 미리 입력: 앞으로 4일 차례(메이트 대시보드) */next: ((f, ap) => Array.from({length: 4}, (_, i) => addDays(today, i + 1)).map(d => { const x = f[d], a = (ap[d] || []).map(y => y.title || y.kind); /* 5.13.7 웨이트가 쉬어도 다른 운동이 있으면 그 운동 */ if((!x || x.rest || x.none) && a.length) return {date: d, t: a.join('·'), k: 'p'}; return x && !x.none ? {date: d, t: x.off ? '불가' : slotTitle(x.slot), k: x.off ? 'x' : x.rest ? 'r' : 'p'} : {date: d, t: '', k: ''}; }))(forecast(db, today, 6), actPlan(db, today, 6))};
+    /* 2026-11-29 운동 미리 입력: 앞으로 4일 차례(메이트 대시보드) */next: ((f, ap) => Array.from({length: 4}, (_, i) => addDays(today, i + 1)).map(d => { const x = f[d], a = (ap[d] || []).map(y => y.title || y.kind); /* 5.13.7 웨이트가 쉬어도 다른 운동이 있으면 그 운동 */ const ev = mateEvents(db, d), o = (!x || x.rest || x.none) && a.length ? {date: d, t: a.join('·'), k: 'p'} : x && !x.none ? {date: d, t: x.off ? '불가' : slotTitle(x.slot), k: x.off ? 'x' : x.rest ? 'r' : 'p'} : {date: d, t: '', k: ''}; return ev.length ? {...o, ev} : o; }))(forecast(db, today, 6), actPlan(db, today, 6))};
 }
 
 const MAKERS = {body: bodySummary, meal: mealSummary, work: workSummary};

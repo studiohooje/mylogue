@@ -4182,3 +4182,16 @@ html.coach-theme .ask-box{background:#2a1c20;border-color:#7a4a44}
 .ad-f .tm-in input{width:64px;height:44px;border-radius:8px;border:1px solid #8ce4e0;background:#0d1525;color:#fff;font:inherit;font-size:20px;font-weight:700;text-align:center}
 .ad-f .tm-in b{font-size:20px;color:#fff}
 .ad-f .tm-in button{min-height:44px;padding:0 14px;border-radius:8px;border:0;background:#8ce4e0;color:#0d1a20;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+/* 5.18.11 메이트 대시보드 다가오는 일정: 좌우 3칸, 칸마다 한 줄씩 */
+.md-up{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;margin-top:4px}
+.md-up .c{display:flex;flex-direction:column;gap:3px;min-width:0}
+.md-up .d{font-size:12px;font-weight:700;color:#7f8eab;text-align:center;white-space:nowrap}
+.md-up .u{display:flex;justify-content:center;gap:1px;min-width:0;font-size:11px;font-weight:600;line-height:18px;padding:0 3px;border-radius:5px;border:1px dashed #b8aaf2aa;color:#d7ccff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-up .u.r,.md-up .u.x{border-color:#ffffff33;color:#9fb0c8}
+.md-up .u.e{border:1px solid transparent;background:#f7c27022;color:#f7d9a0}
+.md-up .u .n{overflow:hidden;text-overflow:ellipsis;min-width:0}.md-up .u .b{flex:none}
+.md-up.full{gap:8px;margin-top:0}.md-up.full .d{color:#cfe0f5}.md-up.full .u{font-size:12px;line-height:20px;padding:0 4px}
+/* 5.18.11 유지 칼로리 대략 값의 정확도 — 작게 */
+.mt-acc{font-size:12px;font-weight:600;color:#9fb0c8;margin-left:6px}
+.wte .wte-res{margin:2px 0 0;color:#f7d9a0}
+@media (max-width:380px){.md-up{gap:3px}.md-up .u{padding:0 1px;letter-spacing:-.6px}}
