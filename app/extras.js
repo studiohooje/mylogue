@@ -1,4 +1,4 @@
-// 5.13.45 대표님(목업 확정): 선택 기록(음주·약·영양제)과 실험실(테스터: 장 리듬), 타임라인 필터.
+// 5.13.45 대표님(목업 확정): 선택 기록(음주·약·영양제)과 실험실(테스터: 비우기), 타임라인 필터.
 // - 저장은 모두 설정(settings) 안에 둔다: 예전 버전 앱도 모르는 설정 칸은 그대로 받아서, 업데이트 안 된 기기에서도 동기화가 멈추지 않는다.
 //   · settings.extraTracks: ['drink','meds'] (기본 꺼짐)  · settings.labs: {bowel:true} (테스터만 보임)
 //   · settings.supps: {items:[{id,name}], combos:[{id,time,items:[id],remind}]}  · settings.timelineFilter
@@ -59,17 +59,17 @@ export function extraRows(db, date, today){
       out.push({at: at(done?.at || c.time), html: slimRow({cls: 'tl3-supp', ico: svg('pill'), color: SUP, title: '영양제', sub: names.join(' · '), time: done?.at || c.time, planned: !done, confirm: !done ? `data-xs-take="${esc(c.id)}" data-xs-date="${esc(date)}"` : '', more: `data-xs-open="take" data-xs-id="${esc(c.id)}" data-xs-date="${esc(date)}"`})}); }
   }
   if(extraOn(db, 'drink') && f.drink) for(const x of log.drink) out.push({at: at(x.time), html: slimRow({cls: 'tl3-drink', ico: svg('drink'), color: DRINK, title: '음주', sub: `${x.kind} ${x.amount}${x.unit}`, time: x.time, more: `data-xs-open="drink" data-xs-id="${esc(x.id)}" data-xs-date="${esc(date)}"`})});
-  if(labOn(db, 'bowel') && f.bowel) for(const x of log.bowel) out.push({at: at(x.time), html: slimRow({cls: 'tl3-gut', ico: svg('gut'), color: OCHRE, title: '장 리듬', time: x.time, more: `data-xs-open="bowel" data-xs-id="${esc(x.id)}" data-xs-date="${esc(date)}"`})});
+  if(labOn(db, 'bowel') && f.bowel) for(const x of log.bowel) out.push({at: at(x.time), html: slimRow({cls: 'tl3-gut', ico: svg('gut'), color: OCHRE, title: '비우기', time: x.time, more: `data-xs-open="bowel" data-xs-id="${esc(x.id)}" data-xs-date="${esc(date)}"`})});
   if(f.body) for(const b of (db.body || []).filter(x => x.date === date && Number(x.weight) > 0)){ const t = String(b.loggedAt || '').slice(11, 16) || '07:00'; out.push({at: at(t), html: slimRow({cls: 'tl3-body-w', ico: svg('scale'), color: '#8ce4e0', title: '수치', sub: `${kg1(b.weight)}kg${b.bodyFat != null ? ` · 체지방 ${kg1(b.bodyFat)}%` : ''}`, time: t, more: `data-body-edit="${esc(b.id)}"`})}); }
   return out;
 }
-// 타임라인 머리 오른쪽: 필터 · (일정 ›) · 장 리듬 ›
-/* 5.13.46 대표님: 캡슐 없이 글자로, 순서는 +장 리듬 · 필터 · 일정 › */
+// 타임라인 머리 오른쪽: 필터 · (일정 ›) · 비우기 ›
+/* 5.13.46 대표님: 캡슐 없이 글자로, 순서는 +비우기 · 필터 · 일정 › */
 export const headerExtrasHTML = db => `<button type="button" class="tl-filter" data-xs-open="filter" aria-label="타임라인에 보일 것 고르기">${svg('filter')}필터</button>`; /* 5.13.53 대표님: 캡슐만 없애고 필터 아이콘은 남김 */
-export const headerBowelHTML = db => labOn(db, 'bowel') ? '<button type="button" class="tl-gut-link" data-xs-open="bowel" aria-label="장 리듬 남기기">+장 리듬</button>' : '';
+export const headerBowelHTML = db => labOn(db, 'bowel') ? '<button type="button" class="tl-gut-link" data-xs-open="bowel" aria-label="비우기 남기기">+비우기</button>' : '';
 
 // ── 입력 메뉴에 더할 항목 ──
-export const inputMenuItems = db => [...(extraOn(db, 'drink') ? [['drink', '음주', 'drink']] : []), ...(extraOn(db, 'meds') ? [['supps', '영양제', 'pill']] : []), ...(labOn(db, 'bowel') ? [['bowel', '장 리듬', 'gut']] : [])];
+export const inputMenuItems = db => [...(extraOn(db, 'drink') ? [['drink', '음주', 'drink']] : []), ...(extraOn(db, 'meds') ? [['supps', '영양제', 'pill']] : []), ...(labOn(db, 'bowel') ? [['bowel', '비우기', 'gut']] : [])];
 export const iconSVG = k => `<svg class="mlg-icon" viewBox="0 0 24 24" aria-hidden="true">${PG_ICON[k] || ''}</svg>`;
 
 // ── 설정 칸 ──
@@ -83,7 +83,7 @@ const DRINK_KINDS = ['소주', '맥주', '와인', '막걸리', '하이볼', '�
 export function extrasModal(wrap){
   const x = $s.xs || {}, db = $s.db, today = $f.today();
   if(x.kind === 'filter'){ const f = tlFilter(db), on = k => f[k] ? 'on' : '';
-    const rec = [['workout', '운동'], ['meal', '식단'], ['body', '수치'], ['meds', '약·영양제'], ['drink', '음주'], ...(isTester() ? [['bowel', '장 리듬']] : [])]; /* 5.13.46 대표님: 필터에서 늘 보이게 — 아직 안 켠 기록이면 누를 때 같이 켬 */
+    const rec = [['workout', '운동'], ['meal', '식단'], ['body', '수치'], ['meds', '약·영양제'], ['drink', '음주'], ...(isTester() ? [['bowel', '비우기']] : [])]; /* 5.13.46 대표님: 필터에서 늘 보이게 — 아직 안 켠 기록이면 누를 때 같이 켬 */
     const shown = k => !!f[k] && (k === 'meds' || k === 'drink' ? extraOn(db, k) : k === 'bowel' ? labOn(db, 'bowel') : true);
     return wrap('타임라인에 보일 것', `<div class="xs-body"><h4>기록</h4><div class="xs-chips">${rec.map(([k, t]) => `<button type="button" class="${shown(k) ? 'on' : ''}" data-xs-tf="${k}" aria-pressed="${shown(k)}">${t}</button>`).join('')}</div><h4>일정</h4><div class="xs-chips"><button type="button" class="${f.schedAll ? 'on' : ''}" data-xs-tf="schedAll" aria-pressed="${f.schedAll}">일정 전체</button><button type="button" class="more" data-xs-schedmore aria-expanded="${!!x.more}">더 보기 ${x.more ? '⌃' : '⌄'}</button></div>${x.more ? `<div class="xs-sub">${SCHED_SUBS.map(([k, t]) => { const v = f.schedAll || !!f.sched[k]; return `<button type="button" class="${v ? 'on' : ''}" data-xs-tfs="${k}" aria-pressed="${v}">${t}</button>`; }).join('')}</div>` : ''}<h4>그 밖에</h4><div class="xs-chips"><button type="button" class="${on('coach')}" data-xs-tf="coach" aria-pressed="${f.coach}">코치 수업</button></div><p class="hint xs-note">고른 것은 계정에 저장돼요. 다른 기기에서도 같아요.</p></div>`, 'xs-sheet');
   }
@@ -99,8 +99,8 @@ export function extrasModal(wrap){
     return wrap(`${c.time} 영양제`, `<div class="xs-body">${c.items.map(id => { const on = taken.includes(id); return `<button type="button" class="xs-chk${on ? ' on' : ''}" data-xs-tick="${esc(id)}" aria-pressed="${on}"><i>${on ? '✓' : ''}</i>${esc(itemName(sp, id))}</button>`; }).join('')}<button type="button" class="xs-save" data-xs-takesave>${done ? '고친 대로 저장' : `먹었어요 · ${taken.length}개`}</button>${done ? '<button type="button" class="text-button xs-del" data-xs-untake>먹은 걸로 하지 않기</button>' : ''}<button type="button" class="text-button xs-link" data-xs-open="supps">묶음 관리</button></div>`, 'xs-sheet');
   }
   if(x.kind === 'drink') return wrap(x.id ? '음주 고치기' : '음주', `<div class="xs-body"><h4>무엇을</h4>${chips(DRINK_KINDS.map(k => [k, k]), x.dk, 'data-xs-dk')}<h4>얼마나</h4><div class="xs-step"><button type="button" data-xs-da="-1" aria-label="줄이기">−</button><b>${x.amount}<small>${esc(x.unit)}</small></b><button type="button" data-xs-da="1" aria-label="늘리기">+</button></div>${chips([['잔', '잔'], ['병', '병']], x.unit, 'data-xs-du')}<h4>언제</h4>${whenChips(x, [60, 120])}<button type="button" class="xs-save" data-xs-dsave>저장</button>${x.id ? '<button type="button" class="text-button xs-del" data-xs-ddel>지우기</button>' : ''}</div>`, 'xs-sheet');
-  if(x.kind === 'bowel') return wrap(x.id ? '장 리듬 고치기' : '장 리듬', `<div class="xs-body xs-gut"><h4>언제</h4>${whenChips(x)}<h4>양</h4>${chips([['적음', '적음'], ['보통', '보통'], ['많음', '많음']], x.amount, 'data-xs-ba')}<h4>도움받았나요 <small>선택</small></h4>${chips([['아니요', '아니요'], ['마시는 것', '마시는 것'], ['약', '약'], ['관장', '관장']], x.help, 'data-xs-bh')}<h4>특이사항 <small>여러 개 · 선택</small></h4>${chips(['시원함', '설사', '잔변감', '힘줌', '배 아픔', '가스 많음', '피가 보임'].map(k => [k, k]), x.notes, 'data-xs-bn', true)}${(x.notes || []).includes('피가 보임') ? '<p class="hint xs-warn">여러 번 보이면 진료를 받아 보세요.</p>' : ''}<button type="button" class="xs-save" data-xs-bsave>${x.id ? '고친 대로 저장' : '남기기'}</button>${x.id ? '<button type="button" class="text-button xs-del" data-xs-bdel>지우기</button>' : ''}</div>`, 'xs-sheet');
-  if(x.kind === 'lab') return wrap('실험실', `<div class="xs-body"><button type="button" class="xs-row" data-xs-lab="bowel" aria-pressed="${!!db.settings?.labs?.bowel}"><span><b>장 리듬</b><small>켜면 입력 메뉴·타임라인에서 남길 수 있어요</small></span><i class="xs-sw${db.settings?.labs?.bowel ? ' on' : ''}"></i></button><p class="hint xs-note">실험실 기록은 메이트·코치·AI로 보내지 않아요.</p></div>`, 'xs-sheet');
+  if(x.kind === 'bowel') return wrap(x.id ? '비우기 고치기' : '비우기', `<div class="xs-body xs-gut"><h4>언제</h4>${whenChips(x)}<h4>양</h4>${chips([['적음', '적음'], ['보통', '보통'], ['많음', '많음']], x.amount, 'data-xs-ba')}<h4>도움받았나요 <small>선택</small></h4>${chips([['아니요', '아니요'], ['마시는 것', '마시는 것'], ['약', '약'], ['관장', '관장']], x.help, 'data-xs-bh')}<h4>특이사항 <small>여러 개 · 선택</small></h4>${chips(['시원함', '설사', '잔변감', '힘줌', '배 아픔', '가스 많음', '피가 보임'].map(k => [k, k]), x.notes, 'data-xs-bn', true)}${(x.notes || []).includes('피가 보임') ? '<p class="hint xs-warn">여러 번 보이면 진료를 받아 보세요.</p>' : ''}<button type="button" class="xs-save" data-xs-bsave>${x.id ? '고친 대로 저장' : '남기기'}</button>${x.id ? '<button type="button" class="text-button xs-del" data-xs-bdel>지우기</button>' : ''}</div>`, 'xs-sheet');
+  if(x.kind === 'lab') return wrap('실험실', `<div class="xs-body"><button type="button" class="xs-row" data-xs-lab="bowel" aria-pressed="${!!db.settings?.labs?.bowel}"><span><b>비우기</b><small>켜면 입력 메뉴·타임라인에서 남길 수 있어요</small></span><i class="xs-sw${db.settings?.labs?.bowel ? ' on' : ''}"></i></button><p class="hint xs-note">실험실 기록은 메이트·코치·AI로 보내지 않아요.</p></div>`, 'xs-sheet');
   return '';
 }
 
@@ -152,7 +152,7 @@ export async function extrasClick(t){
   if(d.xsDu){ $s.xs = {...x, unit: d.xsDu, time: readTime() || x.time}; $f.render(); return true; }
   if(d.xsDsave !== undefined){ const time = readTime() || x.time, log = dayLog(db, x.date), r = {id: x.id || uid('d'), time, kind: x.dk, amount: x.amount, unit: x.unit}; log.drink = [...log.drink.filter(k => k.id !== r.id), r].sort((a, b) => a.time.localeCompare(b.time)); putDay(x.date, log); $s.modal = null; $s.xs = null; $f.render(); $f.toast('남겼어요.'); return true; }
   if(d.xsDdel !== undefined){ const log = dayLog(db, x.date); log.drink = log.drink.filter(k => k.id !== x.id); putDay(x.date, log); $s.modal = null; $s.xs = null; $f.render(); $f.toast('지웠어요.'); return true; }
-  // 장 리듬
+  // 비우기
   if(d.xsBa){ $s.xs = {...x, amount: d.xsBa, time: readTime() || x.time}; $f.render(); return true; }
   if(d.xsBh){ $s.xs = {...x, help: d.xsBh, time: readTime() || x.time}; $f.render(); return true; }
   if(d.xsBn){ const n = x.notes || []; $s.xs = {...x, notes: n.includes(d.xsBn) ? n.filter(k => k !== d.xsBn) : [...n, d.xsBn], time: readTime() || x.time}; $f.render(); return true; }

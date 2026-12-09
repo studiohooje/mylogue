@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {tlFilter, schedShown, extraRows, dayLog, nextAt, supps, tlCount} from '../extras.js';
 import {renderHomeTimeline} from '../timeline-view.js';
 
-// 5.13.45 대표님: 타임라인 필터(기본 운동·식단만), 영양제 묶음, 음주, 장 리듬(테스터) — 저장은 설정 안
+// 5.13.45 대표님: 타임라인 필터(기본 운동·식단만), 영양제 묶음, 음주, 비우기(테스터) — 저장은 설정 안
 const D = '2026-12-02';
 const sp = {items: [{id: 'i1', name: '크레아틴'}, {id: 'i2', name: '베타알라닌'}, {id: 'i3', name: '유산균'}], combos: [{id: 'c2', time: '09:30', items: ['i1', 'i2'], remind: true}, {id: 'c1', time: '07:00', items: ['i3']}]};
 test('필터 기본값: 운동·식단만, 일정은 꺼짐(소분류로 켜기)', () => {
@@ -25,7 +25,7 @@ test('영양제: 켜고 필터도 켜면 얇은 줄, 오늘 안 먹은 건 예�
   assert.equal(extraRows({settings: {...db.settings, timelineFilter: {}}}, D, D).length, 0, '필터를 끄면 안 보임');
   assert.equal(extraRows({settings: {...db.settings, extraTracks: []}}, D, D).length, 0, '기록 항목을 끄면 안 보임');
 });
-test('장 리듬은 테스터가 아니면 안 보이고, 음주는 줄 하나', () => {
+test('비우기은 테스터가 아니면 안 보이고, 음주는 줄 하나', () => {
   const db = {settings: {extraTracks: ['drink'], labs: {bowel: true}, timelineFilter: {drink: true, bowel: true}, [`xlog:${D}`]: {drink: [{id: 'd1', time: '20:00', kind: '소주', amount: 4, unit: '잔'}], bowel: [{id: 'b1', time: '15:00', amount: '보통', help: '아니요', notes: []}]}}};
   const rows = extraRows(db, D, D);
   assert.equal(rows.length, 1); assert.match(rows[0].html, /소주 4잔/);

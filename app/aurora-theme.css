@@ -4195,3 +4195,6 @@ html.coach-theme .ask-box{background:#2a1c20;border-color:#7a4a44}
 .mt-acc{font-size:12px;font-weight:600;color:#9fb0c8;margin-left:6px}
 .wte .wte-res{margin:2px 0 0;color:#f7d9a0}
 @media (max-width:380px){.md-up{gap:3px}.md-up .u{padding:0 1px;letter-spacing:-.6px}}
+/* 5.18.13 대표님: 식단 화면 오와 열 — 테두리 없는 칸의 안쪽 여백(12px) 때문에 숫자·막대가 제목보다 안쪽으로 들어가 있었다 → 제목·버튼과 같은 왼쪽·오른쪽 끝 */
+main.open-ui .nutrition-summary-v2 .home-stat.home-diet{padding:14px 0!important}
+.ds-head{align-items:center}
