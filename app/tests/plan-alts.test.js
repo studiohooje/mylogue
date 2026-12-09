@@ -23,8 +23,11 @@ test('후보를 더하면 새 후보만 예정 합계에 들어가고, 고르면
  assert.equal(plannedMeals(db, '2026-12-09').totals.calories, 530);
  assert.equal(db.meals.filter(m => m.mealGroupId === 'C').length, 0);
  assert.equal(db.meals.find(m => m.id === 'x').planned, false, '먹은 기록은 그대로');
- const html = planAltRowsHTML(db, '2026-12-09', esc);
- assert.match(html, /소고기 구이 외 1/); assert.match(html, /data-plan-alt-pick="alt-A\|B"/); assert.match(html, /data-plan-alt-add="A"/);
+ const closed = planAltRowsHTML(db, '2026-12-09', esc);
+ assert.match(closed, /data-plan-alts-open/); assert.match(closed, /후보 3개/); assert.doesNotMatch(closed, /data-plan-alt-pick/, '평소엔 접혀 있다');
+ const html = planAltRowsHTML(db, '2026-12-09', esc, true);
+ assert.match(html, /data-plan-alt-pick="alt-A\|B"/); assert.match(html, /data-plan-alt-add="A"/);
+ assert.match(html, /data-qm="A"/, '고른 후보를 다시 누르면 고치기'); assert.match(html, /data-plan-confirm="meal:A"/);
 });
 
 test('고른 후보를 먹고 확정하면(예정 아님) 후보 묶음은 사라진다', () => {
@@ -34,9 +37,11 @@ test('고른 후보를 먹고 확정하면(예정 아님) 후보 묶음은 사�
  assert.equal(db.settings.planAlts, undefined);
 });
 
-test('후보가 없는 예정 끼니도 칩 하나와 ＋를 보여 준다', () => {
- const html = planAltRowsHTML(base(), '2026-12-09', esc);
- assert.match(html, /class="chip small active"/); assert.doesNotMatch(html, /data-plan-alt-pick/); assert.match(html, /data-plan-alt-add="A"/);
+test('후보가 없는 예정 끼니: 접힌 줄은 비교해 보기, 펼치면 한 줄 + 선택지 추가', () => {
+ assert.match(planAltRowsHTML(base(), '2026-12-09', esc), /다른 선택지로 비교해 보기/);
+ const html = planAltRowsHTML(base(), '2026-12-09', esc, true);
+ assert.doesNotMatch(html, /data-plan-alt-pick|pa-rd|개 중 하나/); assert.match(html, /data-plan-alt-add="A"/);
+ assert.equal(planAltRowsHTML(base(), '2026-12-10', esc), '', '예정이 없으면 아무것도 없다');
 });
 
 test('고른 후보를 지우면 남은 후보가 예정으로 돌아온다', () => {
@@ -47,11 +52,12 @@ test('고른 후보를 지우면 남은 후보가 예정으로 돌아온다', ()
  assert.equal(cleanPlanAlts(db), db, '정리할 게 없으면 그대로');
 });
 
-test('홈 예정 카드 칩은 후보가 있을 때만', () => {
- let db = base(); assert.equal(planAltChipsHTML(db, 'A', db.meals, esc), '');
+test('홈 예정 카드는 후보가 있을 때만 \'후보 N개\' 버튼, 확정 문구는 지워질 후보 수를 알린다', async () => {
+ const {planConfirmText} = await import('../plan-alts.js');
+ let db = base(); assert.equal(planAltChipsHTML(db, 'A', esc), ''); assert.doesNotMatch(planConfirmText(db, 'A'), /지워져요/);
  db = {...db, meals: [...db.meals, meal('b1', 'B', '연어 포케', 600)]}; db = addPlanAlt(db, 'A', 'B');
- const html = planAltChipsHTML(db, 'B', db.meals.filter(m => m.mealGroupId === 'B'), esc);
- assert.match(html, /data-plan-alt-pick="alt-A\|A"/); assert.doesNotMatch(html, /data-plan-alt-add/);
+ assert.match(planAltChipsHTML(db, 'B', esc), /후보 2개 중 고르기/); assert.match(planAltChipsHTML(db, 'B', esc), /data-plan-alts-go/);
+ assert.match(planConfirmText(db, 'B'), /연어 포케.*후보 1개는 지워져요/);
 });
 
 test('선택지 등록: 앞으로의 예정 끼니 목록과 시작', async () => {

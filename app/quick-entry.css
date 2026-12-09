@@ -540,13 +540,26 @@ body:has(.live-sheet) .toast,body:has(.ss-sheet) .toast{top:calc(env(safe-area-i
 .chat-tray-x{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,14,24,.78);color:#fff;font-size:12px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
 .chat-tray-add{flex:0 0 auto;width:64px;height:64px;border-radius:12px;border:1.5px dashed var(--line,#2c3a5c);background:none;color:var(--muted,#a9bbce);font-size:24px;cursor:pointer}
 /* 5.18.2 예정 끼니 후보 칩('오늘 먹은 양' 막대 위) */
-/* 5.18.3 대표님 2안: 얇은 알약(보이는 32px), 고른 후보는 ✓. 누르는 영역은 위아래 투명 테두리로 44px 유지(5.15.0 칩 규칙) */
-.plan-alts{display:flex;align-items:center;gap:0 6px;flex-wrap:wrap;margin:8px 0 0;padding:0 12px}/* 막대 줄 왼쪽 끝(카드 안 12px)에 맞춤 */
-.plan-alts.tl-alts{padding:0;margin:6px 0 0}
-.plan-alts-t{flex:0 0 100%;font-size:13px;color:var(--muted,#a9bbce)}
-.plan-alts .chip.small{padding:0 12px;border:solid transparent;border-width:6px 0;background:none;background-clip:padding-box;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);border-radius:999px;font-size:13px;font-weight:500;max-width:44%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a9b3c4}
-.plan-alts .chip.small.active{background:rgba(127,224,211,.12);background-clip:padding-box;box-shadow:inset 0 0 0 1px #7fe0d3;color:#e9fbf8}
-.plan-alts .chip.small.active::before{content:'✓';margin-right:4px;color:#7fe0d3}
-.plan-alts .chip.small[data-plan-alt-add]{width:32px;min-width:32px;padding:0;max-width:none;justify-content:center}
+/* 5.18.5 대표님 1안: 예정 식사 선택지(막대 밑, 평소 접힘) */
+.plan-alts{margin:10px 12px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.pa-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 14px;border-radius:12px;border:1px dashed #4a6580;background:none;color:#a9c4dc;font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer}
+.pa-toggle svg,.pa-home svg{flex:none;width:18px;height:18px;stroke:#7fe0d3;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pa-toggle b{color:#7fe0d3;font-weight:600}.pa-toggle>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pa-chev{margin-left:auto;color:#7a8ea4;transition:transform .2s}.pa-toggle.open .pa-chev{transform:rotate(90deg)}
+.pa-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.pa-card{border:1px solid #ffffff1a;border-radius:14px;background:#ffffff08;padding:8px 12px 4px}
+.pa-hd{display:flex;align-items:center;gap:8px;min-height:44px}.pa-hd b{font-size:15px;color:var(--text,#edf4f8)}.pa-hd .plan-badge{margin-left:0}
+.pa-tm{font-size:14px;color:#a9bbce;font-variant-numeric:tabular-nums}
+.pa-eat{margin-left:auto;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#3d3370;color:#eae4ff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.pa-sub{margin:0 0 6px;font-size:13px;color:#8fe3da}
+.pa-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px;border-radius:12px;border:1px solid transparent;background:none;color:#a9b3c4;text-align:left;font:inherit;font-size:14px;cursor:pointer}
+.pa-opt+.pa-opt{margin-top:4px}
+.pa-rd{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #5c7898;display:grid;place-items:center}
+.pa-opt.on{border-color:#7fe0d3;background:#7fe0d314;color:var(--text,#edf4f8)}.pa-opt.on .pa-rd{border-color:#7fe0d3}.pa-opt.on .pa-rd::after{content:'';width:10px;height:10px;border-radius:50%;background:#7fe0d3}
+.pa-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pa-kc{margin-left:auto;font-weight:700;color:var(--text,#edf4f8);font-variant-numeric:tabular-nums;white-space:nowrap}.pa-kc small{font-size:12px;font-weight:500;color:#a9bbce;margin-left:2px}
+.pa-add{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border:0;background:none;color:#8fa6c0;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.pa-add i{width:20px;height:20px;border-radius:50%;border:2px dashed #5c7898;display:grid;place-items:center;font-style:normal;font-size:12px;line-height:1}
+.pa-home{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:4px;padding:0 12px;border-radius:999px;border:1px dashed #4a6580;background:none;color:#a9c4dc;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
 /* 5.18.3 선택지 등록 */
 .q-alt-list{display:grid;gap:8px;margin-top:8px}

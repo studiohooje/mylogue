@@ -46,25 +46,40 @@ export function pickPlanAlt(db, id, g) {
 }
 export const planAltTime = m => { const d = new Date(m?.loggedAt || ''); return Number.isFinite(d.getTime()) ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : ''; };
 const label = meals => { const n = String(meals[0]?.name || '식사').trim(), s = n.length > 8 ? `${n.slice(0, 8)}…` : n; return meals.length > 1 ? `${s} 외 ${meals.length - 1}` : s; };
-// '오늘 먹은 양'의 예정 포함 막대 위: 예정 끼니마다 후보 칩 + ＋
-function altChips(found, opts, g, meals, esc) {
- return opts.map(o => { const on = o.g === g, ms = on ? meals : o.meals || []; if (!ms.length) return ''; return `<button type="button" class="chip small${on ? ' active' : ''}"${on || !found ? '' : ` data-plan-alt-pick="${esc(found[0])}|${esc(o.g)}"`} aria-pressed="${on}">${esc(label(ms))}</button>`; }).join('');
-}
+const kcal = ms => Math.round(ms.reduce((n, m) => n + (Number(m.calories) || 0), 0));
+const slotOf = m => m?.slot && m.slot !== '식사' ? m.slot : '예정';
+const plannedGroups = (db, date) => { const groups = new Map(); for (const m of db.meals || []) if (m.planned && m.date === date) { const g = m.mealGroupId || m.id; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m); } return [...groups.entries()].sort((a, b) => String(a[1][0].loggedAt).localeCompare(String(b[1][0].loggedAt))); };
+const SWAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>';
 
-/* 5.18.3 홈 기록 줄 예정 카드: 후보가 있을 때만 칩 줄(고르고 바로 '먹었어요') */
-export function planAltChipsHTML(db, g, meals, esc) {
- const found = planAltSetOf(db, g); if (!found) return '';
- return `<div class="plan-alts tl-alts" role="group" aria-label="예정 식사 후보">${altChips(found, found[1].opts, g, meals, esc)}</div>`;
-}
-
-export function planAltRowsHTML(db, date, esc) {
- const groups = new Map();
- for (const m of db.meals || []) if (m.planned && m.date === date) { const g = m.mealGroupId || m.id; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m); }
- return [...groups.entries()].sort((a, b) => String(a[1][0].loggedAt).localeCompare(String(b[1][0].loggedAt))).map(([g, meals]) => {
-  const found = planAltSetOf(db, g), opts = found ? found[1].opts : [{g, meals: null}], t = planAltTime(meals[0]);
-  const chips = altChips(found, opts, g, meals, esc);
-  return `<div class="plan-alts" role="group" aria-label="${esc(t)} 예정 식사 후보"><span class="plan-alts-t">${esc(t)} ${esc(meals[0].slot && meals[0].slot !== '식사' ? meals[0].slot : '예정')}</span>${chips}<button type="button" class="chip small" data-plan-alt-add="${esc(g)}" aria-label="${esc(t)} 다른 조합 넣기">＋</button></div>`;
+/* 5.18.5 대표님(목업 1안): 막대 밑. 평소엔 한 줄로 접혀 있고 눌러야 펼침. 펼치면 예정 끼니마다 라디오 목록 + '먹었어요'.
+   다른 후보를 누르면 고르기, 고른 후보를 한 번 더 누르면 식사 고치기(양·음식 추가·빼기·지우기) */
+export function planAltRowsHTML(db, date, esc, open = false) {
+ const list = plannedGroups(db, date); if (!list.length) return '';
+ const many = list.map(([g, ms]) => { const f = planAltSetOf(db, g); return f ? `${slotOf(ms[0])} 후보 ${f[1].opts.length}개` : ''; }).filter(Boolean);
+ const txt = many.length ? `선택지 고르기 · <b>${esc(many.join(', '))}</b>` : '다른 선택지로 비교해 보기';
+ const toggle = `<button type="button" class="pa-toggle${open ? ' open' : ''}" data-plan-alts-open aria-expanded="${open}">${SWAP}<span>${txt}</span><span class="pa-chev" aria-hidden="true">›</span></button>`;
+ if (!open) return `<div class="plan-alts">${toggle}</div>`;
+ const cards = list.map(([g, meals]) => {
+  const found = planAltSetOf(db, g), opts = found ? found[1].opts : [{g, meals: null}], t = planAltTime(meals[0]), n = opts.length;
+  const rows = opts.map(o => { const on = o.g === g, ms = on ? meals : o.meals || []; if (!ms.length) return ''; const nm = ms.map(m => m.name).join(' · ');
+ if (!ms.length) return '이 예정 식사를 먹은 걸로 확정할까요?';
+   const act = on ? `data-qm="${esc(g)}" data-qm-date="${esc(date)}" aria-label="${esc(nm)} 고치기"` : `data-plan-alt-pick="${esc(found[0])}|${esc(o.g)}" aria-label="${esc(nm)} 고르기"`;
+   return `<button type="button" class="pa-opt${on ? ' on' : ''}" ${act} aria-pressed="${on}">${n > 1 ? '<span class="pa-rd" aria-hidden="true"></span>' : ''}<span class="pa-nm">${esc(nm)}</span><span class="pa-kc">${kcal(ms).toLocaleString()}<small>kcal</small></span></button>`; }).join('');
+  return `<div class="pa-card" role="group" aria-label="${esc(t)} ${esc(slotOf(meals[0]))} 예정 후보"><div class="pa-hd"><span class="pa-tm">${esc(t)}</span><b>${esc(slotOf(meals[0]))}</b><span class="plan-badge">예정</span><button type="button" class="pa-eat" data-plan-confirm="${esc('meal:' + g)}">먹었어요</button></div>${n > 1 ? `<p class="pa-sub">${n}개 중 하나 골라요</p>` : ''}${rows}<button type="button" class="pa-add" data-plan-alt-add="${esc(g)}"><i aria-hidden="true">＋</i>선택지 추가</button></div>`;
  }).join('');
+ return `<div class="plan-alts">${toggle}<div class="pa-list">${cards}</div></div>`;
+}
+
+/* 5.18.5 홈 예정 카드: 후보가 있을 때만 '⇄ 후보 N개'(누르면 식단 화면에서 펼쳐 열림) */
+export function planAltChipsHTML(db, g, esc) {
+ const found = planAltSetOf(db, g); if (!found) return '';
+ return `<button type="button" class="pa-home" data-page="food" data-plan-alts-go>${SWAP}후보 ${found[1].opts.length}개 중 고르기</button>`;
+}
+// '먹었어요' 확인 문구
+export function planConfirmText(db, g) {
+ const ms = groupMeals(db, g).filter(m => m.planned), found = planAltSetOf(db, g), left = found ? found[1].opts.length - 1 : 0;
+ const nm = ms.map(m => m.name).join(' · ');
+ return `${planAltTime(ms[0])} ${slotOf(ms[0])}${nm ? `(${nm})` : ''}을 먹은 걸로 확정할까요?${left ? ` 고르지 않은 후보 ${left}개는 지워져요.` : ''}`;
 }
 
 /* 5.18.3 선택지 등록: 오늘부터 앞으로의 예정 끼니 [{g,date,time,slot,label}] */
