@@ -7,6 +7,7 @@ import {dayTone} from './kr-holidays.js';
 import {mealTotals} from './domain.js';
 import {daySummary, mealGroups, evTitle, slotAbout, shortParts} from './timeline-view.js';
 import {setsByPart} from './workout-name.js';
+import {isInbody} from './body-series.js';
 import {rotOf, rotPlanFor, nextSlot, forecast, slotTitle, actsOf, actPlan} from './workout-rotation.js';
 import {PG_ICON} from './page-more.js';
 
@@ -130,15 +131,28 @@ function dots(db, date) {
   const b = (db.body || []).some(x => x.date === date), m = (db.meals || []).some(x => x.date === date && !x.planned), w = realWorkouts(db, date).length > 0;
   return {b, m, w, full: b && m && w};
 }
+/* 5.18.14 대표님: 일정 필터 — 달력(월·주)에 보일 것. 끈 것만 저장(settings.schedule.calOff), 처음엔 다 보임. 영양제(매일)는 일정이 아니라 넣지 않음 */
+export const CAL_GROUPS = [['운동', [['done', '한 운동'], ['plan', '운동 예정'], ['coach', '코치 수업']]], ['몸', [['inbody', '인바디'], ['period', '생리 주기']]], ['일정', [['meal', '식사 약속'], ['med', '약·주사'], ['closed', '센터 휴관'], ['dday', 'D-day'], ['etc', '기타']]]];
+export const calOff = db => new Set(Array.isArray(db?.settings?.schedule?.calOff) ? db.settings.schedule.calOff : []);
+export function calFilterHTML(db){ const off = calOff(db);
+  return `<div class="xs-body">${CAL_GROUPS.map(([g, list]) => `<h4>${g}</h4><div class="xs-chips">${list.filter(([k]) => k !== 'period' || isFemale(db)).map(([k, t]) => `<button type="button" class="${off.has(k) ? '' : 'on'}" data-cal-off="${k}" aria-pressed="${!off.has(k)}">${t}</button>`).join('')}</div>`).join('')}</div>`; }
+const evKey = e => e.kind === 'measure' ? 'inbody' : ['meal', 'med', 'closed', 'dday', 'period'].includes(e.kind) ? e.kind : 'etc';
 function cellLines(db, date, today) {
-  const lines = [], real = realWorkouts(db, date);
+  const off = calOff(db), all = cellLinesAll(db, date, today);
+  return off.size ? all.filter(l => !off.has(l.key)) : all;
+}
+function cellLinesAll(db, date, today) {
+  const lines = [], real = realWorkouts(db, date), tag = (k, l) => { l.key = k; return l; };
   /* 2026-11-29 리모델링: 한 것은 채운 칸(w·r), 예정은 점선 칸(p·pr·x·c·pm) */
-  if (real.length) lines.push(['w', (real.map(w => w.title).filter(Boolean).join(' ') || daySummary(real)).replace(/웨이트\(([^)]*)\)/g, '$1').replace(/ \+ /g, ' '), '', '', `${real.reduce((a, w) => a + (w.exercises || []).length, 0)}종목`]);
-  else if ((db.workouts || []).some(w => w.date === date && w.rest) || (db.settings?.restDates || []).includes(date)) lines.push(['r', '휴식', '', '', '의도적 휴식']);
-  else if (date >= today) { const p = planFor(db, date); if (p) { if (!(p.rest && (p.addons || []).length)) lines.push([(p.off ? 'x' : p.rest ? 'pr' : 'p') + (p.fixed || p.from === 'event' || p.from === 'plan' ? ' fx' : ''), p.off ? '못 가요' : p.closed ? `${p.title}·휴관` : p.title, '', '', p.off || p.rest ? '' : p.items?.length ? `루틴 ${p.items.length}종목` : ''/* 5.13.41 '부위만'은 뜻을 알기 어려워 뺌(종목을 정한 날만 '루틴 n종목') */]); for (const a of p.addons || []) lines.push(['c', a.title || a.kind || '유산소', ACT_COLOR[a.kind] || ACT_COLOR['유산소'], '', a.min ? `${a.min}분` : '']); } }
+  if (real.length) lines.push(tag('done', ['w', (real.map(w => w.title).filter(Boolean).join(' ') || daySummary(real)).replace(/웨이트\(([^)]*)\)/g, '$1').replace(/ \+ /g, ' '), '', '', `${real.reduce((a, w) => a + (w.exercises || []).length, 0)}종목`]));
+  else if ((db.workouts || []).some(w => w.date === date && w.rest) || (db.settings?.restDates || []).includes(date)) lines.push(tag('done', ['r', '휴식', '', '', '의도적 휴식']));
+  else if (date >= today) { const p = planFor(db, date); if (p) { if (!(p.rest && (p.addons || []).length)) lines.push(tag('plan', [(p.off ? 'x' : p.rest ? 'pr' : 'p') + (p.fixed || p.from === 'event' || p.from === 'plan' ? ' fx' : ''), p.off ? '못 가요' : p.closed ? `${p.title}·휴관` : p.title, '', '', p.off || p.rest ? '' : p.items?.length ? `루틴 ${p.items.length}종목` : ''/* 5.13.41 '부위만'은 뜻을 알기 어려워 뺌(종목을 정한 날만 '루틴 n종목') */])); for (const a of p.addons || []) lines.push(tag('plan', ['c', a.title || a.kind || '유산소', ACT_COLOR[a.kind] || ACT_COLOR['유산소'], '', a.min ? `${a.min}분` : ''])); } }
   /* 5.18.10 대표님: 달력에는 약속만 — 식단 미리 입력(식사 예정)은 일정에 넣지 않는다(식단 화면에서만) */
-  /* 5.13.67 F: 코치 수업·코치 루틴은 주황 점선(예정) */try { lines.push(...(globalThis.__mylogueCoachLines?.(date) || [])); } catch {}
-  for (const e of eventsOn(db, date)) if (e.kind !== 'workout' && e.kind !== 'coach') lines.push(['e', e.kind === 'meal' && e.alcohol ? `${evTitle(e)}🍺` : e.kind === 'period' ? '생리' : evTitle(e), e.color, !e.time && !(e.kind === 'meal' && e.slot), e.time || (e.kind === 'meal' && e.slot ? slotAbout(e.slot) : ''), e.id]);
+  /* 5.13.67 F: 코치 수업·코치 루틴은 주황 점선(예정) */try { lines.push(...(globalThis.__mylogueCoachLines?.(date) || []).map(l => tag('coach', l))); } catch {}
+  /* 5.18.14 인바디를 잰 날(수치 기록)은 그날 칸에 '인바디' — 같은 날 인바디 예정 일정이 있으면 그것 하나만 */
+  const evs = eventsOn(db, date);
+  if ((db.body || []).some(b => b.date === date && isInbody(b)) && !evs.some(e => e.kind === 'measure')) lines.push(tag('inbody', ['e', '인바디', '#f2a98a', true, '', '']));
+  for (const e of evs) if (e.kind !== 'workout' && e.kind !== 'coach') lines.push(tag(evKey(e), ['e', e.kind === 'meal' && e.alcohol ? `${evTitle(e)}🍺` : e.kind === 'period' ? '생리' : evTitle(e), e.color, !e.time && !(e.kind === 'meal' && e.slot), e.time || (e.kind === 'meal' && e.slot ? slotAbout(e.slot) : ''), e.id]));
   return lines;
 }
 export function monthCalendarHTML(db, selected, today, month) {
@@ -209,7 +223,7 @@ export function weekViewHTML(db, start, today) {
 const legend = '<div class="sc-leg"><span class="lg-dots"><s class="b"></s>체중<s class="m"></s>식사<s class="w"></s>운동</span><span><i class="lg-d"></i>한 것</span><span><i class="lg-f"></i>고정</span><span><i class="lg-p"></i>예정</span></div>';/* 5.13.44 전수검사: 날짜 옆 점 뜻 */
 export function schedulePageHTML(db, selected, today, {coachHTML = '', view = 'm', weekStart = ''} = {}) {
   const glp = db.settings?.preferences?.glp1 && !schedOf(db).events.some(e => e.kind === 'med') ? `<section class="section card sk-ask"><span>💉 GLP-1 주사일을 일정에도 등록할까요?</span><button type="button" class="sk-btn" data-sched-glp>등록</button></section>` : '';
-  const head = `<div class="page-head sc-hd"><div><h2>일정</h2></div><span class="sc-seg" role="group" aria-label="보기">${[['m', '월'], ['w', '주']].map(([k, l]) => `<button type="button" class="${view === k ? 'on' : ''}" aria-pressed="${view === k}" data-sched-view="${k}">${l}</button>`).join('')}</span></div>`;
+  const head = `<div class="page-head sc-hd"><div><h2>일정</h2></div><span class="sc-tools"><button type="button" class="tl-filter${calOff(db).size ? ' on' : ''}" data-modal="cal-filter" aria-label="일정에 보일 것 고르기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>필터</button><span class="sc-seg" role="group" aria-label="보기">${[['m', '월'], ['w', '주']].map(([k, l]) => `<button type="button" class="${view === k ? 'on' : ''}" aria-pressed="${view === k}" data-sched-view="${k}">${l}</button>`).join('')}</span></span></div>`;
   const cal = view === 'w' ? weekViewHTML(db, weekStart || selected, today) : monthCalendarHTML(db, selected, today, selected).replace('<div class="card mc">', `${legend}<div class="card mc">`);
   return `${head}${glp}<div class="sc-body"><div class="sc-side">${schedMenuHTML(db, today)}${coachHTML}</div><div class="sc-main">${cal}</div></div>`;
 }

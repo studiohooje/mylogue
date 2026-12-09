@@ -77,6 +77,7 @@ function readForm(){ const f = document.getElementById('sched-form'), st = $s.sc
 export function schedInput(t){ if(t?.dataset?.rotItemq === undefined || !$s.rotEdit) return false; $s.rotEdit.itemQ = t.value; clearTimeout($s.rotQT); $s.rotQT = setTimeout(() => $f.patchKeep('rot-itemq'), 120); return true; }
 export function schedClick(t){
   const d = t.dataset || {};
+  if(d.calOff){ /* 5.18.14 일정 필터 */ const k = d.calOff, cur = $s.db.settings?.schedule?.calOff || [], next = cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k]; $s.db = $f.save(withSched($s.db, {calOff: next})); $f.render(); return true; }
   if(d.schedToday !== undefined){ $s.selectedDate = $f.today(); $s.schedWk = ''; $f.render(); return true; }
   if(d.schedView){ $s.schedView = d.schedView === 'w' ? 'w' : 'm'; try{ localStorage.setItem('mylogue.schedView', $s.schedView); }catch{} $f.render(); return true; }
   if(d.schedWk){ $s.schedWk = addDays(mondayOf($s.schedWk || $s.selectedDate), Number(d.schedWk) * 7); $f.render(); return true; }

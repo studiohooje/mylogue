@@ -4198,3 +4198,5 @@ html.coach-theme .ask-box{background:#2a1c20;border-color:#7a4a44}
 /* 5.18.13 대표님: 식단 화면 오와 열 — 테두리 없는 칸의 안쪽 여백(12px) 때문에 숫자·막대가 제목보다 안쪽으로 들어가 있었다 → 제목·버튼과 같은 왼쪽·오른쪽 끝 */
 main.open-ui .nutrition-summary-v2 .home-stat.home-diet{padding:14px 0!important}
 .ds-head{align-items:center}
+/* 5.18.14 일정 필터 버튼: 월·주 왼쪽 */
+.sc-tools{display:flex;align-items:center;gap:10px}
