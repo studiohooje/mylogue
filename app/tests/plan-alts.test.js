@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addPlanAlt, pickPlanAlt, cleanPlanAlts, planAltRowsHTML} from '../plan-alts.js';
+import {addPlanAlt, pickPlanAlt, cleanPlanAlts, planAltRowsHTML, planAltChipsHTML} from '../plan-alts.js';
 import {plannedMeals} from '../domain.js';
 
 const esc = v => String(v ?? '');
@@ -45,4 +45,11 @@ test('고른 후보를 지우면 남은 후보가 예정으로 돌아온다', ()
  assert.equal(plannedMeals(db, '2026-12-09').totals.calories, 530);
  assert.equal(db.settings.planAlts, undefined, '후보가 하나 남으면 묶음은 없앤다');
  assert.equal(cleanPlanAlts(db), db, '정리할 게 없으면 그대로');
+});
+
+test('홈 예정 카드 칩은 후보가 있을 때만', () => {
+ let db = base(); assert.equal(planAltChipsHTML(db, 'A', db.meals, esc), '');
+ db = {...db, meals: [...db.meals, meal('b1', 'B', '연어 포케', 600)]}; db = addPlanAlt(db, 'A', 'B');
+ const html = planAltChipsHTML(db, 'B', db.meals.filter(m => m.mealGroupId === 'B'), esc);
+ assert.match(html, /data-plan-alt-pick="alt-A\|A"/); assert.doesNotMatch(html, /data-plan-alt-add/);
 });

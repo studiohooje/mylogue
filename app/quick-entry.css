@@ -198,7 +198,7 @@
 .rt-toggles{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}.rt-toggles>.q-warm{margin:0;width:auto} /* 2026-11-27 웜업·한쪽씩 스위치 한 줄 */
 .quick-overlay-head{gap:8px}
 /* 2026-11-27 웜업 옆 한쪽씩 스위치: 제목은 한 줄, 두 스위치는 붙여서. 360급에서는 스위치 막대를 빼고 글자 칩만(켜짐은 노란 테두리) */
-.quick-overlay-head h3{white-space:nowrap}.quick-overlay-head .q-warm+.q-warm{margin-left:0}
+.quick-overlay-head:has(.q-warm) h3{white-space:nowrap}.quick-overlay-head h3{min-width:0} /* 5.18.2 긴 음식 이름은 줄바꿈(한 줄 고정은 웜업 스위치 있는 제목만) */.quick-overlay-head .q-warm+.q-warm{margin-left:0}
 @media (max-width:380px){.quick-overlay-head .q-warm s{display:none}}
 .qs-unitseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:6px;vertical-align:middle}
 .qs-unitseg button{min-height:40px;padding:0 12px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700}
@@ -540,6 +540,11 @@ body:has(.live-sheet) .toast,body:has(.ss-sheet) .toast{top:calc(env(safe-area-i
 .chat-tray-x{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,14,24,.78);color:#fff;font-size:12px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
 .chat-tray-add{flex:0 0 auto;width:64px;height:64px;border-radius:12px;border:1.5px dashed var(--line,#2c3a5c);background:none;color:var(--muted,#a9bbce);font-size:24px;cursor:pointer}
 /* 5.18.2 예정 끼니 후보 칩('오늘 먹은 양' 막대 위) */
-.plan-alts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+/* 5.18.3 대표님 2안: 얇은 알약(보이는 32px), 고른 후보는 ✓. 누르는 영역은 위아래 투명 테두리로 44px 유지(5.15.0 칩 규칙) */
+.plan-alts{display:flex;align-items:center;gap:0 6px;flex-wrap:wrap;margin:8px 0 0;padding:0 12px}/* 막대 줄 왼쪽 끝(카드 안 12px)에 맞춤 */
+.plan-alts.tl-alts{padding:0;margin:6px 0 0}
 .plan-alts-t{flex:0 0 100%;font-size:13px;color:var(--muted,#a9bbce)}
-.plan-alts .chip{min-height:36px}
+.plan-alts .chip.small{padding:0 12px;border:solid transparent;border-width:6px 0;background:none;background-clip:padding-box;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);border-radius:999px;font-size:13px;font-weight:500;max-width:44%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a9b3c4}
+.plan-alts .chip.small.active{background:rgba(127,224,211,.12);background-clip:padding-box;box-shadow:inset 0 0 0 1px #7fe0d3;color:#e9fbf8}
+.plan-alts .chip.small.active::before{content:'✓';margin-right:4px;color:#7fe0d3}
+.plan-alts .chip.small[data-plan-alt-add]{width:32px;min-width:32px;padding:0;max-width:none;justify-content:center}

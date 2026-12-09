@@ -47,12 +47,22 @@ export function pickPlanAlt(db, id, g) {
 export const planAltTime = m => { const d = new Date(m?.loggedAt || ''); return Number.isFinite(d.getTime()) ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : ''; };
 const label = meals => { const n = String(meals[0]?.name || '식사').trim(), s = n.length > 8 ? `${n.slice(0, 8)}…` : n; return meals.length > 1 ? `${s} 외 ${meals.length - 1}` : s; };
 // '오늘 먹은 양'의 예정 포함 막대 위: 예정 끼니마다 후보 칩 + ＋
+function altChips(found, opts, g, meals, esc) {
+ return opts.map(o => { const on = o.g === g, ms = on ? meals : o.meals || []; if (!ms.length) return ''; return `<button type="button" class="chip small${on ? ' active' : ''}"${on || !found ? '' : ` data-plan-alt-pick="${esc(found[0])}|${esc(o.g)}"`} aria-pressed="${on}">${esc(label(ms))}</button>`; }).join('');
+}
+
+/* 5.18.3 홈 기록 줄 예정 카드: 후보가 있을 때만 칩 줄(고르고 바로 '먹었어요') */
+export function planAltChipsHTML(db, g, meals, esc) {
+ const found = planAltSetOf(db, g); if (!found) return '';
+ return `<div class="plan-alts tl-alts" role="group" aria-label="예정 식사 후보">${altChips(found, found[1].opts, g, meals, esc)}</div>`;
+}
+
 export function planAltRowsHTML(db, date, esc) {
  const groups = new Map();
  for (const m of db.meals || []) if (m.planned && m.date === date) { const g = m.mealGroupId || m.id; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m); }
  return [...groups.entries()].sort((a, b) => String(a[1][0].loggedAt).localeCompare(String(b[1][0].loggedAt))).map(([g, meals]) => {
   const found = planAltSetOf(db, g), opts = found ? found[1].opts : [{g, meals: null}], t = planAltTime(meals[0]);
-  const chips = opts.map(o => { const on = o.g === g, ms = on ? meals : o.meals || []; if (!ms.length) return ''; return `<button type="button" class="chip small${on ? ' active' : ''}"${on || !found ? '' : ` data-plan-alt-pick="${esc(found[0])}|${esc(o.g)}"`} aria-pressed="${on}">${esc(label(ms))}</button>`; }).join('');
+  const chips = altChips(found, opts, g, meals, esc);
   return `<div class="plan-alts" role="group" aria-label="${esc(t)} 예정 식사 후보"><span class="plan-alts-t">${esc(t)} ${esc(meals[0].slot && meals[0].slot !== '식사' ? meals[0].slot : '예정')}</span>${chips}<button type="button" class="chip small" data-plan-alt-add="${esc(g)}" aria-label="${esc(t)} 다른 조합 넣기">＋</button></div>`;
  }).join('');
 }
