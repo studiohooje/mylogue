@@ -30,7 +30,9 @@ import {openChatWithPhoto} from './app-chat.js';
 import {TAG_RE, tagProblem, loadMyTag, myTagCached, tagAvailable, setMyTag, inviteByTag, listDirectInvites, dropDirectInvite} from './mytag.js';
 import {newProfileEdit} from './profile.js';
 import {openAuth, authInlineHTML, rememberInvite, pendingInvite, clearPendingInvite} from './auth-ui.js';
-import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
+import {kg1} from './domain.js';
+import {aiRequest, aiUsable} from './ai-client.js';
+import {scaleQuota, useScale} from './input-sources.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const eul = w => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '을' : '를');
@@ -278,7 +280,11 @@ function camView(){
 function postSheet(){
   const s = st(), c = s.cap, rooms = s.rooms || [];
   const picks = rooms.map(r => `<button type="button" class="mate-pick ${c.to.includes(r.id) ? 'on' : ''}" data-mate-to="${esc(r.id)}" aria-pressed="${c.to.includes(r.id)}"><span class="ck">${c.to.includes(r.id) ? '✓' : ''}</span><span><b>${esc(r.name)}</b><small>${r.type === 'mine' ? '나만 봐요' : `${r.memberIds.length}명`}</small></span></button>`).join('');
-  const rec = c.mode === 'scale' ? `<label class="field">체중(kg)<input id="mate-kg" inputmode="decimal" placeholder="예: 75.0" autocomplete="off" value="${c.kg != null ? esc(Number(c.kg).toFixed(1)) : ''}"></label><p class="hint">적으면 체중 기록에도 남아요(영구). 비우면 사진만.</p>`
+  const rd = c.read || {}, kgIn = `<label class="field">체중(kg)<input id="mate-kg" inputmode="decimal" placeholder="예: 75.0" autocomplete="off" value="${(c.kg ?? rd.kg) != null ? esc(Number(c.kg ?? rd.kg).toFixed(1)) : ''}"></label>`;
+  /* 5.18.10 대표님: 체중계로 찍으면(찍은 뒤 체중계로 바꿔도) 사진 숫자를 읽어 'OO.Okg 맞나요?' — 맞으면 누르기만, 틀리면 고치기 */
+  const rec = c.mode === 'scale' ? (rd.loading ? `<p class="mate-kgq">체중계 숫자를 읽는 중…</p>`
+    : rd.kg != null && !c.kgEdit ? `<div class="mate-kgq"><span><b>${esc(kg1(rd.kg))}kg</b> 맞나요?</span><span class="mate-kgq-b"><button type="button" class="${c.kgOk ? 'on' : ''}" data-mate-kgok aria-pressed="${!!c.kgOk}">${c.kgOk ? '맞아요 ✓' : '맞아요'}</button><button type="button" data-mate-kgedit>고치기</button></span></div><p class="hint">${c.kgOk ? '올리면 체중 기록에도 남아요.' : '맞아요를 누르면 체중 기록에도 남아요.'}</p>`
+    : `${rd.err ? `<p class="hint">${esc(rd.err)}</p>` : ''}${kgIn}<p class="hint">적으면 체중 기록에도 남아요(영구). 비우면 사진만.</p>`)
     : c.mode === 'food' ? `<p class="hint">먹은 것은 올린 뒤 사진의 '식단으로 가져오기'로 AI에게 맡기거나, 식사 기록에서 '메이트로그에서 가져오기'로 옮길 수 있어요.</p>` : '';
   return `<div class="mate-ov" data-mate-ovclose><div class="mate-sheet" role="dialog" aria-label="어디에 올릴까요"><div class="mate-sh"><b>찍은 사진 확인</b><button type="button" class="mate-ib" data-mate-capcancel aria-label="올리지 않고 닫기">✕</button></div>
   <img class="mate-prev mate-prev-big" src="${esc(c.url)}" alt="찍은 사진">
@@ -457,9 +463,23 @@ export async function openMatePicker(){
 }
 export function openMateJoin(code){ const s = st(); $s.page = 'mate'; s.view = 'join'; s.join = {loading: true, code}; $f.render(); if(!ready()) return; readMateInvite(code).then(inv => { s.join = {inv}; $f.render(); }).catch(e => { s.join = {err: e.message}; $f.render(); }); }
 
+/* 한 사진에 한 번만 읽는다(체중계로 다시 바꿔도 다시 쓰지 않음). 못 쓰면 직접 적는 칸 */
+async function readScale(c){
+  if(c.read) return;
+  if(!aiUsable()){ c.read = {err: ''}; return; }
+  if(scaleQuota(isPlus()).left <= 0){ c.read = {err: '오늘 체중계 읽기를 다 썼어요. 직접 적어 주세요.'}; $f.render(); return; }
+  c.read = {loading: true}; $f.render();
+  try{
+    const {data} = await jpegData(c.blob), r = await aiRequest('scale', {images: [{media_type: 'image/jpeg', data}]});
+    if(!r?.refunded) useScale(r?.left ?? null);
+    const kg = Number(r?.scale?.kg);
+    c.read = kg > 20 && kg < 400 ? {kg: Math.round(kg * 10) / 10} : {err: '숫자가 잘 안 보여요. 직접 적어 주세요.'};
+  }catch(e){ c.read = {err: e.message || '체중계 숫자를 읽지 못했어요. 직접 적어 주세요.'}; }
+  if(st().cap === c) $f.render();
+}
 async function uploadCap(){
   const s = st(), c = s.cap; if(!c?.to.length || s.busy) return;
-    const kg = Number(String(document.getElementById('mate-kg')?.value || '').replace(',', '.'));
+    const kg = c.mode === 'scale' && c.read?.kg != null && !c.kgEdit ? (c.kgOk ? Number(c.read.kg) : 0) : Number(String(document.getElementById('mate-kg')?.value || '').replace(',', '.'));
     let rec = '';
     if(c.mode === 'scale' && kg > 20 && kg < 400){ try{ const body = cleanBody({date: ymd(c.at), weight: Math.round(kg * 10) / 10, source: 'mate', measure: 'scale'}); $s.db = $f.save({...$s.db, body: [...($s.db.body || []), body]}); rec = `체중 ${kg1(body.weight)}kg 기록`; }catch(e){ $f.toast(e.message); return; } }
     s.busy = true; $f.render();
@@ -531,7 +551,9 @@ export async function mateClick(t){
   if(d.mateOpen){ try{ sessionStorage.setItem('mylogue.mateRoom', d.mateOpen); }catch{} s.roomId = d.mateOpen; s.view = 'room'; s.mate = null; $f.render(); loadRoom(d.mateOpen); return true; }
   if(d.mateCamclose !== undefined && s.quick){ stopCam(); s.quick = false; s.camErr = ''; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
   if(d.mateCamclose !== undefined){ stopCam(); s.view = 'room'; s.camErr = ''; $f.render(); fillPhotos(); return true; }
-  if(d.mateCapmode && s.cap){ s.cap.mode = d.mateCapmode; setMode(d.mateCapmode); $f.render(); return true; }
+  if(d.mateCapmode && s.cap){ s.cap.mode = d.mateCapmode; setMode(d.mateCapmode); $f.render(); if(s.cap.mode === 'scale') readScale(s.cap); return true; }
+  if(d.mateKgok !== undefined && s.cap){ s.cap.kgOk = !s.cap.kgOk; $f.render(); return true; }
+  if(d.mateKgedit !== undefined && s.cap){ s.cap.kgEdit = true; s.cap.kgOk = false; $f.render(); document.getElementById('mate-kg')?.focus(); return true; }
   if(d.mateMode){ setMode(d.mateMode); const el = document.querySelectorAll('[data-mate-mode]'); el.forEach(b => b.classList.toggle('on', b.dataset.mateMode === s.mode)); return true; }
   if(d.mateSnap !== undefined){
     const v = document.getElementById('mate-video');
@@ -542,7 +564,7 @@ export async function mateClick(t){
       let to = lastRooms().filter(id => valid.has(id)); if(!to.length && s.roomId) to = [s.roomId];
       const quick = s.quick; s.quick = false; if(quick) to = [s.roomId];
       s.cap = {...shot, mode: s.mode, url: URL.createObjectURL(shot.blob), to, quick}; s.view = 'room';
-      $f.render();
+      $f.render(); if(s.cap.mode === 'scale') readScale(s.cap);
     }catch(e){ $f.toast(e.message); }
     return true;
   }

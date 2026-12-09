@@ -1,6 +1,6 @@
 // 2026-11-27 일정 1단계: 일정 넣기·고치기·지우기, 요일별 운동 계획 고치기
 import {$s, $f} from './app-state.js';
-import {cleanEvent, schedOf, withSched, kindOf, addDays, suggestWeekPlan, weekTitle} from './schedule-plan.js';
+import {cleanEvent, schedOf, withSched, kindOf, addDays, suggestWeekPlan, weekTitle, shiftTime} from './schedule-plan.js';
 import {defaultRot, slotsOf, forecast, SPLITS, actsOf} from './workout-rotation.js';
 import {dayOptions, dayValue} from './plan-sheet.js';
 import {emptyQuickMeal} from './quick-entry.js';
@@ -101,6 +101,15 @@ export function schedClick(t){
   if(d.schedGlp !== undefined){ $s.schedAdd = {date: $f.today(), kind: 'med', title: 'GLP-1 주사', repeat: 'week', color: kindOf('med').color}; $s.modal = 'sched-add'; $f.render(); return true; }
   if(d.schedEv){ const e = schedOf($s.db).events.find(x => x.id === d.schedEv); if(!e) return true; $s.schedAdd = {...e}; $s.modal = 'sched-add'; $f.render(); return true; }
   if(d.schedKind && $s.schedAdd){ const k = kindOf(d.schedKind); $s.schedAdd = {...$s.schedAdd, kind: k.k, color: k.color}; $f.render(); return true; }
+  /* 5.18.10 일정 시각: 칩·앞뒤로·직접 입력 */
+  if($s.schedAdd && (d.schedTset !== undefined || d.schedTstep || d.schedTedit !== undefined || d.schedTok !== undefined)){
+    readForm(); const a = $s.schedAdd;
+    if(d.schedTset !== undefined){ a.time = d.schedTset; a.tEdit = false; }
+    else if(d.schedTstep) a.time = shiftTime(a.time || '12:00', Number(d.schedTstep));
+    else if(d.schedTedit !== undefined) a.tEdit = true;
+    else { const h = Number(document.getElementById('tm-h')?.value), m = Number(document.getElementById('tm-m')?.value || 0); if(!(h >= 0 && h <= 23 && m >= 0 && m <= 59 && Number.isInteger(h) && Number.isInteger(m))){ $f.toast('시는 0~23, 분은 0~59로 적어 주세요.'); return true; } a.time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; a.tEdit = false; }
+    $f.render(); return true;
+  }
   if(d.schedSet && $s.schedAdd){ readForm(); const [k, ...v] = d.schedSet.split(':'), val = v.join(':'); /* 5.13.67 이름을 안 고쳤으면 끼니를 바꿀 때 이름도 따라(점심 약속 → 저녁 약속) */const a = $s.schedAdd; if(k === 'slot' && a.kind === 'meal' && (!a.title || a.title === '식사 약속' || a.title === `${a.slot || '저녁'} 약속`)) a.title = undefined; $s.schedAdd[k] = k === 'alcohol' ? val === 'yes' : k === 'repeat' ? (val === '매주' ? 'week' : 'none') : val; $f.render(); return true; }
   if(d.schedPart && $s.schedAdd){ readForm(); const ps = new Set($s.schedAdd.parts || []); ps.has(d.schedPart) ? ps.delete(d.schedPart) : ps.add(d.schedPart); $s.schedAdd.parts = [...ps]; $f.render(); return true; }
   if(d.schedDay && $s.schedAdd){ readForm(); $s.schedAdd.date = addDays($s.schedAdd.date, Number(d.schedDay)); $f.render(); return true; }

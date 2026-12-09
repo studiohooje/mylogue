@@ -218,7 +218,7 @@ test('5.13.2 이번 차례 건너뛰기, 순서대로에서도 휴식 요일 고
   const T = f => Object.keys(f).sort().map(d => f[d].rest ? '휴식' : R.slotTitle(f[d].slot));
   // 11/30(월) 하체 함 → 12/1(화) 어깨·가슴·삼두 차례, 수요일은 고정 휴식. 화요일 차례를 건너뛰면 그날은 가슴·삼두
   const db = rot => ({settings: {schedule: {rot}}, workouts: [{id: 'w', date: '2026-11-30', targets: ['웨이트', '웨이트:하체'], exercises: []}]});
-  assert.deepEqual(T(R.forecast(db(base), '2026-12-01', 3)), ['어깨·가슴·삼두', '휴식', '가슴·삼두']);
+  assert.deepEqual(T(R.forecast(db(base), '2026-12-01', 3)), ['어깨·가슴·삼두', '휴식', '등·이두']);// 5.18.10 대표님: 휴식 하루 사이로 가슴을 또 하지 않게(가슴·삼두는 그다음)
   assert.deepEqual(T(R.forecast(db({...base, skips: ['2026-12-01']}), '2026-12-01', 3)), ['가슴·삼두', '휴식', '등·이두']);
 });
 
@@ -276,7 +276,7 @@ test('5.13.4 그날만 바꾸기: 휴식이면 뒤가 밀리고, 다른 묶음�
   assert.deepEqual(T({}), ['가슴·삼두', '등·이두', '하체', '가슴·삼두']);
   assert.deepEqual(T({'2026-11-30': 'rest'}), ['휴식', '가슴·삼두', '등·이두', '하체']);
   assert.deepEqual(T({'2026-12-01': 'off'}), ['가슴·삼두', '못 가요', '등·이두', '하체']);
-  assert.deepEqual(T({'2026-11-30': 'c'}), ['하체', '가슴·삼두', '등·이두', '가슴·삼두']);
+  assert.deepEqual(T({'2026-11-30': 'c'}), ['하체', '가슴·삼두', '등·이두', '하체']);// 5.18.10 회복 연계: 이틀 전 가슴(80%)보다 사흘 전 하체(다 풀림)가 먼저
   const h = SP.daySheetHTML({settings: {schedule: {rot: {...base, days: {'2026-12-01': 'rest'}}}}, workouts: [], meals: [], body: []}, '2026-12-01', '2026-11-30');
   assert.match(h, /class="pk-p r nx on" aria-pressed="true" data-dayplan="2026-12-01\|rest"/);
   assert.match(h, /data-dayplan="2026-12-01\|">원래대로/);

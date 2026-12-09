@@ -4159,3 +4159,26 @@ html.coach-theme .ask-box{background:#2a1c20;border-color:#7a4a44}
 .mv-sub{font-size:12px;color:#8b97ab;margin:14px 0 0}
 .mv-small{margin-top:6px}
 @media(max-width:380px){.mv-seg button{padding:0 8px}}
+/* 5.18.10 체중계 사진 → 읽은 숫자 확인 */
+.mate-kgq{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;font-size:15px;color:#e8f1ff}
+.mate-kgq b{font-size:22px;font-variant-numeric:tabular-nums;margin-right:2px}
+.mate-kgq-b{display:flex;gap:6px}
+.mate-kgq-b button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #ffffff26;background:#ffffff0d;color:#e8f1ff;font:inherit;font-size:14px;cursor:pointer}
+.mate-kgq-b button.on{background:#8ce4e0;border-color:#8ce4e0;color:#0d1a20;font-weight:700}
+/* 5.18.10 일정 시각 고르기: 칩 + 앞뒤로 + 눌러서 숫자 입력 */
+.ad-f .tm{display:grid;gap:8px}
+.ad-f .tm-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ad-f .tm-top .lab{margin:0}
+.ad-f .tm-now{display:flex;align-items:center;gap:6px}
+.ad-f .tm-big{border:1px solid #8ce4e066;background:#8ce4e014;color:#e8f1ff;border-radius:8px;min-height:44px;padding:0 14px;font:inherit;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}
+.ad-f .tm-big.none{font-size:15px;font-weight:600;color:#9fb0c8;border-color:#ffffff26;background:#ffffff0d}
+.ad-f .tm-big small{font-size:14px;font-weight:600;color:#9fb0c8;margin-right:6px}
+.ad-f .tm-x{border:0;background:none;color:#8b97ab;font:inherit;font-size:13px;min-height:44px;padding:0 6px;cursor:pointer}
+.ad-f .tm-row{display:flex;flex-wrap:wrap;gap:6px}
+.ad-f .tm-row button{min-height:36px;padding:0 12px;border-radius:6px;border:1px solid transparent;background:#ffffff0d;color:#cfe0f5;font:inherit;font-size:14px;font-variant-numeric:tabular-nums;cursor:pointer}
+.ad-f .tm-row button.on{background:#8ce4e022;border-color:#8ce4e066;color:#bff3ef;font-weight:700}
+.ad-f .tm-row.step button{color:#9fb0c8}
+.ad-f .tm-in{display:flex;align-items:center;gap:6px}
+.ad-f .tm-in input{width:64px;height:44px;border-radius:8px;border:1px solid #8ce4e0;background:#0d1525;color:#fff;font:inherit;font-size:20px;font-weight:700;text-align:center}
+.ad-f .tm-in b{font-size:20px;color:#fff}
+.ad-f .tm-in button{min-height:44px;padding:0 14px;border-radius:8px;border:0;background:#8ce4e0;color:#0d1a20;font:inherit;font-weight:700;font-size:14px;cursor:pointer}

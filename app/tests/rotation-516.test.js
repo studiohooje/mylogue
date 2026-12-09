@@ -20,3 +20,21 @@ test('하루만 바꿔 한 것은 다음 날 건너뛴 차례로 이어진다', 
   const db = {settings: {schedule: {rot: {...rot(), fixed: {}}}}, workouts: [W('2026-12-01', ['가슴', '삼두']), W('2026-12-02', ['하체'])]}; // 등·이두(B)를 건너뛰고 하체(C)
   assert.equal(titles(forecast(db, '2026-12-02', 3))[0], '등·이두');
 });
+
+test('5.18.10 대표님: 토요일 하체·어깨 고정 → 일요일 휴식 → 월요일에 또 하체가 오지 않는다', async () => {
+  const M = await import('../workout-rotation.js');
+  const sl = M.slotsOf('3x2r'), id = p => sl.find(s => (s.parts || []).join('·') === p).id;
+  const db = {workouts: [], settings: {schedule: {rot: {on: true, mode: 'mix', split: '3x2r', slots: sl, fixed: {0: 'rest', 3: 'rest', 6: id('하체·어깨')}, days: {}, start: '2026-12-09', startIdx: 0}}}};
+  const f = M.forecast(db, '2026-12-09', 14);
+  assert.equal(M.slotTitle(f['2026-12-12'].slot), '하체·어깨');
+  assert.ok(f['2026-12-13'].rest);
+  assert.ok(!(f['2026-12-14'].slot.parts || []).includes('하체'), M.slotTitle(f['2026-12-14'].slot));// 하체(72시간)는 아직, 어깨(48시간)는 다 풀림
+  assert.ok((f['2026-12-15'].slot.parts || []).includes('하체') || (f['2026-12-17'].slot?.parts || []).includes('하체'), '하체는 회복된 뒤 곧 다시');
+});
+
+test('5.18.10 일정 시각: 앞뒤로 옮기기는 자정을 넘겨도 HH:MM', async () => {
+  const {shiftTime} = await import('../schedule-plan.js');
+  assert.equal(shiftTime('19:00', 30), '19:30');
+  assert.equal(shiftTime('23:30', 60), '00:30');
+  assert.equal(shiftTime('00:15', -30), '23:45');
+});
