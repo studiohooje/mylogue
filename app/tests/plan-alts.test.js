@@ -53,3 +53,11 @@ test('홈 예정 카드 칩은 후보가 있을 때만', () => {
  const html = planAltChipsHTML(db, 'B', db.meals.filter(m => m.mealGroupId === 'B'), esc);
  assert.match(html, /data-plan-alt-pick="alt-A\|A"/); assert.doesNotMatch(html, /data-plan-alt-add/);
 });
+
+test('선택지 등록: 앞으로의 예정 끼니 목록과 시작', async () => {
+ const {upcomingPlanGroups, startPlanAlt} = await import('../plan-alts.js');
+ const ups = upcomingPlanGroups(base(), '2026-12-09');
+ assert.equal(ups.length, 1); assert.equal(ups[0].g, 'A');
+ assert.equal(upcomingPlanGroups(base(), '2026-12-10').length, 0);
+ const s = startPlanAlt({}, ups[0]); assert.equal(s.when, 'plan'); assert.equal(s.altOf, 'A'); assert.equal(s.date, '2026-12-09');
+});

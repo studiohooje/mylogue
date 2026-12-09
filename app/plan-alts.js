@@ -66,3 +66,16 @@ export function planAltRowsHTML(db, date, esc) {
   return `<div class="plan-alts" role="group" aria-label="${esc(t)} 예정 식사 후보"><span class="plan-alts-t">${esc(t)} ${esc(meals[0].slot && meals[0].slot !== '식사' ? meals[0].slot : '예정')}</span>${chips}<button type="button" class="chip small" data-plan-alt-add="${esc(g)}" aria-label="${esc(t)} 다른 조합 넣기">＋</button></div>`;
  }).join('');
 }
+
+/* 5.18.3 선택지 등록: 오늘부터 앞으로의 예정 끼니 [{g,date,time,slot,label}] */
+export function upcomingPlanGroups(db, today) {
+ const groups = new Map();
+ for (const m of db.meals || []) if (m.planned && m.date >= today) { const g = m.mealGroupId || m.id; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m); }
+ return [...groups.entries()].map(([g, ms]) => ({g, date: ms[0].date, time: planAltTime(ms[0]) || '12:00', slot: ms[0].slot, label: ms.map(m => m.name).join(" · ")})).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+}
+
+export function startPlanAlt(s, p) { Object.assign(s, {when: 'plan', date: p.date, time: p.time, slot: p.slot, altOf: p.g, altPick: false, hourOpen: null}); return s; }
+
+export function planAltPickHTML(ups, esc, today) {
+ return `<div class="quick-flow q-alt-pick"><section class="q-plan q-when-bar"><div class="q-live-line"><span class="q-live-badge">선택지 등록 · 어느 예정에?</span><button type="button" class="text-button" data-q-when-reset>입력 방식 바꾸기</button></div><div class="q-alt-list">${ups.map(p => `<button type="button" class="q-live-card" data-q-alt-of="${esc(p.g)}"><span><b>${p.date === today ? '' : esc(p.date.slice(5).replace('-', '/')) + ' '}${esc(p.time)} ${esc(p.slot && p.slot !== '식사' ? p.slot : '예정')}</b><small>${esc(p.label)}</small></span></button>`).join('')}</div></section></div>`;
+}

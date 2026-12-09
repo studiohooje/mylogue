@@ -10,7 +10,8 @@ import {workSourceHTML} from './input-sources.js';
 import {isShareFood,countUnitFor} from './portion-dict.js';
 import {foodUsage,rankByUsage,isTimeHabit,usageKey,pastMealsHTML,mealSourceHTML} from './meal-rank.js';
 import {regHTML,similarFoods} from './food-register.js';
-import {mealWhenChooserHTML,mealWhenBarHTML} from './meal-when.js';
+import {mealWhenChooserHTML,mealWhenBarHTML,todayStr} from './meal-when.js';
+import {upcomingPlanGroups,planAltPickHTML} from './plan-alts.js';
 import {pilatesMovesHTML,pickedMovesHTML,classMovesHTML} from './pilates-pick.js';
 import {gymKeyOf,levelToKg} from './gym-machines.js';
 import {searchFoodDB,foodDBReady,foodDBSize} from './food-db.js';
@@ -71,7 +72,7 @@ export function quickMealTotals(rows){return mealTotals(rows.map(row=>foodValues
 export {isFuture} from './domain.js';
 import {isFuture} from './domain.js';
 import {canRest,longRestOn,LONG_REASONS,REST_MAX_RUN} from './rest-rules.js';
-export function quickMealRecords(state){if(!state.rows.length)throw Error('음식을 하나 이상 골라 주세요.');const groupId=state.groupId!==undefined?state.groupId:uid(),loggedAt=new Date(`${state.date}T${state.time}:00`).toISOString();if(!Number.isFinite(new Date(loggedAt).getTime()))throw Error('식사 시각을 확인해 주세요.');const planned=isFuture(loggedAt);return state.rows.map(row=>cleanMeal({...row,...foodValues(row),aiEstimate:scaleEstimate(row.aiEstimate,factor(row)),id:uid(),date:state.date,slot:state.slot||'식사',mealGroupId:groupId,loggedAt,planned}))}
+export function quickMealRecords(state){if(!state.rows.length)throw Error('음식을 하나 이상 골라 주세요.');const groupId=state.groupId!==undefined?state.groupId:uid(),loggedAt=new Date(`${state.date}T${state.time}:00`).toISOString();if(!Number.isFinite(new Date(loggedAt).getTime()))throw Error('식사 시각을 확인해 주세요.');const planned=isFuture(loggedAt)||!!state.altOf/* 5.18.3 선택지는 시각이 지났어도 예정 */;return state.rows.map(row=>cleanMeal({...row,...foodValues(row),aiEstimate:scaleEstimate(row.aiEstimate,factor(row)),id:uid(),date:state.date,slot:state.slot||'식사',mealGroupId:groupId,loggedAt,planned}))}
 const goal=(key,label,actual,target,unit)=>{const pct=target>0?actual/target*100:0,over=Math.max(actual-target,0);return `<div class="nutrition-goal ${key}"><div class="nutrition-goal-head"><strong>${label}</strong><span>${fmt(actual,1)} / ${fmt(target,1)} ${unit}</span></div><div class="nutrition-track"><i style="width:${Math.min(100,pct)}%"></i>${over?`<b style="width:${Math.min(30,pct-100)}%"></b>`:''}</div><small>${target<=0?'목표 미설정':over?`${fmt(over,1)} ${unit} 초과`:`${fmt(target-actual,1)} ${unit} 남음`}</small></div>`};
 // 4.17.0 지난 식사 그대로(최근 14일, 같은 구성은 한 번만): 한 번에 담고 양은 줄마다 −/+로
 export function recentMealGroups(meals=[],date,limit=3){const d0=new Date(`${date}T12:00:00`).getTime(),groups=new Map();for(const m of meals){if(m.planned||!m.date||m.date>=date)continue;if((d0-new Date(`${m.date}T12:00:00`).getTime())/86400000>14)continue;const k=m.mealGroupId||`${m.date}|${m.slot}`;if(!groups.has(k))groups.set(k,{key:k,date:m.date,slot:m.slot,at:m.loggedAt||m.date,items:[]});groups.get(k).items.push(m)}const seen=new Set(),out=[];for(const g of [...groups.values()].sort((a,b)=>String(b.at).localeCompare(String(a.at)))){const sig=g.items.map(x=>x.name).sort().join('|');if(seen.has(sig)||!g.items.length)continue;seen.add(sig);out.push(g);if(out.length>=limit)break}return out}
@@ -94,7 +95,7 @@ export function comboOfferHTML(c) {
 // 4.27.0 전수검사 M-03: 수량을 직접 치면 열량 줄이 1단위 값 그대로였다 → 입력할 때 이 줄만 다시 그린다
 export function foodMacroText(row,qty,share=1){const m=foodValues({...row,servingQty:Number(qty)/(share||1)});return m.calories==null?'영양값 미확인':`${(share||1)>1?'내 몫 ':''}${fmt(m.calories)} kcal · 탄 ${fmt(m.carbs,1)}g · 단 ${fmt(m.protein,1)}g · 지 ${fmt(m.fat,1)}g`}
 export function quickMealHTML(db,s,ctx={}){
- if(!s.when&&!s.rows.length)return mealWhenChooserHTML();
+ if(!s.when&&!s.rows.length){const ups=upcomingPlanGroups(db,todayStr());return s.altPick&&ups.length?planAltPickHTML(ups,esc,todayStr()):mealWhenChooserHTML(ups.length)}
  if(s.reg)return `<div class="quick-flow">${mealWhenBarHTML(s)}${regHTML(s.reg,{similar:s.reg.step===2&&s.reg.src==='similar'?similarFoods(s.reg.name,searchFoodDB):[],dbReady:foodDBReady()})}${s.rows.length?`<p class="hint reg-basket">이번 식사에 ${s.rows.length}개 담겨 있어요. 등록을 마치면 이어서 담겨요.</p>`:''}</div>`;/* 4.26.0 등록 중에는 등록 단계만 맨 위에 */
  const candidates=quickFoodCandidates(db),query=s.query.trim().toLocaleLowerCase('ko'),usage=foodUsage(db.meals||[],s.date,s.time),visible=query?candidates.map(x=>[x,matchScore(s.query,[x.name,...(x.aliases||[])]),usage.get(usageKey(x))?.score||0]).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]||b[2]-a[2]).map(r=>r[0]):rankByUsage(candidates,usage),day=mealTotals([...(db.meals||[]).filter(x=>x.date===s.date&&!x.planned),...s.rows.map(x=>foodValues(x))]),current=quickMealTotals(s.rows),settings=db.settings||{};
  const yd=null;/* 4.26.0 '어제 그대로' 한 줄 대신 위쪽 '지난 식사 그대로' 칩(며칠 치) */

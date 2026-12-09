@@ -50,22 +50,25 @@ const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 const hm12 = t => { const [h, m] = t.split(':').map(Number); return `${h < 12 ? '오전' : '오후'} ${h%12 || 12}:${pad(m)}`; };
 
 // 운동 기록의 '어떻게 기록할까요?'(실시간 입력 / 한 번에 입력 / 의도적 휴식)와 같은 틀
-export function mealWhenChooserHTML(){
+export function mealWhenChooserHTML(altN = 0){
+ /* 5.18.3 대표님: 선택지 등록 — 이미 넣은 예정 식사에 다른 조합(후보)을 더함. 예정이 있을 때만 보임(매번 여는 창이라 회색 칸은 군더더기) */
+ const alt = altN ? `<button type="button" class="q-live-card alt" data-q-when="alt"><span class="q-live-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON.swap}</svg></span><span><b>선택지 등록</b></span></button>` : '';
  return `<div class="quick-flow q-live-start q-meal-start">
 <button type="button" class="q-live-card live" data-q-when="now"><span class="q-live-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON.timer}</svg></span><span><b>방금 먹은 것</b></span></button>
 <button type="button" class="q-live-card" data-q-when="past"><span class="q-live-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON.pen}</svg></span><span><b>전에 먹은 것</b></span></button>
-<button type="button" class="q-live-card alt" data-q-when="plan"><span class="q-live-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON.cal}</svg></span><span><b>먹을 것 미리</b></span></button></div>`;
+<button type="button" class="q-live-card alt" data-q-when="plan"><span class="q-live-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON.cal}</svg></span><span><b>먹을 것 미리</b></span></button>${alt}</div>`;
 }
 
 export function mealWhenBarHTML(s, now = new Date()){
  if (!s.when) return '';
  const today = todayStr(now), dateLabel = s.date === today ? '오늘' : s.date === addDays(today, -1) ? '어제' : s.date === addDays(today, 1) ? '내일' : md(s.date);
- const title = s.when === 'now' ? `방금 먹은 것 · ${s.time || nowHM(now)}` : s.when === 'past' ? '전에 먹은 것' : s.when === 'plan' ? '앞으로 먹을 것 · 예정' : '이 식사에 더하기';
+ const title = s.when === 'now' ? `방금 먹은 것 · ${s.time || nowHM(now)}` : s.when === 'past' ? '전에 먹은 것' : s.when === 'plan' ? (s.altOf ? '선택지 등록 · 같은 시각 다른 조합' : '앞으로 먹을 것 · 예정') : '이 식사에 더하기';
  const chip = (attr, val, label, on) => `<button type="button" class="chip ${on ? 'active' : ''}" ${attr}="${esc(val)}">${esc(label)}</button>`;
  let rows = '';
  if (s.when === 'now') {
   const n = nowHM(now), top = `${pad(now.getHours())}:00`;
   rows = `<div class="chip-row">${chip('data-q-when-time', n, `지금 ${n}`, s.time === n && s.date === today)}${top !== n ? chip('data-q-when-time', top, `정각 ${top}`, s.time === top && s.date === today) : ''}${[-10, -30, -60].map(m => chip('data-q-when-shift', m, m === -60 ? '−1시간' : `−${-m}분`, false)).join('')}<label class="q-when-manual"><span class="sr-only">시각 직접 입력</span><input type="time" data-no-when data-q-when-manual value="${esc(s.time || n)}" step="60"></label></div>`;
+ } else if (s.altOf) { /* 선택지는 원래 예정과 같은 날·시각 고정 */
  } else if (s.when === 'past' || s.when === 'plan') {
   const days = s.when === 'past' ? [[today, '오늘'], [addDays(today, -1), '어제'], [addDays(today, -2), '그제']] : [[today, '오늘'], [addDays(today, 1), '내일'], [addDays(today, 2), '모레']];
   /* 5.13.38 고른 날이 세 칸 밖(예: 나흘 뒤·지난주)이면 그 날 칸도 함께 — 다른 날을 눌러도 돌아올 수 있게 */if (s.date && !days.some(([d]) => d === s.date)) (s.date < days[0][0] === (s.when === 'past') ? days.push([s.date, md(s.date)]) : days.unshift([s.date, md(s.date)]));

@@ -1,7 +1,7 @@
 import {gymsWithMachines,nearWithMachines} from './gym-browse.js';
 import {nearbyGyms,kmBetween,FAR_KM,addressAt} from './places.js';
 import {myBookClick} from './my-book.js';
-import {addPlanAlt} from './plan-alts.js';
+import {addPlanAlt,upcomingPlanGroups,startPlanAlt} from './plan-alts.js';
 import {prefillFor,withUnitMemory,isWarm as isWarmSet,lastInUnit,variantNow,variantKey} from './set-prefill.js';
 import {variantGroups,cleanVariant} from './muscle-load.js';
 import {liveClick,liveInput} from './summary-actions.js';
@@ -85,8 +85,10 @@ export function quickClick(t){
   const s=$s.quickMeal;
 
   /* 4.26.0 식사 시작 선택(방금·전에·미리)과 시각 칩 */
-  if(t.dataset.qWhen){applyWhen(s,t.dataset.qWhen);$f.render();return true}
-  if(t.dataset.qWhenReset!==undefined){s.when=null;$f.render();return true}
+  /* 5.18.3 선택지 등록: 예정이 하나면 바로, 여럿이면 고르게 */if(t.dataset.qWhen==='alt'){const ups=upcomingPlanGroups($s.db,$f.today());if(ups.length===1)startPlanAlt(s,ups[0]);else s.altPick=true;$f.render();return true}
+  if(t.dataset.qAltOf){const p=upcomingPlanGroups($s.db,$f.today()).find(x=>x.g===t.dataset.qAltOf);if(p)startPlanAlt(s,p);$f.render();return true}
+  if(t.dataset.qWhen){applyWhen(s,t.dataset.qWhen);s.altOf=null;$f.render();return true}
+  if(t.dataset.qWhenReset!==undefined){s.when=null;s.altOf=null;s.altPick=false;$f.render();return true}
   if(t.dataset.qWhenDate){s.date=t.dataset.qWhenDate;s.hourOpen=null;fitTimeToDate(s);$f.render();return true}
   /* 4.29.x 시 칩 → 10분 칩으로 열고 닫기 */
   if(t.dataset.qWhenHour!==undefined){toggleHour(s,t.dataset.qWhenHour);$f.render();return true}

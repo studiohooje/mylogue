@@ -548,3 +548,5 @@ body:has(.live-sheet) .toast,body:has(.ss-sheet) .toast{top:calc(env(safe-area-i
 .plan-alts .chip.small.active{background:rgba(127,224,211,.12);background-clip:padding-box;box-shadow:inset 0 0 0 1px #7fe0d3;color:#e9fbf8}
 .plan-alts .chip.small.active::before{content:'✓';margin-right:4px;color:#7fe0d3}
 .plan-alts .chip.small[data-plan-alt-add]{width:32px;min-width:32px;padding:0;max-width:none;justify-content:center}
+/* 5.18.3 선택지 등록 */
+.q-alt-list{display:grid;gap:8px;margin-top:8px}
