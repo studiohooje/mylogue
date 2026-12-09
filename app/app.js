@@ -42,6 +42,7 @@ import {extractInbody} from './inbody.js';
 import {recognizeInBody270} from './inbody-photo.js';
 import {recognizeLabel,parseLabel,applyLabel} from './food-register.js';
 import {cueFix,polite} from './exercise-guide.js';
+import {pickPlanAlt,planAltTime,cleanPlanAlts} from './plan-alts.js';
 import {rescaleMacros} from './nutrition-goals.js';
 import {attachScan} from './scan-fx.js';
 import {inbodyAiClick} from './inbody-ai.js';
@@ -248,7 +249,7 @@ async function healthAutoOnOpen(){const p=healthPlugin();if(!p||!$s.db.settings?
 function freshDB(){if(isStale()){$s.db=load();const r=readLive();if(r)$s.quickWorkout=liveActive(r,$s.db)?r:null}return $s.db}
 function refreshFromOtherTab(){if(!isStale())return;$s.db=load();const r=readLive();$s.quickWorkout=r&&liveActive(r,$s.db)?r:($s.quickWorkout&&!liveActive($s.quickWorkout,$s.db)?null:$s.quickWorkout);render()}
 if(typeof addEventListener==='function'){addEventListener('storage',e=>{try{if(!e.key||/mylogue\.v1|mylogue\.live/.test(e.key))refreshFromOtherTab()}catch{}});addEventListener('focus',()=>{try{refreshFromOtherTab()}catch{}})}
-function save(next){const result=saveLocal(next);queueAutoSync();if(!$s.DEMO)mateShareSoon();return result}
+function save(next){next=cleanPlanAlts(next);/* 5.18.2 예정 식사 후보 묶음 정리(먹음·지움) */const result=saveLocal(next);queueAutoSync();if(!$s.DEMO)mateShareSoon();return result}
 // 4.2.0 날짜 바: 홈·식단·운동이 같은 '보는 날'(selectedDate)을 쓴다. 점은 그 화면의 기록이 있는 날.
 function dateBar(kind,mini=true){/* 5.0.4 대표님: 날짜 선택은 모든 페이지에서 같은 작은 모양 */const src=kind==='food'?$s.db.meals:kind==='workout'?$s.db.workouts:[...$s.db.meals,...$s.db.workouts,...$s.db.body];return dateBarHTML($s.selectedDate,today(),{open:$s.dbOpen,month:$s.dbMonth,marked:new Set((src||[]).filter(x=>!x.planned).map(x=>x.date)),mini})}
 // 4.0.0 코치 모드(마스터 계정만)
@@ -540,6 +541,7 @@ $s.root.addEventListener('click',async event=>{
   if(target.dataset.placeToggle!==undefined){$s.placeFormOpen=!$s.placeFormOpen;render();return}
   if(target.dataset.setDone){const [id,i,j]=target.dataset.setDone.split(':');$s.db=save({...$s.db,workouts:$s.db.workouts.map(w=>{if(w.id!==id)return w;const x=structuredClone(w),st=x.exercises[Number(i)]?.sets?.[Number(j)];if(st)st.done=!st.done;return x})});render();return}
   if(target.dataset.planRecord){const w=$s.db.workouts.find(x=>x.id===target.dataset.planRecord);if(!w)return;$s.quickWorkout=emptyQuickWorkout(w.date,$s.db.settings.gyms||[],$s.db);$s.quickWorkout.title=w.title||'';$s.quickWorkout.fromPlan=w.id;$s.modal='quick-workout';render();return}
+  /* 5.18.2 예정 식사 후보: 고르기·＋(같은 시각으로 새 조합 넣기 — 저장하면 후보로 묶임) */if(target.dataset.planAltPick){const [id,g]=target.dataset.planAltPick.split('|');$s.db=save(pickPlanAlt($s.db,id,g));render();return}if(target.dataset.planAltAdd){const ms=$s.db.meals.filter(m=>m.mealGroupId===target.dataset.planAltAdd&&m.planned);if(!ms.length)return;const t=planAltTime(ms[0])||'12:00';$s.modal='quick-meal';$s.quickMeal=emptyQuickMeal(ms[0].date,t);$s.quickMeal.time=t;$s.quickMeal.when='plan';$s.quickMeal.slot=ms[0].slot;$s.quickMeal.altOf=target.dataset.planAltAdd;render();return}
   if(target.dataset.planToggle!==undefined){$s.showPlanned=!$s.planOn();try{localStorage.setItem('mylogue.showPlanned',$s.showPlanned?'1':'0')}catch{}$s.db=save(withPrefs($s.db,{showPlanned:$s.showPlanned}));render();return}
   if(target.dataset.planConfirm){confirmPlanned(target.dataset.planConfirm);return}
   /* 5.13.41 체중계 찍어서 넣기: 찍기 → AI가 숫자 하나 → '이 숫자 맞나요?' → 맞아요면 체중 칸에(저장은 사람이) */

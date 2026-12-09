@@ -2,7 +2,7 @@
 // 이 파일은 app.js를 import하지 않는다($s·$f로 앱 상태와 공용 함수를 쓴다).
 import {openSnapCamera} from './snap-camera.js';
 import {$s, $f} from './app-state.js';
-import {newChat, replyToMsg, historyForServer, scaleItem, swapItem, CHAT_MAX} from './ai-chat.js';
+import {newChat, replyToMsg, historyForServer, scaleItem, swapItem, CHAT_MAX, CHAT_PHOTO_MAX} from './ai-chat.js';
 import {aiRequest} from './ai-client.js';
 import {aiContextText} from './ai-paste.js';
 import {chatContext} from './ai-coach-ui.js';
@@ -106,7 +106,8 @@ export function chatClick(t) {
   return false;
  }
  const s = st(), ds = t.dataset || {};
- if (t.id === 'chat-send') { send(); return true; }
+ if (t.id === 'chat-send') { send({withPhotos: s.photos.length > 0}); return true; }
+ if (ds.chatPhotoX != null) { const i = Number(ds.chatPhotoX); s.photos.splice(i, 1); s.thumbs.splice(i, 1); $f.render(); return true; }
  if (ds.chatSuggest != null) {
   const v = ds.chatSuggest;
   if (v === '#photo') { document.getElementById('chat-photo')?.click(); return true; }
@@ -124,6 +125,7 @@ export function chatClick(t) {
  if (ds.chatLater) { laterCard(ds.chatLater); return true; }
  if (ds.chatPhoto === 'ai') { s.choose = false; send({withPhotos: true}); return true; }
  if (ds.chatPhoto === 'only') {
+  s.camMenu = false;
   s.msgs.push({id: `u${Date.now().toString(36)}`, role: 'user', text: s.input || '', photos: s.thumbs, at: Date.now()});
   s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', text: '사진을 남겼어요. 음식과 양은 직접 골라 주세요.', action: 'meal'});
   s.photos = []; s.thumbs = []; s.input = ''; persist(); $f.render(); scrollEnd(); return true;
@@ -150,13 +152,16 @@ export function aiPhotoFromCamera(onShot = () => {}, text = '이 사진의 음�
  openSnapCamera(async file => { try { const data = await $f.aiPhotoData(file), th = await thumb(file); onShot(); openChatWithPhoto(data, th, text); } catch (e) { $f.toast(e.message || '사진을 읽지 못했어요.'); } }, {title});
 }
 async function readPhotos(t) {
- const s = st(), files = [...(t.files || [])].slice(0, 2);
+ const s = st(), room = CHAT_PHOTO_MAX - s.photos.length, all = [...(t.files || [])], files = all.slice(0, Math.max(0, room));
+ if (!all.length) return true;
+ if (!files.length || all.length > files.length) $f.toast(`사진은 한 번에 ${CHAT_PHOTO_MAX}장까지 보낼 수 있어요.`);
  if (!files.length) return true;
- try { s.photos = await Promise.all(files.map(f => $f.aiPhotoData(f))); s.thumbs = await Promise.all(files.map(thumb)); s.choose = true; $f.render(); scrollEnd(); }
+ /* 5.18.2: 고른 사진은 입력칸에 더해진다(바로 보내지 않음) */
+ try { const data = await Promise.all(files.map(f => $f.aiPhotoData(f))), th = await Promise.all(files.map(thumb)); s.photos = [...s.photos, ...data]; s.thumbs = [...s.thumbs, ...th]; $f.render(); scrollEnd(); }
  catch (e) { $f.toast(e.message || '사진을 읽지 못했어요.'); }
  return true;
 }
 export function chatKey(e) {
  if ($s.modal !== 'ai-chat' || e.target?.id !== 'chat-text' || e.key !== 'Enter' || e.shiftKey || e.isComposing) return false;
- e.preventDefault(); send(); return true;
+ e.preventDefault(); send({withPhotos: st().photos.length > 0}); return true;
 }

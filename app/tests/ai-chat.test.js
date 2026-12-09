@@ -69,8 +69,15 @@ test('대화창 화면: 카드·양 버튼·사진 갈래·입력칸이 그려�
  assert.match(html, /data-chat-swap="1\|0\|1"/);
  assert.match(html, /id="chat-text"/);
  assert.ok(!html.includes('점심 <b>'), '사람이 쓴 글은 이스케이프');
- st.thumbs = ['data:image/jpeg;base64,AA']; st.photos = ['AA']; st.choose = true;
- assert.match(chatHTML(st, esc, {plus: false, connected: true}), /data-chat-photo="only"/);
+ st.thumbs = ['data:image/jpeg;base64,AA']; st.photos = ['AA'];
+ const withPhoto = chatHTML(st, esc, {plus: false, connected: true});
+ assert.match(withPhoto, /class="chat-input has-photos"><div class="chat-tray"/, '5.18.2 사진은 입력칸 안에(보내기 전)');
+ assert.match(withPhoto, /data-chat-photo-x="0"/); assert.match(withPhoto, /class="chat-tray-add" data-chat-cam/);
+ assert.doesNotMatch(withPhoto, /chat-choose/);
+ st.camMenu = true;
+ assert.match(chatHTML(st, esc, {plus: false, connected: true}), /data-chat-photo="only"/, '사진만 남기기는 📷 메뉴 안');
+ st.thumbs = ['a', 'b']; st.photos = ['a', 'b'];
+ assert.doesNotMatch(chatHTML(st, esc, {plus: false, connected: true}), /chat-tray-add/, '2장이면 ＋ 없음');
 });
 test('예시 답: 질문은 글, 고치기는 앞 기록을 고쳐 다시, 사진은 체중계·포장지', () => {
  const q = fakeConverse({messages: [{role: 'user', text: '저녁 뭐 먹을까?'}]});

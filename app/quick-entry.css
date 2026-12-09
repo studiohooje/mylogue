@@ -531,3 +531,15 @@ body:has(.live-sheet) .toast,body:has(.ss-sheet) .toast{top:calc(env(safe-area-i
 /* 2026-11-27 앱 안 카메라 왼쪽 아래 앨범 */
 .snap-album{justify-self:center;display:grid;place-items:center;gap:2px;width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-size:22px;line-height:1}
 .snap-album small{font-size:12px;opacity:.85}
+/* 5.18.2 AI 대화: 입력칸 안 사진(보내기 전) */
+.chat-input.has-photos{flex-wrap:wrap;padding:10px;border:1px solid var(--line,#2c3a5c);border-radius:18px;background:var(--surface,#1c2842)}
+.chat-input.has-photos textarea{border-color:transparent;background:transparent}
+.chat-tray{flex:0 0 100%;display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px}
+.chat-tray-th{position:relative;flex:0 0 auto;width:64px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line,#2c3a5c)}
+.chat-tray-th img{width:100%;height:100%;object-fit:cover;display:block}
+.chat-tray-x{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,14,24,.78);color:#fff;font-size:12px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.chat-tray-add{flex:0 0 auto;width:64px;height:64px;border-radius:12px;border:1.5px dashed var(--line,#2c3a5c);background:none;color:var(--muted,#a9bbce);font-size:24px;cursor:pointer}
+/* 5.18.2 예정 끼니 후보 칩('오늘 먹은 양' 막대 위) */
+.plan-alts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.plan-alts-t{flex:0 0 100%;font-size:13px;color:var(--muted,#a9bbce)}
+.plan-alts .chip{min-height:36px}

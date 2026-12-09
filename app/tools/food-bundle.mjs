@@ -256,6 +256,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const flagged = flagDoubts(rows); console.log('5.0.5 깊은 검산', JSON.stringify(deepFix(rows))); console.log(`품질 검사: 확인 필요 표시 ${flagged}행 추가 · 불가능한 값 제외 ${dropped.length} · 띄어쓰기 중복 합침 ${merged.length}`);
   /* 5.13.69 출시 검사: 치킨은 '1인분(300g)'뿐이라 반 마리가 434kcal로 들어갔다 — 한 마리 줄(1인분 같은 비율) */
   for (const e of [['후라이드치킨 한 마리','','마리',800,2312,75.5,180.3,138.9,'k','치킨 통닭 프라이드치킨 후라이드 한마리 반반'], ['양념치킨 한 마리','','마리',800,2600,150,150,155,'k','치킨 양념 한마리 반반']]) if (!rows.some(r => r[0] === e[0] && r[1] === '' && r[8] === 'k')) { const i = rows.findIndex(r => r[0] === '후라이드치킨' && r[8] === 'k'); rows.splice(i < 0 ? 0 : i + 1, 0, e); } /* 검색은 앞에서 300줄까지만 보니 뒤에 두면 안 찾힘 */
+  /* 2026-12-09 대표님: 더블 쿼터파운더 치즈 '생양파·피클·케첩·머스타드 뺌' — 공식 단품(275g 770kcal)에서 뺀 재료 추정치(양파 14g·피클 7g·케첩 11g·머스타드 5g ≈ 20kcal·나트륨 231mg)를 덜어 낸 추정 */
+  for (const e of [['더블 쿼터파운더 치즈 버거 (생양파·피클·케첩·머스타드 뺌)','맥도날드','개',238,750,38.5,50,44.9,'x','맥날 mcdonalds 더쿼파치 쿼파치 소스 뺀 야채 뺀',0,[6.9,null,20.1,920]]]) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) { const i = rows.findIndex(r => r[0] === '더블 쿼터파운더 치즈 버거' && r[1] === '맥도날드'); rows.splice(i < 0 ? 0 : i + 1, 0, e); }
+  /* 2026-12-09 대표님: 제로핵 직화 닭가슴살(1kg, 상품정보고시 영양정보 100g당) — 그램으로 입력 */
+  for (const e of [['제로핵 직화 닭가슴살','제로핵','g',0,115,6,21,0.9,'p','제로핵 직화 닭가슴살 zerohack 냉동',0,[5,null,0.6,320]]]) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) { const i = rows.findIndex(r => r[0] === '닭가슴살' && r[8] === 'k'); rows.splice(i < 0 ? 0 : i + 1, 0, e); }
   const cnt = {}; for (const r of rows) cnt[r[10] || 0] = (cnt[r[10] || 0] || 0) + 1; console.log('표시별 행 수', cnt);
   const out = {v: 1, builtAt: new Date().toISOString().slice(0, 10), source: '식품의약품안전처 식품영양성분 데이터베이스(공공데이터포털)·농촌진흥청 국가표준식품성분표·제조사 라벨', rows};
   const json = JSON.stringify(out);
