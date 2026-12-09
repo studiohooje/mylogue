@@ -15,9 +15,11 @@ export function tipPop(tip){
   if(!text) return;
   tip.dataset.tip = text; tip.removeAttribute('title'); // 브라우저 기본 말풍선과 겹치지 않게
   const el = doc.createElement('div'); el.className = 'tip-pop'; el.setAttribute('role', 'tooltip'); el.textContent = text; doc.body.append(el);
-  const r = tip.getBoundingClientRect(), w = Math.min(300, innerWidth - 24); el.style.width = w + 'px';
+  const tap = tip.hasAttribute?.('data-tip-tap'), r = tip.getBoundingClientRect();
+  // 5.18.9 줄 목록(근육 회복 %)은 글자만큼만, 칸 바로 아래에 — 다른 줄을 가리지 않게
+  let w = Math.min(300, innerWidth - 24); if(tap){ el.style.width = 'max-content'; w = Math.min(w, el.offsetWidth + 2); } el.style.width = w + 'px';
   const x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
-  let y = r.bottom + 8; if(y + el.offsetHeight > innerHeight - 12) y = Math.max(12, r.top - 8 - el.offsetHeight);
+  let y = (tap && tip.closest('.muscle-row') || tip).getBoundingClientRect().bottom + 8; if(y + el.offsetHeight > innerHeight - 12) y = Math.max(12, r.top - 8 - el.offsetHeight);
   el.style.left = x + 'px'; el.style.top = y + 'px'; el.dataset.y = scrollY;
 }
 
@@ -31,7 +33,7 @@ export const tipTarget = node => {
   return null;
 };
 // 누르면 원래 무언가 일어나는 곳인지(그러면 꾹 눌러야 설명)
-export const pressable = t => !!t.closest('button,a,summary,label,[role=button],[tabindex]') || globalThis.getComputedStyle?.(t).cursor === 'pointer';
+export const pressable = t => !t.hasAttribute?.('data-tip-tap') && !!t.closest('button,a,summary,label,[role=button],[tabindex]') || globalThis.getComputedStyle?.(t).cursor === 'pointer';
 
 export function installTips(){
   if(!doc?.addEventListener) return;
@@ -60,6 +62,7 @@ export function installTips(){
     const t = tipTarget(e.target);
     if(!t) return;
     const open = doc.querySelector('.tip-pop') && t.classList.contains('tip-on'); doc.querySelectorAll('.tip-on').forEach(x => x.classList.remove('tip-on'));
+    if(t.hasAttribute('data-tip-tap')){ e.preventDefault(); e.stopImmediatePropagation(); } // 5.18.9 단추 안이어도 눌러서 설명만(근육 회복 %)
     if(pressable(t) || open) tipPop(null); else { t.classList.add('tip-on'); tipPop(t); }
   }, true), 0);
   globalThis.addEventListener?.('scroll', () => { if(hover || held) close(); }, {passive: true});

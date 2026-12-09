@@ -9,10 +9,11 @@ import {EXERCISE_CATALOG} from './catalog.js';
 import {moveInfo} from './pilates.js';
 import {familyOfExercise} from './exercise-family.js';
 
-export const MUSCLES = ['chest', 'lats', 'upperBack', 'traps', 'erectors', 'shoulders', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'glutes', 'quads', 'hamstrings', 'adductors', 'calves'];
-export const MUSCLE_NAMES = {chest: '가슴', lats: '광배', upperBack: '상부 등', traps: '승모근', erectors: '척추기립근', shoulders: '어깨', biceps: '이두', triceps: '삼두', forearms: '전완', abs: '복근', obliques: '옆구리', glutes: '둔근', quads: '앞 허벅지', hamstrings: '뒤 허벅지', adductors: '내전근', calves: '종아리'};
+export const MUSCLES = ['chest', 'lats', 'upperBack', 'traps', 'erectors', 'frontDelt', 'sideDelt', 'rearDelt', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'glutes', 'quads', 'hamstrings', 'adductors', 'calves'];
+export const MUSCLE_NAMES = {chest: '가슴', lats: '광배', upperBack: '상부 등', traps: '승모근', erectors: '척추기립근', shoulders: '어깨', frontDelt: '앞어깨', sideDelt: '옆어깨', rearDelt: '뒤어깨', biceps: '이두', triceps: '삼두', forearms: '전완', abs: '복근', obliques: '옆구리', glutes: '둔근', quads: '앞 허벅지', hamstrings: '뒤 허벅지', adductors: '내전근', calves: '종아리'};
 // 예전 근육 이름 'back'(등 하나) → 광배·상부 등
-export const expandIds = ids => [...new Set((ids || []).flatMap(id => id === 'back' ? ['lats', 'upperBack'] : [id]))].filter(id => MUSCLES.includes(id));
+// 5.18.9 어깨 하나(shoulders) → 앞·옆·뒤어깨
+export const expandIds = ids => [...new Set((ids || []).flatMap(id => id === 'back' ? ['lats', 'upperBack'] : id === 'shoulders' ? DELTS : [id]))].filter(id => MUSCLES.includes(id));
 
 // ── ① 방식(머신·케이블·스미스) ─────────────────────────────────────────────
 // 한 묶음(dim) 안에서는 하나만 고른다. 값은 근육 비율에 곱하는 배수(근전도 연구의 방향·크기를 따른 어림).
@@ -61,12 +62,27 @@ export const variantLabel = (v, ex) => { const ids = String(v || '').split('+');
 const round2 = x => Math.round(x * 100) / 100;
 function fromIds(primary, secondary, name = ''){
  const out = {}, pull = /풀|랫|친업|pull|lat/i.test(name);
- const put = (id, v) => { if (id === 'back') { out.lats = Math.max(out.lats || 0, pull ? v : v * .8); out.upperBack = Math.max(out.upperBack || 0, pull ? v * .5 : v); } else if (MUSCLES.includes(id)) out[id] = Math.max(out[id] || 0, v); };
+ const put = (id, v) => { if (id === 'back') { out.lats = Math.max(out.lats || 0, pull ? v : v * .8); out.upperBack = Math.max(out.upperBack || 0, pull ? v * .5 : v); } else if (MUSCLES.includes(id) || id === 'shoulders') out[id] = Math.max(out[id] || 0, v); };
  (primary || []).forEach((id, i) => put(id, i ? .8 : 1));
  (secondary || []).forEach(id => { if (!(primary || []).includes(id)) put(id, .4); });
  return out;
 }
 const PART_IDS = {'가슴': ['chest'], '등': ['back'], '하체': ['quads', 'glutes', 'hamstrings'], '어깨': ['shoulders'], '팔': ['biceps', 'triceps'], '이두': ['biceps'], '삼두': ['triceps'], '복근': ['abs', 'obliques'], '전신': ['quads', 'glutes', 'back', 'shoulders']};
+// 5.18.9 대표님: 어깨를 앞·옆·뒤로. 자료(muscle-shares-data)는 '어깨' 하나로 두고, 종목 이름으로 나눈다(EMG 연구의 대략적 방향).
+export const DELTS = ['frontDelt', 'sideDelt', 'rearDelt'];
+export function deltWeights(name = ''){
+ const n = String(name);
+ if (/리어|페이스\s?풀|리버스\s?(플라이|펙|버터)|벤트\s?오버\s?(레터럴|레이즈)|풀\s?어파트|후면/.test(n)) return [0, .35, 1];
+ if (/Y\s?레이즈|하이\s?풀/.test(n)) return [.2, 1, .6];
+ if (/비하인드\s?넥\s?프레스/.test(n)) return [.8, 1, .2];
+ if (/레터럴|사이드\s?레이즈|업라이트|측면/.test(n)) return [.3, 1, .3];
+ if (/프론트\s?레이즈|전면/.test(n)) return [1, .3, 0];
+ if (/숄더\s?프레스|오버헤드|밀리터리|아놀드|푸시\s?프레스|핸드스탠드|파이크|랜드마인\s?프레스/.test(n)) return [1, .65, .15];
+ if (/플라이|크로스\s?오버|펙\s?덱/.test(n)) return [1, .25, 0];
+ if (/로우|풀다운|풀업|친업|턱걸이|랫|당기|슈러그|데드/.test(n)) return [0, .25, 1];
+ if (/벤치|체스트|프레스|푸시\s?업|팔굽혀|딥스|플라이|펙\s?덱|크로스\s?오버/.test(n)) return [1, .25, 0];
+ return [1, .6, .4];
+}
 const sameSet = (a = [], b = []) => a.length === b.length && a.every(x => b.includes(x));
 /** 종목(기록의 한 종목 또는 도감 종목)의 근육 비율 {근육: 0~1}. variant는 'wide+under' 꼴. */
 export function sharesOf(ex, variant = ex?.variant || '', {single = false} = {}){
@@ -79,6 +95,7 @@ export function sharesOf(ex, variant = ex?.variant || '', {single = false} = {})
  let s = {...(table && !custom ? table : fromIds(ex.primaryMuscleIds?.length ? ex.primaryMuscleIds : cat?.primaryMuscleIds || partIds, ex.secondaryMuscleIds?.length || ex.primaryMuscleIds?.length ? ex.secondaryMuscleIds : cat?.secondaryMuscleIds, ex.name || cat?.name))};
  const ids = String(variant || '').split('+');
  for (const g of variantGroups(ex)) for (const o of g.options) if (ids.includes(o.id)) for (const [m, k] of Object.entries(o.mult)) { if (s[m]) s[m] *= k; else if (k >= 1.25) s[m] = .2; }
+ if (s.shoulders) { const v = s.shoulders, w = deltWeights(ex.name || cat?.name || ''); delete s.shoulders; DELTS.forEach((d, i) => { if (w[i]) s[d] = Math.max(s[d] || 0, v * w[i]); }); }
  // 한쪽씩 하면 몸통이 돌아가지 않게 버티는 일이 는다
  if (single) s.obliques = Math.max(s.obliques || 0, .2);
  const max = Math.max(0, ...Object.values(s));
@@ -105,7 +122,7 @@ export function setDose(s, best = 0){
 }
 
 // ── ③ 한 번의 운동 → 근육별 부하 ───────────────────────────────────────────
-const PILATES_FOCUS = [[/코어|복부|굴곡/, 'abs'], [/측면|측굴|회전|옆구리/, 'obliques'], [/둔근|골반|고관절|후면 사슬/, 'glutes'], [/신전|등 위쪽|자세/, 'erectors'], [/햄스트링/, 'hamstrings'], [/내전근/, 'adductors'], [/어깨|견갑/, 'shoulders'], [/하체|하지/, 'quads'], [/광배/, 'lats'], [/삼두|팔|상체 근력/, 'triceps'], [/가슴/, 'chest'], [/종아리|발목/, 'calves']];
+const PILATES_FOCUS = [[/코어|복부|굴곡/, 'abs'], [/측면|측굴|회전|옆구리/, 'obliques'], [/둔근|골반|고관절|후면 사슬/, 'glutes'], [/신전|등 위쪽|자세/, 'erectors'], [/햄스트링/, 'hamstrings'], [/내전근/, 'adductors'], [/어깨|견갑/, 'rearDelt'], [/하체|하지/, 'quads'], [/광배/, 'lats'], [/삼두|팔|상체 근력/, 'triceps'], [/가슴/, 'chest'], [/종아리|발목/, 'calves']];
 const isPilates = e => e.kind === 'cardio' && (e.part === '필라테스' || /필라테스/.test(e.name || '') || (e.moves || []).length > 0);
 function pilatesMuscles(e){
  const hit = new Map();
@@ -131,7 +148,7 @@ export function workoutDoses(w, bestOf = () => 0){
 
 // ── ④ 회복 ────────────────────────────────────────────────────────────────
 // 근육별 기본 회복 시간(시간): 큰 근육·늘어나며 힘쓰는 근육일수록 길다. '보통 양'(힘든 세트 8개)을 했을 때 기준.
-export const REC_HOURS = {quads: 72, hamstrings: 72, glutes: 72, adductors: 72, chest: 60, lats: 60, erectors: 60, upperBack: 54, traps: 48, shoulders: 48, biceps: 36, triceps: 36, calves: 36, forearms: 30, abs: 30, obliques: 30};
+export const REC_HOURS = {quads: 72, hamstrings: 72, glutes: 72, adductors: 72, chest: 60, lats: 60, erectors: 60, upperBack: 54, traps: 48, frontDelt: 48, sideDelt: 48, rearDelt: 48, biceps: 36, triceps: 36, calves: 36, forearms: 30, abs: 30, obliques: 30};
 const REF_DOSE = 8;
 /** 사람 보정: 나이가 들수록 조금 길게, 여성은 조금 짧게(연구가 엇갈려 보정 폭을 작게 둔다). 값이 없으면 1. */
 export function personFactor(profile = {}, year = new Date().getFullYear()){
@@ -152,7 +169,7 @@ export function muscleState(db, date, now = null){
  const best = new Map();
  for (const w of ws) { if ((t0 - new Date(`${w.date}T12:00:00`)) / 864e5 > 90) continue; for (const e of w.exercises || []) if (e.kind !== 'cardio') { const k = exKey(e); for (const s of e.sets || []) if (s.completed !== false && !isWarm(s)) best.set(k, Math.max(best.get(k) || 0, e1rm(s))); } }
  const pf = personFactor({...(db.settings?.nutritionProfile || {}), ageBand: db.settings?.preferences?.ageBand}, new Date(t0).getFullYear());
- const fatigue = {}, info = {}, infoToday = {}, today = {}, todayLight = new Set(), seen = new Set();
+ const fatigue = {}, info = {}, infoToday = {}, today = {}, todayLight = new Set(), seen = new Set(), contrib = {};
  for (const w of ws) {
   const r = workoutDoses(w, k => best.get(k) || 0), h = (t0 - endOf(w).getTime()) / 36e5;
   if (w.date === date) { for (const [m, d] of Object.entries(r.dose)) today[m] = (today[m] || 0) + d; r.light.forEach(m => todayLight.add(m)); }
@@ -161,7 +178,7 @@ export function muscleState(db, date, now = null){
    { const box = w.date === date ? infoToday : info; if (d >= .5 && (!box[m] || box[m].date <= w.date)) box[m] = {date: w.date, items: [...(box[m]?.date === w.date ? box[m].items : []), ...r.items[m]].sort((a, b) => b.share * b.sets - a.share * a.sets).slice(0, 3)}; }
    if (w.date === date || h < 0 || h > 144) continue;
    const ratio = Math.min(1.5, d / REF_DOSE), T = REC_HOURS[m] * clamp(.5 + .5 * ratio, .5, 1.25) * pf;
-   fatigue[m] = (fatigue[m] || 0) + ratio * Math.max(0, 1 - h / T);
+   fatigue[m] = (fatigue[m] || 0) + ratio * Math.max(0, 1 - h / T); (contrib[m] ||= []).push([ratio, h, T]);
   }
   // 필라테스(대표님 '가'): 한 날은 연한 주황, 다음 날 하루만 연한 파랑
   if (Math.round((new Date(`${date}T12:00:00`) - new Date(`${w.date}T12:00:00`)) / 864e5) === 1) for (const m of r.light) { fatigue[m] = Math.max(fatigue[m] || 0, .3); if (!info[m] || info[m].date < w.date) info[m] = {date: w.date, items: [{name: '필라테스', sets: 0, share: .5}]}; }
@@ -178,23 +195,89 @@ export function muscleState(db, date, now = null){
  // 근거: 오늘 쓴 근육은 오늘 종목, 나머지는 그 전 마지막 종목
  for (const m of MUSCLES) if (/^use/.test(state[m] || '') && infoToday[m]) info[m] = infoToday[m]; else if (todayLight.has(m) && state[m] === 'use2') info[m] = {date, items: [{name: '필라테스', sets: 0, share: .5}]};
  const by = (...k) => MUSCLES.filter(m => k.includes(state[m]));
- return {state, used: by('use1', 'use2').sort((a, b) => (today[b] || 0) - (today[a] || 0)), recovering: by('rec1', 'rec2').sort((a, b) => fatigue[b] - fatigue[a]), ready: by('ready'), fatigue, info, hasHistory: seen.size > 0};
+ return {state, used: by('use1', 'use2').sort((a, b) => (today[b] || 0) - (today[a] || 0)), recovering: by('rec1', 'rec2').sort((a, b) => fatigue[b] - fatigue[a]), ready: by('ready'), fatigue, info, contrib, t0, hasHistory: seen.size > 0};
 }
 /** 예전 이름 그대로(코치·인사이트가 쓴다): {근육: 남은 피로}. 'back'은 광배·상부 등 중 큰 값. */
 export function recoveryLeft(db, date, now = null){
  const f = {...muscleState(db, date, now).fatigue};
  if (f.lats || f.upperBack) f.back = Math.max(f.lats || 0, f.upperBack || 0);
+ if (DELTS.some(d => f[d])) f.shoulders = Math.max(...DELTS.map(d => f[d] || 0));
  return f;
 }
-// 글로 나열할 때: 비슷한 근육을 묶어 짧게(허벅지·둔근 등 셋 이상 → 하체). 5.18.1 대표님: 등은 묶지 않고 광배·상부 등으로 따로.
-const GROUPS = [['하체', ['quads', 'hamstrings', 'glutes', 'adductors', 'calves']], ['코어', ['abs', 'obliques']], ['팔', ['biceps', 'triceps', 'forearms']]];
-export function muscleWords(ids = []){
- let rest = [...ids]; const out = [];
- for (const m of ids) {
-  if (!rest.includes(m)) continue;
-  const g = GROUPS.find(([, list]) => list.includes(m)), mine = g ? g[1].filter(x => rest.includes(x)) : [];
-  if (g && (mine.length === g[1].length || mine.length >= 3)) { out.push(g[0]); rest = rest.filter(x => !mine.includes(x)); }
-  else { out.push(MUSCLE_NAMES[m]); rest = rest.filter(x => x !== m); }
+// 5.18.9 대표님(근육 보기 1안): 큰 근육은 묶어서·나눠서·일부만, 작은 근육은 켠 것만. 설정은 계정 환경설정(preferences.muscleView)에 저장.
+//  일부만: 고른 세부 근육만 따로, 나머지는 큰 이름(예: 하체)으로 남긴다 — 쓴 근육이 화면에서 사라지지 않게.
+export const VIEW_GROUPS = [
+ ['하체', [['앞허벅지', ['quads']], ['뒤허벅지', ['hamstrings']], ['엉덩이', ['glutes']]]],
+ ['가슴', [['가슴', ['chest']]]],
+ ['등', [['광배', ['lats']], ['상부 등', ['upperBack', 'traps']]]],
+ ['어깨', [['앞어깨', ['frontDelt']], ['옆어깨', ['sideDelt']], ['뒤어깨', ['rearDelt']]]],
+ ['팔', [['이두', ['biceps']], ['삼두', ['triceps']]]]
+];
+export const SMALL_MUSCLES = [['전완', ['forearms']], ['내전근', ['adductors']], ['종아리', ['calves']], ['복근', ['abs']], ['옆구리', ['obliques']], ['허리', ['erectors']]];
+/** 저장된 값을 믿지 않고 정리한다: {mode:{등:'split'|'some'}, some:{하체:['앞허벅지']}, small:['복근']} */
+export function cleanMuscleView(v){
+ const out = {mode: {}, some: {}, small: []}, src = v && typeof v === 'object' ? v : {};
+ for (const [g, kids] of VIEW_GROUPS) {
+  if (kids.length < 2) continue;
+  const m = src.mode?.[g]; if (m === 'split' || m === 'some') out.mode[g] = m;
+  const names = kids.map(k => k[0]), pick = Array.isArray(src.some?.[g]) ? names.filter(n => src.some[g].includes(n)) : [];
+  if (pick.length) out.some[g] = pick;
  }
+ out.small = Array.isArray(src.small) ? SMALL_MUSCLES.map(x => x[0]).filter(n => src.small.includes(n)) : [];
  return out;
+}
+/** 화면에 보일 칸들 [{name, ids}] */
+export function viewUnits(view){
+ const v = cleanMuscleView(view), out = [];
+ for (const [g, kids] of VIEW_GROUPS) {
+  const all = kids.flatMap(k => k[1]), m = kids.length > 1 ? v.mode[g] : '';
+  if (m === 'split') out.push(...kids.map(([name, ids]) => ({name, ids})));
+  else if (m === 'some' && v.some[g]?.length) { const pick = kids.filter(k => v.some[g].includes(k[0])); out.push(...pick.map(([name, ids]) => ({name, ids}))); const rest = all.filter(id => !pick.some(k => k[1].includes(id))); if (rest.length) out.push({name: g, ids: rest}); }
+  else out.push({name: g, ids: all});
+ }
+ for (const [name, ids] of SMALL_MUSCLES) if (v.small.includes(name)) out.push({name, ids});
+ return out;
+}
+/** 근육 id들 → 보이는 칸으로(처음 나온 순서). 숨긴 근육은 빠진다 */
+export function muscleGroups(ids = [], view){
+ const units = viewUnits(view), out = [];
+ for (const m of ids) { const u = units.find(x => x.ids.includes(m)); if (!u) continue; const hit = out.find(x => x.name === u.name); if (hit) hit.ids.push(m); else out.push({name: u.name, ids: [m]}); }
+ return out;
+}
+export const muscleWords = (ids = [], view) => muscleGroups(ids, view).map(g => g.name);
+/** 칸마다 한 곳에만: 오늘 씀 > 회복 중 > 준비됨. 반환 {used, recovering, ready} — 각 [{name, ids, state}] */
+export function viewLists(st, view){
+ // 조금만 쓴 근육(use2)이 한 칸에 섞였는데 다른 근육이 아직 회복 중이면 회복 중으로(예: 하체 날 승모근 살짝 → 등은 회복 중 %)
+ const rank = {use1: 4, rec1: 3, rec2: 2, use2: 1, ready: 0}, out = {used: [], recovering: [], ready: []};
+ for (const u of viewUnits(view)) {
+  const ids = u.ids.filter(id => st.state[id]); if (!ids.length) continue;
+  const top = ids.reduce((a, id) => rank[st.state[id]] > rank[st.state[a]] ? id : a), s = st.state[top];
+  const box = /^use/.test(s) ? 'used' : /^rec/.test(s) ? 'recovering' : 'ready';
+  out[box].push({name: u.name, ids: ids.filter(id => box === 'ready' || st.state[id].slice(0, 3) === s.slice(0, 3)), state: s});
+ }
+ const fat = u => Math.max(...u.ids.map(id => st.fatigue?.[id] || 0));
+ out.used.sort((a, b) => (b.state === 'use1') - (a.state === 'use1')); out.recovering.sort((a, b) => fat(b) - fat(a));
+ return out;
+}
+// 5.18.9 대표님: 회복 중인 근육이 몇 % 풀렸는지, 언제 '준비됨'이 되는지. 묶음(하체 등)은 가장 늦게 풀리는 근육 기준.
+//  남은 시간: 피로가 '준비됨' 선(.12) 아래로 내려가는 때. %: 마지막 운동 뒤 지난 시간 ÷ (지난 시간 + 남은 시간), 10% 단위, 다 풀리기 전엔 90%까지
+export function recoveryEta(st, ids = []){
+ let left = -1, el = Infinity;
+ for (const m of ids) {
+  const c = st.contrib?.[m]; if (!c?.length) continue;
+  const f = d => c.reduce((s, [r, h, T]) => s + r * Math.max(0, 1 - (h + d) / T), 0);
+  let lo = 0, hi = 240; if (f(0) < .12) continue;
+  while (hi - lo > .1) { const mid = (lo + hi) / 2; if (f(mid) < .12) hi = mid; else lo = mid; }
+  left = Math.max(left, hi); el = Math.min(el, ...c.map(x => x[1]));
+ }
+ if (left < 0) return null;
+ return {hours: left, pct: Math.min(90, Math.round(Math.max(0, el) / (Math.max(0, el) + left) * 10) * 10), at: st.t0 + left * 36e5};
+}
+// '오늘 밤 11시쯤', '내일 오후 2시쯤', '금 오전 9시쯤' — 가까운 정시로. 자정은 전날 '밤 12시'
+export function etaWords(at, now = Date.now()){
+ let d = new Date(at + 30 * 6e4); d.setMinutes(0, 0, 0);
+ let h = d.getHours(); if (h === 0) { d = new Date(d.getTime() - 36e5); h = 24; }
+ const day = Math.round((new Date(d.toDateString()) - new Date(new Date(now).toDateString())) / 864e5);
+ const ap = h >= 18 ? '밤' : h < 6 ? '새벽' : h < 12 ? '오전' : '오후', h12 = h === 24 ? 12 : h % 12 || 12;
+ return `${day <= 0 ? '오늘' : day === 1 ? '내일' : '일월화수목금토'[d.getDay()]} ${ap} ${h12}시쯤`;
 }

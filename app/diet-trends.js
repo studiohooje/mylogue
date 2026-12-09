@@ -157,6 +157,22 @@ const PARTS1 = [['calories','칼로리',40],['protein','단백질',25],['carbs',
 const partsOf = p => p?.mix==null ? PARTS1 : p.fat!=null ? [['calories','칼로리',35],['protein','단백질',25],['mix','탄지 균형',25],['fat','지방',15]] : p.carbs!=null ? [['calories','칼로리',35],['protein','단백질',25],['mix','탄지 균형',25],['carbs','탄수',15]] : PARTS2; // 5.13.64 3판은 네 칸
 const color = k => k==='mix' ? '#f6a984' : METRICS.find(m => m[0]===k)[3];
 
+// 5.18.9 대표님: 오늘 점수에서 가장 많이 깎인 항목 하나를 쉬운 말로. 진행 중인 날 모자란 건 '아직'
+export function scoreWhy(day, s = {}){
+ const parts = day?.parts, list = partsOf(parts);
+ if(!parts || !list.length) return {text:'', cut:0};
+ const [k, , mx] = list.reduce((a, b) => (b[2]-(parts[b[0]]??b[2])) > (a[2]-(parts[a[0]]??a[2])) ? b : a), cut = mx - (parts[k] ?? mx);
+ if(cut <= 0) return {text:'깎인 점수가 없어요', cut:0};
+ const g = key => Number(s[key]) || null, over = (val, goal) => goal && val != null ? val > goal : null, live = day.status === 'live', bit = cut <= 3 ? '조금 ' : '';
+ const under = w => `${live ? '아직 ' : ''}${w} ${bit}모자라요`;
+ const text = k === 'calories' ? (over(day.calories, g('calorieGoal')) ? `칼로리가 ${bit}넘었어요` : `${live ? '아직 ' : ''}${bit}덜 먹었어요`)
+  : k === 'protein' ? (over(day.protein, g('proteinGoal')*1.35) ? '단백질이 많아요' : under('단백질이'))
+  : k === 'fat' ? (over(day.fat, g('fatGoal')) ? `지방이 ${bit}많아요` : under('지방이'))
+  : k === 'carbs' ? (over(day.carbs, g('carbsGoal')) ? `탄수가 ${bit}많아요` : under('탄수가'))
+  : (over(day.fat, g('fatGoal')) ? `지방이 ${bit}많아요` : over(day.carbs, g('carbsGoal')) ? `탄수가 ${bit}많아요` : '탄수·지방이 한쪽으로 기울었어요');
+ return {text, cut};
+}
+
 function tile(series, k, s, big){
  const [, label, unit, c] = METRICS.find(m => m[0]===k);
  const goal = k==='score' ? null : k==='calories' ? Number(s.calorieGoal)||null : Number(s[`${k}Goal`])||null;
@@ -169,9 +185,11 @@ function tile(series, k, s, big){
  const chart = rec.length ? lineChart({vals, lo, hi, color:c, h:big ? (k==='score' ? 96 : 124) : 70, tips, dateL:big?dateL:'', dateR:big?dateR:'', label:`${label} ${n}일 그래프`}) : k==='score' ? (live ? '<p class="hint df-empty">하루가 끝나면 점수가 쌓여요.</p>' : '') : '<p class="hint df-empty">이 기간에는 기록이 없어요.</p>';
  /* 5.13.44 대표님(목업 확정): 식단은 점수보다 '기록했느냐' — 기록한 날을 크게, 점수는 작은 한 줄 */
  const recDays = series.filter(x => x.calories != null).length, span = n<=7 ? '이번 주' : n<=31 ? '최근 한 달' : '최근 석 달';
- const head = `<div class="df-tt"><span class="df-nm"><i></i>${k==='score'?'식단 기록':label}</span>${goal?`<span class="df-goal">목표 ${n0(goal)}${unit}</span>`:''}</div>`;
+ const head = `<div class="df-tt"><span class="df-nm"><i></i>${k==='score'?(v==null?'식단 기록':'식단 점수'):label}</span>${goal?`<span class="df-goal">목표 ${n0(goal)}${unit}</span>`:''}</div>`;
  const value = k==='score'
-  ? `<div class="df-rec"><b>${recDays}일</b><small>${span} 중 기록한 날</small><p>${v==null ? (STATUS_WORD[last.status] || (Number(s.calorieGoal) ? '이 날 점수 없음' : '목표 칼로리를 정하면 점수가 나와요')) : `식단 점수 ${v}점${last.status==='live'?' · 진행 중':''}`}${hit!=null&&done.length?` · 80점 넘은 날 ${hit}일`:''}</p></div>`
+  ? (v==null
+   ? `<div class="df-rec"><b>${recDays}일</b><small>${span} 중 기록한 날</small><p>${STATUS_WORD[last.status] || (Number(s.calorieGoal) ? '이 날 점수 없음' : '목표 칼로리를 정하면 점수가 나와요')}</p></div>`
+   : /* 5.18.9 대표님(목업 A 확정): 점수를 크게, 깎인 이유 한 줄. 기록한 날 수는 작게 */(()=>{const w = scoreWhy(last, s), lv = last.status==='live';return `<div class="df-rec df-score"><b>${v}<small>점</small></b>${lv?'<span class="df-live">진행 중</span>':''}<p class="df-why">${w.text}${w.cut?`<i>−${w.cut}</i>`:''}</p><p>${span==='이번 주'?'이번 주':span==='최근 한 달'?'한 달':'석 달'} 중 ${recDays}일 기록</p></div>`})())
   : (()=>{/* 5.3.0 전수 검사: 오늘 숫자는 위 '하루 누적'에 있으니 여기선 기간 평균 */const base=(done&&done.length?done:rec).filter(x=>x!=null),av=base.length?base.reduce((a,b)=>a+b,0)/base.length:null;return `<div class="df-tv"><b>${av==null?'—':n0(av)}</b><small>${unit} · 평균${av!=null&&goal?` · 목표의 ${Math.round(av/goal*100)}%`:''}</small></div>`})();
  const parts = k==='score' && last.parts?.protein!=null ? `<div class="df-parts" aria-label="이 날 점수 구성">${partsOf(last.parts).map(([pk]) => `<i style="width:${last.parts[pk]}%;background:${color(pk)}"></i>`).join('')}</div><div class="df-pl">${partsOf(last.parts).map(([pk, pl, mx]) => `<span style="--pc:${color(pk)}">${pl} ${last.parts[pk]}/${mx}</span>`).join('')}</div>` : '';
  const hitRow = k!=='score' && hit!=null && done.length ? `<div class="df-hit"><span>${k==='score'?'80점 이상':'범위 안'} ${hit}/${done.length}일${live?'':''}</span><span class="df-hbar"><i style="width:${Math.round(hit/done.length*100)}%"></i></span></div>` : '';

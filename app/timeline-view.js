@@ -16,7 +16,7 @@ import {prefsOf} from './prefs.js';
 import {macroMiniHTML,plannedToggle} from './nutrition-goals.js';
 import {scaleRecords,inbodyRecords,weightSpark,daysAgo,isInbody,weightTrend,paceText} from './body-series.js';
 import {anatomySvg,MUSCLE_LABELS} from './exercise-ui.js';
-import {muscleState,workoutDoses,muscleWords,recoveryLeft as loadRecoveryLeft} from './muscle-load.js';
+import {muscleState,workoutDoses,viewLists,viewUnits,cleanMuscleView,VIEW_GROUPS,SMALL_MUSCLES,recoveryEta,etaWords,recoveryLeft as loadRecoveryLeft} from './muscle-load.js';
 import {longRestOn} from './rest-rules.js';
 import {planAltChipsHTML} from './plan-alts.js';
 import {kg1,volTxt} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
@@ -168,16 +168,35 @@ const $wlOpen={};export function toggleWeekPart(k){$wlOpen[k]=!$wlOpen[k]}
    준비된 부위는 전부 적는다. 기록이 한 번도 없으면 줄을 내지 않는다. 숫자·퍼센트 없음 */
 export function muscleRowHTML(db,date){
  const m0=muscleState(db,date);if(!m0.hasHistory)return '';
- /* 5.18.1 대표님: 홈 한 줄에서는 척추기립근·승모근·옆구리를 뺀다(운동 탭 큰 그림에는 그대로) */const HIDE=['erectors','traps','obliques'],keep=a=>a.filter(id=>!HIDE.includes(id)),m={...m0,used:keep(m0.used),recovering:keep(m0.recovering),ready:keep(m0.ready),state:Object.fromEntries(Object.entries(m0.state).filter(([id])=>!HIDE.includes(id)))};
- const pick=(...k)=>Object.fromEntries(Object.entries(m.state).filter(([,v])=>k.includes(v)));
+ /* 5.18.9 대표님(근육 보기 1안): 보이는 칸은 설정(묶어서·나눠서·일부만, 작은 근육은 켠 것만)대로. 한 칸은 한 곳에만(오늘 씀 > 회복 중 > 준비됨) */
+ const view=db.settings?.preferences?.muscleView,shown=new Set(viewUnits(view).flatMap(u=>u.ids)),V=viewLists(m0,view);
+ const pick=(...k)=>Object.fromEntries(Object.entries(m0.state).filter(([id,v])=>shown.has(id)&&k.includes(v)));
  const figs=(st,key)=>`<span class="mr-figs" aria-hidden="true">${anatomySvg([],[],{side:'front',mode:'load',states:st,key:`mr-${key}f`})}${anatomySvg([],[],{side:'back',mode:'load',states:st,key:`mr-${key}b`})}</span>`;
- const ln=(c,ids)=>ids.length?`<span class="mr-ln"><i class="mr-dot ${c}"></i>${esc(muscleWords(ids).join(' · '))}</span>`:'';
- const used=m.used.length>0,strong=m.used.filter(id=>m.state[id]==='use1'),lightUse=m.used.filter(id=>m.state[id]==='use2');
- const L=used?['오늘 쓴 근육',pick('use1','use2'),ln('o',strong)+ln('o2',lightUse)]:['회복 중',pick('rec1','rec2'),ln('b',m.recovering)];
- const R=used?['회복 중 · 준비됨',pick('rec1','rec2','ready'),ln('b',m.recovering)+ln('r',m.ready)]:['준비됨',pick('ready'),ln('r',m.ready)];
- const half=([t,st,lines],k)=>`<span class="mr-half">${figs(st,k)}<span class="mr-txt"><b>${t}</b>${lines||'<span class="mr-ln mr-none">–</span>'}</span></span>`;
- const say=(t,ids)=>ids.length?`${t} ${muscleWords(ids).join(', ')}`:'';
- return `<button type="button" class="muscle-row" data-page="workout" aria-label="${esc([say('오늘 쓴 근육',m.used),say('회복 중',m.recovering),say('준비됨',m.ready)].filter(Boolean).join(' · ')||'근육 상태')}">${half(L,'l')}${half(R,'r')}</button>`;
+ /* 5.18.9 대표님(목업 A-1 확정): 제목을 색으로(오늘 쓴 근육 주황·회복 중 파랑·준비됨 청록), 회복 중은 '이름 | %' 두 줄 맞춤, 누르면(마우스는 올리면) 다 회복되는 때 */
+ const sec=(c,t,body)=>`<span class="mr-sec"><b class="mr-h ${c}"><i class="mr-dot ${c}"></i>${t}</b>${body||'<span class="mr-ln mr-none">–</span>'}</span>`;
+ const names=(us,cls='')=>us.length?`<span class="mr-ln${cls}">${esc(us.map(u=>u.name).join(' · '))}</span>`:'';
+ const rows=us=>us.length?`<span class="mr-rows">${us.map(g=>{const e=recoveryEta(m0,g.ids);return `<span class="mr-r"${e?` data-tip-tap data-tip="${esc(`${g.name} ${e.pct}% · ${etaWords(e.at,m0.t0)} 다 회복`)}"`:''}><span>${esc(g.name)}</span><em>${e?`${e.pct}%`:''}</em></span>`}).join('')}</span>`:'';
+ const used=V.used.length>0,strong=V.used.filter(u=>u.state==='use1'),lightUse=V.used.filter(u=>u.state==='use2');
+ const L=used?[pick('use1','use2'),sec('o','오늘 쓴 근육',names(strong)+names(lightUse,' mr-light'))]:[pick('rec1','rec2'),sec('b','회복 중',rows(V.recovering))];
+ const R=used?[pick('rec1','rec2','ready'),(V.recovering.length?sec('b','회복 중',rows(V.recovering)):'')+sec('r','준비됨',names(V.ready))]:[pick('ready'),sec('r','준비됨',names(V.ready))];
+ const half=([st,body],k)=>`<span class="mr-half">${figs(st,k)}<span class="mr-txt">${body}</span></span>`;
+ const say=(t,us)=>us.length?`${t} ${us.map(u=>u.name).join(', ')}`:'';
+ return `<div class="mr-wrap"><button type="button" class="muscle-row" data-page="workout" aria-label="${esc([say('오늘 쓴 근육',V.used),say('회복 중',V.recovering),say('준비됨',V.ready)].filter(Boolean).join(' · ')||'근육 상태')}">${half(L,'l')}${half(R,'r')}</button><button type="button" class="mr-set" data-modal="muscle-view" aria-label="근육 보기 설정" data-tip="근육 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>`;
+}
+/* 5.18.9 대표님(근육 보기 1안 확정): 큰 근육은 묶어서·나눠서·일부만(일부만이면 아래에 고를 칸), 가슴은 나눌 게 없어 이름만. 작은 근육은 켠 것만 */
+export function muscleViewHTML(db){
+ const v=cleanMuscleView(db.settings?.preferences?.muscleView);
+ const seg=(g,cur)=>`<span class="mv-seg" role="group" aria-label="${g} 보기">${[['','묶어서'],['split','나눠서'],['some','일부만']].map(([k,t])=>`<button type="button" data-mv-mode="${g}|${k}" aria-pressed="${cur===k}" class="${cur===k?'on':''}">${t}</button>`).join('')}</span>`;
+ const chip=(on,attr,t)=>`<button type="button" class="mv-chip${on?' on':''}" ${attr} aria-pressed="${on}">${t}</button>`;
+ const rows=VIEW_GROUPS.map(([g,kids])=>{const multi=kids.length>1,cur=multi?(v.mode[g]||''):'';return `<div class="mv-row"><div class="mv-name"><b>${g}</b>${multi?`<small>${kids.map(k=>k[0]).join(' · ')}</small>`:''}</div>${multi?seg(g,cur):''}${cur==='some'?`<div class="mv-kids">${kids.map(([n])=>chip((v.some[g]||[]).includes(n),`data-mv-some="${g}|${n}"`,n)).join('')}</div>`:''}</div>`}).join('');
+ return `<div class="mv">${rows}<p class="mv-sub">작은 근육</p><div class="mv-kids mv-small">${SMALL_MUSCLES.map(([n])=>chip(v.small.includes(n),`data-mv-small="${n}"`,n)).join('')}</div></div>`;
+}
+export function muscleViewPatch(view,target){
+ const v=cleanMuscleView(view),d=target.dataset;
+ if(d.mvMode!==undefined){const [g,m]=d.mvMode.split('|');if(m)v.mode[g]=m;else delete v.mode[g];if(m==='some'&&!v.some[g]?.length){const kids=VIEW_GROUPS.find(x=>x[0]===g)?.[1]||[];v.some[g]=[kids[0][0]]}}
+ else if(d.mvSome){const [g,n]=d.mvSome.split('|'),l=v.some[g]||[];v.some[g]=l.includes(n)?l.filter(x=>x!==n):[...l,n]}
+ else if(d.mvSmall){const n=d.mvSmall;v.small=v.small.includes(n)?v.small.filter(x=>x!==n):[...v.small,n]}
+ return cleanMuscleView(v);
 }
 function workoutStatHTML(workouts,sets,db={},date=''){
  const real=workouts.filter(w=>!w.rest),loads=todayMuscleLoads(real),top=loads.filter(x=>x.score>=6).slice(0,3).map(x=>MUSCLE_LABELS[x.muscleId]).filter(Boolean),rest=workouts.some(w=>w.rest);

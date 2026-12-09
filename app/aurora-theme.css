@@ -4118,3 +4118,44 @@ html.coach-theme .ask-box{background:#2a1c20;border-color:#7a4a44}
 .md-ml .md-sub{padding:2px 36px 2px 12px;color:#b9c6d8!important;font-size:12px!important}
 .md-ml{min-width:0;grid-template-columns:minmax(0,1fr)}.md-ml>*{min-width:0}.md-ml div span{flex:1;min-width:0}
 .md-ml:has(details)>div{padding-right:36px}/* ⋯ 칸만큼 띄워 kcal 줄 맞춤 */
+/* 5.18.9 대표님(목업 A): 식단 점수를 크게 + 깎인 이유 한 줄 */
+.df-rec.df-score{grid-template-columns:auto 1fr;align-items:center;gap:4px 8px}
+.df-rec.df-score>b{font-size:40px;color:#b8aaf2;line-height:1}
+.df-rec.df-score>b small{font-size:18px;font-weight:700;color:#b8aaf2;margin-left:2px}
+.df-rec .df-live{justify-self:start;font-size:12px;font-weight:600;color:#cfc6ff;background:#b8aaf224;border-radius:999px;padding:2px 8px}
+.df-rec p.df-why{display:flex;align-items:center;gap:6px;font-size:14px;color:#e8f1ff;margin-top:2px}
+.df-rec p.df-why i{font-style:normal;font-size:12px;font-weight:700;color:#ff9aa9;background:#ff7b9326;border-radius:6px;padding:1px 6px}
+/* 5.18.9 대표님(목업 A-1): 근육 칸 제목은 색으로, 회복 중은 '이름 | %' 두 줄 맞춤 */
+.muscle-row .mr-sec{display:block}.muscle-row .mr-sec+.mr-sec{margin-top:8px}
+.muscle-row .mr-txt b.mr-h{display:flex;align-items:center;font-size:13px;font-weight:700;margin-bottom:3px}
+.muscle-row .mr-h .mr-dot{width:8px;height:8px;margin-right:5px;flex:none}
+.muscle-row .mr-h.o{color:#ff9a70}.muscle-row .mr-h.b{color:#6db8ff}.muscle-row .mr-h.r{color:#8ce4e0}
+.muscle-row .mr-ln.mr-light{color:#a9b5c6;font-weight:500}
+.muscle-row .mr-rows{display:grid;row-gap:1px}
+.muscle-row .mr-r{display:grid;grid-template-columns:4.2em max-content;justify-content:start;column-gap:6px;align-items:baseline;font-size:15px;font-weight:600;color:#fff;line-height:1.5;white-space:nowrap}
+.muscle-row .mr-r em{font-style:normal;font-size:.93em;font-weight:600;color:#8fc4ff;font-variant-numeric:tabular-nums;text-align:right;min-width:2.6em}
+@media(max-width:650px){.muscle-row .mr-r{font-size:13px;line-height:1.45}.muscle-row .mr-txt b.mr-h{font-size:12px}}
+/* 5.18.9 대표님: 근육 칸 위아래를 더 촘촘하게 */
+.muscle-row{padding:8px 0}
+.muscle-row .mr-sec+.mr-sec{margin-top:5px}
+.muscle-row .mr-txt b.mr-h{margin-bottom:1px;line-height:1.3}
+.muscle-row .mr-ln,.muscle-row .mr-r{line-height:1.3}
+@media(max-width:650px){.muscle-row .mr-ln,.muscle-row .mr-r{line-height:1.28}}
+/* 5.18.9 근육 보기 설정(1안): 칸 오른쪽 위 작은 버튼 + 창 */
+.mr-wrap{position:relative}
+.mr-wrap .mr-set{position:absolute;top:2px;right:0;width:44px;height:44px;display:flex;align-items:flex-start;justify-content:flex-end;padding:6px 2px 0 0;border:0;background:none;color:#7f90a8;cursor:pointer}
+.mr-wrap .mr-set svg{width:18px;height:18px}
+.mr-wrap .mr-set:hover{color:#cfe0f5}
+.mv{display:grid}
+.mv-row{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;min-height:52px;padding:6px 0;border-bottom:1px solid #ffffff10}
+.mv-name b{display:block;font-size:15px;font-weight:700;color:#e8f1ff}
+.mv-name small{display:block;font-size:12px;color:#8b97ab;margin-top:2px;word-break:keep-all}
+.mv-seg{display:inline-flex;background:#ffffff0d;border-radius:6px;padding:2px}
+.mv-seg button{border:0;background:none;color:#9fb0c8;font:inherit;font-size:13px;min-height:36px;padding:0 10px;border-radius:4px;white-space:nowrap;cursor:pointer}
+.mv-seg button.on{background:#2b3a55;color:#fff;font-weight:700}
+.mv-kids{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mv-chip{border:1px solid transparent;background:#ffffff0d;color:#9fb0c8;font:inherit;font-size:13px;min-height:36px;padding:0 12px;border-radius:6px;cursor:pointer}
+.mv-chip.on{background:#8ce4e022;color:#bff3ef;border-color:#8ce4e066;font-weight:600}
+.mv-sub{font-size:12px;color:#8b97ab;margin:14px 0 0}
+.mv-small{margin-top:6px}
+@media(max-width:380px){.mv-seg button{padding:0 8px}}

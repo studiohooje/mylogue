@@ -13,7 +13,7 @@ test('비율표: 근력 종목 전부, 근육 16개 안, 최댓값 1', () => {
     const s = MUSCLE_SHARES[c.id];
     assert.ok(s, `${c.id} 비율 없음`);
     assert.equal(Math.max(...Object.values(s)), 1, c.id);
-    for (const [m, v] of Object.entries(s)) { assert.ok(MUSCLES.includes(m), `${c.id} ${m}`); assert.ok(v >= .15 && v <= 1); }
+    for (const [m, v] of Object.entries(s)) { assert.ok(MUSCLES.includes(m) || m === 'shoulders', `${c.id} ${m}`);/* 5.18.9 자료의 '어깨'는 계산 때 앞·옆·뒤로 나눈다 */ assert.ok(v >= .15 && v <= 1); }
   }
 });
 test('등은 광배·상부 등으로 나뉜다', () => {
@@ -77,8 +77,11 @@ test('사람 보정: 나이는 길게, 여성은 조금 짧게, 없으면 1', ()
   assert.ok(personFactor({sex: 'female'}) < 1);
 });
 test('글로 묶기와 그림용 타깃', () => {
-  assert.deepEqual(muscleWords(['lats', 'upperBack', 'biceps']), ['광배', '상부 등', '이두'], '등은 묶지 않는다');
-  assert.deepEqual(muscleWords(['quads', 'glutes', 'hamstrings']), ['하체']);
+  // 5.18.9 대표님: 기본은 큰 근육으로 묶고 작은 근육은 숨김, 설정으로 나눠서·일부만
+  assert.deepEqual(muscleWords(['lats', 'upperBack', 'biceps']), ['등', '팔']);
+  assert.deepEqual(muscleWords(['quads', 'glutes', 'hamstrings', 'forearms']), ['하체']);
+  assert.deepEqual(muscleWords(['lats', 'upperBack', 'biceps'], {mode: {등: 'split'}}), ['광배', '상부 등', '팔']);
+  assert.deepEqual(muscleWords(['quads', 'glutes', 'abs'], {mode: {하체: 'some'}, some: {하체: ['앞허벅지']}, small: ['복근']}), ['앞허벅지', '하체', '복근'], '일부만: 고른 것만 따로, 나머지는 하체');
   assert.ok(targetsOf(ex('벤치프레스', [])).primary.includes('chest'));
 });
 
@@ -117,14 +120,41 @@ test('가입 문답: 성별·나이대는 선택 — 안 골라도 끝나고, �
   const some = P.finishOnboarding(emptyDB(), {...st.answers, sex: 'female', ageBand: '40'});
   assert.equal(some.settings.nutritionProfile.sex, 'female');assert.equal(P.prefsOf(some).ageBand, '40');
 });
-test('홈 근육 줄: 척추기립근·승모근·옆구리는 빼고, 등은 광배·상부 등으로 따로', async () => {
+test('홈 근육 줄: 기본은 큰 근육(등), 작은 근육은 빼고, 설정하면 광배·상부 등으로 따로', async () => {
   const {muscleRowHTML} = await import('../timeline-view.js');
   const three = [set(60, 8), set(60, 8), set(60, 8)];
   const db = {workouts: [wk('2026-12-05', [ex('데드리프트', three), ex('랫풀다운', three), ex('시티드 케이블 로우', three)])], settings: {}};
   assert.ok(muscleState(db, '2026-12-05').state.erectors, '계산에는 그대로 있다(운동 탭 큰 그림)');
   const html = muscleRowHTML(db, '2026-12-05');
   assert.ok(!/척추기립근|승모근|옆구리/.test(html.replace(/<svg[\s\S]*?<\/svg>/g, '')), '글에 없다');
-  assert.ok(/광배/.test(html) && /상부 등/.test(html));
-  assert.ok(!/aria-label="(척추기립근|승모근|옆구리) (오늘|회복|준비)/.test(html), '그림에도 칠하지 않는다');
+  assert.ok(/오늘 쓴 근육 [^"]*등/.test(html) && !/상부 등/.test(html.replace(/<svg[\s\S]*?<\/svg>/g, '')));
+  assert.ok(!/aria-label="(척추기립근|옆구리) (오늘|회복|준비)/.test(html), '숨긴 근육은 그림에도 칠하지 않는다');
   assert.ok(/aria-label="광배 오늘/.test(html));
+  const split = muscleRowHTML({...db, settings: {preferences: {muscleView: {mode: {등: 'split'}}}}}, '2026-12-05');
+  assert.ok(/광배/.test(split.replace(/<svg[\s\S]*?<\/svg>/g, '')) && /상부 등/.test(split.replace(/<svg[\s\S]*?<\/svg>/g, '')));
+});
+
+test('5.18.9 어깨 앞·옆·뒤: 종목 이름으로 나누고, 회복 계산에는 어깨 하나로도 남긴다', () => {
+  const sh = n => sharesOf(ex(n, []));
+  assert.ok(sh('벤치프레스').frontDelt > 0 && !sh('벤치프레스').rearDelt && !('shoulders' in sh('벤치프레스')));
+  assert.equal(sh('사이드 레터럴 레이즈').sideDelt, 1);
+  assert.equal(sh('페이스 풀').rearDelt > sh('페이스 풀').frontDelt || !sh('페이스 풀').frontDelt, true);
+  assert.ok(sh('바벨 로우').rearDelt > 0 && !sh('바벨 로우').frontDelt);
+  assert.ok(sh('오버헤드 프레스').frontDelt >= sh('오버헤드 프레스').sideDelt);
+  const three = [set(40, 10), set(40, 10), set(40, 10)];
+  const db = {workouts: [wk('2026-12-05', [ex('사이드 레터럴 레이즈', three)])], settings: {}};
+  assert.ok(recoveryLeft(db, '2026-12-06').shoulders > 0, '코치·인사이트가 쓰는 예전 이름');
+});
+
+test('5.18.9 회복 %·다 회복 시각, 근육 보기 설정 정리', async () => {
+  const {recoveryEta, etaWords, cleanMuscleView, viewLists} = await import('../muscle-load.js');
+  const t0 = new Date('2026-12-09T12:00:00').getTime();
+  const st = {contrib: {lats: [[1, 24, 60]]}, t0};
+  const e = recoveryEta(st, ['lats']);
+  assert.ok(e && e.pct >= 10 && e.pct <= 90 && e.pct % 10 === 0 && e.at > t0);
+  assert.equal(recoveryEta({contrib: {}, t0}, ['lats']), null);
+  assert.match(etaWords(new Date('2026-12-10T14:10:00').getTime(), t0), /내일 오후 2시쯤/);
+  assert.deepEqual(cleanMuscleView({mode: {가슴: 'split', 등: 'x', 팔: 'some'}, some: {팔: ['이두', '없는']}, small: ['복근', '없음']}), {mode: {팔: 'some'}, some: {팔: ['이두']}, small: ['복근']});
+  const V = viewLists({state: {quads: 'use1', glutes: 'rec1', lats: 'rec2', chest: 'ready'}, fatigue: {glutes: .6, lats: .2}}, null);
+  assert.deepEqual([V.used.map(u => u.name), V.recovering.map(u => u.name), V.ready.map(u => u.name)], [['하체'], ['등'], ['가슴']], '한 칸은 한 곳에만');
 });

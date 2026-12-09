@@ -84,3 +84,13 @@ test('메이트 대시보드: 같은 시각·끼니는 한 줄(⋯로 펼침), �
  assert.match(h, /두유 그릭요거트 외 1개<\/span><em>187kcal/); assert.match(h, /md-sub"><span>CCA 주스/);
  assert.match(h, /<div><span>12:20 라구파스타<\/span><em>550kcal/);
 });
+
+test('5.18.9 식단 점수: 가장 많이 깎인 항목을 쉬운 말로', async () => {
+ const {scoreWhy} = await import('../diet-trends.js');
+ const s = {calorieGoal: 1900, proteinGoal: 140, fatGoal: 55, carbsGoal: 200};
+ const P = (o) => ({calories: 35, protein: 25, mix: 25, fat: 15, ...o});
+ assert.deepEqual(scoreWhy({parts: P({fat: 9}), fat: 80, status: 'done'}, s), {text: '지방이 많아요', cut: 6});
+ assert.equal(scoreWhy({parts: P({protein: 23}), protein: 100, status: 'live'}, s).text, '아직 단백질이 조금 모자라요');
+ assert.equal(scoreWhy({parts: P({calories: 25}), calories: 2600, status: 'done'}, s).text, '칼로리가 넘었어요');
+ assert.equal(scoreWhy({parts: P({}), status: 'done'}, s).cut, 0);
+});

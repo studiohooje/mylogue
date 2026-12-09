@@ -5,7 +5,7 @@ import {MUSCLE_NAMES,expandIds} from './muscle-load.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 5.17.0 근육 16개(등 → 광배·상부 등). 'back'은 옛 기록 표시용으로만 남긴다 */
 export const MUSCLE_LABELS={...MUSCLE_NAMES,back:'등'};
-const musclePart={chest:'가슴',lats:'등',upperBack:'등',erectors:'등',adductors:'하체',shoulders:'어깨',biceps:'이두',triceps:'삼두',abs:'복근',glutes:'하체',quads:'하체',hamstrings:'하체',calves:'하체',obliques:'복근',traps:'등',forearms:'이두'};
+const musclePart={chest:'가슴',lats:'등',upperBack:'등',erectors:'등',adductors:'하체',shoulders:'어깨',frontDelt:'어깨',sideDelt:'어깨',rearDelt:'어깨',biceps:'이두',triceps:'삼두',abs:'복근',glutes:'하체',quads:'하체',hamstrings:'하체',calves:'하체',obliques:'복근',traps:'등',forearms:'이두'};
 /* 5.17.0 대표님 승인 색 규칙: 주황 = 오늘 쓴 근육(진하게·연하게), 파랑 = 회복 중(많이·조금), 민트 테두리 = 준비됨, 흰색 계열 = 종목의 타깃 */
 const PAINT={use1:'#ff8a5c',use2:'#a36a5c',rec1:'#4da6ff',rec2:'#4075ad',t1:'#f2f6fb',t2:'#8a9bb3'},IDLE='#33445c',BODY='#22314a';
 const STATE_TEXT={use1:'오늘 많이 씀',use2:'오늘 조금 씀',rec1:'회복 중',rec2:'거의 회복',ready:'준비됨',t1:'주 타깃',t2:'보조 타깃'};
