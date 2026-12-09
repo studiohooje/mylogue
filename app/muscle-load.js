@@ -10,7 +10,7 @@ import {moveInfo} from './pilates.js';
 import {familyOfExercise} from './exercise-family.js';
 
 export const MUSCLES = ['chest', 'lats', 'upperBack', 'traps', 'erectors', 'frontDelt', 'sideDelt', 'rearDelt', 'biceps', 'triceps', 'forearms', 'abs', 'obliques', 'glutes', 'quads', 'hamstrings', 'adductors', 'calves'];
-export const MUSCLE_NAMES = {chest: '가슴', lats: '광배', upperBack: '상부 등', traps: '승모근', erectors: '척추기립근', shoulders: '어깨', frontDelt: '앞어깨', sideDelt: '옆어깨', rearDelt: '뒤어깨', biceps: '이두', triceps: '삼두', forearms: '전완', abs: '복근', obliques: '옆구리', glutes: '둔근', quads: '앞 허벅지', hamstrings: '뒤 허벅지', adductors: '내전근', calves: '종아리'};
+export const MUSCLE_NAMES = {chest: '가슴', lats: '광배', upperBack: '상부 등', traps: '승모근', erectors: '척추기립근', shoulders: '어깨', frontDelt: '전면어깨', sideDelt: '측면어깨', rearDelt: '후면어깨', biceps: '이두', triceps: '삼두', forearms: '전완', abs: '복근', obliques: '옆구리', glutes: '둔근', quads: '앞 허벅지', hamstrings: '뒤 허벅지', adductors: '내전근', calves: '종아리'};
 // 예전 근육 이름 'back'(등 하나) → 광배·상부 등
 // 5.18.9 어깨 하나(shoulders) → 앞·옆·뒤어깨
 export const expandIds = ids => [...new Set((ids || []).flatMap(id => id === 'back' ? ['lats', 'upperBack'] : id === 'shoulders' ? DELTS : [id]))].filter(id => MUSCLES.includes(id));
@@ -210,7 +210,7 @@ export const VIEW_GROUPS = [
  ['하체', [['앞허벅지', ['quads']], ['뒤허벅지', ['hamstrings']], ['엉덩이', ['glutes']]]],
  ['가슴', [['가슴', ['chest']]]],
  ['등', [['광배', ['lats']], ['상부 등', ['upperBack', 'traps']]]],
- ['어깨', [['앞어깨', ['frontDelt']], ['옆어깨', ['sideDelt']], ['뒤어깨', ['rearDelt']]]],
+ ['어깨', [['전면어깨', ['frontDelt']], ['측면어깨', ['sideDelt']], ['후면어깨', ['rearDelt']]]],
  ['팔', [['이두', ['biceps']], ['삼두', ['triceps']]]]
 ];
 export const SMALL_MUSCLES = [['전완', ['forearms']], ['내전근', ['adductors']], ['종아리', ['calves']], ['복근', ['abs']], ['옆구리', ['obliques']], ['허리', ['erectors']]];
@@ -220,7 +220,8 @@ export function cleanMuscleView(v){
  for (const [g, kids] of VIEW_GROUPS) {
   if (kids.length < 2) continue;
   const m = src.mode?.[g]; if (m === 'split' || m === 'some') out.mode[g] = m;
-  const names = kids.map(k => k[0]), pick = Array.isArray(src.some?.[g]) ? names.filter(n => src.some[g].includes(n)) : [];
+  const OLD = {앞어깨: '전면어깨', 옆어깨: '측면어깨', 뒤어깨: '후면어깨'}; /* 5.18.12 대표님: 전면·측면·후면어깨 — 예전에 고른 이름도 이어서 */
+  const names = kids.map(k => k[0]), saved = Array.isArray(src.some?.[g]) ? src.some[g].map(n => OLD[n] || n) : [], pick = names.filter(n => saved.includes(n));
   if (pick.length) out.some[g] = pick;
  }
  out.small = Array.isArray(src.small) ? SMALL_MUSCLES.map(x => x[0]).filter(n => src.small.includes(n)) : [];
