@@ -50,7 +50,7 @@ function detail(p, today){
   return `<div class="md-det" role="region" aria-label="${esc(p.name)} 자세히">
    <div class="md-two">${x.lock.body ? off('체중 비공개') : `<div><span class="md-kg"><strong>${x.body.kg == null ? '–' : kg1(x.body.kg)}<small>kg</small></strong>${chg(x.w30, 30)}<small class="md-per">30일</small></span>${w.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${p.color}" stroke-width="2" points="${pts}"/></svg>` : ''}</div>`}
    ${x.lock.meal ? off('식단 비공개') : `<div><span class="md-kc"><b>${(x.meal.kcal || 0).toLocaleString()}</b>${x.meal.goal ? ` / ${x.meal.goal.toLocaleString()}` : ''}kcal</span><span class="md-brs"><span class="md-br"><b style="color:#59cfe6">칼</b><span><b style="width:${x.meal.goal ? Math.min(100, (x.meal.kcal || 0) / x.meal.goal * 100) : 0}%;background:#59cfe6"></b></span><em>${Math.round((x.meal.kcal || 0) / ((x.meal.goal || 1)) * 100)}%</em></span>${bar('탄', 'carbs', '#f5c84b')}${bar('단', 'protein', '#6fd6a0')}${bar('지', 'fat', '#ff7d8c')}</span></div>`}</div>
-   ${x.lock.meal || !(x.meal.meals || []).length ? '' : `<h4>오늘 먹은 것</h4><div class="md-ml">${x.meal.meals.slice(0, 8).map(m => `<div><span>${m.at ? `${esc(m.at)} ` : ''}${esc(m.name)}</span><em>${m.kcal != null ? `${m.kcal}kcal` : ''}</em></div>`).join('')}</div>`}
+   ${x.lock.meal || !(x.meal.meals || []).length ? '' : `<h4>오늘 먹은 것</h4><div class="md-ml">${mealRowsHTML(x.meal.meals)}</div>`}
    ${x.lock.work || !s0 ? '' : `<h4>최근 운동 <small>${esc(s0.date.slice(5).replace('-', '/'))} · ${esc(s0.title)}</small></h4><div class="md-two"><div class="md-ml">${s0.items.map(i => `<div><span>${esc(i.name)}</span><em>${i.sets != null ? `${i.sets}세트` : i.min ? `${i.min}분` : ''}</em></div>`).join('')}</div>${loads.length ? `<div class="md-fig">${anatomySvg([], [], {side: 'front', mode: 'load', loads, key: `md-${p.uid}-f`})}${anatomySvg([], [], {side: 'back', mode: 'load', loads, key: `md-${p.uid}-b`})}</div>` : ''}</div>`}
   </div>`;
 }
@@ -91,4 +91,14 @@ export function mateDashHTML(members, {today, n = 7, tab = 'body', open = '', wm
    <div class="md-bar"><span class="md-pers" role="group" aria-label="기간">${[7, 30].map(k => `<button type="button" class="${n === k ? 'on' : ''}" aria-pressed="${n === k}" data-mate-dn="${k}">${k}일</button>`).join('')}</span></div>
    <div class="md-grid">${cards || '<p class="hint">불러오는 중…</p>'}</div>
    ${ps.length ? compare(ps, /* 5.13.39 고른 탭이 아무도 공유 안 하면 공유하는 첫 탭으로 */ps.some(p => !p.x.lock[tab === 'work' ? 'work' : tab]) ? tab : (['work', 'meal', 'body'].find(k => ps.some(p => !p.x.lock[k])) || tab), n, days, wmode) : ''}</div>`;
+}
+
+/* 5.18.8 대표님: 한 끼(같은 시각·끼니)는 한 줄로 — '⋯'를 누르면 음식별로 펼침 */
+export function mealRowsHTML(meals = []){
+ const g = [];
+ for (const m of meals) { const k = `${m.at || ''}|${m.slot || ''}`, last = g.at(-1); if (last && last.k === k) last.items.push(m); else g.push({k, at: m.at, items: [m]}); }
+ const kc = ms => ms.some(m => m.kcal != null) ? `${ms.reduce((a, m) => a + (m.kcal || 0), 0).toLocaleString()}kcal` : '';
+ return g.slice(0, 8).map(({at, items}) => items.length < 2
+  ? `<div><span>${at ? `${esc(at)} ` : ''}${esc(items[0].name)}</span><em>${kc(items)}</em></div>`
+  : `<details><summary><span>${at ? `${esc(at)} ` : ''}${esc(items[0].name)} 외 ${items.length - 1}개</span><em>${kc(items)}</em><b class="md-more" aria-label="세부 보기">⋯</b></summary>${items.map(m => `<div class="md-sub"><span>${esc(m.name)}</span><em>${kc([m])}</em></div>`).join('')}</details>`).join('');
 }

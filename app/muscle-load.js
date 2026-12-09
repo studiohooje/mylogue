@@ -131,7 +131,7 @@ export function workoutDoses(w, bestOf = () => 0){
 
 // ── ④ 회복 ────────────────────────────────────────────────────────────────
 // 근육별 기본 회복 시간(시간): 큰 근육·늘어나며 힘쓰는 근육일수록 길다. '보통 양'(힘든 세트 8개)을 했을 때 기준.
-export const REC_HOURS = {quads: 72, hamstrings: 72, glutes: 72, adductors: 72, chest: 60, lats: 60, erectors: 60, upperBack: 54, traps: 48, shoulders: 48, biceps: 42, triceps: 42, calves: 36, forearms: 30, abs: 30, obliques: 30};
+export const REC_HOURS = {quads: 72, hamstrings: 72, glutes: 72, adductors: 72, chest: 60, lats: 60, erectors: 60, upperBack: 54, traps: 48, shoulders: 48, biceps: 36, triceps: 36, calves: 36, forearms: 30, abs: 30, obliques: 30};
 const REF_DOSE = 8;
 /** 사람 보정: 나이가 들수록 조금 길게, 여성은 조금 짧게(연구가 엇갈려 보정 폭을 작게 둔다). 값이 없으면 1. */
 export function personFactor(profile = {}, year = new Date().getFullYear()){

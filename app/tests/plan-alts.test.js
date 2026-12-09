@@ -75,3 +75,12 @@ test('아래 시트: 예정 끼니가 둘이면 끼니 탭, 고른 탭의 후보
  const snack = planAltRowsHTML(db, '2026-12-09', esc, true, 'S');
  assert.match(snack, /바나나/); assert.match(snack, /data-plan-confirm="meal:S"/); assert.doesNotMatch(snack, /연어 포케/);
 });
+
+test('메이트 대시보드: 같은 시각·끼니는 한 줄(⋯로 펼침), 한 가지면 그냥 한 줄', async () => {
+ const {mealRowsHTML} = await import('../mate-dash.js');
+ const ms = [{at: '11:11', slot: '아침', name: '두유 그릭요거트', kcal: 68}, {at: '11:11', slot: '아침', name: 'CCA 주스', kcal: 119}, {at: '12:20', slot: '점심', name: '라구파스타', kcal: 550}, {at: '15:00', slot: '간식', name: '버거', kcal: 750}];
+ const h = mealRowsHTML(ms);
+ assert.equal((h.match(/<details>/g) || []).length, 1);
+ assert.match(h, /두유 그릭요거트 외 1개<\/span><em>187kcal/); assert.match(h, /md-sub"><span>CCA 주스/);
+ assert.match(h, /<div><span>12:20 라구파스타<\/span><em>550kcal/);
+});
