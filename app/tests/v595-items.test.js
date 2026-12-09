@@ -598,7 +598,7 @@ test('5.13.31 머신 공식 이름(한글·영문)으로 찾아도 종목이 나
   const db = {settings: {gyms: [G]}, workouts: [{id: 'a', date: '2026-11-27', gymName: G, exercises: [{name: '와이드 풀다운', exerciseId: 'exercise:와이드 풀다운', machineId: 'bm:newtech-wellness:m-torture:wide-pulldown-rear', sets: S}]}], machines: [], meals: [], body: []};
   const shared = {gymMachines: [{id: 'gx:1', modelId: 'bm:newtech-wellness:m-torture:wide-pulldown-rear', gymName: G}]};
   const html = q.quickWorkoutHTML(db, {query: 'wide pulldown', sets: [], targets: [], live: true, workoutId: 'w', exerciseId: '', gymName: G, date: '2026-12-01'}, EXERCISE_CATALOG.map(x => ({...x})), shared, {});
-  assert.match(html, /data-q-ex="exercise:와이드 풀다운" data-q-mach="bm:newtech-wellness:m-torture:wide-pulldown-rear"[^>]*>.*?<strong>와이드 풀다운<\/strong>/s);
+  assert.match(html, /data-q-ex="exercise:와이드 풀다운" data-q-mach="bm:newtech-wellness:m-torture:wide-pulldown-rear"[^>]*>.*?<strong[^>]*>와이드 풀다운<\/strong>/s);
 });
 
 test('5.13.31 와이드 풀다운은 따로 기준 운동: 와이드 풀다운 머신은 이 종목에만, 지난 기록도 옮김', async () => {

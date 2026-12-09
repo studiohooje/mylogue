@@ -92,3 +92,11 @@ test('지난 식사 ＋는 장바구니처럼: 담긴 음식은 ✓, 담는 중�
   const cart = mealSourceHTML({meals}, {...s, keepSrc: true, rows: [{name: '현미밥', againRef: `${key}|0`}]}).html;
   assert.match(cart, /mv-one on[^>]*>✓/); assert.match(cart, /data-q-again-all/); assert.doesNotMatch(cart, /data-q-again-save/);
 });
+test('종목 고르기 근육 칩: 옛 부위 이름은 근육으로, 보조로 쓰는 종목도 찾고 메인부터', async () => {
+  const {pickFilter, pickShare} = await import('../quick-entry.js');
+  assert.deepEqual(pickFilter({targets: ['웨이트', '웨이트:등']}).parts, ['광배', '상부 등']);
+  assert.deepEqual(pickFilter({targets: ['웨이트', '웨이트:전신']}).parts, []);
+  assert.ok(pickShare({id: 'exercise:리스트 컬', name: '리스트 컬', part: '팔', primaryMuscleIds: ['forearms']}, ['전완']) >= .6, '리스트 컬은 전완 메인');
+  const s = pickShare({id: 'exercise:랫풀다운', name: '랫풀다운', part: '등'}, ['전완']);
+  assert.ok(s > 0 && s < .6, '랫풀다운은 전완 보조');
+});
