@@ -203,12 +203,16 @@ export const SIDED_LABEL = {both:'양쪽 함께', iso:'양쪽 따로 움직임 �
 
 // 관리자 승인으로 들어온 제조사 머신(공용 도감)을 헬스장별로 고른다.
 // 4.7.0 헬스장에 등록된 머신: 일반 머신 종류·앱 기본 제조사 모델·관리자가 더한 모델 모두. 지도 장소 ID(gymKey)가 있으면 그걸로 맞춘다. removed는 뺀 것.
+/* 5.18.15 대표님(헬스장 케이블이 두세 종류인데 하나만 나옴): 케이블 종목이면 이 헬스장의 케이블 기구(크로스오버·케이블 스테이션)는 모두 고를 수 있게 */
+const CABLE_BASES = new Set(['gm:cable-crossover', 'gm:cable-station']);
+export const cableExercise = exerciseId => genericMachinesFor(exerciseId).some(g => CABLE_BASES.has(g.id));
+export const cableMachine = m => CABLE_BASES.has(m?.generic ? m.id : m?.baseId || inferBaseId(m || {}) || '');
 export function brandMachinesAt(shared={}, gymName='', exerciseId='', gymKey=''){
  const models = new Map([...GENERIC_MACHINES.map(g => [g.id, {...g, generic:true}]), ...BUILTIN_BRANDS.map(b => [b.id, b]), ...(shared.machineModels||[]).map(m => [m.id, m])]);
  if((shared.gymMachines||[]).some(g => !g.removed && String(g.modelId||'').startsWith('bm:') && !models.has(g.modelId))) wantBrands();
- const gens = exerciseId ? new Set(genericMachinesFor(exerciseId).map(g => g.id)) : null;
+ const gens = exerciseId ? new Set(genericMachinesFor(exerciseId).map(g => g.id)) : null, cabEx = !!gens && [...gens].some(g => CABLE_BASES.has(g));
  /* 5.13.29 대표님: 프론트 로우 머신은 '프론트 로우' 종목 전용(다른 로우 머신과 섞지 않음) */
- const fits = m => !exerciseId || (ownExerciseOf(m) ? ownExerciseOf(m)===exerciseId : OWN_EX.has(exerciseId) && !m.generic ? false : m.generic ? gens.has(m.id) : m.baseId ? gens.has(m.baseId) || m.exerciseId===exerciseId : (!m.exerciseId || m.exerciseId===exerciseId));
+ const fits = m => !exerciseId || (ownExerciseOf(m) ? ownExerciseOf(m)===exerciseId : OWN_EX.has(exerciseId) && !m.generic ? false : m.generic ? gens.has(m.id) : m.baseId ? gens.has(m.baseId) || (CABLE_BASES.has(m.baseId) && cabEx) || m.exerciseId===exerciseId : (!m.exerciseId || m.exerciseId===exerciseId));
  // 헬스장에서 고른 방식(spec: 무게 방식·움직임·무게 표시)을 모델 기본값 위에 덮는다
  return (shared.gymMachines||[]).filter(g => !g.removed && (gymKey && g.gymKey ? g.gymKey===gymKey : g.gymName===gymName)).map(g => { const m = models.get(g.modelId), sp = safeGymSpec(g.spec); return m && {...m, ...(sp?.load?{load:sp.load}:{}), ...(sp?.sided?{sided:sp.sided}:{}), ...(sp?.unit?{unit:sp.unit}:{}), ...(sp?.levelFirst!=null?{levelFirst:sp.levelFirst}:{}), ...(sp?.levelStep!=null?{levelStep:sp.levelStep}:{}), gymSpec:sp}; }).filter(m => m && fits(m)).map(m => ({...m, brand:!m.generic, atGym:true}));
 }
