@@ -67,3 +67,11 @@ test('선택지 등록: 앞으로의 예정 끼니 목록과 시작', async () =
  assert.equal(upcomingPlanGroups(base(), '2026-12-10').length, 0);
  const s = startPlanAlt({}, ups[0]); assert.equal(s.when, 'plan'); assert.equal(s.altOf, 'A'); assert.equal(s.date, '2026-12-09');
 });
+
+test('아래 시트: 예정 끼니가 둘이면 끼니 탭, 고른 탭의 후보만 보인다', () => {
+ let db = base(); db = {...db, meals: [...db.meals, meal('b1', 'B', '연어 포케', 600), {...meal('s1', 'S', '바나나', 90), slot: '간식', loggedAt: '2026-12-09T06:00:00.000Z'}]}; db = addPlanAlt(db, 'A', 'B');
+ const html = planAltRowsHTML(db, '2026-12-09', esc, true);
+ assert.match(html, /pa-sheet/); assert.match(html, /data-plan-alt-tab="S"/); assert.match(html, /저녁 · 2/); assert.match(html, /연어 포케/); assert.doesNotMatch(html, /바나나/, '후보 있는 끼니부터');
+ const snack = planAltRowsHTML(db, '2026-12-09', esc, true, 'S');
+ assert.match(snack, /바나나/); assert.match(snack, /data-plan-confirm="meal:S"/); assert.doesNotMatch(snack, /연어 포케/);
+});

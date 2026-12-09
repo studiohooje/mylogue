@@ -83,3 +83,12 @@ test('수업 계획: 회원 종류로 걸러진 함께한 운동 · 보낼 시�
   assert.equal(planShowAt({...x, plan: {...x.plan, send: 'none'}}, {}), '');
   assert.equal(planVisible({plan: {items: [1], showAt: '2000-01-01T00:00:00Z'}}), true);
 });
+test('지난 식사 ＋는 장바구니처럼: 담긴 음식은 ✓, 담는 중엔 통째로 담기', async () => {
+  const {pastMeals} = await import('../meal-rank.js');
+  const meals = [{id: 'm1', date: '2026-11-25', name: '현미밥', servingQty: 1, servingUnit: '공기', calories: 300, slot: '점심', mealGroupId: 'g1', loggedAt: '2026-11-25T03:00:00.000Z'}];
+  const s = {date: '2026-11-26', time: '12:00', src: 'past'}, key = pastMeals(meals, s.date, s.time)[0].key;
+  const idle = mealSourceHTML({meals}, s).html;
+  assert.match(idle, /data-q-again-save/); assert.doesNotMatch(idle, /mv-one on/);
+  const cart = mealSourceHTML({meals}, {...s, keepSrc: true, rows: [{name: '현미밥', againRef: `${key}|0`}]}).html;
+  assert.match(cart, /mv-one on[^>]*>✓/); assert.match(cart, /data-q-again-all/); assert.doesNotMatch(cart, /data-q-again-save/);
+});

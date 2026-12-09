@@ -546,20 +546,28 @@ body:has(.live-sheet) .toast,body:has(.ss-sheet) .toast{top:calc(env(safe-area-i
 .pa-toggle svg,.pa-home svg{flex:none;width:18px;height:18px;stroke:#7fe0d3;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pa-toggle b{color:#7fe0d3;font-weight:600}.pa-toggle>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pa-chev{margin-left:auto;color:#7a8ea4;transition:transform .2s}.pa-toggle.open .pa-chev{transform:rotate(90deg)}
-.pa-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.pa-card{border:1px solid #ffffff1a;border-radius:14px;background:#ffffff08;padding:8px 12px 4px}
-.pa-hd{display:flex;align-items:center;gap:8px;min-height:44px}.pa-hd b{font-size:15px;color:var(--text,#edf4f8)}.pa-hd .plan-badge{margin-left:0}
-.pa-tm{font-size:14px;color:#a9bbce;font-variant-numeric:tabular-nums}
-.pa-eat{margin-left:auto;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#3d3370;color:#eae4ff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.pa-sub{margin:0 0 6px;font-size:13px;color:#8fe3da}
-.pa-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px;border-radius:12px;border:1px solid transparent;background:none;color:#a9b3c4;text-align:left;font:inherit;font-size:14px;cursor:pointer}
-.pa-opt+.pa-opt{margin-top:4px}
+.pa-sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:55vh;overflow:auto;background:#18223a;border-radius:20px 20px 0 0;border-top:1px solid #ffffff22;box-shadow:0 -12px 30px #0009;padding:4px 16px calc(14px + env(safe-area-inset-bottom))}
+@media (min-width:650px){.pa-sheet{left:50%;right:auto;width:min(560px,100%);transform:translateX(-50%)}}
+.pa-sheet-top{display:flex;align-items:center;justify-content:center;position:relative;min-height:36px}
+.pa-grab{width:40px;height:4px;border-radius:2px;background:#ffffff33}
+.pa-x{position:absolute;right:-6px;top:0;width:44px;height:44px;border:0;background:none;color:#a9bbce;font-size:16px;cursor:pointer}
+.pa-tabs{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;scrollbar-width:none}
+.pa-tabs button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #ffffff24;background:none;color:#a9b3c4;font:inherit;font-size:13px;font-weight:500;cursor:pointer;font-variant-numeric:tabular-nums}
+.pa-tabs button.on{background:#2c3a4d;color:#fff;border-color:transparent}
+.pa-one{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:14px;color:#a9bbce}.pa-one .plan-badge{margin-left:0}
+.pa-opts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.pa-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;border-radius:12px;border:1px solid transparent;background:none;color:#a9b3c4;text-align:left;font:inherit;font-size:14px;cursor:pointer}
 .pa-rd{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #5c7898;display:grid;place-items:center}
 .pa-opt.on{border-color:#7fe0d3;background:#7fe0d314;color:var(--text,#edf4f8)}.pa-opt.on .pa-rd{border-color:#7fe0d3}.pa-opt.on .pa-rd::after{content:'';width:10px;height:10px;border-radius:50%;background:#7fe0d3}
 .pa-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pa-kc{margin-left:auto;font-weight:700;color:var(--text,#edf4f8);font-variant-numeric:tabular-nums;white-space:nowrap}.pa-kc small{font-size:12px;font-weight:500;color:#a9bbce;margin-left:2px}
-.pa-add{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border:0;background:none;color:#8fa6c0;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
-.pa-add i{width:20px;height:20px;border-radius:50%;border:2px dashed #5c7898;display:grid;place-items:center;font-style:normal;font-size:12px;line-height:1}
+.pa-kc{margin-left:auto;font-weight:700;color:var(--text,#edf4f8);font-variant-numeric:tabular-nums;white-space:nowrap}.pa-kc small{display:inline;font-size:12px;font-weight:500;color:#a9bbce;margin-left:2px}
+.pa-ft{display:flex;gap:8px;margin-top:10px}
+.pa-ft button{flex:1;min-height:44px;border-radius:12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.pa-add{background:none;border:1px dashed #5c7898;color:#a9c4dc}
+.pa-eat{border:0;background:#3d3370;color:#eae4ff}
 .pa-home{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:4px;padding:0 12px;border-radius:999px;border:1px dashed #4a6580;background:none;color:#a9c4dc;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
 /* 5.18.3 선택지 등록 */
 .q-alt-list{display:grid;gap:8px;margin-top:8px}
+
+/* 5.18.6 지난 식사 ＋ 담김 표시 */
+.mv-one.on{background:#7fe0d3;border-color:#7fe0d3;color:#0d1a22;font-weight:700}
