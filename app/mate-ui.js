@@ -13,7 +13,7 @@ import {qrMatrix} from './qr.js';
 import {scopedKey} from './storage-scope.js';
 import {cleanBody} from './domain.js';
 import {MATE_KINDS, MATE_KIND_LABEL, sharesFor, liveShown} from './mate-share.js';
-import {liveActive, liveStart, liveLast} from './live-session.js';
+import {liveActive, liveStart, liveLast, readLive} from './live-session.js';
 import {mateDashHTML, COLORS as DASH_COLORS} from './mate-dash.js';
 import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported} from './mate-camera.js';
 import {swipeDeck} from './swipe-motion.js';
@@ -70,7 +70,7 @@ export function mateShareSoon(delay = 8000, tries = 6){
   clearTimeout(shareTimer);
   shareTimer = setTimeout(async () => {
     if(!ready()){ if(tries > 0) mateShareSoon(5000, tries - 1); return; } /* 로그인·승인 확인이 늦게 끝나도 다시 시도 */
-    try{ const s = st(); if(!s.rooms) s.rooms = (await listRooms()).filter(coachRoomOn).map(withCoachScope); lastShareSync = Date.now(); const live = liveNow(); await syncMyShares(s.rooms, $s.db, $f.today(), live); liveAnnounce(s.rooms, live); }catch(e){ console.warn('메이트 요약 올리기', e); }
+    try{ const s = st(); if(!s.rooms) s.rooms = (await listRooms()).filter(coachRoomOn).map(withCoachScope); lastShareSync = Date.now(); const live = liveNow(); await syncMyShares(s.rooms, $s.db, $f.today(), live); liveAnnounce(s.rooms, live); liveClose(live); }catch(e){ console.warn('메이트 요약 올리기', e); }
   }, delay);
 }
 /* 5.13.65 대표님: 실시간 운동(오늘)을 첫 세트 완료부터 메이트에 '운동 중'으로. 알림은 운동 한 번에 한 번, 방 알림을 켠 사람에게만(방마다 끄기 그대로) */
@@ -88,6 +88,34 @@ function liveAnnounce(rooms, live){
   try{ if(localStorage.getItem(key) === id) return; localStorage.setItem(key, id); }catch{ return; }
   const to = (rooms || []).filter(r => r.type !== 'mine' && r.scope?.work); if(!to.length) return;
   import('./push.js').then(m => { for(const r of to) m.pushMate(r.id, 'live', {gym: live.gym}); }).catch(() => {});
+  /* 5.18.16 대표님: 실시간 운동이면 대화창에 시작과 끝이 남아야 — 글(text)에 rec 'w1:'(시작)·'w2:'(끝) 표시. 서버 규칙은 그대로 */
+  try{ localStorage.setItem(scopedKey('mylogue.mate.liveOpen'), JSON.stringify({date: $f.today(), since: live.since, rooms: to.map(r => r.id)})); }catch{}
+  for(const r of to) addPost(r.id, {kind: 'text', rec: 'w1:', text: `운동 시작 · ${live.since}${live.gym ? ` · ${live.gym}` : ''}`, takenAt: Date.now()}).catch(() => {});
+}
+/* 끝: 실시간 운동이 끝났거나(마무리·90분) 저장된 진행 중 운동이 없으면, 시작 뒤 한 세트로 요약 카드 */
+export function workEndText(db, date, since){
+  const from = `${date}T${since}`, sets = [], parts = new Set(), byName = new Map(), top = new Map(), key = e => `${e.exerciseId || e.name}|${e.machineId || ''}`;
+  for(const w of db.workouts || []) if(w.date === date) for(const e of w.exercises || []) for(const x of e.sets || []) if(x.completed !== false && x.completedAt && x.completedAt >= from){
+    sets.push(x.completedAt); byName.set(e.name, (byName.get(e.name) || 0) + 1); if(e.part) parts.add(e.part);
+    const w8 = +x.weight || 0, k = key(e); if(x.type !== '웜업' && w8 > 0 && x.unit !== 'level' && w8 > (top.get(k)?.w || 0)) top.set(k, {w: w8, u: x.unit === 'lb' ? 'lb' : 'kg', name: e.name});
+  }
+  if(!sets.length) return '';
+  /* 5.18.16 대표님: 끝 카드 끝에 '중량 갱신' — 같은 종목·기구의 그날 이전 가장 무거운 세트(같은 단위)를 넘으면 */
+  const prev = new Map();
+  for(const w of db.workouts || []) if(w.date < date) for(const e of w.exercises || []) for(const x of e.sets || []){ const t = top.get(key(e)); if(t && x.completed !== false && x.type !== '웜업' && (x.unit === 'lb' ? 'lb' : 'kg') === t.u && x.unit !== 'level') prev.set(key(e), Math.max(prev.get(key(e)) || 0, +x.weight || 0)); }
+  const prs = [...top].filter(([k, t]) => prev.get(k) > 0 && t.w > prev.get(k)).map(([k, t]) => `${t.name} ${prev.get(k)}→${t.w}${t.u}`);
+  sets.sort(); const a = sets[0].slice(11, 16), b = sets.at(-1).slice(11, 16), mins = Math.max(1, Math.round((Date.parse(sets.at(-1)) - Date.parse(sets[0])) / 60000)), dur = mins >= 60 ? `${Math.floor(mins / 60)}시간${mins % 60 ? ` ${mins % 60}분` : ''}` : `${mins}분`;
+  const lines = [`운동 끝 · ${dur}`, `${[...parts].slice(0, 4).join('·')}${parts.size ? ' · ' : ''}${byName.size}종목 ${sets.length}세트 · ${a} – ${b}`, ...[...byName].map(([n, c]) => `${n} ${c}세트`)];
+  if(prs.length) lines.push(`중량 갱신 · ${prs.join(', ')}`);
+  let out = lines.join('\n'); while(out.length > 500 && lines.length > 3){ lines.splice(lines.length - (prs.length ? 2 : 1), 1); out = lines.join('\n'); } // 글 500자 제한: 뒤 종목부터 뺌
+  return out.slice(0, 500);
+}
+function liveClose(live){
+  if(live) return; const key = scopedKey('mylogue.mate.liveOpen'); let o = null; try{ o = JSON.parse(localStorage.getItem(key) || 'null'); }catch{}
+  if(!o?.rooms?.length) return; const saved = readLive(); if(saved && saved.date === o.date && liveActive(saved, $s.db)) return;
+  try{ localStorage.removeItem(key); }catch{}
+  const text = workEndText($s.db, o.date, o.since); if(!text) return;
+  for(const id of o.rooms) addPost(id, {kind: 'text', rec: 'w2:', text, takenAt: Date.now()}).catch(() => {});
 }
 const liveBandHTML = r => { const all = st().all?.[r.id] || {}, now = Date.now(), my = me();
   const on = Object.entries(all).filter(([u, x]) => u !== my && liveShown(x?.work?.live, now)).map(([u, x]) => ({name: r.memberNames?.[u] || '메이트', ...x.work.live}));
@@ -182,7 +210,11 @@ function postHTML(p, r, cont = false){
   const mine = p.uid === me(), name = nameWithTag(r.memberNames, p.uid) || p.name || '메이트';
   const who = mine ? '' : cont ? '<span class="mate-av-sp" aria-hidden="true"></span>' : `<button type="button" class="mate-av" style="--c:${colorOf(p.uid)}" data-mate-who="${esc(p.uid)}" aria-label="${esc(name)} 기록 보기">${esc(name.slice(0, 1))}</button>`;
   const nameBtn = mine || cont ? '' : `<div class="mate-who"><button type="button" class="mate-name" data-mate-who="${esc(p.uid)}">${esc(name)}</button></div>`;
-  const bub = p.kind === 'text' ? `<div class="mate-bub mate-txt">${esc(p.text)}</div>`
+  /* 5.18.16 운동 시작은 가운데 한 줄, 운동 끝은 카드(반응으로 칭찬) */
+  if(p.kind === 'text' && String(p.rec || '').startsWith('w1:')) return `<div class="mate-sys${mine ? ' me' : ''}" data-post-id="${esc(p.id)}"><span><i aria-hidden="true"></i>${esc(mine ? '나' : name)} ${esc(p.text)}</span></div>`;
+  const work = p.kind === 'text' && String(p.rec || '').startsWith('w2:');
+  const bub = work ? `<div class="mate-bub mate-work">${String(p.text).split('\n').map((l, i) => !i ? `<b>${esc(l)}</b>` : l.startsWith('중량 갱신') ? `<em>${esc(l)}</em>` : i === 1 ? `<small>${esc(l)}</small>` : `<span>${esc(l)}</span>`).join('')}</div>`
+    : p.kind === 'text' ? `<div class="mate-bub mate-txt">${esc(p.text)}</div>`
     : `<div class="mate-bub mate-pic"><button type="button" class="mate-photo" data-mate-view aria-label="사진 크게 보기"><img alt="${esc(name)}님이 ${esc(hmOf(p.takenAt))}에 찍은 사진" data-mate-key="${esc(p.photoKey)}"></button>${p.rec ? `<div class="mate-rec">✓ ${esc(p.rec)}</div>` : ''}</div>`;
   const acts = mine ? `<div class="mate-acts">${p.kind !== 'text' && p.photoKind !== 'scale' ? `<button type="button" data-mate-tofood="${esc(p.id)}">식단으로 가져오기</button>` : ''}${/* 5.13.22 대표님: 내 사진만 저장 */p.photoKey ? `<button type="button" data-mate-save="${esc(p.id)}">저장</button>` : ''}<button type="button" data-mate-del="${esc(p.id)}">지우기</button></div>` : '';
   return `<div class="mate-msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}${reactCounts(p.claps).length || !mine ? ' has-rx' : ''}" data-post-id="${esc(p.id)}">${who}<div class="mate-col">${nameBtn}<div class="mate-line"><div class="rx-host">${bub}${clapHTML(p, mine, r)}</div><time>${esc(hmOf(p.takenAt || p.createdAt))}</time>${/* 5.13.41 대표님(목업 확정): 내 글의 가져오기·저장·지우기는 ⋯를 눌렀을 때만 */acts ? `<button type="button" class="mate-more" data-mate-more aria-label="이 글 메뉴">⋯</button>` : ''}</div>${acts}</div></div>`;

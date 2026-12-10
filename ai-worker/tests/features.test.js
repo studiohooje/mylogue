@@ -291,7 +291,7 @@ test('체중계 읽기: 숫자 하나·lb 변환·실패 미차감·무료 2번�
   resetKeyCache(); const s = setup({answer: () => '{"isScale":true,"kg":72.4,"unit":"kg","confidence":"high"}'}); s.deps.env.LIMIT_SCALE = '2/10'; s.deps.env.LIMIT_SCALE_DETECT = '10/20'; const tok = await token();
   const r = await route(await post('scale', {images: [img('scale1')]}, tok), s.deps); const b = await r.json();
   assert.equal(r.status, 200); assert.equal(b.scale.kg, 72.4); assert.equal(b.scale.isScale, true); assert.equal(b.left, 1);
-  assert.match(s.calls.at(-1).opts.system, /체중계/); assert.equal(s.calls.at(-1).opts.maxTokens, 80);
+  assert.match(s.calls.at(-1).opts.system, /체중계/); assert.equal(s.calls.at(-1).opts.maxTokens, 600);
   s.deps.callClaude = async (m, o) => ({text: '{"isScale":true,"kg":null,"unit":"kg","confidence":"low"}', stopReason: 'end_turn', model: o.model});
   const blur = await route(await post('scale', {images: [img('blur')]}, tok), s.deps);
   assert.equal(blur.status, 422); assert.match((await blur.json()).error, /다시 찍어/);

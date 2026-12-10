@@ -2727,7 +2727,7 @@ html.coach-theme .quick-choice:hover{border-color:#ff946666}
 /* 운동 */
 .wd-title h3 .wd-parts{color:#8ce4e0!important;font-weight:700!important;margin-left:6px!important}
 .wd-sb i.lv1,.wd-sc i.lv1{opacity:.35!important}.wd-sb i.lv2,.wd-sc i.lv2{opacity:.58!important}.wd-sb i.lv3,.wd-sc i.lv3{opacity:.8!important}.wd-sb i.lv4,.wd-sc i.lv4{opacity:1!important}
-.wd-sb i.pr,.wd-sc i.pr{opacity:1!important;background:#ffffff!important;box-shadow:none!important}/* 2026-11-27 대표님: 새 최고는 빛 말고 색 → 5.13.65 보라가 어깨 색과 같아 어깨로 보임 → 흰색(어느 부위 색과도 안 겹침) */
+.wd-sb i.pr,.wd-sc i.pr{opacity:1!important}/* 5.18.16 대표님(A안): 흰색 대신 부위 색 그대로 + 별 */.wd-sb i.pr{position:relative}.wd-sb i.pr::after{content:'★';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;line-height:1;color:#ffd27a;font-style:normal;text-shadow:0 0 2px #0d1326,0 0 2px #0d1326}/* 2026-11-27 대표님: 새 최고는 빛 말고 색 → 5.13.65 보라가 어깨 색과 같아 어깨로 보임 → 흰색(어느 부위 색과도 안 겹침) */
 /* 수치 */
 .gc-grid{position:relative!important;padding-left:38px!important}.gc-grid .gc-ylab{left:0!important}.gc-grid .gc-ylab span{left:0!important;background:none!important;padding:0!important;opacity:.85!important;transform:translateY(-50%)!important}
 .bf-tgrow{display:flex!important;justify-content:flex-end!important;margin:-6px 0 4px!important}
@@ -4200,3 +4200,27 @@ main.open-ui .nutrition-summary-v2 .home-stat.home-diet{padding:14px 0!important
 .ds-head{align-items:center}
 /* 5.18.14 일정 필터 버튼: 월·주 왼쪽 */
 .sc-tools{display:flex;align-items:center;gap:10px}
+/* 5.18.16 메이트 대화창: 실시간 운동 시작(가운데 한 줄)·끝(카드) */
+.mate-sys{display:flex;justify-content:center;margin:10px 0}
+.mate-sys>span{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:6px 14px;border-radius:999px;background:#ff6b6b14;border:1px solid #ff6b6b40;color:#e8ecf5;font-size:14px;word-break:keep-all}
+.mate-sys i{width:8px;height:8px;border-radius:50%;background:#ff6b6b;flex:0 0 8px}
+.mate-bub.mate-work{display:grid;gap:2px;padding:12px 16px;background:#1d3a44;border:1px solid #8ce4e0;color:#e9fffb;border-radius:16px}
+.mate-bub.mate-work b{font-size:16px}.mate-bub.mate-work small{font-size:14px;color:#cfe3f1;font-variant-numeric:tabular-nums;margin-bottom:4px}.mate-bub.mate-work span{font-size:14px;color:#b9cadb}.mate-bub.mate-work em{font-style:normal;font-size:14px;color:#f5c84b;margin-top:4px;word-break:keep-all}
+/* 5.18.16 새 최고 세트 ★ — 모든 화면 같은 모양 */
+.pr-star{color:#ffd27a;margin-right:2px;font-weight:700}
+/* 5.18.16 오늘 계획(운동 미리 등록) — 세트 화면·쉬는 화면 */
+.plan-box{display:grid;gap:8px;margin:12px 0 0}
+.pl-h{display:flex;align-items:baseline;gap:8px}.pl-h b{font-size:16px}.pl-h small{color:var(--muted);font-variant-numeric:tabular-nums}.pl-h .text-button{margin-left:auto;font-size:14px}
+.pl-list{display:grid;gap:8px}
+.pl-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff14;color:inherit;text-align:left;font:inherit}
+.pl-row.next{background:#8ce4e014;border-color:#8ce4e0}
+.pl-row.cur{opacity:.9}
+.pl-t{display:grid;gap:2px;flex:1;min-width:0}.pl-t b{font-size:15px;word-break:keep-all}.pl-t small{font-size:13px;color:var(--muted)}
+.pl-no{width:16px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}.pl-ck{width:16px;text-align:center;color:#8ce4e0;font-weight:800}
+.pl-row em{font-style:normal;font-size:14px;font-weight:700;color:#8ce4e0;white-space:nowrap}.pl-go{color:var(--muted)}
+.pl-ss{font-style:normal;color:#b8aaf2;margin:0 2px}
+.pl-acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}.pl-acts.one{grid-template-columns:1fr}
+.pl-acts .button{min-height:48px;word-break:keep-all}
+.di{display:grid;gap:12px}.di-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.di-row{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff14}
+.di-btns{display:flex;gap:4px}

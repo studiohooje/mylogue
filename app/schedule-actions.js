@@ -4,6 +4,7 @@ import {cleanEvent, schedOf, withSched, kindOf, addDays, suggestWeekPlan, weekTi
 import {defaultRot, slotsOf, forecast, SPLITS, actsOf} from './workout-rotation.js';
 import {dayOptions, dayValue} from './plan-sheet.js';
 import {emptyQuickMeal} from './quick-entry.js';
+import {dayItemsInit, diToggleSS} from './day-plan.js';
 const mondayOf = d => addDays(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7));
 const sid = () => `s${Math.random().toString(36).slice(2, 9)}`;
 function readItems(){ const st = $s.rotEdit; if(!st) return; document.querySelectorAll('[data-rot-items]').forEach(el => { const s = st.slots.find(x => x.id === el.dataset.rotItems); if(s) s.items = el.value.split(/[,\n]/).map(x => x.trim()).filter(Boolean).slice(0, 15); }); }
@@ -74,9 +75,24 @@ function rotClick(d){
 
 function readForm(){ const f = document.getElementById('sched-form'), st = $s.schedAdd; if(!f || !st) return; for(const k of ['title', 'time', 'note']){ const el = f.querySelector(`[name="${k}"]`); if(el) st[k] = el.value; } }
 /* 5.13.34 루틴 종목 찾기: 칠 때마다 결과만 다시(입력 칸은 그대로) */
-export function schedInput(t){ if(t?.dataset?.rotItemq === undefined || !$s.rotEdit) return false; $s.rotEdit.itemQ = t.value; clearTimeout($s.rotQT); $s.rotQT = setTimeout(() => $f.patchKeep('rot-itemq'), 120); return true; }
+export function schedInput(t){ if(t?.dataset?.diQ !== undefined && $s.diEdit){ $s.diEdit.q = t.value; clearTimeout($s.rotQT); $s.rotQT = setTimeout(() => $f.patchKeep('di-q'), 120); return true; } if(t?.dataset?.rotItemq === undefined || !$s.rotEdit) return false; $s.rotEdit.itemQ = t.value; clearTimeout($s.rotQT); $s.rotQT = setTimeout(() => $f.patchKeep('rot-itemq'), 120); return true; }
 export function schedClick(t){
   const d = t.dataset || {};
+  /* 5.18.16 운동 미리 등록(그날 할 종목·슈퍼세트) — 일정 날짜 창·운동 중 '계획 고치기'에서 */
+  if(d.dayItems !== undefined || d.planEdit !== undefined){ const date = d.dayItems || d.planEdit || $s.quickWorkout?.date; if(!date) return true; $s.diEdit = {date, groups: dayItemsInit($s.db, date), q: '', back: $s.modal}; $s.modal = 'day-items'; $f.render(); return true; }
+  const di = $s.diEdit;
+  if(di && $s.modal === 'day-items'){
+    const n = k => Number(d[k]);
+    if(d.diAdd){ di.groups = [...di.groups, [d.diAdd]].slice(0, 20); di.q = ''; $f.render(); document.getElementById('di-q')?.focus(); return true; }
+    if(d.diDel !== undefined){ di.groups = di.groups.filter((_, i) => i !== n('diDel')); $f.render(); return true; }
+    if(d.diMv !== undefined){ const i = n('diMv'), g = [...di.groups]; if(i > 0) [g[i - 1], g[i]] = [g[i], g[i - 1]]; di.groups = g; $f.render(); return true; }
+    if(d.diSs !== undefined){ const i = n('diSs'); if(i > 0) di.groups = diToggleSS(di.groups, i); $f.render(); return true; }
+    if(d.diClear !== undefined){ di.groups = []; $f.render(); return true; }
+    if(d.diSave !== undefined){ const all = {...($s.db.settings?.schedule?.dayItems || {})}; if(di.groups.length) all[di.date] = di.groups; else delete all[di.date];
+      const t = $f.today(); for(const k of Object.keys(all)) if(k < addDays(t, -60)) delete all[k]; /* 지난 날 것은 두 달만 */
+      $s.db = $f.save(withSched($s.db, {dayItems: all})); const q = $s.quickWorkout; if(q && q.date === di.date){ q.planGroups = null; q.planNext = ''; }
+      $s.modal = di.back || null; $s.diEdit = null; $f.render(); $f.toast(di.groups.length ? `${Number(di.date.slice(5, 7))}/${Number(di.date.slice(8))} 운동 ${di.groups.length}개를 미리 등록했어요.` : '미리 등록한 운동을 비웠어요.'); return true; }
+  }
   if(d.calOff){ /* 5.18.14 일정 필터 */ const k = d.calOff, cur = $s.db.settings?.schedule?.calOff || [], next = cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k]; $s.db = $f.save(withSched($s.db, {calOff: next})); $f.render(); return true; }
   if(d.schedToday !== undefined){ $s.selectedDate = $f.today(); $s.schedWk = ''; $f.render(); return true; }
   if(d.schedView){ $s.schedView = d.schedView === 'w' ? 'w' : 'm'; try{ localStorage.setItem('mylogue.schedView', $s.schedView); }catch{} $f.render(); return true; }

@@ -241,7 +241,7 @@ export async function route(request, deps) {
       if (!input.images.length) throw new HttpError(400, '체중계 사진을 찍어 주세요.');
       const limit = limitOf(env, feature, acct.plus), quota = await useFeature(env.DB, user.uid, day, feature, limit);
       const content = [{type: 'image', source: {type: 'base64', media_type: input.images[0].media_type, data: input.images[0].data}}, {type: 'text', text: '이 사진이 체중계면 몸무게 숫자를 읽어 줘.'}];
-      const out = await call([{role: 'user', content}], {model, system: SCALE_SYSTEM, feature, input: {...input, feature: 'scale'}, effort: 'low', maxTokens: 80, limit});
+      const out = await call([{role: 'user', content}], {model, system: SCALE_SYSTEM, feature, input: {...input, feature: 'scale'}, effort: 'low', maxTokens: 600, limit}); /* 5.18.15 대표님: 80이면 흐린 숫자에서 생각하다 끊겨 못 읽음 — 답은 30자 남짓이라 여유만 늘림 */
       let p = null; try { p = JSON.parse(String(out.text).match(/\{[\s\S]*\}/)?.[0] || ''); } catch {}
       const lb = String(p?.unit || '').toLowerCase() === 'lb', raw = Number(p?.kg), kg = Number.isFinite(raw) ? Math.round((lb ? raw * 0.45359237 : raw) * 10) / 10 : null;
       const r = {isScale: p?.isScale === true, kg: kg != null && kg >= 20 && kg <= 300 ? kg : null, confidence: ['high', 'medium', 'low'].includes(p?.confidence) ? p.confidence : 'low', fromLb: lb};

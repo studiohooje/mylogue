@@ -7,6 +7,8 @@ import {prefillFor,withUnitMemory,isWarm as isWarmSet,lastInUnit,variantNow,vari
 import {variantGroups,cleanVariant} from './muscle-load.js';
 import {liveClick,liveInput} from './summary-actions.js';
 import {ssClick,ssAfterSave} from './superset-ui.js';
+import {ssStart,ssGroupsWith} from './superset.js';
+import {planGroups,parsePlanList} from './day-plan.js';
 import {briefOpen,setBriefOpen} from './briefing.js';
 import {searchFoodDB} from './food-db.js';
 import {simpleMealRecords,simpleWorkoutRecord,usualMeals,guessFromText,recentSessions} from './simple-input.js';
@@ -139,6 +141,8 @@ export function quickClick(t){
   const s=$s.quickWorkout;
   if(t.dataset.qPart){const pf=pickFilter(s),p=t.dataset.qPart;s.cat=pf.cat;s.parts=p==='전체'?[]:pf.parts.includes(p)?pf.parts.filter(x=>x!==p):[...pf.parts,p];$f.render();return true}
   if(t.dataset.qCat){s.cat=t.dataset.qCat;s.parts=[];$f.render();return true}
+  /* 5.18.15 하던 종목으로 돌아가기: 이번 운동에 세트가 있는 종목에서 나올 때만 기억 */if(t.dataset.qBackto!==undefined&&s.backTo){s.exerciseId=s.backTo.exerciseId;s.machineId=s.backTo.machineId||'';s.backTo=null;s.query='';$f.render();document.querySelector?.('.sheet')?.scrollTo?.({top:0});return true}
+  if(t.id==='q-ex-back'&&s.exerciseId&&(s.sets||[]).some(x=>x.exerciseId===s.exerciseId))s.backTo={exerciseId:s.exerciseId,machineId:s.machineId||''};
   if(t.id==='q-ex-clear'||t.id==='q-ex-back'){if(s.rest)cancelRestNotice();s.rest=null;s.next=null;s.restPanel='main';s.exerciseId='';s.machineId='';s.editing=false;s.query='';$f.render();document.querySelector?.('.sheet')?.scrollTo?.({top:0});return true}
   if(t.dataset.qTmin){const m=document.getElementById('q-t-min');if(m){m.value=t.dataset.qTmin;m.dispatchEvent(new Event('input',{bubbles:true}))}document.querySelectorAll('[data-q-tmin]').forEach(b=>b.classList.toggle('active',b===t||b.dataset?.qTmin===t.dataset.qTmin));return true}
   if(t.id==='q-list-toggle'){s.listOpen=!s.listOpen;$f.render();return true}
@@ -171,6 +175,11 @@ export function quickClick(t){
   if(t.dataset.restMach!==undefined&&s.next&&s.restPanel==='mach'){const mid=t.dataset.restMach,n=s.next;if(mid!==(n.machineId||'')){const ps={...s,exerciseId:n.exerciseId,machineId:mid,side:n.side},f=prefillFor(ps,$s.db,{warm:n.kind==='warm',lastSession:(d,x)=>lastSession(d,x,true),machineUnit:findMachine($s.db,$s.sharedCatalog,mid,ps)?.unit||''});s.next={...n,machineId:mid,...(f.weight!=null?{weight:f.weight,reps:f.reps,unit:f.unit}:{weight:0,unit:f.unit}),changed:true}}s.restPanel=s.restMachBack==='weight'?'weight':'main';$f.render();return true}
   if(t.id==='rest-reset'&&s.next){s.next=defaultNext(s,{lastSession,fillMode:fillMode(),db:$s.db});$f.render();return true}
   if(t.id==='rest-m-ok'&&s.next){const on=document.querySelector('[data-rest-side].on');if(on&&on.dataset.restSide!==s.next.side)s.next={...s.next,side:on.dataset.restSide,changed:true};s.restPanel='main';$f.render();return true}
+  /* 5.18.16 대표님(오늘 계획): 목록에서 누르면 그게 다음 순서(한 종목도 다시), '넘어가기'는 그 종목(슈퍼세트 묶음이면 묶어서)으로 */
+  if(t.dataset.planPick){s.planNext=t.dataset.planPick;$f.render();return true}
+  if(t.dataset.planGo){const g=planGroups($s.db,s).find(x=>x.key===t.dataset.planGo);if(!g)return true;s.planNext='';const mOf=id=>$f.quickMachineFor(id,s.gymName)?.id||'';
+   if(g.ids.length>1){s.ss=ssStart(g.ids.map(id=>({exerciseId:id,machineId:mOf(id)})));s.ssRoundEnd=false;s.ssGroups=ssGroupsWith(s.ssGroups||{},s.ss)}else if(s.ss&&!s.ss.members.some(m=>m.exerciseId===g.key)){s.ss=null;s.ssRoundEnd=false}
+   t=s.rest&&s.next?{dataset:{restEx:g.key},id:''}:{dataset:{qEx:g.key},id:''}}
   if(t.dataset.restEx&&s.next){const key=t.dataset.restEx,item=$f.allExercises().find(x=>(x.id||x.name)===key)||$f.allExercises().find(x=>x.name===key)||(r=>r&&$f.allExercises().find(x=>x.id===r.id))(resolveExercise(key));if(!item){$f.toast('이 운동을 찾지 못했어요.');return true}const id=item.id||item.name,mid=$f.quickMachineFor(id,s.gymName)?.id||'',ps={...s,exerciseId:id,machineId:mid,side:lastSide(id,mid)},f=prefillFor(ps,$s.db,{warm:false,lastSession,machineUnit:findMachine($s.db,$s.sharedCatalog,mid,ps)?.unit||''});s.next={exerciseId:id,machineId:mid,weight:f.weight??0,reps:f.reps??10,unit:f.unit||'kg',kind:'main',side:lastSide(id,mid),changed:true};s.restQuery='';s.restPanel='weight';syncRestNotice(s);$f.render();return true}
   if(t.id==='rest-go'&&s.rest&&s.next){const n=s.next,mode=restMode($s.db);s.pendingRest=mode==='off'?0:Math.round((Date.now()-s.rest.at)/1000);if(n.exerciseId===s.exerciseId&&(n.machineId||'')!==(s.machineId||''))s.machineId=n.machineId||'';/* 2026-11-28 쉬는 화면에서 머신만 바꾼 경우 */if(n.exerciseId!==s.exerciseId){s.exerciseId=n.exerciseId;s.machineId=n.machineId||'';s.queue=(s.queue||[]).filter(x=>x!==n.exerciseId);/* 5.1.0 종목을 바꿔도 '오늘 할 부위'는 그대로(이름은 고른 부위로) */}s.weight=n.weight;s.reps=n.reps;s.unit=n.unit||s.unit;s.fillKind='';s.warm=n.kind==='warm';s.side=n.side||'both';cancelRestNotice();s.rest=null;s.next=null;s.restPanel='main';s.editing=true;s.editIndex=-1;s.completedAt=quickTime(s.date);$f.render();document.querySelector?.('.sheet')?.scrollTo?.({top:0});return true}
   if(t.dataset.qTitle){s.title=s.title===t.dataset.qTitle?'':t.dataset.qTitle;$f.render();return true}
@@ -188,7 +197,7 @@ export function quickClick(t){
   if(t.dataset.qPreset!==undefined){s.planDraft=null;$f.render();return true}
   if(t.dataset.qOrdmv&&s.planDraft){const [i,d]=t.dataset.qOrdmv.split(':').map(Number),a=[...s.planDraft.items],k=i+d;if(k>=0&&k<a.length){[a[i],a[k]]=[a[k],a[i]];s.planDraft={...s.planDraft,items:a,same:false}}$f.render();return true}
   if(t.dataset.qOrddel&&s.planDraft){const a=s.planDraft.items.filter((_,i)=>i!==Number(t.dataset.qOrddel));s.planDraft={...s.planDraft,items:a,same:false};$f.render();return true}
-  if(t.dataset.qPlanlist){const ids=t.dataset.qPlanlist.split('|').filter(Boolean);if(!ids.length)return true;if(t.dataset.qPlanname){const p=planFor($s.db,s.date);s.targets=planTargets(p);s.planUsed=t.dataset.qPlanname;s.planAsked=true}s.queue=ids.slice(1);s.planKeys=ids;s.planPraised=false;if(s.planDraft)s.planDraft={...s.planDraft,editing:false};t={dataset:{qEx:ids[0]},id:'',planStart:true}}
+  if(t.dataset.qPlanlist){const gs=parsePlanList(t.dataset.qPlanlist),ids=gs.map(g=>g[0]);s.planGroups=gs;s.planNext='';if(gs[0]?.length>1){s.ss=ssStart(gs[0].map(id=>({exerciseId:id,machineId:$f.quickMachineFor(id,s.gymName)?.id||''})));s.ssRoundEnd=false;s.ssGroups=ssGroupsWith(s.ssGroups||{},s.ss)}if(!ids.length)return true;if(t.dataset.qPlanname){const p=planFor($s.db,s.date);s.targets=planTargets(p);s.planUsed=t.dataset.qPlanname;s.planAsked=true}s.queue=ids.slice(1);s.planKeys=ids;s.planPraised=false;if(s.planDraft)s.planDraft={...s.planDraft,editing:false};t={dataset:{qEx:ids[0]},id:'',planStart:true}}
   if(t.id==='q-longrest'){s.lr=s.lr?null:{reason:'',to:''}/* 5.13.44 전수검사(운동 하14): 이유를 미리 고르지 않음 */;$f.render();return true}
   if(t.dataset.qLrReason&&s.lr){s.lr={...s.lr,reason:t.dataset.qLrReason,to:document.getElementById('q-lr-to')?.value||s.lr.to};$f.render();return true}
   if(t.id==='q-longrest-save'&&s.lr){const to=document.getElementById('q-lr-to')?.value||null;$s.db=$f.save(startLongRest($s.db,{from:s.date,to,reason:s.lr.reason||'기타'}));s.lr=null;$s.sheetDirty=false;$s.modal=null;$f.render();$f.toast('장기 휴식을 시작했어요. 이 기간엔 운동 칸이 헤일로와 연속에서 빠져요.');return true}

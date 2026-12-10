@@ -81,7 +81,14 @@ export function eventsOn(db, date) {
 const realWorkouts = (db, date) => (db.workouts || []).filter(w => w.date === date && !w.planned && w.status !== 'planned' && !w.rest);
 export function weekPlanFor(db, date) { const p = schedOf(db).weekPlan[new Date(`${date}T12:00:00`).getDay()]; return p && (p.rest || p.title) ? p : null; }
 // 그날의 운동 계획: 직접 넣은 예정 운동 > 운동 계획 일정 > 요일 계획. 센터 휴관이면 요일 계획은 '휴관'으로 표시.
+/* 5.18.16 대표님(운동 미리 등록): 그날 할 종목을 날짜마다 미리 — settings.schedule.dayItems[date] = [['스쿼트'], ['레그 익스텐션','라잉 레그 컬'](슈퍼세트), …] */
+export const dayItemsOf = (db, date) => { const g = db?.settings?.schedule?.dayItems?.[date]; return Array.isArray(g) ? g.map(x => (Array.isArray(x) ? x : [x]).map(String).filter(Boolean).slice(0, 4)).filter(x => x.length).slice(0, 20) : null; };
 export function planFor(db, date) {
+  const p = planForBase(db, date), own = dayItemsOf(db, date);
+  if (!own) return p;
+  return {...(p && !p.rest ? p : {title: '운동', parts: [], from: 'day'}), rest: false, items: own.flat(), groups: own};
+}
+function planForBase(db, date) {
   const pw = (db.workouts || []).find(w => w.date === date && (w.planned || w.status === 'planned'));
   if (pw) return {title: pw.title || '운동', parts: (pw.targets || []).filter(t => String(t).startsWith('웨이트:')).map(t => t.slice(4)), from: 'plan'};
   const ev = eventsOn(db, date).find(e => e.kind === 'workout');
@@ -282,6 +289,6 @@ export function daySheetHTML(db, date, today, ui = {}) {
     for (const a of all) { const ov = (a.dates || {})[date] || '', on = planned.includes(a.id); parts.push(`<div class="pk-row top dsh-w"><span class="pk-l">${esc(a.title || a.kind)}</span><div class="pk-q"><button type="button" class="pk-p${on ? ' nx on' : ''}" aria-pressed="${on}" data-dayact="${date}|${esc(a.id)}|do">하기</button><button type="button" class="pk-p r${!on ? ' nx on' : ''}" aria-pressed="${!on}" data-dayact="${date}|${esc(a.id)}|rest">쉬기</button>${ov ? `<button type="button" class="pk-p add dsh-re" data-dayact="${date}|${esc(a.id)}|">원래대로</button>` : ''}</div></div>`); } }
   const rows = dayViewHTML(db, date, today, {sheet: true});
   if (rows) parts.push(`<div class="card sk dsh-sk">${rows}</div>`);
-  const acts = [date >= today ? `<button type="button" class="sk-add" data-dayplan-meal="${date}">＋ 식단 미리 입력</button>` : '', `<button type="button" class="sk-add" data-sched-add="${date}">＋ 일정 넣기</button>`].join('');
+  const di = dayItemsOf(db, date), acts = [date >= today ? `<button type="button" class="sk-add" data-day-items="${date}">${di ? `운동 미리 등록 · ${di.length}개 ›` : '＋ 운동 미리 등록'}</button>` : '', date >= today ? `<button type="button" class="sk-add" data-dayplan-meal="${date}">＋ 식단 미리 입력</button>` : '', `<button type="button" class="sk-add" data-sched-add="${date}">＋ 일정 넣기</button>`].join('');
   return `<div class="ps pk dsh">${parts.join('')}<div class="dsh-a">${acts}</div></div>`;
 }

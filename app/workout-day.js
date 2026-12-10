@@ -9,6 +9,7 @@ import {weekMoves, overreachNote} from './workout-story.js';
 import {weeks} from './workout-flow.js';
 import {partOf} from './body-part.js';
 import {machineTagHTML} from './machine-tag.js';
+import {prCheck, PR_STAR, e1} from './pr-mark.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 export const PART_COLORS = {'가슴': '#ff7b93', '등': '#8ce4e0', '하체': '#f0d466', '어깨': '#b8aaf2', '이두': '#6fd6a3', '삼두': '#58a6ff', '복근': '#f2b49b', '전신': '#9cc8ed', '기타': '#5b6b85'};
@@ -52,13 +53,13 @@ function weekBlock(db, date, goal){
 
 // 2026-11-27 대표님(내 기록 기준 세트 색): 같은 종목·기구·방식(한쪽씩 여부)의 그날 이전 최고 추정무게(무게×(1+횟수/30)) 대비
 // <75% · <90% · <100% · 이상 4단계, 넘으면 '새 최고'(pr). 지난 기록이 없으면 그날 세트끼리. 지난 날은 그날 기준으로 고정(그날 이전 기록만 봄)
-const e1 = s => (+s.weight || 0) * (1 + (+s.reps || 0) / 30);
 export function setLevels(db, date, e){
  const ss = doneSets(e), one = ss[0]?.side === 'single', key = x => `${x.exerciseId || x.name}|${x.machineId || ''}`;
  let base = 0;
  for(const w of db.workouts || []) if(real(w) && w.date < date) for(const x of w.exercises || []) if(key(x) === key(e)) for(const s of doneSets(x)) if((s.side === 'single') === one) base = Math.max(base, e1(s));
  const ref = base || Math.max(1, ...ss.map(e1));
- return ss.map(s => { const v = e1(s), r = v / ref; return base && v > base ? 'pr' : r < .75 ? 'lv1' : r < .9 ? 'lv2' : r < 1 ? 'lv3' : 'lv4'; });
+ const pr = prCheck(db, date, e);
+ return ss.map(s => { const v = e1(s), r = v / ref; return pr(s) ? 'pr' : r < .75 ? 'lv1' : r < .9 ? 'lv2' : r < 1 ? 'lv3' : 'lv4'; });
 }
 // 5.13.66 대표님: 막대·기둥에 올리거나(PC) 꾹 누르면(폰) 그 세트 설명
 const LV_TIP = {pr: '새 최고(지난 최고를 넘음)', lv4: '지난 최고 수준', lv3: '지난 최고의 90% 이상', lv2: '지난 최고의 75~90%', lv1: '지난 최고의 75% 미만'};
@@ -66,7 +67,7 @@ export const setTip = (s, j, lv) => `${j + 1}세트 · ${n0(s.weight)}${unitOf(s
 // 세트 기둥(B-1): 위에 무게(단위 붙여), 막대 높이 = 무게, 아래 ×횟수. 앞 세트보다 오르면 민트
 function setCols(e, lv = []){
  const ss = doneSets(e), mx = Math.max(1, ...ss.map(s => +s.weight || 0));
- return `<div class="wd-cols">${ss.map((s, i) => { const w = +s.weight || 0, up = i > 0 && w > (+ss[i - 1].weight || 0), u = unitOf(s); return `<div class="wd-sc${up ? ' up' : ''}${w === 0 ? ' z' : ''}"><b>${n0(w)}<small>${u}</small></b><i class="${lv[i] || ''}" style="height:${Math.max(6, Math.round(w / mx * 30))}px" data-tip="${esc(setTip(s, i, lv[i]))}"></i><span>×${s.reps ?? '-'}${s.side === 'single' ? '<em>한쪽</em>' : ''}</span></div>`; }).join('')}</div>`;
+ return `<div class="wd-cols">${ss.map((s, i) => { const w = +s.weight || 0, up = i > 0 && w > (+ss[i - 1].weight || 0), u = unitOf(s); return `<div class="wd-sc${up ? ' up' : ''}${w === 0 ? ' z' : ''}"><b>${lv[i] === 'pr' ? PR_STAR : ''}${n0(w)}<small>${u}</small></b><i class="${lv[i] || ''}" style="height:${Math.max(6, Math.round(w / mx * 30))}px" data-tip="${esc(setTip(s, i, lv[i]))}"></i><span>×${s.reps ?? '-'}${s.side === 'single' ? '<em>한쪽</em>' : ''}</span></div>`; }).join('')}</div>`;
 }
 
 export function exerciseRowHTML(db, date, w, e, i, {open = false, machine = null} = {}){
