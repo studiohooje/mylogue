@@ -95,7 +95,10 @@ function compare(ps, tab, n, days, wmode){
 export function mateDashHTML(members, {today, n = 7, tab = 'body', open = '', wmode = 'change'} = {}){
   const ps = members.map(m => ({...m, x: normalizeShare(m.share || {}, today), open: m.uid === open}));
   const days = ps[0]?.x.days || [];
-  const cards = ps.map(p => p.open ? `<div class="md-open">${card(p, n, today, true)}${detail(p, today)}</div>` : card(p, n, today)).join('');
+  /* 2026-12-10 대표님(목업 A 확정): 누른 카드는 제자리, 그 줄 바로 아래에 자세히(다른 사람 자리는 그대로). 한 줄 칸 수가 폭마다 달라(2칸·700~999px 4칸) 두 자리에 그리고 CSS로 하나만 보인다 */
+  const oi = ps.findIndex(p => p.open), pan = c => { const end = Math.min(ps.length - 1, Math.floor(oi / c) * c + c - 1); return {end, html: `<div class="md-pan c${c}"><span class="md-nub" style="left:${((oi % c) + 0.5) / c * 100}%"></span>${detail(ps[oi], today)}</div>`}; };
+  const pans = oi < 0 ? [] : [pan(2), pan(4)];
+  const cards = ps.map((p, i) => card(p, n, today) + pans.filter(x => x.end === i).map(x => x.html).join('')).join('');
   return `<div class="md">
    <div class="md-bar"><span class="md-pers" role="group" aria-label="기간">${[7, 30].map(k => `<button type="button" class="${n === k ? 'on' : ''}" aria-pressed="${n === k}" data-mate-dn="${k}">${k}일</button>`).join('')}</span></div>
    <div class="md-grid">${cards || '<p class="hint">불러오는 중…</p>'}</div>

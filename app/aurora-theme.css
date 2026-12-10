@@ -3190,7 +3190,7 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .md-tr{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:12px;color:#cfe3f1}.md-tr>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .md-cells{display:grid;gap:2px}
 .md-hd{font-size:10px;color:#7f8eab;text-align:center}
-.md-grid{grid-auto-flow:row dense}
+.md-grid{grid-auto-flow:row}
 .md-food{display:grid;gap:5px}
 .md-kb{display:block;height:6px;border-radius:3px;background:#22304a;position:relative;overflow:hidden}.md-kb b{position:absolute;inset:0 auto 0 0;background:#59cfe6;border-radius:3px}
 .q-lr-to span{white-space:nowrap}
@@ -4232,3 +4232,11 @@ main.open-ui .nutrition-summary-v2 .home-stat.home-diet{padding:14px 0!important
 .q-madd-row>span{flex:1;min-width:0;display:flex;flex-direction:column;word-break:keep-all}
 .q-madd-row small{color:var(--muted);font-size:12px}
 .q-madd-row .button{min-height:40px;flex:none}
+/* 2026-12-10 메이트 대시보드: 누른 카드 그 줄 아래 자세히(목업 A) */
+.md-c.on{border-color:#8ce4e0;box-shadow:inset 0 0 0 1px #8ce4e0;background:linear-gradient(180deg,#8ce4e014,transparent),#141c2b}
+.md-pan{grid-column:1/-1;position:relative;border-radius:16px;border:1px solid #8ce4e040;background:#141c2b}
+.md-pan .md-det{padding-top:14px}
+.md-nub{position:absolute;top:-7px;width:12px;height:12px;margin-left:-6px;background:#141c2b;border-left:1px solid #8ce4e040;border-top:1px solid #8ce4e040;transform:rotate(45deg)}
+.md-pan .md-two .md-kg strong,.md-pan .md-two .md-kc{display:none}
+.md-pan.c4{display:none}
+@media(min-width:700px) and (max-width:999px){.md-pan.c2{display:none}.md-pan.c4{display:block}}

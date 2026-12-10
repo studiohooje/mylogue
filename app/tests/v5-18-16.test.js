@@ -67,3 +67,15 @@ test('5.18.16 머신 창 안 추가: 이 종목에 맞는 제조사 모델만, �
   assert.ok(!skip.some(m => m.id === all[0].id));
   assert.equal(brandModelsFor({}, 'exercise:케이블 크로스오버', '없는제조사xyz').length, 0);
 });
+
+test('메이트 대시보드: 누른 카드는 제자리, 그 줄 끝 뒤에 자세히(2칸·4칸 자리)', async () => {
+  const {mateDashHTML} = await import('../mate-dash.js');
+  const m = ['a', 'b', 'c', 'd', 'e'].map(u => ({uid: u, name: u, color: '#fff', share: {}}));
+  const h = mateDashHTML(m, {today: '2026-12-10', open: 'b'});
+  const order = [...h.matchAll(/data-mate-dopen="(\w)"|md-pan c(\d)/g)].map(x => x[1] || 'p' + x[2]);
+  assert.deepEqual(order, ['a', 'b', 'p2', 'c', 'd', 'p4', 'e']);
+  assert.match(h, /md-pan c2"><span class="md-nub" style="left:75%/);
+  assert.ok(!h.includes('md-open'));
+  const last = mateDashHTML(m, {today: '2026-12-10', open: 'e'});
+  assert.deepEqual([...last.matchAll(/data-mate-dopen="(\w)"|md-pan c(\d)/g)].map(x => x[1] || 'p' + x[2]), ['a', 'b', 'c', 'd', 'e', 'p2', 'p4']);
+});
