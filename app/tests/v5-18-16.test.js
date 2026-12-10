@@ -79,3 +79,8 @@ test('메이트 대시보드: 누른 카드는 제자리, 그 줄 끝 뒤에 자
   const last = mateDashHTML(m, {today: '2026-12-10', open: 'e'});
   assert.deepEqual([...last.matchAll(/data-mate-dopen="(\w)"|md-pan c(\d)/g)].map(x => x[1] || 'p' + x[2]), ['a', 'b', 'c', 'd', 'e', 'p2', 'p4']);
 });
+
+test("체중 '왜 이럴까' 줄은 열 화면이 있어야 함(빈 창 막기)", () => {
+  const src = readFileSync(new URL('../app-pages.js', import.meta.url), 'utf8');
+  for (const k of [...src.matchAll(/oneLineHTML\(\{key:'([^']+)'/g)].map(m => m[1])) assert.ok(src.includes(`['${k}',`), k);
+});

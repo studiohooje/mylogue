@@ -122,6 +122,7 @@ function pageSecs(page,force){
    ['food:method','method','식단 기록 방식','정확히·대략·사진 중 고르기',()=>`<section class="section card"><h3>식단 기록 방식</h3><div class="mode-chip-row">${modeChipHTML($s.db,'meal')}</div></section>`],
   ],
   body:[
+   /* 2026-12-10 대표님: 체중 그래프 아래 '왜 이럴까' 줄을 눌러도 빈 창(5.13.5에 목록에서 빠짐) */['body:why','why','오늘 체중, 왜 이럴까','',()=>weightWhyHTML(weightWhy(actualDB($s.db),$f.today()))||'<p class="hint">오늘·어제 체중이 둘 다 있어야 볼 수 있어요.</p>'],
    ['body:records','list','측정 기록','',()=>bodyRecordsHTML()],
   ],
   analysis:[
