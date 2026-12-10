@@ -74,6 +74,8 @@ export function planAltChipsHTML(db, g, esc) {
  const found = planAltSetOf(db, g); if (!found) return '';
  return `<button type="button" class="pa-home" data-page="food" data-plan-alts-go>${SWAP}후보 ${found[1].opts.length}개 중 고르기</button>`;
 }
+/* 5.18.20 대표님: 선택지 없이 하나뿐이면 확인 창 없이 바로 '먹었어요'(예전처럼). 후보가 2개 이상일 때만 묻는다 */
+export const planNeedsConfirm = (db, g) => (planAltSetOf(db, g)?.[1].opts || []).length > 1;
 // '먹었어요' 확인 문구
 export function planConfirmText(db, g) {
  const ms = groupMeals(db, g).filter(m => m.planned), found = planAltSetOf(db, g), left = found ? found[1].opts.length - 1 : 0;

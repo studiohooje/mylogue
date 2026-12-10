@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addPlanAlt, pickPlanAlt, cleanPlanAlts, planAltRowsHTML, planAltChipsHTML} from '../plan-alts.js';
+import {addPlanAlt, pickPlanAlt, cleanPlanAlts, planAltRowsHTML, planAltChipsHTML, planNeedsConfirm} from '../plan-alts.js';
 import {plannedMeals} from '../domain.js';
 
 const esc = v => String(v ?? '');
@@ -93,4 +93,12 @@ test('5.18.9 식단 점수: 가장 많이 깎인 항목을 쉬운 말로', async
  assert.equal(scoreWhy({parts: P({protein: 23}), protein: 100, status: 'live'}, s).text, '아직 단백질이 조금 모자라요');
  assert.equal(scoreWhy({parts: P({calories: 25}), calories: 2600, status: 'done'}, s).text, '칼로리가 넘었어요');
  assert.equal(scoreWhy({parts: P({}), status: 'done'}, s).cut, 0);
+});
+
+test('5.18.20 선택지 없이 하나뿐인 예정 식사는 확인 창 없이, 후보가 있으면 묻는다', () => {
+ let db = base();
+ assert.equal(planNeedsConfirm(db, 'A'), false);
+ db = {...db, meals: [...db.meals, meal('b1', 'B', '연어 포케', 600)]};
+ db = addPlanAlt(db, 'A', 'B');
+ assert.equal(planNeedsConfirm(db, 'B'), true);
 });
