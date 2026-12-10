@@ -57,3 +57,13 @@ test('5.18.16 미리 등록한 종목이 그날 계획이 됨(휴식 날이어�
   const p = planFor(db, '2026-12-20');
   assert.equal(p.rest, false); assert.deepEqual(p.items, ['스쿼트', '레그 익스텐션', '라잉 레그 컬']); assert.equal(p.groups.length, 2);
 });
+
+test('5.18.16 머신 창 안 추가: 이 종목에 맞는 제조사 모델만, 찾기·이미 있는 것 빼기', async () => {
+  const {brandModelsFor} = await import('../machines-catalog.js');
+  const all = brandModelsFor({}, 'exercise:케이블 크로스오버', '뉴텍');
+  assert.ok(all.length > 0 && all.length <= 20);
+  assert.ok(all.every(m => /뉴텍|newtech/i.test(`${m.makerLabel} ${m.manufacturer}`)));
+  const skip = brandModelsFor({}, 'exercise:케이블 크로스오버', '뉴텍', new Set([all[0].id]));
+  assert.ok(!skip.some(m => m.id === all[0].id));
+  assert.equal(brandModelsFor({}, 'exercise:케이블 크로스오버', '없는제조사xyz').length, 0);
+});

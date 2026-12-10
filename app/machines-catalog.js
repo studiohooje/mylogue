@@ -207,12 +207,22 @@ export const SIDED_LABEL = {both:'양쪽 함께', iso:'양쪽 따로 움직임 �
 const CABLE_BASES = new Set(['gm:cable-crossover', 'gm:cable-station']);
 export const cableExercise = exerciseId => genericMachinesFor(exerciseId).some(g => CABLE_BASES.has(g.id));
 export const cableMachine = m => CABLE_BASES.has(m?.generic ? m.id : m?.baseId || inferBaseId(m || {}) || '');
+/* 이 종목에 쓸 수 있는 머신인지(5.13.29 프론트 로우 머신은 '프론트 로우' 종목 전용, 케이블 종목이면 케이블 기구 모두) */
+function fitsFor(exerciseId){
+ const gens = exerciseId ? new Set(genericMachinesFor(exerciseId).map(g => g.id)) : null, cabEx = !!gens && [...gens].some(g => CABLE_BASES.has(g));
+ return m => !exerciseId || (ownExerciseOf(m) ? ownExerciseOf(m)===exerciseId : OWN_EX.has(exerciseId) && !m.generic ? false : m.generic ? gens.has(m.id) : m.baseId ? gens.has(m.baseId) || (CABLE_BASES.has(m.baseId) && cabEx) || m.exerciseId===exerciseId : (!m.exerciseId || m.exerciseId===exerciseId));
+}
+/* 5.18.16 대표님(목업 확정): 머신 창 안에서 제조사·모델을 찾아 이 헬스장에 바로 추가 — 이 종목에 맞는 제조사 모델만(도감 전체를 받아 둠) */
+export function brandModelsFor(shared = {}, exerciseId = '', q = '', skip = new Set()){
+ wantBrands();
+ const fits = fitsFor(exerciseId), seen = new Set(), words = String(q).toLocaleLowerCase('ko').split(/\s+/).filter(Boolean);
+ const hay = m => [m.makerLabel, m.manufacturer, m.modelLabel, m.model, m.line, m.name].filter(Boolean).join(' ').toLocaleLowerCase('ko');
+ return [...BUILTIN_BRANDS, ...(shared.machineModels||[])].filter(m => { if(!m?.id || seen.has(m.id) || skip.has(m.id)) return false; seen.add(m.id); return fits(m) && words.every(w => hay(m).includes(w)); }).slice(0, 20);
+}
 export function brandMachinesAt(shared={}, gymName='', exerciseId='', gymKey=''){
  const models = new Map([...GENERIC_MACHINES.map(g => [g.id, {...g, generic:true}]), ...BUILTIN_BRANDS.map(b => [b.id, b]), ...(shared.machineModels||[]).map(m => [m.id, m])]);
  if((shared.gymMachines||[]).some(g => !g.removed && String(g.modelId||'').startsWith('bm:') && !models.has(g.modelId))) wantBrands();
- const gens = exerciseId ? new Set(genericMachinesFor(exerciseId).map(g => g.id)) : null, cabEx = !!gens && [...gens].some(g => CABLE_BASES.has(g));
- /* 5.13.29 대표님: 프론트 로우 머신은 '프론트 로우' 종목 전용(다른 로우 머신과 섞지 않음) */
- const fits = m => !exerciseId || (ownExerciseOf(m) ? ownExerciseOf(m)===exerciseId : OWN_EX.has(exerciseId) && !m.generic ? false : m.generic ? gens.has(m.id) : m.baseId ? gens.has(m.baseId) || (CABLE_BASES.has(m.baseId) && cabEx) || m.exerciseId===exerciseId : (!m.exerciseId || m.exerciseId===exerciseId));
+ const fits = fitsFor(exerciseId);
  // 헬스장에서 고른 방식(spec: 무게 방식·움직임·무게 표시)을 모델 기본값 위에 덮는다
  return (shared.gymMachines||[]).filter(g => !g.removed && (gymKey && g.gymKey ? g.gymKey===gymKey : g.gymName===gymName)).map(g => { const m = models.get(g.modelId), sp = safeGymSpec(g.spec); return m && {...m, ...(sp?.load?{load:sp.load}:{}), ...(sp?.sided?{sided:sp.sided}:{}), ...(sp?.unit?{unit:sp.unit}:{}), ...(sp?.levelFirst!=null?{levelFirst:sp.levelFirst}:{}), ...(sp?.levelStep!=null?{levelStep:sp.levelStep}:{}), gymSpec:sp}; }).filter(m => m && fits(m)).map(m => ({...m, brand:!m.generic, atGym:true}));
 }

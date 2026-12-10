@@ -4224,3 +4224,11 @@ main.open-ui .nutrition-summary-v2 .home-stat.home-diet{padding:14px 0!important
 .di{display:grid;gap:12px}.di-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .di-row{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff14}
 .di-btns{display:flex;gap:4px}
+/* 5.18.16 머신 창 안에서 헬스장에 머신 추가 */
+.q-madd-q{position:relative;margin:8px 0 12px}
+.q-madd-q input{width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:#ffffff0d;color:var(--text);font-size:16px}
+.q-madd-q small{position:absolute;right:12px;top:50%;transform:translateY(-50%);padding:2px 8px;border-radius:99px;background:#7ee0d322;color:#7ee0d3;font-size:12px}
+.q-madd-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 10px 8px 14px;border-radius:14px;border:1px solid var(--line);background:#ffffff08}
+.q-madd-row>span{flex:1;min-width:0;display:flex;flex-direction:column;word-break:keep-all}
+.q-madd-row small{color:var(--muted);font-size:12px}
+.q-madd-row .button{min-height:40px;flex:none}
