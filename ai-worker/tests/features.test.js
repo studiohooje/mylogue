@@ -189,7 +189,7 @@ test('답 길이 상한: 기능별 최대 출력 토큰을 모델 호출에 넘�
  resetKeyCache(); const s = setup({plan: 'plus'}); const tok = await token();
  await route(await post('converse', say('점심'), tok), s.deps);
  await route(await post('chat', {question: '단백질?'}, tok), s.deps);
- assert.equal(s.calls[0].opts.maxTokens, 1500);
+ assert.equal(s.calls[0].opts.maxTokens, 4000);
  assert.equal(s.calls[1].opts.maxTokens, 800);
 });
 

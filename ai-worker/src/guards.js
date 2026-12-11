@@ -119,4 +119,4 @@ export async function settleCost(db, {uid, day, month, admin}, estimateWon, mode
 }
 
 // 기능별 답 길이 상한(출력 토큰이 비용의 큰 몫). 기록 코드·짧은 답에 충분한 정도.
-export const MAX_OUTPUT_TOKENS = Object.freeze({parse: 1500, photo: 1500, converse: 1500, chat: 800, recipe: 1500, review: 1800});
+export const MAX_OUTPUT_TOKENS = Object.freeze({parse: 1500, photo: 1500, converse: 4000 /* 5.18.22 대표님 실사용: 육회 사진 1장에 나눔·선택지까지 넣으니 1500에서 끊김 */, chat: 800, recipe: 1500, review: 1800});
