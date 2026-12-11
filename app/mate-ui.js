@@ -413,6 +413,8 @@ export function foodPrompt(f){
   const parts = [`[메이트 가져오기] ${ymd(at)} ${hmOf(at)}에 먹은 거예요(사진 찍은 시각).${k > 1 ? ` 사진 ${k}장은 같은 자리예요. 겹쳐 보이는 음식은 한 번만 적어 주세요.` : ''}`];
   parts.push(n > 1 ? `이 상을 ${n}명이서 나눠 먹었어요. 나눈 음식은 ${n}분의 1로 내 몫만 적고 share:${n}을 붙여 주세요.` : '혼자 다 먹었어요.');
   if(String(f.extra || '').trim()) parts.push(`사진에 없는 것: ${String(f.extra).trim().slice(0, 200)}.`);
+  /* 5.18.22 대표님: '난 3조각 먹었다'처럼 내가 먹은 양을 알면 나누기보다 그 말을 따른다 */
+  if(String(f.memo || '').trim()) parts.push(`참고(이 말이 사람 수 나누기보다 우선): ${String(f.memo).trim().slice(0, 300)}.`);
   if(f.drink === '안 마심') parts.push('나는 술·음료를 안 마셨어요.');
   else if(f.drink) parts.push(`내가 마신 술·음료: ${f.drink} ${f.cups || 1}잔(나누지 않음).`);
   else parts.push('술·음료는 적지 말아 주세요.');
@@ -424,9 +426,10 @@ function foodSheet(){
   const chip = (attr, v, on, label = v) => `<button type="button" class="button ${on ? '' : 'secondary'}" ${attr}="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
   const cands = f.cands || [f.post], th = p => { const on = (f.picks || []).includes(p.id); return `<button type="button" class="mate-fth${on ? ' on' : ''}" data-mate-fpick="${esc(p.id)}" aria-pressed="${on}"><img alt="${esc(p.who)} ${esc(hmOf(p.takenAt || p.createdAt))} 사진" data-mate-key="${esc(p.photoKey)}"><span>${esc(p.who)} ${esc(hmOf(p.takenAt || p.createdAt))}</span><i aria-hidden="true">${on ? '✓' : ''}</i></button>`; };
   return `<div class="mate-ov" data-mate-ovclose><div class="mate-sheet mate-food" role="dialog" aria-label="식단으로 가져오기"><div class="mate-sh"><b>식단으로 가져오기</b><button type="button" class="mate-ib" data-mate-foodclose aria-label="닫기">✕</button></div>
-  <div class="mate-fq"><b>${cands.length > 1 ? '같이 보낼 사진' : '사진'} <button type="button" class="mate-i" data-mate-finfo="photo" aria-label="설명">ⓘ</button></b>${f.info === 'photo' ? '<p class="hint">이 방에서 앞뒤 30분 안에 올라온 사진이에요. 2장까지 골라요. 먹은 시각은 첫 사진 시각이에요.</p>' : ''}<div class="mate-fths">${cands.map(th).join('')}</div></div>
+  <div class="mate-fq"><b>${cands.length > 1 ? '같이 보낼 사진' : '사진'} <button type="button" class="mate-i" data-mate-finfo="photo" aria-label="설명">ⓘ</button></b>${f.info === 'photo' ? '<p class="hint">이 방에서 앞뒤 30분 안에 올라온 사진이에요. 5장까지 골라요. 먹은 시각은 첫 사진 시각이에요.</p>' : ''}<div class="mate-fths">${cands.map(th).join('')}</div></div>
   <div class="mate-fq"><b>몇 명이서 먹었나요?</b><div class="mate-row">${[1, 2, 3, 4].map(n => chip('data-mate-share-n', n, f.n === n, n === 1 ? '혼자' : `${n}명`)).join('')}<label class="mate-nin">직접<input id="mate-n" inputmode="numeric" maxlength="2" value="${f.n > 4 ? f.n : ''}" aria-label="함께 먹은 사람 수"></label></div></div>
   <div class="mate-fq"><b>사진에 없는 것 <small>선택</small></b><input id="mate-fextra" class="mate-fin" maxlength="200" value="${esc(f.extra || '')}" placeholder="예: 볶음밥 2인분 추가" autocomplete="off"></div>
+  <div class="mate-fq"><b>참고 <small>선택</small></b><textarea id="mate-fmemo" class="mate-fin" rows="2" maxlength="300" placeholder="예: 나는 피자 3조각 먹음, 감자탕 국물은 안 먹음">${esc(f.memo || '')}</textarea></div>
   <div class="mate-fq"><b>내가 마신 술·음료 <button type="button" class="mate-i" data-mate-finfo="drink" aria-label="설명">ⓘ</button></b>${f.info === 'drink' ? '<p class="hint">사진에 보이는 술·음료는 AI가 적지 않아요. 여기서 고른 것만, 나누지 않고 내가 마신 만큼 들어가요.</p>' : ''}<div class="mate-row">${FOOD_DRINKS.map(d => chip('data-mate-fdrink', d, f.drink === d)).join('')}</div>${f.drink && f.drink !== '안 마심' ? `<div class="mate-fstep"><button type="button" data-mate-fcups="-1" aria-label="한 잔 빼기">−</button><span>${f.cups || 1}잔</span><button type="button" data-mate-fcups="1" aria-label="한 잔 더하기">+</button></div>` : ''}</div>
   <div class="mate-fq"><b>남긴 건요?</b><div class="mate-row">${FOOD_LEFT.map(l => chip('data-mate-fleft', l, (f.left || FOOD_LEFT[0]) === l)).join('')}</div></div>
   <button type="button" class="button" data-mate-foodgo ${f.busy || !(f.picks || []).length ? 'disabled' : ''}>${f.busy ? '사진 준비 중…' : 'AI로 한 번에 정리'}</button></div></div>`;
@@ -486,11 +489,12 @@ function go(view){
   if(view === 'room'){ s.view = 'room'; s.confirmLeave = false; $f.render(); fillPhotos(); scrollFeedEnd(); return; }
   s.view = view; $f.render();
 }
+/* 5.18.22 대표님: 사진 5장까지 — 긴 변 1600px로 줄여 보낸다(AI도 그 이상은 줄여서 봄, 보내는 크기·시간·원가 줄임) */
 async function jpegData(blob){
   const url = URL.createObjectURL(blob);
   try{
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error('사진을 읽지 못했어요.')); i.src = url; });
-    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0);
+    const c = document.createElement('canvas'), z = Math.min(1, 1600 / Math.max(img.width, img.height)); c.width = Math.round(img.width * z); c.height = Math.round(img.height * z); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     const t = document.createElement('canvas'), k = Math.min(1, 320 / Math.max(img.width, img.height)); t.width = Math.round(img.width * k); t.height = Math.round(img.height * k); t.getContext('2d').drawImage(img, 0, 0, t.width, t.height);
     return {data: c.toDataURL('image/jpeg', 0.85).split(',')[1], thumb: t.toDataURL('image/jpeg', 0.7)};
   } finally { URL.revokeObjectURL(url); }
@@ -499,8 +503,8 @@ function openFood(post, roomName = '', roomId = ''){
   const s = st(), at = post.takenAt || post.createdAt, when = `${dayOf(at)} ${hmOf(at)}`, r = roomById(roomId);
   const who = p => p.uid === me() ? '나' : (r?.memberNames?.[p.uid] || '메이트');
   /* 같은 방에서 앞뒤 30분 안의 음식 사진(친구 사진 포함, 이미 방에서 보이는 사진) */
-  const near = (s.posts[roomId] || []).filter(p => p.id !== post.id && p.kind === 'photo' && p.photoKind !== 'scale' && p.photoKey && Math.abs((p.takenAt || p.createdAt) - at) <= 30 * 60000).sort((a, b) => (a.takenAt || a.createdAt) - (b.takenAt || b.createdAt)).slice(0, 5);
-  s.food = {post, n: 1, when, at, room: roomName, cands: [post, ...near].map(p => ({...p, who: who(p)})), picks: [post.id], extra: '', drink: '', cups: 1, left: ''}; $f.render(); fillPhotos();
+  const near = (s.posts[roomId] || []).filter(p => p.id !== post.id && p.kind === 'photo' && p.photoKind !== 'scale' && p.photoKey && Math.abs((p.takenAt || p.createdAt) - at) <= 30 * 60000).sort((a, b) => (a.takenAt || a.createdAt) - (b.takenAt || b.createdAt)).slice(0, 8);
+  s.food = {post, n: 1, when, at, room: roomName, cands: [post, ...near].map(p => ({...p, who: who(p)})), picks: [post.id], extra: '', memo: '', drink: '', cups: 1, left: ''}; $f.render(); fillPhotos();
 }
 // 식사 기록 쪽에서 부르는 '메이트로그에서 가져오기'
 export async function openMatePicker(){
@@ -622,7 +626,7 @@ export async function mateClick(t){
     }catch(e){ $f.toast(e.message); }
     return true;
   }
-  const fkeep = () => { const e = document.getElementById('mate-fextra'); if(e && s.food) s.food.extra = e.value; };
+  const fkeep = () => { const e = document.getElementById('mate-fextra'), m = document.getElementById('mate-fmemo'); if(e && s.food) s.food.extra = e.value; if(m && s.food) s.food.memo = m.value; };
   if(d.mateTo){ const c = s.cap, i = c.to.indexOf(d.mateTo); i < 0 ? c.to.push(d.mateTo) : c.to.splice(i, 1); $f.render(); return true; }
   if(d.mateRetake !== undefined){ const c = s.cap; if(!c || s.busy) return true; URL.revokeObjectURL(c.url); s.cap = null; s.quick = !!c.quick; if(c.quick && c.to[0]) s.roomId = c.to[0]; s.view = 'cam'; $f.render(); startCam(); return true; }
   if(d.mateCapcancel !== undefined && s.cap?.quick){ URL.revokeObjectURL(s.cap.url); s.cap = null; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
@@ -642,7 +646,7 @@ export async function mateClick(t){
   if(d.matePickph){ const [rid, pid] = d.matePickph.split('|'), p = (s.posts[rid] || []).find(x => x.id === pid); s.picker = null; if(p) openFood(p, roomById(rid)?.name, rid); return true; }
   if(d.matePickclose !== undefined){ s.picker = null; $f.render(); return true; }
   if(d.mateShareN){ fkeep(); s.food.n = Number(d.mateShareN); $f.render(); fillPhotos(); return true; }
-  if(d.mateFpick){ fkeep(); const f = s.food, i = f.picks.indexOf(d.mateFpick); if(i >= 0){ if(f.picks.length > 1) f.picks.splice(i, 1); } else { if(f.picks.length >= 2) f.picks.shift(); f.picks.push(d.mateFpick); } $f.render(); fillPhotos(); return true; }
+  if(d.mateFpick){ fkeep(); const f = s.food, i = f.picks.indexOf(d.mateFpick); if(i >= 0){ if(f.picks.length > 1) f.picks.splice(i, 1); } else { if(f.picks.length >= 5) f.picks.shift(); f.picks.push(d.mateFpick); } $f.render(); fillPhotos(); return true; }
   if(d.mateFdrink){ fkeep(); s.food.drink = s.food.drink === d.mateFdrink ? '' : d.mateFdrink; $f.render(); fillPhotos(); return true; }
   if(d.mateFcups){ fkeep(); s.food.cups = Math.max(1, Math.min(30, (s.food.cups || 1) + Number(d.mateFcups))); $f.render(); fillPhotos(); return true; }
   if(d.mateFleft){ fkeep(); s.food.left = d.mateFleft; $f.render(); fillPhotos(); return true; }

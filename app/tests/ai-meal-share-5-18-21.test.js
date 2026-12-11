@@ -37,6 +37,7 @@ test('가져오기 창이 AI에게 보내는 말: 인원·사진에 없는 것·
   const t = foodPrompt({n: 4, at, picks: ['a', 'b'], extra: '볶음밥 2인분 추가', drink: '소주', cups: 5, left: '반쯤 남김'});
   for (const re of [/\[메이트 가져오기\]/, /21:12/, /사진 2장은 같은 자리/, /4명이서/, /share:4/, /볶음밥 2인분 추가/, /소주 5잔\(나누지 않음\)/, /절반쯤 남겼/]) assert.match(t, re);
   assert.match(foodPrompt({n: 1, at, picks: ['a'], drink: ''}), /술·음료는 적지 말아/);
+  assert.match(foodPrompt({n: 3, at, picks: ['a'], memo: '나는 피자 3조각 먹음'}), /참고\(이 말이 사람 수 나누기보다 우선\): 나는 피자 3조각 먹음/);
   assert.match(foodPrompt({n: 1, at, picks: ['a'], drink: '안 마심'}), /안 마셨어요/);
 });
 test('식사 1건 = 1회: 사진을 보내면 새 식사, 고쳐 말하기는 같은 식사, 질문 글은 식사에 넣지 않는다', async () => {

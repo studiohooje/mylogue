@@ -5,7 +5,7 @@
 import {AI_PROMPT} from '../../app/ai-prompt.js';
 import {ADMIN_UIDS, ADMIN_EMAILS} from '../../app/admin.js';
 
-export const LIMITS = Object.freeze({textChars:2000, contextChars:6000, images:2, imageBytes:1_500_000});
+export const LIMITS = Object.freeze({textChars:2000, contextChars:6000, images:5 /* 5.18.22 대표님: 같은 자리 사진 5장까지 */, imageBytes:1_500_000});
 const IMAGE_TYPES = new Set(['image/jpeg','image/png','image/webp']);
 
 export class HttpError extends Error { constructor(status, message){ super(message); this.status = status; } }

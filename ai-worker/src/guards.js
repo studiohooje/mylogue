@@ -9,7 +9,7 @@
 import {HttpError} from './handler.js';
 
 export const GUARD_DEFAULTS = Object.freeze({
-  MAX_BODY_BYTES: 4_500_000, // 사진 2장(각 1.5MB → base64 약 2MB) + 글
+  MAX_BODY_BYTES: 10_500_000, // 사진 5장(각 1.5MB → base64 약 2MB) + 글
   RATE_PER_MIN: 6, RATE_PER_HOUR: 60, // 일반 계정
   ADMIN_RATE_PER_MIN: 15, ADMIN_RATE_PER_HOUR: 200, // 운영자(시험이 많지만 루프는 막는다)
   DUP_WINDOW_SEC: 20,
@@ -32,12 +32,12 @@ export function assertEnabled(env) { if (!aiEnabled(env)) throw new HttpError(50
 
 export function assertBodySize(request, env) {
   const max = num(env, 'MAX_BODY_BYTES'), len = Number(request.headers.get('content-length') || 0);
-  if (len > max) throw new HttpError(413, '보내는 내용이 너무 커요. 사진은 2장까지, 작게 줄여서 보내 주세요.');
+  if (len > max) throw new HttpError(413, '보내는 내용이 너무 커요. 사진은 5장까지, 작게 줄여서 보내 주세요.');
 }
 // content-length가 없거나 거짓이어도 읽은 뒤 다시 잰다
 export async function readJsonLimited(request, env) {
   const max = num(env, 'MAX_BODY_BYTES'), text = await request.text();
-  if (text.length > max) throw new HttpError(413, '보내는 내용이 너무 커요. 사진은 2장까지, 작게 줄여서 보내 주세요.');
+  if (text.length > max) throw new HttpError(413, '보내는 내용이 너무 커요. 사진은 5장까지, 작게 줄여서 보내 주세요.');
   try { return JSON.parse(text); } catch { throw new HttpError(400, '요청 형식이 올바르지 않아요.'); }
 }
 
