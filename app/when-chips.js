@@ -1,3 +1,4 @@
+import {dayOf} from './day-reset.js';
 // 4.0.0 날짜·시각 빠른 입력 → 4.2.0 '언제' 칸 통일(대표님 승인 제안 2).
 // 기록 창(.sheet) 안의 날짜·시각 입력을 한 블록으로 묶는다: 위 줄 = 날짜 칸 + 시각 칸(무엇인지 작게 표시), 아래 = 자주 쓰는 버튼,
 // (4.4.2 쓰이지 않던 15분 단위 표 제거) 입력 칸 자체는 그대로 두므로 저장 로직은 바뀌지 않는다(값을 바꾸면 input·change 이벤트를 보낸다).
@@ -98,12 +99,12 @@ function bindCaptions(){
 }
 
 function read(input){
- if(input.type==='date') return new Date(`${input.value || ymd(new Date())}T12:00:00`);
+ if(input.type==='date') return new Date(`${input.value || dayOf()}T12:00:00`);
  if(input.type==='time'){ const d = new Date(); const [h, m] = (input.value || hm(d)).split(':').map(Number); d.setHours(h, m, 0, 0); return d; }
  const v = input.value ? new Date(input.value) : new Date(); return Number.isNaN(v.getTime()) ? new Date() : v;
 }
 // 4.4.2 점검 A-12: 시각만 있는 칸에서 자정을 넘기면 같은 '언제' 블록의 날짜 칸도 하루 옮긴다.
-function shiftDate(input, days){ if(!days || input.type!=='time') return; const di = input.closest?.('.when-block')?.querySelector('input[type="date"]'); if(!di) return; const d = new Date(`${di.value || ymd(new Date())}T12:00:00`); d.setDate(d.getDate() + days); write(di, d); }
+function shiftDate(input, days){ if(!days || input.type!=='time') return; const di = input.closest?.('.when-block')?.querySelector('input[type="date"]'); if(!di) return; const d = new Date(`${di.value || dayOf()}T12:00:00`); d.setDate(d.getDate() + days); write(di, d); }
 function write(input, d){
  // 5.13.59 F-03: 칸에 step(초)이 있으면 그 단위로 맞춘다(10분 칸에 17:02가 들어가 '예약'이 먹통이던 것)
  const st = Number(input.step); if(input.type!=='date' && st >= 60){ const u = st / 60; d = new Date(d); d.setMinutes(Math.round(d.getMinutes() / u) * u, 0, 0); }

@@ -1,3 +1,4 @@
+import {dayOf} from './day-reset.js';
 // 5.1.0 실시간 운동 세션(대표님 헬스장 실사용 점검)
 // - 세션은 '오늘 운동 마무리하기(예전 운동 끝내기) → 정리 → 기록 완료'로만 끝난다. ×는 '잠시 나가기'(경고 없음).
 // - 진행 중 세션은 이 기기에 저장해 다른 앱·새로고침·창 닫기에도 그대로 이어진다(입력하던 숫자까지).
@@ -20,7 +21,7 @@ export const liveStart=s=>(s.sets||[]).map(x=>x.completedAt).filter(Boolean).sor
 export const liveLast=s=>(s.sets||[]).map(x=>x.completedAt).filter(Boolean).sort().at(-1)||'';
 const minsSince=(t,now=Date.now())=>{const d=new Date(t);return Number.isFinite(d.getTime())?Math.floor((now-d.getTime())/60000):0};
 // 머리글: 세션이 시작되면(세트 1개 이상) '운동 중'. 5.4.9 대표님(목업 C안): 머리글 아래 넓은 '오늘 운동 마무리하기'(이번 세트가 아니라 오늘 운동 전체를 끝냄)
-const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const todayStr=()=>dayOf(); // 5.18.23 새벽(리셋 전)은 아직 어제
 /* 5.13.69 출시 검사: 지난 날짜를 뒤늦게 적을 때 '운동 중'·'1440분 지났어요'가 떴다 — 지난 날짜는 '○/○ 운동 입력' */
 const pastDay=s=>s?.date&&s.date<todayStr();
 export function liveHeadHTML(s){const n=(s.sets||[]).filter(x=>x.exercise?.kind!=='cardio').length,st=liveStart(s);if(pastDay(s))return `<div class="sheet-head live-head"><div class="live-status past"><h2>${Number(s.date.slice(5,7))}/${Number(s.date.slice(8,10))} 운동 입력<small>${n?`${n}세트 · `:''}자동 저장 중</small></h2></div><button class="close live-close" id="close" aria-label="잠시 나가기(이어서 할 수 있어요)">×<small>잠시 나가기</small></button></div><button type="button" class="live-end-bar" id="q-end"><span aria-hidden="true">🏁</span><b>이 운동 마무리하기</b></button>`;/* 5.13.44 전수검사(운동 중14): 유산소는 '세트'로 세지 않음 */return `<div class="sheet-head live-head"><div class="live-status"><i aria-hidden="true"></i><h2>운동 중<small>${st?`${esc(hm(st))}부터 · `:''}${n?`${n}세트 · `:''}자동 저장 중</small></h2></div><button class="close live-close" id="close" aria-label="잠시 나가기(이어서 할 수 있어요)">×<small>잠시 나가기</small></button></div><button type="button" class="live-end-bar" id="q-end"><span aria-hidden="true">🏁</span><b>오늘 운동 마무리하기</b></button>`}

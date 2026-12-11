@@ -1,3 +1,4 @@
+import {atOf} from './day-reset.js';
 // 3.4.0 나에게 맞춘 마이로그: 시작 문답으로 기본값을 정하고, 설정 '나의 기록 방식'에서 언제든 바꾼다.
 // 저장 위치: db.settings.preferences (백업·동기화에 함께 포함). 데이터 기록 형식은 바꾸지 않는다.
 // 계획: docs/plans/2026-11-20_맞춤시작_준비.md, 목업: mockups/onboarding-modes/index.html
@@ -246,7 +247,7 @@ export function simpleMealRecord(form, nowIso=new Date().toISOString()){
  const slot = v('slot')||'식사', name = v('name').trim() || slot, date = v('date'), time = v('time')||'12:00';
  const kcal = v('calories')==='' ? null : Number(v('calories'));
  if(kcal!==null && (!Number.isFinite(kcal)||kcal<0)) throw Error('열량을 확인해 주세요.');
- const at = new Date(`${date}T${time}:00`);
+ const at = atOf(date, time);
  return cleanMeal({date, slot, name, servingQty:1, servingUnit:'끼', calories:kcal, mealGroupId:uid(), loggedAt:Number.isNaN(at.getTime())?nowIso:at.toISOString(), source:'manual-simple', note:kcal===null?'':'대략 열량(간단히 입력)', createdAt:nowIso, updatedAt:nowIso});
 }
 

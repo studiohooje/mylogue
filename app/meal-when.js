@@ -3,34 +3,36 @@
 // 이 파일은 app.js를 import하지 않는다.
 import {PG_ICON} from './page-more.js';
 import {scopedKey, onStorageScopeChange} from './storage-scope.js';
+import {dayOf, dayMin, nowDayMin, resetHourNow} from './day-reset.js';
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-export const todayStr = (now = new Date()) => ymd(now);
+/* 5.18.23 하루가 바뀌는 시각 전(새벽)은 아직 어제. 분 비교도 그 하루 기준(00:44 → 24:44) */
+export const todayStr = (now = new Date()) => dayOf(now);
 export const nowHM = (now = new Date()) => `${pad(now.getHours())}:${pad(now.getMinutes())}`;
 export const addDays = (date, n) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + n); return ymd(d); };
 const toMin = hm => { const [h, m] = String(hm || '0:0').split(':').map(Number); return (h || 0)*60 + (m || 0); };
-const toHM = m => `${pad(Math.floor(m/60))}:${pad(m%60)}`;
+const toHM = m => `${pad(Math.floor((m % 1440)/60))}:${pad(m%60)}`;
 // 시각을 분만큼 옮긴다(자정을 넘으면 날짜도)
 export function shiftWhen(date, time, mins){
- let t = toMin(time) + mins, d = date;
- while (t < 0) { t += 1440; d = addDays(d, -1); }
- while (t >= 1440) { t -= 1440; d = addDays(d, 1); }
+ const base = resetHourNow()*60; let t = dayMin(time) + mins, d = date; // 날짜는 자정 말고 하루가 바뀌는 시각에서 넘어간다
+ while (t < base) { t += 1440; d = addDays(d, -1); }
+ while (t >= base + 1440) { t -= 1440; d = addDays(d, 1); }
  return {date: d, time: toHM(t)};
 }
 export const MEAL_HOURS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
 // 고를 수 있는 시각 칩: 오늘이면 전에 먹은 것은 지금 이전, 미리는 지금 이후만
 export function hourChips(mode, date, now = new Date()){
- const today = todayStr(now), cur = now.getHours()*60 + now.getMinutes();
+ const today = todayStr(now), cur = nowDayMin(now);
  /* 2026-11-28 대표님: 13시에 13:30 예정을 넣고 싶음 → 미리는 지금 시도 남은 10분 칸(13:10~13:50)이 있으면 보인다 */return MEAL_HOURS.map(h => h*60).filter(m => date !== today || (mode === 'plan' ? m + 50 > cur : m <= cur)).map(toHM);
 }
 // 처음 고를 때 기본 시각
 export function applyWhen(s, mode, now = new Date()){
- const today = todayStr(now), hm = nowHM(now), cur = now.getHours()*60 + now.getMinutes();
+ const today = todayStr(now), hm = nowHM(now), cur = nowDayMin(now);
  s.when = mode; s.hourOpen = null;
  if (mode === 'now') { s.date = today; s.time = hm; }
  else if (mode === 'past') { s.date = s.date && s.date < today ? s.date : today; s.time = s.date < today ? '12:00' : toHM(Math.max(0, Math.floor(cur/60)*60 - 60)); }
  else if (mode === 'plan' && s.date && s.date > today) { /* 앞날을 보고 있었으면 그 날 그대로 */ if (!s.time) s.time = '12:00'; }
- else if (mode === 'plan') { const next = Math.floor(cur/60)*60 + 60; if (next >= 1440) { s.date = addDays(today, 1); s.time = '08:00'; } else { s.date = today; s.time = toHM(next); } }
+ else if (mode === 'plan') { const next = Math.floor(cur/60)*60 + 60; if (next >= resetHourNow()*60 + 1440) { s.date = addDays(today, 1); s.time = '08:00'; } else { s.date = today; s.time = toHM(next); } }
  return s;
 }
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -73,8 +75,8 @@ export function mealWhenBarHTML(s, now = new Date()){
   const days = s.when === 'past' ? [[today, '오늘'], [addDays(today, -1), '어제'], [addDays(today, -2), '그제']] : [[today, '오늘'], [addDays(today, 1), '내일'], [addDays(today, 2), '모레']];
   /* 5.13.38 고른 날이 세 칸 밖(예: 나흘 뒤·지난주)이면 그 날 칸도 함께 — 다른 날을 눌러도 돌아올 수 있게 */if (s.date && !days.some(([d]) => d === s.date)) (s.date < days[0][0] === (s.when === 'past') ? days.push([s.date, md(s.date)]) : days.unshift([s.date, md(s.date)]));
   const hours = s.when === 'past' ? hourChips(s.when, s.date, now).reverse() : hourChips(s.when, s.date, now); // 전에 먹은 것은 가까운 시각부터
-  const cur = now.getHours()*60 + now.getMinutes(), isToday = s.date === today;
-  const minuteOk = t => !isToday || (s.when === 'plan' ? toMin(t) > cur : toMin(t) <= cur);
+  const cur = nowDayMin(now), isToday = s.date === today;
+  const minuteOk = t => !isToday || (s.when === 'plan' ? dayMin(t) > cur : dayMin(t) <= cur);
   rows = `<div class="chip-row">${days.map(([d, l]) => chip('data-q-when-date', d, l, s.date === d)).join('')}</div>${hourMinuteChipsHTML({hours, time: s.time, openHour: s.hourOpen ?? null, minuteOk, emptyHint: '고를 수 있는 시각이 없어요. 날짜를 바꾸거나 오른쪽 칸에 직접 적어 주세요.'})}${s.when === 'plan' ? '<p class="hint q-plan-note">예정으로 저장돼요. 하루 칼로리·탄단지에 \'예정 포함\'으로 미리 더해 볼 수 있고, 먹은 뒤 \'먹었어요\'를 누르면 확정돼요.</p>' : ''}`;
  }
  return `<section class="q-plan q-when-bar"><div class="q-live-line"><span class="q-live-badge ${s.when === 'now' ? 'live' : ''}">${s.when === 'now' ? '● ' : ''}${esc(title)}</span>${s.when === 'fixed' ? '' : '<button type="button" class="text-button" data-q-when-reset>입력 방식 바꾸기</button>'}</div>${s.when === 'now' ? '' : `<p class="q-when-at">${esc(dateLabel)} ${esc(hm12(s.time || '12:00'))}</p>`}${rows}</section>`;
@@ -85,15 +87,15 @@ export function toggleHour(s, hour, now = new Date()){
  const h = Number(hour);
  if (s.hourOpen === h) { s.hourOpen = null; return s; }
  s.hourOpen = h; s.time = `${pad(h)}:00`;
- /* 미리 고르는데 오늘 지금 시면 정각은 지났으니 다음 10분 칸으로 */const cur = now.getHours()*60 + now.getMinutes();
+ /* 미리 고르는데 오늘 지금 시면 정각은 지났으니 다음 10분 칸으로 */const cur = nowDayMin(now);
  if (s.when === 'plan' && s.date === todayStr(now) && h*60 <= cur) s.time = toHM(Math.min(h*60 + 50, (Math.floor(cur/10) + 1)*10));
  return s;
 }
 // 5.13.38 출시 검토 D: 날짜 칩을 바꿨을 때 시각이 그 방식에 맞지 않으면 고친다 — 미리(예정)인데 오늘 이미 지난 시각, 전에 먹은 것인데 오늘 아직 안 온 시각
 export function fitTimeToDate(s, now = new Date()){
  if (s.date !== todayStr(now) || !s.time) return s;
- const cur = now.getHours()*60 + now.getMinutes(), t = toMin(s.time);
- if (s.when === 'plan' && t <= cur) { const n = (Math.floor(cur/10) + 1)*10; if (n < 1440) s.time = toHM(n); else { s.date = addDays(s.date, 1); s.time = '08:00'; } }
+ const cur = nowDayMin(now), t = dayMin(s.time);
+ if (s.when === 'plan' && t <= cur) { const n = (Math.floor(cur/10) + 1)*10; if (n < resetHourNow()*60 + 1440) s.time = toHM(n); else { s.date = addDays(s.date, 1); s.time = '08:00'; } }
  else if (s.when === 'past' && t > cur) s.time = toHM(Math.floor(cur/10)*10);
  return s;
 }

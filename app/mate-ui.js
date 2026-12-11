@@ -163,6 +163,11 @@ let stickTill = 0, stickGo = null; /* 5.16.0 붙들 자리: 맨 아래 또는 '�
 const feedEnd = () => { const f = document.querySelector('.mate-feed'); if(!f || !f.offsetParent) return; /* 5.16.2 대시보드 탭(대화는 숨김)에서 화면이 맨 아래로 끌려갔다 */ for(let e = f; e; e = e.parentElement){ if(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) e.scrollTop = e.scrollHeight; } const se = document.scrollingElement; if(se) se.scrollTop = se.scrollHeight; };
 globalThis.addEventListener?.('wheel', () => { stickTill = 0; }, {passive: true});
 globalThis.addEventListener?.('touchmove', () => { stickTill = 0; }, {passive: true});
+/* 5.18.22 대표님: 아래쪽 사진을 '식단으로 가져오기' 하고 돌아오면 위로 올라가 있었다(창이 떠 있는 동안 다시 그려지며 사진 높이가 잠깐 0 → 맨 위로).
+   가져오기를 열 때 자리를 기억했다가, 창이 다 닫히고 대화가 다시 보이면 그 자리로(사진이 늦게 떠도 4초 동안 붙듦) */
+let keepY = null;
+const feedScroller = () => { const f = document.querySelector('.mate-feed'); for(let e = f?.parentElement; e; e = e.parentElement){ if(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; } return document.scrollingElement; };
+function backToSpot(){ if(keepY == null || $s.modal || st().food || !document.querySelector('.mate-feed')?.offsetParent) return; const y = keepY; keepY = null; stickGo = () => { const e = feedScroller(); if(e) e.scrollTop = y; }; stickTill = Date.now() + 4000; stickGo(); }
 function scrollFeedEnd(){ stickGo = feedEnd; stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(feedEnd); globalThis.setTimeout?.(feedEnd, 60); }
 /* 5.13.42 대표님: 방을 열면 마지막으로 본 곳('여기까지 봤어요')에서, 아래 ↓ 버튼으로 가장 최근까지 */
 function scrollFeedSeen(){ const go = () => { const m = document.querySelector('.mate-seen'); if(m) m.scrollIntoView({block: 'start'}); else feedEnd(); endBtn(); }; if(!document.querySelector?.('.mate-seen')) return scrollFeedEnd(); /* 5.16.0 대표님: 대화창이 아무 중간에서 열림 — 본 곳으로 한 번만 내려가고, 위쪽 사진이 늦게 뜨면 밀려났다 → 6초 동안 그 자리를 붙든다(손으로 움직이면 멈춤) */stickGo = go; stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(go); globalThis.setTimeout?.(go, 60); }
@@ -171,6 +176,7 @@ globalThis.addEventListener?.('scroll', () => globalThis.requestAnimationFrame?.
 // 사진은 받아서 blob 주소로(로그인 토큰이 필요). 한 번 받은 사진은 이 실행 동안 다시 받지 않는다.
 export function fillPhotos(){
   globalThis.requestAnimationFrame?.(() => {
+    backToSpot();
     for(const img of document.querySelectorAll('img[data-mate-key]')){
       if(img.dataset.loaded) continue; img.dataset.loaded = '1';
       img.addEventListener('load', () => { if(Date.now() < stickTill) (stickGo || feedEnd)(); }, {once: true});
@@ -504,6 +510,7 @@ function openFood(post, roomName = '', roomId = ''){
   const who = p => p.uid === me() ? '나' : (r?.memberNames?.[p.uid] || '메이트');
   /* 같은 방에서 앞뒤 30분 안의 음식 사진(친구 사진 포함, 이미 방에서 보이는 사진) */
   const near = (s.posts[roomId] || []).filter(p => p.id !== post.id && p.kind === 'photo' && p.photoKind !== 'scale' && p.photoKey && Math.abs((p.takenAt || p.createdAt) - at) <= 30 * 60000).sort((a, b) => (a.takenAt || a.createdAt) - (b.takenAt || b.createdAt)).slice(0, 8);
+  keepY = feedScroller()?.scrollTop ?? null;
   s.food = {post, n: 1, when, at, room: roomName, cands: [post, ...near].map(p => ({...p, who: who(p)})), picks: [post.id], extra: '', memo: '', drink: '', cups: 1, left: ''}; $f.render(); fillPhotos();
 }
 // 식사 기록 쪽에서 부르는 '메이트로그에서 가져오기'

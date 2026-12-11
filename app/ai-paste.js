@@ -1,3 +1,4 @@
+import {dayOf, atOf} from './day-reset.js';
 import {scanHTML} from './scan-fx.js';
 // 3.16.0 AI 입력(붙여넣기): ChatGPT·Gemini·Claude 등 어떤 AI든 아래 지시문을 한 번 주면, 말로 한 기록을 '마이로그 코드'로 답한다.
 // 사용자는 그 답을 복사(또는 Android 공유)해 마이로그 'AI 입력'에 붙여넣고, 초안은 AI 검토함으로 간다(확정은 사람이).
@@ -10,7 +11,9 @@ import {GENERIC_MACHINES, BUILTIN_BRANDS, wantBrands} from './machines-catalog.j
 import {AI_PROMPT} from './ai-prompt.js';
 export {AI_PROMPT};
 
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+/* 5.18.23 대표님: 하루가 바뀌는 시각(기본 새벽 4시) 전은 전날. AI는 실제 달력 날짜·시각을 쓰고, 앱이 그 시각이 속한 날로 바꾼다 */
+const today = () => dayOf();
+const whenOf = (r, time) => { const at = dateOk(r.date) && time ? new Date(`${r.date}T${time}:00`) : atOf(dateOk(r.date) ? r.date : today(), time || '12:00'); return {at, date: dateOk(r.date) && !time ? r.date : dayOf(at) || today()}; };
 const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 // 4.25.0 숫자는 처음 나오는 수 하나만 읽는다. 예전엔 글자를 모두 빼고 숫자를 이어 붙여 "1팩(100g)" → 1100, "300~400" → 300400이 됐다.
 // "1/2"(분수)·"반"·"한/두/세"도 받는다. "한 팩 반" → 1.5.
@@ -86,14 +89,14 @@ function applyMyFood(item, idx){
 function myExerciseIndex(db){ const m = new Map(); for(const w of [...(db?.workouts||[])].sort((a, b) => String(b.date).localeCompare(String(a.date)))) for(const e of w.exercises||[]) if(e.name && e.exerciseId && !m.has(norm(e.name))) m.set(norm(e.name), {name:e.name, id:e.exerciseId, part:e.part, kind:e.kind}); return m; }
 const LEVEL_UNIT = /단계|level|핀|pin|^단$/i;
 function mealDraft(r, said, ctx = {}){
- const date = dateOk(r.date) ? r.date : today(), time = hm(r.time) || nowHM();
+ const time = hm(r.time) || nowHM(), {at, date} = whenOf({...r, date: dateOk(r.date) ? r.date : ''}, hm(r.time) ? time : '');
  const items = (pick(r, 'items', 'foods', '음식') || []).map(it => {
   const est = it.estimate || it.aiEstimate || null;
   const range = k => Array.isArray(est?.[k]) ? est[k].map(num) : [num(est?.[`${k}Min`]), num(est?.[`${k}Max`])];
   const [kMin, kMax] = est ? range('kcal').some(v => v!=null) ? range('kcal') : range('calories') : [null, null];
   const aiEstimate = est ? {estimated:true, caloriesMin:kMin, caloriesMax:kMax, carbsMin:range('carbs')[0], carbsMax:range('carbs')[1], proteinMin:range('protein')[0], proteinMax:range('protein')[1], fatMin:range('fat')[0], fatMax:range('fat')[1], basis:String(est.basis||'AI 추정').slice(0,160)} : null;
   const qRaw = pick(it, 'qty', 'servingQty', 'amount', '양'), unit = String(pick(it, 'unit', 'servingUnit', '단위')||'').trim() || unitFromQty(qRaw) || '회', grams = num(pick(it, 'grams', 'unitGrams', '무게'));
-  const item = {date, slot:String(r.slot||'식사'), loggedAt:new Date(`${date}T${time}:00`).toISOString(), name:String(pick(it, 'name', '이름')||'').trim(), servingQty:num(qRaw)??1, servingUnit:unit, ...(grams>0 && !/^(g|ml|그램|kg)$/i.test(unit) ? {unitGrams:grams} : {}), calories:num(pick(it, 'kcal', 'calories', '칼로리')), carbs:num(pick(it, 'carbs', 'carb', '탄수화물')), protein:num(pick(it, 'protein', '단백질')), fat:num(pick(it, 'fat', '지방'))};
+  const item = {date, slot:String(r.slot||'식사'), loggedAt:(hm(r.time) ? at : atOf(date, time)).toISOString(), name:String(pick(it, 'name', '이름')||'').trim(), servingQty:num(qRaw)??1, servingUnit:unit, ...(grams>0 && !/^(g|ml|그램|kg)$/i.test(unit) ? {unitGrams:grams} : {}), calories:num(pick(it, 'kcal', 'calories', '칼로리')), carbs:num(pick(it, 'carbs', 'carb', '탄수화물')), protein:num(pick(it, 'protein', '단백질')), fat:num(pick(it, 'fat', '지방'))};
   if(aiEstimate) item.aiEstimate = aiEstimate;
   const fixed = applyMyFood(item, ctx.foods);
   cleanMeal(fixed);
@@ -109,7 +112,7 @@ function mealDraft(r, said, ctx = {}){
 }
 
 function workoutDraft(r, ctx = {}){
- const date = dateOk(r.date) ? r.date : today(), time = hm(r.time), gymName = String(r.gym||r.gymName||'');
+ const time = hm(r.time), {date} = whenOf(r, time), gymName = String(r.gym||r.gymName||'');
  const exercises = (pick(r, 'exercises', '운동') || []).map(e => {
   const name = String(pick(e, 'name', '이름')||'').trim(), my = ctx.exercises?.get(norm(name)), known = my ? {name:my.name, id:my.id, part:my.part, kind:my.kind, ...(findExercise(my.name)||resolveExercise(my.name)||{}), name:my.name, id:my.id} : (findExercise(name) || resolveExercise(name));
   const minutes = num(pick(e, 'minutes', 'durationMin', '분')), km = num(pick(e, 'km', 'distanceKm'));
@@ -118,7 +121,7 @@ function workoutDraft(r, ctx = {}){
   if(!Array.isArray(sets)){ const n = Math.max(1, Math.min(20, num(sets)||1)); sets = Array.from({length:n}, () => ({weight:pick(e, 'weight', '무게'), unit:pick(e, 'unit', '단위'), reps:pick(e, 'reps', '횟수'), warm:e.warm, side:e.side})); }
   /* 5.13.23 한글 키(무게·단위·횟수·웜업·방식)도 */sets = sets.map(x => ({...x, weight:pick(x, 'weight', '무게'), unit:pick(x, 'unit', '단위'), reps:pick(x, 'reps', '횟수'), warm:x.warm===true || x.웜업===true, side:pick(x, 'side', '방식')}));
   const machine = matchMachine(pick(e, 'machine', '머신'), known, {db:ctx.db, gym:gymName||ctx.gym});
-  const clean = sets.map(s => { const lb = num(s.lb), kg = num(s.kg), lv = num(pick(s, 'level', 'pin', '단계', '핀')); const u0 = String(s.unit||e.unit||machine?.unit||'kg'); const unit = lv!=null || LEVEL_UNIT.test(u0) ? 'level' : lb!=null ? 'lb' : kg!=null ? 'kg' : (u0.toLowerCase().includes('lb') ? 'lb' : 'kg'); const weight = lv ?? lb ?? kg ?? num(s.weight) ?? 0; return {weight, originalWeight:weight, unit, originalUnit:unit, reps:Math.round(num(s.reps)??0), type:s.warm===true || /웜업|warm/i.test(String(s.type||'')) ? '웜업' : '본세트', .../* 5.13.23 한쪽씩·번갈아 */(sd => sd ? {side:sd} : {})(/^(single|한쪽|한쪽씩|외팔|원암|원레그)$/i.test(String(s.side||e.side||'')) ? 'single' : /^(alt|alternate|번갈아|교대)$/i.test(String(s.side||e.side||'')) ? 'alt' : ''), completed:true, completedAt:time ? new Date(`${date}T${time}:00`).toISOString() : ''}; });
+  const clean = sets.map(s => { const lb = num(s.lb), kg = num(s.kg), lv = num(pick(s, 'level', 'pin', '단계', '핀')); const u0 = String(s.unit||e.unit||machine?.unit||'kg'); const unit = lv!=null || LEVEL_UNIT.test(u0) ? 'level' : lb!=null ? 'lb' : kg!=null ? 'kg' : (u0.toLowerCase().includes('lb') ? 'lb' : 'kg'); const weight = lv ?? lb ?? kg ?? num(s.weight) ?? 0; return {weight, originalWeight:weight, unit, originalUnit:unit, reps:Math.round(num(s.reps)??0), type:s.warm===true || /웜업|warm/i.test(String(s.type||'')) ? '웜업' : '본세트', .../* 5.13.23 한쪽씩·번갈아 */(sd => sd ? {side:sd} : {})(/^(single|한쪽|한쪽씩|외팔|원암|원레그)$/i.test(String(s.side||e.side||'')) ? 'single' : /^(alt|alternate|번갈아|교대)$/i.test(String(s.side||e.side||'')) ? 'alt' : ''), completed:true, completedAt:time ? (dateOk(r.date) ? new Date(`${r.date}T${time}:00`) : atOf(date, time)).toISOString() : ''}; });
   const ex = {name:known?.name||name, exerciseId:known?.id||null, part:known?.part||String(e.part||'기타'), machineId:machine?.id||null, sets:clean};
   if(known?.weightBasis==='per-hand'){ ex.weightBasis = 'per-hand'; ex.handCount = known.handCount||2; }
   if(machine?.sided==='iso'){ ex.weightBasis = 'per-hand'; ex.handCount = 2; }

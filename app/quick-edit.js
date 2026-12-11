@@ -1,3 +1,4 @@
+import {atOf} from './day-reset.js';
 // 3.10.0 쉬운 수정: 기록 카드에서 바로 여는 짧은 수정 화면.
 // 식사 = 한 끼 전체(시각·끼니·날짜, 음식별 양 −/+, 음식 빼기). 양을 바꾸면 영양값은 같은 비율로 바뀐다.
 // 운동 = 종목별 세트(무게·횟수·완료)만 바로 고치고, 세트 추가·삭제. 머신·컨디션 등은 '자세히 수정'(기존 화면).
@@ -66,7 +67,7 @@ export function quickMealHTML(st){
 export function applyQuickMeal(db, st){
  const ids = new Set(st.rows.map(r => r.id)), byId = new Map((db.meals||[]).map(m => [m.id, m]));
  if(!/^\d{2}:\d{2}$/.test(st.time)) throw Error('먹은 시각을 확인해 주세요.');
- const at = new Date(`${st.newDate}T${st.time}:00`); if(Number.isNaN(at.getTime())) throw Error('날짜를 확인해 주세요.');
+ const at = atOf(st.newDate, st.time); if(Number.isNaN(at.getTime())) throw Error('날짜를 확인해 주세요.');
  // 4.4.3 끼니 칸을 없앴다(화면은 식사N + 시각). 묶음 번호 없는 예전 기록은 고친 이 식사에만 번호를 붙여 한 식사로 유지한다.
  const gid = String(st.key||'').startsWith('legacy:') ? `g-${st.date}-${String(st.key).slice(7)}-${Date.now().toString(36)}` : '';
  const kept = st.rows.filter(r => !r.removed).map(r => { const m = byId.get(r.id); if(!m) return null; const t = rowTotals(r); return cleanMeal({...m, planned:m.planned===true||isFuture(at), date:st.newDate, slot:m.slot||'식사', mealGroupId:m.mealGroupId||gid, loggedAt:at.toISOString(), servingQty:r.qty, servingUnit:r.unit||m.servingUnit, ...(r.unit && !MASS.has(r.unit) && r.unit!==r.origUnit ? (a => a ? {unitGrams:a.grams} : {})((r.alt||[]).find(x => x.unit===r.unit)) : {}), ...t, updatedAt:new Date().toISOString()}); }).filter(Boolean);

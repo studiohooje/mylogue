@@ -4,7 +4,7 @@ import {saveMealDraft, readMealDraft} from '../meal-when.js';
 import {setStorageAccount} from '../storage-scope.js';
 import {isRepeat, foodUsage, rankByUsage, isTimeHabit, pastMeals, mealLabel, dayLabel, clockGap, pastMealsHTML} from '../meal-rank.js';
 import {newReg, setUnit, toPreset, applySimilar, similarFoods, parseLabel, applyLabel, regHTML, macroCheck} from '../food-register.js';
-import {shiftWhen, hourChips, applyWhen, mealWhenChooserHTML, mealWhenBarHTML} from '../meal-when.js';
+import {shiftWhen, hourChips, applyWhen, mealWhenChooserHTML, mealWhenBarHTML, todayStr} from '../meal-when.js';
 import {quickMealState, rowTotals, convertQty, unitChoices, readQuickMeal, applyQuickMeal, quickMealHTML as qeHTML} from '../quick-edit.js';
 import {emptyQuickMeal, quickMealHTML} from '../quick-entry.js';
 
@@ -91,11 +91,11 @@ test('식사 시작 선택: 방금·전에·미리, 시각 칩과 옮기기', ()
  applyWhen(s, 'now', now); assert.equal(s.time, '16:06');
  assert.ok(hourChips('past', D, now).every(h => h <= '16:06')); assert.equal(hourChips('plan', D, now)[0], '16:00', '2026-11-28 지금 시도 남은 10분 칸이 있으면'); assert.ok(hourChips('plan', D, now).slice(1).every(h => h > '16:06'));
  assert.equal(hourChips('past', daysAgo(1), now).length, 18, '어제는 전부');
- assert.deepEqual(shiftWhen(D, '00:20', -30), {date: daysAgo(1), time: '23:50'});
+ /* 5.18.23 대표님: 하루는 새벽 4시에 바뀜 — 00:20은 D의 늦은 밤이라 −30분도 같은 D, 04:10 −30분은 전날 */assert.deepEqual(shiftWhen(D, '00:20', -30), {date: D, time: '23:50'}); assert.deepEqual(shiftWhen(D, '04:10', -30), {date: daysAgo(1), time: '03:40'});
  assert.match(mealWhenChooserHTML(), /먹을 것 미리/);
  assert.match(mealWhenBarHTML({...s, when: 'now'}, now), /정각 16:00/);
  assert.match(mealWhenBarHTML({date: D, time: '18:00', when: 'plan'}, now), /예정 포함/);
- const fresh = emptyQuickMeal(new Date().toLocaleString('sv-SE').slice(0, 10), '12:00');
+ const fresh = emptyQuickMeal(todayStr(), '12:00') /* 5.18.23 앱의 오늘(새벽 4시 전은 어제) */;
  assert.equal(fresh.when, null);
  assert.match(quickMealHTML({meals: [], foods: [], settings: {}}, fresh), /먹을 것 미리/);
  assert.equal(emptyQuickMeal(daysAgo(3), '12:00').when, 'past');

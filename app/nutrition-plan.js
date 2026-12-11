@@ -1,5 +1,6 @@
+import {dayOf} from './day-reset.js';
 import {myMaintenance, useMineHTML, maintUsable} from './maintenance.js';
-const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const todayStr = () => dayOf(); // 5.18.23 새벽(리셋 전)은 아직 어제
 // 3.9.0 식단 목표 문답: 기본 정보로 유지 칼로리를 대략 추정하고, 목표·식단 성향에 맞춰
 // 칼로리와 탄단지 비율을 '여러 개 제안'한다(추천 표시 + 설명·효과·주의). 직접 입력(고급)도 둔다.
 // 계산: Mifflin-St Jeor 기초대사량 × 활동 계수. 일반 성인 기준의 대략값이며 의료 조언이 아니다.

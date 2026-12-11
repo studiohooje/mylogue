@@ -1,3 +1,4 @@
+import {dayOf} from './day-reset.js';
 // 5.4.0 대표님(2026-11-26): 식사·운동 입력 창의 '도움받기' 갈래 — 코치 제안 · 메이트로그 · AI 사진 분석.
 // 쓸 수 없는 갈래도 숨기지 않고 회색으로 보여 준다(왜 안 되는지 한 줄). AI 사진은 하루 횟수(무료/플러스)를 보여 준다.
 // 이 파일은 app.js를 import하지 않는다.
@@ -6,7 +7,7 @@ import {scopedKey} from './storage-scope.js';
 
 export const PHOTO_PER_DAY = {free: 3, plus: 20};
 const KEY = () => scopedKey('mylogue.aiPhotoDay');
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const today = () => dayOf(); // 5.18.23 새벽(리셋 전)은 아직 어제
 function read(){ try{ const v = JSON.parse(globalThis.localStorage?.getItem(KEY()) || 'null'); return v && v.date === today() ? v : {date: today(), used: 0}; }catch{ return {date: today(), used: 0}; } }
 export function photoQuota(plus = false){ const limit = plus ? PHOTO_PER_DAY.plus : PHOTO_PER_DAY.free, used = read().used; return {limit, used, left: Math.max(0, limit - used)}; }
 // 5.13.41 체중계 읽기: 사진 기록과 따로 하루 무료 2번·플러스 10번(서버 LIMIT_SCALE과 같게)

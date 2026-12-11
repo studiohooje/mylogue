@@ -48,7 +48,7 @@ test('세트에 웜업·방식·쉰 시간이 저장된다', () => {
 
 test('입력 방식: 오늘은 실시간, 지난 날짜는 소급이 기본, 고르면 그대로', async () => {
   const {isLive, planTopHTML} = await import('../quick-entry.js');
-  const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = (await import('../day-reset.js')).dayOf(); // 5.18.23 앱의 오늘(새벽 4시 전은 어제)
   assert.equal(isLive({date: today}), true); assert.equal(isLive({date: '2020-01-01'}), false);
   assert.equal(isLive({date: today, live: false}), false); assert.equal(isLive({date: '2020-01-01', live: true}), true);
   const h = planTopHTML({workouts: [], settings: {}}, {date: today, sets: [], targets: [], title: ''}, []);

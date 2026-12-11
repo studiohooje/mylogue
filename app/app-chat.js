@@ -51,7 +51,7 @@ async function send({text = null, withPhotos = false} = {}) {
  try {
   await fullDB();
   const mealSession = sessionFor(s, say, images.length > 0);
-  const r = await aiRequest('converse', {messages: historyForServer(s), images, ...(mealSession ? {mealSession} : {}), context: `${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), today, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
+  const r = await aiRequest('converse', {messages: historyForServer(s), images, ...(mealSession ? {mealSession} : {}), context: `${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), /* 5.18.23 AI에는 실제 달력 날짜·시각(새벽이면 다음 날) — 앱이 기록할 때 하루 기준으로 바꾼다 */today: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
   const msg = replyToMsg(r.text, $s.db); if (s.mateDrinks) msg.cards = dropPhotoDrinks(msg.cards, s.mateDrinks);
   s.msgs.push(msg); if (r.left != null) s.left = r.left; s.freeLeft = r.freeLeft ?? (images.length ? null : s.freeLeft);
  } catch (e) { s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', text: e.message || 'AI에게 보내지 못했어요.'}); }

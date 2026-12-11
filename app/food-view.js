@@ -1,3 +1,4 @@
+import {dayOf} from './day-reset.js';
 import {dietSeries,RANGE} from './diet-trends.js';
 import {lineChart} from './band-chart.js';
 import {macroPlanCardHTML} from './macro-plan.js';
@@ -47,7 +48,7 @@ export function renderFoodPage(db,date,{stateHtml='',trendHtml='',planned=null,p
  const lastW=scaleRecords(db).at(-1)?.weight||[...(db.body||[])].filter(x=>x.weight).sort((x,y)=>String(x.date).localeCompare(String(y.date))).at(-1)?.weight||null;
  const ratio=macroPlanCardHTML(s,lastW?Number(lastW):null);
  // 4.7.0 지난 날 섭취가 권고의 영양 부족 위험선(여성 1,200·남성 1,800kcal)보다 많이 낮으면 조용히 한 줄(재촉 없음, 지난 날만)
- const sex=s.nutritionProfile?.sex,lowLine=sex==='male'?1800:1200,today0=new Date(),td=`${today0.getFullYear()}-${String(today0.getMonth()+1).padStart(2,'0')}-${String(today0.getDate()).padStart(2,'0')}`,lowNote=date<td&&day.calories>0&&day.calories<lowLine*0.85?`<small class="pf-low">이 날은 ${Math.round(day.calories).toLocaleString('ko-KR')}kcal로 적게 드셨어요. 이런 날이 이어지면 비타민·무기질이 모자라기 쉬워요. 걱정되면 의료진과 이야기해 보세요.</small>`:'';
+ const sex=s.nutritionProfile?.sex,lowLine=sex==='male'?1800:1200,today0=new Date(),td=dayOf(today0),lowNote=date<td&&day.calories>0&&day.calories<lowLine*0.85?`<small class="pf-low">이 날은 ${Math.round(day.calories).toLocaleString('ko-KR')}kcal로 적게 드셨어요. 이런 날이 이어지면 비타민·무기질이 모자라기 쉬워요. 걱정되면 의료진과 이야기해 보세요.</small>`:'';
  const pg=Number(s.proteinGoal)||0,protFirst=prefsOf(db).glp1&&pg?`<div class="prot-first" role="group" aria-label="단백질 먼저"><div class="pf-head"><b>단백질 먼저</b><span><strong>${Math.round(day.protein||0)}</strong> / ${Math.round(pg)} g</span></div><span class="pf-bar"><i style="width:${Math.min(100,Math.round((day.protein||0)/pg*100))}%"></i></span><small>${(day.protein||0)>=pg?'이 날 단백질을 다 채웠어요.':`${Math.round(pg-(day.protein||0))}g 남았어요. 적게 먹는 날일수록 끼니마다 단백질 반찬을 먼저 드세요.`}</small>${lowNote}</div>`:'';
  const summary=`<section class="section nutrition-summary-v2"><div class="section-title"><h3>${eatTitle(date,td)}</h3><button type="button" class="goal-btn" data-modal="macro-plan">목표 고치기</button></div>${protFirst}${macroGoalsHTML(day,s,{skip:protFirst?'protein':''/* 5.13.44 전수검사 #15: '단백질 먼저' 카드와 같은 숫자 두 번 → 아래 단백질 줄 뺌 */,meals:groups.filter(g=>!g.planned).length,planned,plannedCount,showPlanned,fold:{open:openMacro,chart:k=>macroChart(db,date,k)}})}${showPlanned&&plannedCount?planAltRowsHTML(db,date,esc,altOpen,altPick):''/* 5.18.3 예정 끼니 후보 칩: 탄단지 막대 밑 */}${microLineHTML(meals.filter(x=>!x.planned))}</section>`;
  const mealNm=mealNames(groups,prefsOf(db).mealLabel,db.settings?.mealNames,db.settings?.calorieGoal),ordered=[...groups.filter(g=>!g.planned),...groups.filter(g=>g.planned)],firstPlan=ordered.findIndex(g=>g.planned);
