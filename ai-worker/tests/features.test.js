@@ -310,3 +310,30 @@ test('체중계 읽기: 숫자 하나·lb 변환·실패 미차감·무료 2번�
   assert.equal(blurD.scale.isScale, true); assert.equal(blurD.scale.kg, null); assert.equal(blurD.refunded, true);
   assert.equal((await route(await post('scale', {text: '사진 없음'}, tok), s.deps)).status, 400);
 });
+
+// 5.18.21 대표님: 식사 1건 = 1회 — 사진으로 연 식사(mealSession)는 고쳐 말하기 3번까지 차감 안 함
+test('식사 1건 = 1회: 사진 1회 뒤 같은 식사 고쳐 말하기 3번은 무료, 4번째부터 말 기록 차감, 사진 없이 만든 세션은 무료 아님', async () => {
+ resetKeyCache(); const s = setup(); s.deps.env.LIMIT_PARSE = '1/1'; const tok = await token();
+ const conv = (t, extra = {}) => post('converse', {messages: [{role: 'user', text: t}], mealSession: 'meal01abc', ...extra}, tok);
+ const first = await (await route(await conv('감자탕 4명', {images: [img('p')]}), s.deps)).json();
+ assert.equal(first.freeLeft, 3);
+ const lefts = [];
+ for (const t of ['뼈찜은 중', '볶음밥 추가', '소주 5잔']) { const r = await route(await conv(t), s.deps); assert.equal(r.status, 200, t); lefts.push((await r.json()).freeLeft); }
+ assert.deepEqual(lefts, [2, 1, 0]);
+ assert.equal((await route(await conv('하나 더'), s.deps)).status, 200);   // 말 기록 1회(무료 계정 하루 1번) 사용
+ assert.equal((await route(await conv('또 하나'), s.deps)).status, 429);   // 말 기록 한도 넘음
+ resetKeyCache(); const s2 = setup(); s2.deps.env.LIMIT_PARSE = '1/1'; const tok2 = await token('u2');
+ const fakeSid = () => post('converse', {messages: [{role: 'user', text: '꾸민 세션'}], mealSession: 'zzzz99'}, tok2);
+ assert.equal((await route(await fakeSid(), s2.deps)).status, 200);
+ assert.equal((await route(await fakeSid(), s2.deps)).status, 429);
+});
+test('식사 1건 = 1회: 사진을 보냈는데 기록을 못 만들면 사진 1회를 돌려준다', async () => {
+ resetKeyCache(); const s = setup({answer: () => '사진에서 음식을 찾지 못했어요.'}); const tok = await token();
+ const r = await (await route(await post('converse', {messages: [{role: 'user', text: '이거'}], images: [img('x')], mealSession: 'meal02abc'}, tok), s.deps)).json();
+ assert.equal(r.refunded, true); assert.equal(r.freeLeft, undefined);
+ s.deps.env.LIMIT_PARSE = '1/1';
+ const follow = () => post('converse', {messages: [{role: 'user', text: '뼈찜은 중'}], mealSession: 'meal02abc'}, tok);
+ assert.equal((await route(await follow(), s.deps)).status, 200);   // 돌려받은 사진은 식사를 열지 않음 → 말 기록 1회 차감
+ assert.equal((await route(await follow(), s.deps)).status, 429);
+ assert.equal((await route(await post('converse', {messages: [{role: 'user', text: '다시'}], images: [img('y')], mealSession: 'meal03abc'}, tok), s.deps)).status, 200);
+});

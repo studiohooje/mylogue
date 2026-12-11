@@ -45,7 +45,7 @@ function variantKind(ex){
 }
 /** 이 종목에서 고를 수 있는 방식 묶음. 없으면 빈 배열(프리웨이트는 방식이 따로 된 종목으로 이미 있다). */
 // 같은 것을 두 번 고르게 하지 않는다: 이미 '방식'(따로 된 종목 묶음)에 그립·각도가 있으면 그 묶음은 뺀다
-const FAM_GRIP = /그립|와이드|클로즈|내로우|언더|뉴트럴|패럴렐|해머|리버스|로프/, FAM_ANGLE = /인클라인|디클라인|하이|로우|높|낮/;
+const FAM_GRIP = /그립|와이드|클로즈|내로우|언더|뉴트럴|패럴렐|해머|리버스|로프/, FAM_ANGLE = /인클라인|디클라인|하이 로우|로우 로우|로우 투 하이|하이 투 로우|높|낮/; /* 5.18.21 '로우'(당기기)를 '낮게'로 읽어 로우 운동의 당기는 높이가 늘 숨던 것 */
 export function variantGroups(ex){
  const cat = catById(ex?.exerciseId || ex?.id) || catById(ex?.baseExerciseId) || ex, labels = `${cat?.name || ''} ${(familyOfExercise(cat?.id)?.items || []).map(x => x[0]).join(' ')}`;
  return (VARIANT_SETS[variantKind(ex)] || []).filter(g => !(/그립|잡는/.test(g.dim) && FAM_GRIP.test(labels)) && !(/각도|높이|방향/.test(g.dim) && FAM_ANGLE.test(labels)));

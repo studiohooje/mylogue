@@ -2,7 +2,7 @@
 // 이 파일은 app.js를 import하지 않는다($s·$f로 앱 상태와 공용 함수를 쓴다).
 import {openSnapCamera} from './snap-camera.js';
 import {$s, $f} from './app-state.js';
-import {newChat, replyToMsg, historyForServer, scaleItem, swapItem, CHAT_MAX, CHAT_PHOTO_MAX} from './ai-chat.js';
+import {newChat, replyToMsg, historyForServer, scaleItem, swapItem, CHAT_MAX, CHAT_PHOTO_MAX, reshare, pickOption, dropPhotoDrinks, looksLikeQuestion} from './ai-chat.js';
 import {aiRequest} from './ai-client.js';
 import {aiContextText} from './ai-paste.js';
 import {chatContext} from './ai-coach-ui.js';
@@ -23,8 +23,13 @@ export async function loadChat() {
 function persist() { const s = st(); try { kvSet(KEY(), JSON.stringify(s.msgs.slice(-CHAT_MAX))); } catch {} }
 function scrollEnd() { globalThis.requestAnimationFrame?.(() => { const l = document.getElementById('chat-log'); const sheet = l?.closest('.sheet'); if (sheet) sheet.scrollTop = sheet.scrollHeight; }); }
 // 5.0.0 로그메이트 '식단으로 가져오기': 메이트에 올린 사진(JPEG base64)과 말을 채워 대화창을 연다. 보내기는 사람이 누른다(AI는 누를 때만).
-export function openChatWithPhoto(data, thumb, text = '') { const s = st(); s.camMenu = false; s.choose = true; s.photos = [data]; s.thumbs = [thumb]; s.input = String(text || ''); $s.modal = 'ai-chat'; $f.render(); loadChat(); scrollEnd(); }
-export function openChat(text = '') { const s = st(); if (text) s.input = text; $s.modal = 'ai-chat'; $f.render(); loadChat(); scrollEnd(); }
+export function openChatWithPhoto(data, thumb, text = '', {auto = false, drinks = false} = {}) { const s = st(); s.camMenu = false; s.choose = !auto; s.photos = [].concat(data); s.thumbs = [].concat(thumb); s.input = String(text || ''); s.mateDrinks = drinks; $s.modal = 'ai-chat'; $f.render(); loadChat(); scrollEnd(); if (auto) send({withPhotos: true}); }
+/* 5.18.21 대표님: 식사 1건 = 1회 — 사진을 보내면 새 식사(mealSession), 그 식사를 저장할 때까지 고쳐 말하기 3번은 차감 없음(서버가 셈). 질문 글은 세션에 안 넣음 */
+const newSession = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+export function sessionFor(s, say, withPhotos) { if (withPhotos) return (s.mealSession = newSession()); return s.mealSession && !looksLikeQuestion(say) ? s.mealSession : ''; }
+/* 5.18.21 대표님: 대화창을 닫았다 다시 열면 그 식사의 무료 고쳐 말하기도 끝 */
+const endMeal = s => { s.mealSession = ''; s.freeLeft = null; s.mateDrinks = false; };
+export function openChat(text = '') { const s = st(); endMeal(s); if (text) s.input = text; $s.modal = 'ai-chat'; $f.render(); loadChat(); scrollEnd(); }
 async function thumb(file) {
  const url = URL.createObjectURL(file);
  try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error('사진을 읽지 못했어요.')); i.src = url; }); const k = Math.min(1, 320 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6); } finally { URL.revokeObjectURL(url); }
@@ -45,8 +50,10 @@ async function send({text = null, withPhotos = false} = {}) {
  const d = new Date(), today = $f.today();
  try {
   await fullDB();
-  const r = await aiRequest('converse', {messages: historyForServer(s), images, context: `${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), today, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
-  s.msgs.push(replyToMsg(r.text, $s.db)); if (r.left != null) s.left = r.left;
+  const mealSession = sessionFor(s, say, images.length > 0);
+  const r = await aiRequest('converse', {messages: historyForServer(s), images, ...(mealSession ? {mealSession} : {}), context: `${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), today, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
+  const msg = replyToMsg(r.text, $s.db); if (s.mateDrinks) msg.cards = dropPhotoDrinks(msg.cards, s.mateDrinks);
+  s.msgs.push(msg); if (r.left != null) s.left = r.left; s.freeLeft = r.freeLeft ?? (images.length ? null : s.freeLeft);
  } catch (e) { s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', text: e.message || 'AI에게 보내지 못했어요.'}); }
  s.asking = false; s.msgs = s.msgs.slice(-CHAT_MAX); persist(); $f.render(); scrollEnd();
 }
@@ -60,6 +67,7 @@ function saveCard(key) {
  for (const {kind, record} of recs) next = {...next, [kind]: [...(next[kind] || []).filter(x => x.id !== record.id), record]};
  $s.db = $f.save(next);
  d.status = 'saved'; d.savedIds = recs.map(r => ({kind: r.kind, id: r.record.id}));
+ if (d.type === 'meal') endMeal(st());
  persist(); $f.render();
  $f.toast(d.type === 'meal' ? `식사를 기록했어요 · ${Math.round(recs.reduce((s, r) => s + (Number(r.record.calories) || 0), 0)).toLocaleString('ko-KR')}kcal` : '기록했어요');
 }
@@ -115,6 +123,8 @@ export function chatClick(t) {
   s.input = v; $f.render(); globalThis.requestAnimationFrame?.(() => { const i = document.getElementById('chat-text'); i?.focus(); i?.setSelectionRange?.(v.length, v.length); }); return true;
  }
  if (ds.chatQty) { const [mi, ci, ii, q] = ds.chatQty.split('|'); const d = card(`${mi}|${ci}`); const it = d?.parsedData?.items?.[ii]; if (it) { d.parsedData.items[ii] = scaleItem(it, Number(q)); persist(); $f.render(); } return true; }
+ if (ds.chatShare) { const [mi, ci, n] = ds.chatShare.split('|'); const d = card(`${mi}|${ci}`); if (d?.parsedData?.items) { d.parsedData.items = d.parsedData.items.map(it => reshare(it, Number(n))); persist(); $f.render(); } return true; }
+ if (ds.chatOpt) { const [mi, ci, ii, ...rest] = ds.chatOpt.split('|'); const d = card(`${mi}|${ci}`); const it = d?.parsedData?.items?.[ii]; if (it) { d.parsedData.items[ii] = pickOption(it, rest.join('|')); persist(); $f.render(); } return true; }
  if (ds.chatSwap) { s.search = {key: ds.chatSwap, q: '', results: []}; $f.render(); globalThis.requestAnimationFrame?.(() => document.getElementById('chat-swap-q')?.focus()); return true; }
  if (ds.chatSwapClose != null) { s.search = null; $f.render(); return true; }
  if (ds.chatPick != null) { const f = s.search?.results?.[Number(ds.chatPick)]; const [mi, ci, ii] = (s.search?.key || '').split('|'); const d = card(`${mi}|${ci}`); if (f && d?.parsedData?.items?.[ii]) { d.parsedData.items[ii] = swapItem(d.parsedData.items[ii], f); s.search = null; persist(); $f.render(); $f.toast(`'${f.name}'로 바꿨어요.`); } return true; }

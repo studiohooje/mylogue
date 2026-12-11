@@ -97,6 +97,11 @@ function mealDraft(r, said, ctx = {}){
   if(aiEstimate) item.aiEstimate = aiEstimate;
   const fixed = applyMyFood(item, ctx.foods);
   cleanMeal(fixed);
+  /* 5.18.21 대표님: 나눠 먹은 음식(share=인원)·내가 고른 술·음료(mine)·사진만으로 모르는 것의 선택지(options+pick, 값은 내 몫 기준) */
+  const share = Math.round(num(it.share) ?? 0); if(share >= 2 && share <= 20){ fixed.share = share; fixed.note = `${share}명이서 나눔`; }
+  if(it.mine === true) fixed.mine = true;
+  const opts = (Array.isArray(it.options) ? it.options : []).slice(0, 4).map(o => ({label:String(o?.label||'').trim().slice(0, 12), calories:num(o?.kcal ?? o?.calories), carbs:num(o?.carbs), protein:num(o?.protein), fat:num(o?.fat)})).filter(o => o.label && o.calories != null && o.calories >= 0);
+  if(opts.length >= 2){ fixed.options = opts; const pk = String(it.pick||'').trim(); fixed.pick = opts.some(o => o.label === pk) ? pk : ''; }
   return fixed;
  });
  if(!items.length) throw Error('식사 기록에 음식이 없어요.');

@@ -53,6 +53,7 @@ export async function useFeature(db, uid, day, feature, limit) {
 // 4.27.0 전수검사 S-02: '실패하면 횟수 돌려주기'와 별개로, AI를 실제로 부른 시도는 돌려주지 않고 센다.
 // 기능별 하루 한도의 3배(무료 말 기록은 한도와 같게 이미 돌려주지 않음)를 넘으면 AI를 부르지 않는다.
 export const ATTEMPT_FACTOR = 3;
+export const MEAL_FREE_TURNS = 3; // 5.18.21 대표님: 식사 1건 안 고쳐 말하기 무료 횟수
 export async function useAttempt(db, uid, day, feature, limit) {
   const cap = Math.max(1, Number(limit) || 0) * ATTEMPT_FACTOR;
   const row = await db.prepare('INSERT INTO usage_feature (uid, day, feature, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(uid, day, feature) DO UPDATE SET n = n + 1 RETURNING n').bind(uid, day, `try:${feature}`).first();
@@ -197,17 +198,30 @@ export async function route(request, deps) {
      const input = readInput({...body, text: last?.role === 'user' ? last.text : ''});
      const feature = input.images.length ? 'photo' : 'parse';
      let quota;
-     if (feature === 'photo') quota = await useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus));
-     else quota = await useQuota(env.DB, user.uid, day, limitOf(env, 'parse', acct.plus));
+     /* 5.18.21 대표님: 식사 1건 = 1회. 사진을 보내며 연 식사(mealSession)는 그날 고쳐 말하기 MEAL_FREE_TURNS번까지 차감하지 않는다.
+        세션은 사진 차감이 된 요청만 만들 수 있고(같은 id를 다시 쓰면 0부터), 답에 기록이 없어도 무료 1번을 쓴다. */
+     const sid = /^[a-z0-9]{6,40}$/.test(String(body?.mealSession || '')) ? `ms:${body.mealSession}` : '';
+     let freeLeft = null;
+     if (feature === 'photo') { quota = await useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus)); }
+     else {
+      const row = sid ? await env.DB.prepare('UPDATE usage_feature SET n = n + 1 WHERE uid = ?1 AND day = ?2 AND feature = ?3 RETURNING n').bind(user.uid, day, sid).first() : null;
+      const used = Number(row?.n || 0);
+      if (row && used <= MEAL_FREE_TURNS) { quota = {left: null}; freeLeft = MEAL_FREE_TURNS - used; }
+      else quota = await useQuota(env.DB, user.uid, day, limitOf(env, 'parse', acct.plus));
+     }
      const msgs = turns.slice(0, -1).map(t => ({role: t.role, content: t.text}));
      while (msgs.length && msgs[0].role !== 'user') msgs.shift();
      const lastMsg = buildMessages(input)[0];
      lastMsg.content.at(-1).text = `<plan>${acct.plus ? 'plus' : 'free'}</plan>\n` + lastMsg.content.at(-1).text;
      const merged = [];
      for (const m of [...msgs, lastMsg]) { if (merged.length && merged.at(-1).role === m.role) { const prev = merged.at(-1); prev.content = [...(typeof prev.content === 'string' ? [{type: 'text', text: prev.content}] : prev.content), ...(typeof m.content === 'string' ? [{type: 'text', text: m.content}] : m.content)]; } else merged.push(m); }
-     const out = await call(merged, {model, system: CONVERSE_SYSTEM, feature: feature === 'photo' ? 'photo' : 'parse', input: {...input, text: input.text}, effort: 'low', limit: feature === 'photo' ? limitOf(env, 'photo', acct.plus) : limitOf(env, 'parse', acct.plus)});
+     const out = await call(merged, {model, system: CONVERSE_SYSTEM, feature: feature === 'photo' ? 'photo' : 'parse', input: {...input, text: input.text}, effort: 'low', limit: feature === 'photo' ? limitOf(env, 'photo', acct.plus) : limitOf(env, 'parse', acct.plus) + limitOf(env, 'photo', acct.plus) * MEAL_FREE_TURNS}); // 무료 고쳐 말하기도 시도 상한 안에 들게
      if (out.stopReason === 'refusal') { if (feature === 'photo') await refundFeature(env.DB, user.uid, day, 'photo'); throw new HttpError(422, 'AI가 이 내용을 정리하지 못했어요. 표현을 바꿔 다시 해 주세요.'); }
-     return reply(200, {text: out.text, model: out.model, left: quota.left});
+     // 사진을 보냈는데 기록을 하나도 못 만들었으면 사진 1회를 돌려준다(parse와 같게)
+     if (feature === 'photo' && sid && recordsIn(out.text) === 0) { await refundFeature(env.DB, user.uid, day, 'photo'); return reply(200, {text: out.text, model: out.model, left: (quota.left ?? 0) + 1, refunded: true}); }
+     /* 검토 지적: 사진값을 돌려받은 요청(기록 0개·거절·오류)은 식사를 열지 않는다 — 기록이 나온 사진만 무료 고쳐 말하기를 연다 */
+     if (feature === 'photo' && sid) { await env.DB.prepare('INSERT INTO usage_feature (uid, day, feature, n) VALUES (?1, ?2, ?3, 0) ON CONFLICT(uid, day, feature) DO UPDATE SET n = 0').bind(user.uid, day, sid).first(); freeLeft = MEAL_FREE_TURNS; }
+     return reply(200, {text: out.text, model: out.model, left: quota.left, ...(freeLeft != null ? {freeLeft} : {})});
     }
     if (path === 'parse') {
       const input = readInput(body), feature = input.images.length ? 'photo' : 'parse';

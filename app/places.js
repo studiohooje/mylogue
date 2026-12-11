@@ -164,8 +164,24 @@ export function kmBetween(a, b){
  const x = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
  return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
 }
+/* 5.18.21 대표님: 지금 위치가 고른 곳이 아니라 '전에 등록한 다른 운동 장소' 바로 옆이면 'OO 맞나요?' → 누르면 그 장소로 바로 바꾼다 */
+export const NEAR_KM = 0.5;
+// 집 위치는 100m 정도로만(소수 셋째 자리) 저장한다
+export const homePlace = (here, name = '홈트레이닝') => ({name, lat:Math.round(here.lat * 1000) / 1000, lng:Math.round(here.lng * 1000) / 1000, address:'집 (대략 위치)', provider:'manual'});
+export function locCheck(here, gym = '', places = {}){
+ const dist = n => { const p = places[n]; return Number(p?.lat) && Number(p?.lng) ? kmBetween(here, {lat:Number(p.lat), lng:Number(p.lng)}) : null; };
+ const cur = gym ? dist(gym) : null;
+ const near = Object.keys(places).filter(n => n !== gym).map(n => ({gym:n, km:dist(n)})).filter(x => x.km != null && x.km <= NEAR_KM).sort((a, b) => a.km - b.km)[0];
+ if(near && (cur == null || cur > NEAR_KM * 2)) return {type:'switch', gym:near.gym, from:gym};
+ if(cur != null && cur > FAR_KM) return {type:'far', gym, km:cur};
+ return null;
+}
 export function locWarnHTML(w){
  if(!w) return '';
+ if(w.type === 'home') return `<div class="ss loc-warn"><div class="ss-dim"><div class="ss-pop" role="alertdialog" aria-label="집 위치 기억"><h3>여기를 집으로 기억할까요?</h3><p>기억해 두면 다음에 여기서 다른 장소를 골라 시작해도 '홈트레이닝 맞나요?'라고 알려 드려요.</p><div class="btns"><button type="button" class="keep" data-loc-home>네, 기억하기</button><button type="button" class="ss-back" data-loc-home-no>아니요, 다시 묻지 않기</button></div><p class="hint">대략적인 위치(100m 정도)만 '내 운동 장소'에 저장해요. 거기서 언제든 지울 수 있어요.</p></div></div></div>`;
+ const hint = '<p class="hint">운동을 시작할 때 한 번만 위치를 확인해요. 위치는 저장하지 않아요.</p>';
+ if(w.type === 'switch') return `<div class="ss loc-warn"><div class="ss-dim"><div class="ss-pop" role="alertdialog" aria-label="장소 확인"><h3>${h(w.gym)} 맞나요?</h3><p>지금 위치가 전에 운동한 <b>${h(w.gym)}</b> 근처예요.${w.from ? ` 지금은 <b>${h(w.from)}</b>로 되어 있어요.` : ''}</p><div class="btns"><button type="button" class="keep" data-loc-switch="${h(w.gym)}">네, ${h(w.gym)}로 바꾸기</button><button type="button" class="ss-back" data-loc-ok>${w.from ? `아니요, ${h(w.from)} 그대로` : '아니요, 그대로'}</button></div>${hint}</div></div></div>`;
  const km = w.km >= 10 ? Math.round(w.km) : Math.round(w.km * 10) / 10;
- return `<div class="ss loc-warn"><div class="ss-dim"><div class="ss-pop" role="alertdialog" aria-label="헬스장 확인"><h3>이 헬스장이 맞나요?</h3><p>지금 위치가 <b>${h(w.gym)}</b>에서 약 <b>${km}km</b> 떨어져 있어요.${w.where ? ` (${h(w.where)} 근처)` : ''}</p><div class="btns"><button type="button" class="keep" data-loc-ok>맞아요, 그대로 시작</button><button type="button" class="ss-back" data-loc-change>헬스장 바꾸기</button></div><p class="hint">운동을 시작할 때 한 번만 위치를 확인해요. 위치는 저장하지 않아요.</p></div></div></div>`;
+ return `<div class="ss loc-warn"><div class="ss-dim"><div class="ss-pop" role="alertdialog" aria-label="헬스장 확인"><h3>이 헬스장이 맞나요?</h3><p>지금 위치가 <b>${h(w.gym)}</b>에서 약 <b>${km}km</b> 떨어져 있어요.${w.where ? ` (${h(w.where)} 근처)` : ''}</p><div class="btns"><button type="button" class="keep" data-loc-ok>맞아요, 그대로 시작</button><button type="button" class="ss-back" data-loc-change>헬스장 바꾸기</button></div>${hint}</div></div></div>`;
 }
+

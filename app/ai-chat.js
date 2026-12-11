@@ -57,7 +57,38 @@ export function swapItem(item, food) {
 export const cardKcal = d => d.type === 'meal' ? (d.parsedData.items || []).reduce((s, it) => s + (Number(it.calories) || 0), 0) : null;
 export const looksLikeQuestion = t => /\?|？|뭐 ?먹|어땠|어때|할까|알려|추천|왜 /.test(String(t || ''));
 
+/* 5.18.21 대표님: 나눠 먹은 음식은 '대 1/4'처럼, 인원을 바꾸면 나눔 음식만 앱이 다시 계산(AI 다시 안 부름) */
+const r3 = v => Math.round(Number(v) * 1000) / 1000;
+export function shareLabel(it) {
+ const n = Number(it.share), whole = Number(it.servingQty) * n, unit = it.servingUnit || '';
+ if (!(n >= 2)) return null;
+ return Math.abs(whole - 1) < 0.05 ? `1/${n}${unit}` : `${r1(whole)}${unit}의 1/${n}`;
+}
+export function reshare(item, n) {
+ const to = Math.round(Number(n)), from = Number(item.share);
+ if (!(from >= 2) || !(to >= 2) || to > 20 || to === from) return item;
+ const f = from / to, out = {...item, share: to, servingQty: r3(item.servingQty * f), note: `${to}명이서 나눔`};
+ for (const k of ['calories', 'carbs', 'protein', 'fat', 'sugar', 'fiber', 'satFat', 'sodium']) if (item[k] != null && item[k] !== '') out[k] = k === 'calories' ? Math.round(item[k] * f) : r1(item[k] * f);
+ if (item.aiEstimate?.estimated) { const e = {...item.aiEstimate}; for (const k of Object.keys(e)) if (/Min$|Max$/.test(k) && e[k] != null) e[k] = r1(e[k] * f); out.aiEstimate = e; }
+ if (item.options) out.options = item.options.map(o => ({...o, calories: o.calories == null ? null : Math.round(o.calories * f), carbs: o.carbs == null ? null : r1(o.carbs * f), protein: o.protein == null ? null : r1(o.protein * f), fat: o.fat == null ? null : r1(o.fat * f)}));
+ return out;
+}
+export function pickOption(item, label) {
+ const o = (item.options || []).find(x => x.label === label); if (!o) return item;
+ const out = {...item, pick: label, calories: o.calories, carbs: o.carbs, protein: o.protein, fat: o.fat};
+ if (out.aiEstimate?.estimated) out.aiEstimate = {...out.aiEstimate, caloriesMin: null, caloriesMax: null};
+ return out;
+}
+// 메이트 가져오기: 술·음료는 사용자가 고른 것만(mine). AI가 사진에서 본 술·음료는 뺀다(중복 방지)
+export const DRINK_RE = /소주|맥주|막걸리|와인|하이볼|사케|고량주|위스키|칵테일|소맥|콜라|사이다|탄산|음료|주스|에이드|커피|아메리카노|라떼|생수|물$|토닉|에너지 ?드링크|우유|두유|차$|티$/;
+/* 고른 술·음료(mine)는 AI가 표시를 빠뜨려도 남긴다 — 소맥은 소주·맥주도, 음료는 술이 아닌 음료 */
+const KEEP = {'소주': /소주|소맥/, '맥주': /맥주|소맥/, '소맥': /소주|맥주|소맥/, '음료': /콜라|사이다|탄산|음료|주스|에이드|커피|아메리카노|라떼|토닉|우유|두유|차$|티$/};
+export function dropPhotoDrinks(cards, chose = '') {
+ const keep = KEEP[chose];
+ return cards.map(d => d.type !== 'meal' ? d : {...d, parsedData: {...d.parsedData, items: (d.parsedData.items || []).filter(it => { const n = String(it.name || '').split(' · ')[0].trim(); return it.mine || (keep && keep.test(n)) || !DRINK_RE.test(n); })}}).filter(d => d.type !== 'meal' || d.parsedData.items.length);
+}
 const qtyLabel = (q, unit) => MASS.has(unit) ? `${n0(q)}${unit}` : `${r1(q)}${unit || ''}`;
+const shareRow = (d, mi, ci, open, esc) => { const n = (d.parsedData.items || []).find(it => it.share)?.share; if (!n) return ''; const ns = [...new Set([Math.max(2, n - 1), n, n + 1])]; return `<div class="chat-share"><span>${n}명이서 나눈 내 몫</span>${open ? `<div class="chips">${ns.map(k => `<button type="button" class="chip ${k === n ? 'active' : ''}" data-chat-share="${mi}|${ci}|${k}" aria-pressed="${k === n}">${k}명</button>`).join('')}</div>` : ''}</div>`; };
 function mealCardHTML(d, mi, ci, st, esc) {
  const items = d.parsedData.items || [], open = d.status === 'open';
  const at = items[0]?.loggedAt ? hm(new Date(items[0].loggedAt)) : '';
@@ -65,9 +96,11 @@ function mealCardHTML(d, mi, ci, st, esc) {
   const key = `${mi}|${ci}|${ii}`, searching = st.search?.key === key;
   const est = it.aiEstimate?.estimated && it.aiEstimate.caloriesMin != null ? ` · AI 추정 ${n0(it.aiEstimate.caloriesMin)}~${n0(it.aiEstimate.caloriesMax)}kcal` : '';
   const macro = [it.carbs, it.protein, it.fat].some(v => v != null) ? ` · 탄 ${r1(it.carbs ?? 0)} 단 ${r1(it.protein ?? 0)} 지 ${r1(it.fat ?? 0)}` : '';
-  return `<div class="chat-item"><div class="chat-item-main"><b>${esc(it.name)}</b><small>${esc(qtyLabel(it.servingQty, it.servingUnit))}${esc(macro)}${esc(est)}</small></div><span class="chat-kcal">${it.calories == null ? '—' : n0(it.calories)}</span>${open ? `<div class="chips chat-chips">${qtyOptions(it).map(q => `<button type="button" class="chip ${Number(q) === Number(it.servingQty) ? 'active' : ''}" data-chat-qty="${key}|${q}">${esc(qtyLabel(q, it.servingUnit))}</button>`).join('')}<button type="button" class="chip chat-swap" data-chat-swap="${key}">다른 음식</button></div>` : ''}${searching ? `<div class="chat-search"><input id="chat-swap-q" type="search" placeholder="'${esc(it.name)}' 대신 찾기" value="${esc(st.search.q || '')}" autocomplete="off"><div class="chat-search-res">${(st.search.results || []).slice(0, 6).map((f, fi) => `<button type="button" class="chat-res" data-chat-pick="${fi}"><span>${esc(f.name)}</span><small>${f.calories == null ? '' : `${n0(f.calories)}kcal / ${MASS.has(f.servingUnit) ? `100${f.servingUnit}` : `1${f.servingUnit}`}`}</small></button>`).join('') || (st.search.q ? '<p class="hint">찾는 음식이 없어요.</p>' : '<p class="hint">이름을 적으면 바로 찾아요.</p>')}</div><button type="button" class="text-button" data-chat-swap-close>닫기</button></div>` : ''}</div>`;
+  const tags = `${it.share ? ' <em class="chat-tag">나눔</em>' : ''}${it.mine ? ' <em class="chat-tag mine">내가 고름</em>' : ''}`, fixedQty = it.share || it.mine || it.options;
+  const opt = open && it.options ? `<div class="chips chat-pickrow" role="group" aria-label="${esc(it.name)} 고르기">${it.options.map(o => `<button type="button" class="chip ${o.label === it.pick ? 'active' : ''}" data-chat-opt="${key}|${esc(o.label)}" aria-pressed="${o.label === it.pick}">${esc(o.label)}</button>`).join('')}<button type="button" class="chip chat-swap" data-chat-swap="${key}">다른 음식</button></div>` : '';
+  return `<div class="chat-item"><div class="chat-item-main"><b>${esc(it.name)}${tags}</b><small>${esc(shareLabel(it) || qtyLabel(it.servingQty, it.servingUnit))}${esc(macro)}${esc(it.options ? '' : est)}</small></div><span class="chat-kcal">${it.calories == null ? '—' : n0(it.calories)}</span>${opt}${open && !opt ? `<div class="chips chat-chips">${fixedQty ? '' : qtyOptions(it).map(q => `<button type="button" class="chip ${Number(q) === Number(it.servingQty) ? 'active' : ''}" data-chat-qty="${key}|${q}">${esc(qtyLabel(q, it.servingUnit))}</button>`).join('')}<button type="button" class="chip chat-swap" data-chat-swap="${key}">다른 음식</button></div>` : ''}${searching ? `<div class="chat-search"><input id="chat-swap-q" type="search" placeholder="'${esc(it.name)}' 대신 찾기" value="${esc(st.search.q || '')}" autocomplete="off"><div class="chat-search-res">${(st.search.results || []).slice(0, 6).map((f, fi) => `<button type="button" class="chat-res" data-chat-pick="${fi}"><span>${esc(f.name)}</span><small>${f.calories == null ? '' : `${n0(f.calories)}kcal / ${MASS.has(f.servingUnit) ? `100${f.servingUnit}` : `1${f.servingUnit}`}`}</small></button>`).join('') || (st.search.q ? '<p class="hint">찾는 음식이 없어요.</p>' : '<p class="hint">이름을 적으면 바로 찾아요.</p>')}</div><button type="button" class="text-button" data-chat-swap-close>닫기</button></div>` : ''}</div>`;
  }).join('');
- return `<div class="chat-card"><div class="chat-card-head"><span>식사${at ? ` · ${at}` : ''}</span><span class="pill-kcal">${(d.parsedData.items || []).some(it => it.calories == null) ? (cardKcal(d) ? `${n0(cardKcal(d))}kcal+` : '열량 확인 필요') : `${n0(cardKcal(d))}kcal`}</span></div>${rows}${cardActions(d, mi, ci)}</div>`;
+ return `<div class="chat-card"><div class="chat-card-head"><span>식사${at ? ` · ${at}` : ''}</span><span class="pill-kcal">${(d.parsedData.items || []).some(it => it.calories == null) ? (cardKcal(d) ? `${n0(cardKcal(d))}kcal+` : '열량 확인 필요') : `${n0(cardKcal(d))}kcal`}</span></div>${shareRow(d, mi, ci, open, esc)}${rows}${cardActions(d, mi, ci)}</div>`;
 }
 function bodyCardHTML(d, mi, ci, esc) {
  const p = d.parsedData, open = d.status === 'open';
@@ -114,6 +147,6 @@ export function chatHTML(st, esc, {plus = false, left = null, connected = true, 
  return `<div class="ai-chat-wrap"><button type="button" class="ai-back" data-ai-pick aria-label="뒤로 가서 다른 방법으로 입력">‹ 다른 방법으로 입력</button>${switchBar}<div class="chat-top">${adminView ? `<span class="seg chat-view" role="group" aria-label="슈퍼관리자 보기 기준">${[['free', '일반'], ['plus', '플러스']].map(([k, l]) => `<button type="button" class="${adminView === k ? 'active' : ''}" data-plan-view="${k}" aria-pressed="${adminView === k}">${l}</button>`).join('')}</span>` : plus ? '<span class="status-badge info plus-cap">✦ 플러스</span>' : ''}${left != null ? `<span class="hint">오늘 AI ${left}번 남음</span>` : ''}</div>
  ${connected ? '' : '<p class="hint warn">AI가 아직 연결되지 않았어요. 연결되면 바로 대화할 수 있어요.</p>'}
  <div class="chat-log" id="chat-log" aria-live="polite">${empty}${msgs}${st.asking ? '<div class="chat-msg ai typing"><span class="who">마이로그 AI</span><p>정리하는 중…</p></div>' : ''}</div>
- ${st.camMenu ? `<div class="chat-cam-menu" role="menu" aria-label="사진 넣기">${cameraSupported()?`<button type="button" class="chat-cam-item" role="menuitem" id="chat-cam-live">📸 사진 찍기</button>`:`<label class="chat-cam-item" role="menuitem">📸 사진 찍기<input id="chat-photo-cam" type="file" accept="image/*" capture="environment" hidden></label>`}<label class="chat-cam-item" role="menuitem">🖼 앨범에서 고르기<input id="chat-photo" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label><button type="button" class="chat-cam-item" role="menuitem" data-mate-picker>👥 메이트로그에서 가져오기</button>${st.thumbs.length ? '<button type="button" class="chat-cam-item" role="menuitem" data-chat-photo="only">📝 AI 없이 사진만 남기기</button>' : ''}</div>` : ''}<div class="chat-input${tray ? ' has-photos' : ''}">${tray}<button type="button" class="chat-cam" data-chat-cam aria-label="사진 넣기(찍기·앨범·메이트로그)" aria-expanded="${!!st.camMenu}">📷</button><textarea id="chat-text" rows="1" placeholder="${st.thumbs.length ? '사진에 한마디 (없어도 돼요)' : '말하듯 적어 주세요'}" ${st.asking ? 'disabled' : ''}>${esc(st.input || '')}</textarea><button type="button" class="chat-send" id="chat-send" aria-label="보내기" ${st.asking ? 'disabled' : ''}>↑</button></div>
+ ${st.camMenu ? `<div class="chat-cam-menu" role="menu" aria-label="사진 넣기">${cameraSupported()?`<button type="button" class="chat-cam-item" role="menuitem" id="chat-cam-live">📸 사진 찍기</button>`:`<label class="chat-cam-item" role="menuitem">📸 사진 찍기<input id="chat-photo-cam" type="file" accept="image/*" capture="environment" hidden></label>`}<label class="chat-cam-item" role="menuitem">🖼 앨범에서 고르기<input id="chat-photo" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label><button type="button" class="chat-cam-item" role="menuitem" data-mate-picker>👥 메이트로그에서 가져오기</button>${st.thumbs.length ? '<button type="button" class="chat-cam-item" role="menuitem" data-chat-photo="only">📝 AI 없이 사진만 남기기</button>' : ''}</div>` : ''}<div class="chat-input${tray ? ' has-photos' : ''}">${tray}<button type="button" class="chat-cam" data-chat-cam aria-label="사진 넣기(찍기·앨범·메이트로그)" aria-expanded="${!!st.camMenu}">📷</button><textarea id="chat-text" rows="1" placeholder="${st.thumbs.length ? '사진에 한마디 (없어도 돼요)' : st.freeLeft > 0 ? `고쳐 말하기 ${st.freeLeft}번 무료` : '말하듯 적어 주세요'}" ${st.asking ? 'disabled' : ''}>${esc(st.input || '')}</textarea><button type="button" class="chat-send" id="chat-send" aria-label="보내기" ${st.asking ? 'disabled' : ''}>↑</button></div>
  <p class="hint chat-foot">AI 답은 참고용이에요. 진단이나 처방이 아니에요.</p></div>`;
 }
