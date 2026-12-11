@@ -14,3 +14,11 @@ export const atOf = (date, hm = '12:00') => { const [h, m] = String(hm).split(':
 /* 논리 하루 안의 분(리셋 전 시각은 24시 넘김: 00:44 → 1484) */
 export const dayMin = (hm) => { const [h, m] = String(hm || '0:0').split(':').map(Number); return ((h || 0) < RH ? (h || 0) + 24 : (h || 0)) * 60 + (m || 0); };
 export const nowDayMin = (now = new Date()) => dayMin(`${now.getHours()}:${now.getMinutes()}`);
+/* 5.18.23 대표님 "옮겨줘": 예전에 달력 날짜로 저장된 새벽 기록(식사·운동)을 그 전날로. 리셋 시각 전이고 date가 그 달력 날짜일 때만 —
+   옮긴 뒤엔 date ≠ 달력 날짜라 다시 옮겨지지 않는다. 바뀐 게 없으면 같은 db를 돌려준다 */
+export function moveEarlyRecords(db) {
+  let n = 0;
+  const fix = r => { const d = new Date(r?.loggedAt || ''); if (Number.isNaN(d.getTime()) || d.getHours() >= RH || r.date !== ymd(d)) return r; n++; return {...r, date: dayOf(d)}; };
+  const meals = (db?.meals || []).map(fix), workouts = (db?.workouts || []).map(fix);
+  return n ? {db: {...db, meals, workouts}, n} : {db, n: 0};
+}

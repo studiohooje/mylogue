@@ -1,7 +1,7 @@
 // 5.18.23 대표님: "새벽 1시에 먹은 건 전날 식사" — 하루가 바뀌는 시각(기본 새벽 4시) 전 기록은 앱 전체에서 전날
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dayOf, atOf, dayMin, setResetHour} from '../day-reset.js';
+import {dayOf, atOf, dayMin, setResetHour, moveEarlyRecords} from '../day-reset.js';
 import {parsePaste} from '../ai-paste.js';
 import {cleanWorkout} from '../domain.js';
 
@@ -29,4 +29,17 @@ test('새벽 운동도 전날 운동으로 저장되고 시각은 실제 새벽'
   const w = cleanWorkout({date: '2026-12-11', loggedAtTime: '01:30', exercises: [{name: '벤치프레스', sets: [{weight: 60, reps: 10}]}]});
   assert.equal(w.date, '2026-12-11');
   assert.equal(new Date(w.loggedAt).getTime(), new Date('2026-12-12T01:30:00').getTime());
+});
+
+test('예전 새벽 기록 옮기기: 달력 날짜로 저장된 00:44 피자는 전날로, 낮 기록·이미 옮긴 기록은 그대로, 두 번 돌려도 같음', () => {
+  setResetHour(4);
+  const at = h => new Date(`2026-12-12T${h}:00`).toISOString();
+  const db = {meals: [{id: 'a', date: '2026-12-12', loggedAt: at('00:44')}, {id: 'b', date: '2026-12-12', loggedAt: at('12:30')}, {id: 'c', date: '2026-12-11', loggedAt: at('01:10')}],
+    workouts: [{id: 'w', date: '2026-12-12', loggedAt: at('02:00')}]};
+  const r = moveEarlyRecords(db);
+  assert.equal(r.n, 2);
+  assert.deepEqual(r.db.meals.map(m => m.date), ['2026-12-11', '2026-12-12', '2026-12-11']);
+  assert.equal(r.db.workouts[0].date, '2026-12-11');
+  assert.equal(r.db.meals[0].loggedAt, at('00:44'), '시각은 그대로');
+  const again = moveEarlyRecords(r.db); assert.equal(again.n, 0); assert.equal(again.db, r.db);
 });
