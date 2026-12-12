@@ -3920,7 +3920,7 @@ body:has(.net-band:not([hidden])) .toast{bottom:calc(146px + env(safe-area-inset
 .set-cmp .sc-t{align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:48px;background:#8fe3d91f;color:#9ff0e5!important;font-weight:700;font-size:14px;border:0;border-radius:0;font-family:inherit}
 .set-cmp .sc-d.sc-t{align-items:flex-start;border-radius:10px 0 0 10px}.set-cmp .sc-r{border-radius:0 10px 10px 0}
 .set-cmp button.sc-t{cursor:pointer}.set-cmp button.sc-t:active{background:#8fe3d933}
-.set-cmp .sc-t small{display:block;font-size:12px;font-weight:600;margin-top:1px}
+.set-cmp .sc-v{white-space:nowrap}.set-cmp .sc-t small{font-size:12px;font-weight:600;vertical-align:super;line-height:0;margin-left:2px}
 .set-cmp .up{color:#8fe3d9}.set-cmp .dn{color:#f3a58a}.set-cmp .eq{color:var(--muted)}
 .set-cmp .sc-cur{outline:2px dashed #8fe3d9;outline-offset:-4px;border-radius:10px;font-size:12px!important;font-weight:600!important;line-height:1.3}
 .set-cmp sup{font-size:10px;color:#f3c58a;margin-left:1px}

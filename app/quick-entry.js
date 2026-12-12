@@ -238,7 +238,7 @@ export function lastSessionHTML(prev, prFor = null){
  if(rows.length===1) return `<p class="quick-prev"><span>지난번 ${md(rows[0].date)}</span>${line(rows[0])}</p>`;
  return `<div class="quick-prev multi">${rows.map((p, i) => `<span class="qp-k">${i ? '' : '지난번'}</span><span>${md(p.date)}</span><i>${line(p)}</i>`).join('')}</div>`;
 }
-// 5.13.65 대표님: 실시간 입력은 지난 최대 5번과 오늘 세트를 세트 번호별 표로 나란히. 오늘 칸 밑은 지난번 같은 세트와의 차이, 누르면 그 세트 고치기·지우기
+// 5.13.65 대표님: 실시간 입력은 지난 최대 5번과 오늘 세트를 세트 번호별 표로 나란히. 오늘 칸의 지난번 같은 세트와의 차이는 2026-12-12부터 숫자 오른쪽 위에 작게(줄바꿈 없이), 누르면 그 세트 고치기·지우기
 export function setCompareHTML(prev, active, s = {}, prFor = null){
  const all = (prev || []).filter(Boolean), rows = s.cmpAll ? all : all.slice(0, 1); // 2026-12-12 대표님(목업 확정): 처음엔 최근 1번만, 누르면 모두
  if(!rows.length && !active.length) return '';
@@ -250,7 +250,7 @@ export function setCompareHTML(prev, active, s = {}, prFor = null){
  const diff = (x, p) => { if(!p || u(p)!==u(x)) return ''; const dw = (Number(x.weight)||0) - (Number(p.weight)||0), dr = (Number(x.reps)||0) - (Number(p.reps)||0);
   return dw ? `<small class="${dw>0?'up':'dn'}">${dw>0?'+':'−'}${fmt(Math.abs(dw),1)}${u(x)}</small>` : dr ? `<small class="${dr>0?'up':'dn'}">${dr>0?'+':'−'}${Math.abs(dr)}회</small>` : '<small class="eq">같음</small>'; };
  const cells = f => Array.from({length: n}, (_, i) => f(i)).join('');
- const today = cells(i => { const x = active[i], r = i===n-1 ? ' sc-r' : ''; if(x&&s.readOnly) return `<span class="sc-c sc-t${r}">${val(x, prT)}${diff(x, rows[0]?.sets[i])}</span>`; if(x) return `<button type="button" class="sc-c sc-t${r}" data-q-edit-set="${esc(x.id)}" aria-label="${i+1}세트 ${fmt(x.weight,1)}${u(x)} ${x.reps}회 고치기·지우기">${val(x, prT)}${diff(x, rows[0]?.sets[i])}</button>`; return i===cur ? `<span class="sc-c sc-t${r} sc-cur">${i+1}세트<br>지금</span>` : `<span class="sc-c sc-t${r}"></span>`; });
+ const today = cells(i => { const x = active[i], r = i===n-1 ? ' sc-r' : ''; if(x&&s.readOnly) return `<span class="sc-c sc-t${r}"><span class="sc-v">${val(x, prT)}${diff(x, rows[0]?.sets[i])}</span></span>`; if(x) return `<button type="button" class="sc-c sc-t${r}" data-q-edit-set="${esc(x.id)}" aria-label="${i+1}세트 ${fmt(x.weight,1)}${u(x)} ${x.reps}회 고치기·지우기"><span class="sc-v">${val(x, prT)}${diff(x, rows[0]?.sets[i])}</span></button>`; return i===cur ? `<span class="sc-c sc-t${r} sc-cur">${i+1}세트<br>지금</span>` : `<span class="sc-c sc-t${r}"></span>`; });
  return `<div class="set-cmp"><div class="sc-h"><span>세트별 비교</span>${all.length?`<b>${s.cmpAll||all.length<2?`지난 ${all.length}번`:'최근 1번'}</b>`:''}</div><div class="sc-scroll"><div class="sc-grid" style="grid-template-columns:52px repeat(${n},minmax(max-content,1fr))"><span></span>${cells(i => `<span class="sc-n">${i+1}</span>`)}<span class="sc-d sc-t">오늘</span>${today}${rows.map(p => { const pp = prOf(p.date); return `<span class="sc-d">${md(p.date)}</span>${cells(i => p.sets[i] ? `<span class="sc-c">${val(p.sets[i], pp)}</span>` : '<span class="sc-c sc-e">–</span>')}`; }).join('')}</div></div>${all.length>1&&!s.readOnly?`<button type="button" class="sc-more" data-q-cmp-all aria-expanded="${!!s.cmpAll}">${s.cmpAll?'접기 ⌃':`지난 ${all.length}번 모두 보기 ⌄`}</button>`:''}</div>`;
 }
 // 4.5.0 지난 운동처럼 하기: 최근 운동 2개의 종목을 순서대로 보여 주고, 누르면 그 종목이 바로 선택된다(무게는 '지난번' 값으로 채워짐).

@@ -11,8 +11,8 @@ test('실시간 비교 표: 지난 최대 5번 + 오늘 줄, 지난번 같은 �
   assert.equal(prev.length, 5);
   const html = setCompareHTML(prev, [{id: 'a', weight: 50, reps: 15, unit: 'kg'}, {id: 'b', weight: 60, reps: 12, unit: 'kg'}], {editing: true});
   assert.match(html, /지난 5번/);
-  assert.match(html, /data-q-edit-set="a"[^>]*>50kg×15<small class="dn">−10kg/);
-  assert.match(html, /data-q-edit-set="b"[^>]*>60kg×12<small class="dn">−3회/);
+  assert.match(html, /data-q-edit-set="a"[^>]*><span class="sc-v">50kg×15<small class="dn">−10kg/);
+  assert.match(html, /data-q-edit-set="b"[^>]*><span class="sc-v">60kg×12<small class="dn">−3회/);
   assert.match(html, /3세트<br>지금/);
   assert.doesNotMatch(html, /11\/10/);
 });
