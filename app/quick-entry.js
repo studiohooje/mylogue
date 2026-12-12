@@ -234,7 +234,7 @@ export function lastSessionHTML(prev, prFor = null){
  const rows = (Array.isArray(prev) ? prev : prev ? [prev] : []).filter(Boolean);
  if(!rows.length) return '';
  const md = d => `${Number(d.slice(5,7))}/${Number(d.slice(8,10))}`;
- const line = p => { const pr = prFor ? prFor(p.date) : () => false; return `${p.sets.slice(0, 6).map(x => `${pr(x) ? PR_STAR : ''}${fmt(x.weight,1)}${x.unit==='lb'?'lb':''}×${x.reps}`).join(' · ')}${p.sets.length>6?` 외 ${p.sets.length-6}세트`:''}`; };
+ const line = p => { const pr = prFor ? prFor(p.date) : () => false; return `${p.sets.slice(0, 6).map(x => `${pr(x) ? PR_STAR : ''}${fmt(x.weight,1)}${x.unit==='lb'?'lb':x.unit==='level'?'':'kg'}×${x.reps}`).join(' · ')}${p.sets.length>6?` 외 ${p.sets.length-6}세트`:''}`; };
  if(rows.length===1) return `<p class="quick-prev"><span>지난번 ${md(rows[0].date)}</span>${line(rows[0])}</p>`;
  return `<div class="quick-prev multi">${rows.map((p, i) => `<span class="qp-k">${i ? '' : '지난번'}</span><span>${md(p.date)}</span><i>${line(p)}</i>`).join('')}</div>`;
 }
@@ -246,7 +246,7 @@ export function setCompareHTML(prev, active, s = {}, prFor = null){
  const cur = s.editing && !(s.editIndex >= 0) ? active.length : -1;
  const n = Math.max(active.length + (cur >= 0 ? 1 : 0), ...rows.map(p => p.sets.length), 1);
  const prOf = d => prFor ? prFor(d) : () => false, prT = prOf(s.date || qToday());
- const val = (x, pr = () => false) => `${pr(x) ? PR_STAR : ''}${fmt(x.weight,1)}${x.unit==='lb'?'lb':''}×${x.reps}${x.type==='웜업'?'<sup>웜</sup>':''}`;
+ const val = (x, pr = () => false) => `${pr(x) ? PR_STAR : ''}${fmt(x.weight,1)}${x.unit==='lb'?'lb':x.unit==='level'?'':'kg'}×${x.reps}${x.type==='웜업'?'<sup>웜</sup>':''}`;
  const diff = (x, p) => { if(!p || u(p)!==u(x)) return ''; const dw = (Number(x.weight)||0) - (Number(p.weight)||0), dr = (Number(x.reps)||0) - (Number(p.reps)||0);
   return dw ? `<small class="${dw>0?'up':'dn'}">${dw>0?'+':'−'}${fmt(Math.abs(dw),1)}${u(x)}</small>` : dr ? `<small class="${dr>0?'up':'dn'}">${dr>0?'+':'−'}${Math.abs(dr)}회</small>` : '<small class="eq">같음</small>'; };
  const cells = f => Array.from({length: n}, (_, i) => f(i)).join('');

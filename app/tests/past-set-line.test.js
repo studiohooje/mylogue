@@ -18,4 +18,5 @@ test('비교표: 처음엔 최근 1번 + 모두 보기, 펼치면 전부', () =>
   const h = setCompareHTML(rows, [], {});
   assert.match(h, /최근 1번/); assert.match(h, /data-q-cmp-all/); assert.doesNotMatch(h, /11\/28/);
   assert.match(setCompareHTML(rows, [], {cmpAll:true}), /11\/28/);
+  assert.match(h, /40kg×15/); // 2026-12-12 대표님: kg도 단위 표기
 });

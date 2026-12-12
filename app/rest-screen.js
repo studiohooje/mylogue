@@ -83,7 +83,7 @@ export function nearWeights(w, unit = "kg", equipment = ""){
 // 2026-12-12 대표님(목업 확정): 지금 세트 번호의 지난 기록 한 줄. 폭이 좁아도 줄바꿈 없이 옆으로 밀어서 찾기, 누르면 그 단위·무게·횟수로 채움
 // 같은 날 대표님: 날짜와 무게·횟수가 헷갈린다 → 날짜는 칸막이로 따로, 무게엔 단위(kg·lb). 환산은 넣지 않기로(대표님)
 export const pastSetLineHTML = (rows, no, attr) => { const r = (rows || []).filter(Boolean); if (!r.some(p => p.sets[no - 1])) return ''; const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
-  const one = x => { const u = x.unit === 'lb' ? 'lb' : x.unit === 'level' ? '단계' : 'kg'; return `<span class="qp-v"><b>${fmt(x.weight)}${u} × ${x.reps}회</b></span>`; };
+  const one = x => { const u = x.unit === 'lb' ? 'lb' : x.unit === 'level' ? '' : 'kg'; return `<span class="qp-v"><b>${fmt(x.weight)}${u} × ${x.reps}회</b></span>`; };
   return `<div class="q-past" role="group" aria-label="${no}세트 지난 기록"><small><b>${no}세트</b> 지난</small>${r.map(p => { const x = p.sets[no - 1]; return x ? `<button type="button" class="chip small" ${attr}="${x.weight}|${x.reps}|${x.unit || 'kg'}"><i>${md(p.date)}</i>${one(x)}</button>` : `<span class="chip small q-past-e"><i>${md(p.date)}</i><span class="qp-v"><b>–</b></span></span>`; }).join('')}</div>`; };
 export const weightChipsHTML = (w, unit, eq, attr = "data-rest-wpick") => `<div class="chip-row qs-reps" role="group" aria-label="근처 무게">${nearWeights(w, unit, eq).map(x => `<button type="button" class="chip small ${Number(w) === x ? "active" : ""}" ${attr}="${x}">${fmt(x)}${unit === "level" ? "단계" : unitText(unit) || "kg"}</button>`).join("")}</div>`;
 /* 5.18.15 대표님: 쉬는 화면 '바꾸기'와 세트 입력 화면이 달랐다 — 무게 이름(한쪽 기준 등)을 한 곳에서 */
