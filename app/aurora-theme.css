@@ -3913,7 +3913,7 @@ body:has(.net-band:not([hidden])) .toast{bottom:calc(146px + env(safe-area-inset
 .set-cmp .sc-h{display:flex;justify-content:space-between;align-items:center;padding:0 14px 6px;font-size:13px;color:var(--muted)}.set-cmp .sc-h b{color:#b8aaf2;font-weight:700}
 .set-cmp .sc-scroll{overflow-x:auto;padding:0 6px}
 .set-cmp .sc-grid{display:grid;align-items:center;font-size:14px}
-.set-cmp .sc-grid>*{padding:8px 2px;text-align:center;white-space:nowrap;color:#cfd9e6}
+.set-cmp .sc-grid>*{padding:8px 6px;min-width:58px;box-sizing:border-box;text-align:center;white-space:nowrap;color:#cfd9e6}
 .set-cmp .sc-n{font-size:12px;color:var(--muted)!important;padding:2px 2px 4px!important}
 .set-cmp .sc-d{text-align:left!important;padding-left:8px!important;font-size:13px;color:var(--muted)!important}
 .set-cmp .sc-e{color:#56607c!important}
@@ -4269,5 +4269,7 @@ main.open-ui .nutrition-summary-v2 .home-stat.home-diet{padding:14px 0!important
 .q-past::-webkit-scrollbar{display:none}
 .q-past>small{flex:none;font-size:13px;color:var(--muted);white-space:nowrap}.q-past>small b{color:var(--text,#e8ecf4)}
 .q-past .chip{flex:none;padding:0 10px;gap:4px;border-radius:16px;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.q-past .chip i{font-style:normal;font-size:12px;opacity:.7}.q-past .q-past-e{opacity:.45}
-.set-cmp .sc-more{display:block;margin:4px auto 0;min-height:36px;padding:0 12px;background:none;border:0;color:#8fe3d9;font:inherit;font-size:14px;cursor:pointer}
+.q-past .chip i{font-style:normal;font-size:12px;color:var(--muted);padding-right:8px;margin-right:2px;border-right:1px solid #ffffff26;align-self:stretch;display:flex;align-items:center}
+.q-past .qp-v{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}.q-past .qp-v b{font-weight:700;font-size:14px}.q-past .qp-v small{font-size:12px;color:var(--muted);font-weight:400}.q-past .q-past-e{opacity:.45}
+.sc-more{display:block;margin:4px auto 0;min-height:36px;padding:0 12px;background:none;border:0;color:#8fe3d9;font:inherit;font-size:14px;cursor:pointer}
+.q-past-all{margin:-4px auto 8px}.quick-overlay .set-cmp{margin:0 0 12px}
