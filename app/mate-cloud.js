@@ -127,6 +127,12 @@ export async function listPosts(roomId, n = 80, {force = false} = {}){
   return posts;
 }
 /* 5.13.34 '이전 대화 더 보기': 가장 오래된 글보다 앞의 n개(기기에 기억하지 않고 화면에만) */
+// 5.18.26 예전 식사를 메이트 사진에 다시 잇기: 그 시각 앞뒤 사진을 서버에서 바로 찾는다(최근 글 캐시 밖의 오래된 식사도)
+export async function postsAround(roomId, at, win = 30 * 60000){
+  const c = await firestoreContext(), fs = c.fs;
+  const snap = meterSnap(await fs.getDocs(fs.query(fs.collection(c.db, 'rooms', roomId, 'posts'), fs.where('takenAt', '>=', fs.Timestamp.fromMillis(at - win)), fs.where('takenAt', '<=', fs.Timestamp.fromMillis(at + win)), fs.limit(20))),'mate');
+  return snap.docs.map(d => { const x = d.data(); return {id: d.id, ...x, takenAt: ms(x.takenAt), createdAt: ms(x.createdAt)}; });
+}
 export async function listOlder(roomId, beforeMs, n = 40){
   const c = await firestoreContext(), fs = c.fs, col = fs.collection(c.db, 'rooms', roomId, 'posts');
   const snap = meterSnap(await fs.getDocs(fs.query(col, fs.where('createdAt', '<', fs.Timestamp.fromMillis(beforeMs)), fs.orderBy('createdAt', 'desc'), fs.limit(n))),'mate');

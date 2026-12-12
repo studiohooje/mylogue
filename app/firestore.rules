@@ -204,6 +204,23 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
         && !request.resource.data.keys().hasAny(['finalRecordIds','reviewedAt','reviewedData']);
+      // 5.18.26 대표님: 실수로 거절했을 수 있으니 거절된 식사는 보낸 사람이 다시 보낼 수 있다.
+      // 악용 막기: 거절된 것만(기다리는 중·확정된 건 못 건드림), 같은 식사·같은 사람에게 다시 보내기 2번까지(resends 1씩), 같은 방 사람일 때만.
+      allow update: if approved() && !owner(uid) && draftShape()
+        && resource.data.status == 'rejected'
+        && resource.data.sourceModel == 'mate'
+        && resource.data.evidence.fromUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.type == 'meal'
+        && request.resource.data.sourceModel == 'mate'
+        && request.resource.data.evidence.fromUid == request.auth.uid
+        && request.resource.data.evidence.roomId == resource.data.evidence.roomId
+        && request.resource.data.evidence.resends == resource.data.evidence.get('resends', 0) + 1
+        && request.resource.data.evidence.resends <= 2
+        && mateMealPair(request.resource.data.evidence.roomId)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && !request.resource.data.keys().hasAny(['finalRecordIds','reviewedAt','reviewedData']);
       allow create: if owner(uid) && approved() && draftShape()
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt == request.time

@@ -36,3 +36,11 @@ test('받는 사람 검토함: 메이트 이름표와 사진·방이 보인다',
  assert.match(html, /불금 메이트 · 12월 11일/);
  assert.doesNotMatch(html, /“우진님이 보낸 식사”/);
 });
+
+test('5.18.26 예전 식사: 시각 앞뒤 30분 안의 가장 가까운 음식 사진을 찾는다(체중계·글은 빼고)', async () => {
+ const {nearPost} = await import('../mate-meal.js');
+ const at = Date.parse('2026-12-11T20:46:00+09:00'), min = 60000;
+ const posts = [{id: 'w', kind: 'photo', photoKind: 'scale', photoKey: 'k0', takenAt: at}, {id: 't', kind: 'text', takenAt: at}, {id: 'a', kind: 'photo', photoKind: 'food', photoKey: 'k1', takenAt: at - 20 * min}, {id: 'b', kind: 'photo', photoKind: 'food', photoKey: 'k2', takenAt: at + 5 * min}, {id: 'c', kind: 'photo', photoKind: 'food', photoKey: 'k3', takenAt: at + 40 * min}];
+ assert.equal(nearPost(posts, at).p.id, 'b');
+ assert.equal(nearPost(posts.filter(p => p.id === 'c'), at), null);
+});
