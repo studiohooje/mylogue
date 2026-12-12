@@ -337,7 +337,7 @@ export function quickEditClick(t){
  if(t.dataset.pfTagpick){$s.pfEdit.tag=t.dataset.pfTagpick;$s.pfEdit.tagOptions=[];$s.pfEdit.tagMsg='';$f.render();document.getElementById('pf-tagcheck')?.click();return true}
  if(t.id==='pf-save'){keepName();const tagIn=document.getElementById('pf-tag');const finish=()=>{$s.db=$f.save(applyProfile($s.db,$s.pfEdit));syncMateName($s.mate?.rooms||[]);$s.pfEdit=null;$s.modal=null;$f.render();$f.toast('프로필을 저장했어요.')};const v=tagIn?tagIn.value.trim().replace(/^@/,''):'';if(tagIn&&v!==myTagCached()){if($s.pfEdit.busy)return true;$s.pfEdit.busy=true;setMyTag(v,{rooms:$s.mate?.rooms||[]}).then(()=>{$s.pfEdit.busy=false;finish()}).catch(e=>{$s.pfEdit.busy=false;$s.pfEdit.tag=v;$s.pfEdit.tagMsg=e.message;$s.pfEdit.tagOk=false;$f.render()});return true}finish();return true}
  }
- if(t.dataset.qm!==undefined){$s.qm=quickMealState($s.db,t.dataset.qmDate||$s.selectedDate,t.dataset.qm);if(!$s.qm){$f.toast('식사를 찾지 못했어요.');return true}$s.modal='quick-meal-edit';$f.render();return true}
+ if(t.dataset.qm!==undefined){$s.qmSend=null;$s.qm=quickMealState($s.db,t.dataset.qmDate||$s.selectedDate,t.dataset.qm);if(!$s.qm){$f.toast('식사를 찾지 못했어요.');return true}$s.modal='quick-meal-edit';$f.render();return true}
  if(t.dataset.qw!==undefined){$s.wmenu=null;/* ⋯ 메뉴가 고치기 창 위에 남던 것 */$s.qw=quickWorkoutState($s.db.workouts.find(x=>x.id===t.dataset.qw),$s.db.settings.gyms||[]);if(!$s.qw){$f.toast('운동을 찾지 못했어요.');return true}$s.modal='quick-work-edit';$f.render();return true}
  const sheet=document.querySelector('.sheet');
  if($s.qm&&$s.modal==='quick-meal-edit'){

@@ -233,7 +233,7 @@ test('5.13.2 같은 날 두 번 건너뛰면 두 차례 넘어감', async () => 
 test('5.13.3 메이트 화면을 다시 그릴 때마다 사진을 다시 채움', () => {
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   const mu = readFileSync(new URL('../mate-ui.js', import.meta.url), 'utf8');
-  assert.match(app, /function render\(\)\{[^\n]*if\(\$s\.page==='mate'\)fillPhotos\(\)\}/);
+  assert.match(app, /function render\(\)\{[^\n]*if\(\$s\.page==='mate'\|\|[^\n]*\)fillPhotos\(\)\}/);
   assert.match(mu, /export function fillPhotos\(\)/);
 });
 

@@ -4242,3 +4242,25 @@ main.open-ui .nutrition-summary-v2 .home-stat.home-diet{padding:14px 0!important
 .md-pan .md-two .md-kg strong,.md-pan .md-two .md-kc{display:none}
 .md-pan.c4{display:none}
 @media(min-width:700px) and (max-width:999px){.md-pan.c2{display:none}.md-pan.c4{display:block}}
+/* 5.18.25 같이 먹은 식사 보내기(AI 기록 카드 · 식사 고치기 · 검토함) */
+.chat-mate{padding:10px 0 4px;border-top:1px solid #ffffff14;margin-top:6px}
+.chat-mate>b{display:block;font-size:14px;margin-bottom:8px;color:#cfe}
+.chat-mate-ppl{display:flex;gap:6px;flex-wrap:wrap}
+.chat-mate-ppl .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 6px;font-size:14px}
+.qm-mate{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #ffffff1f;border-radius:14px;margin:4px 0}
+.qm-mate img{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#ffffff10;flex:0 0 auto}
+.qm-mate>div{flex:1;min-width:0}
+.qm-mate b{display:block;font-size:14px;word-break:keep-all}
+.qm-mate small{color:#9fb3c8;font-size:12px}
+.qm-mate .button{width:auto;min-height:44px;padding:0 14px;font-size:14px;flex:0 0 auto}
+.qm-sum{font-size:13px;color:#9fb3c8;margin:2px 0 8px;word-break:keep-all}
+.qm-ppl{display:grid;gap:8px;padding:4px 0 6px}
+.qm-pp{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border:1px solid #ffffff1f;border-radius:14px}
+.qm-pp b{flex:1;font-size:15px;min-width:0}
+.qm-pp .button{width:auto;min-height:44px;padding:0 14px;font-size:14px}
+.qm-st{font-size:13px;color:#7fe0d4;font-weight:600}
+.qm-st.wait{color:#f5c04a}
+.qm-st.no{color:#9fb3c8}
+.mate-tag{background:linear-gradient(90deg,#7fe0d4,#f5c04a)!important;color:#10202a!important}
+.ai-row-mate{display:flex;align-items:center;gap:8px;margin:4px 0 0;font-size:13px;color:#9fb3c8}
+.ai-row-mate img{width:36px;height:36px;border-radius:8px;object-fit:cover;background:#ffffff10}

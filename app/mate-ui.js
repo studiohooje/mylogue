@@ -27,6 +27,7 @@ import {pushSupported, pushOn, roomMuted, setRoomMute} from './push.js';
 import {APP_VERSION} from './install.js';
 import {MATE_MAX, MATE_MAX_PLUS, MATE_ROOMS_FREE, mateRoomsFull, mateRoomCap, MATE_KEEP_DAYS, sweepExpired, listRooms, getRoom, createRoom, createMateInvite, inviteLink, readMateInvite, joinRoom, leaveRoom, handOver, listPosts, watchPosts, addPost, deletePost, uploadPhoto, photoURL, photoBlob, syncMyShares, readShares, listProposals, propose, vote} from './mate-cloud.js';
 import {openChatWithPhoto} from './app-chat.js';
+import {colorOf} from './mate-meal.js';
 import {TAG_RE, tagProblem, loadMyTag, myTagCached, tagAvailable, setMyTag, inviteByTag, listDirectInvites, dropDirectInvite} from './mytag.js';
 import {newProfileEdit} from './profile.js';
 import {openAuth, authInlineHTML, rememberInvite, pendingInvite, clearPendingInvite} from './auth-ui.js';
@@ -37,8 +38,6 @@ import {scaleQuota, useScale} from './input-sources.js'; // 5.13.53 몸 수치�
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const eul = w => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '을' : '를');
-const COLORS = ['#8ce4e0', '#f2a98a', '#b8aaf2', '#f2d36b', '#7fe0b0', '#9fd2ee', '#d4a6dc', '#ffb3a1'];
-const colorOf = uid => COLORS[[...String(uid)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const p2 = n => String(n).padStart(2, '0');
 const hmOf = ms => { const d = new Date(ms); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
@@ -511,7 +510,7 @@ function openFood(post, roomName = '', roomId = ''){
   /* 같은 방에서 앞뒤 30분 안의 음식 사진(친구 사진 포함, 이미 방에서 보이는 사진) */
   const near = (s.posts[roomId] || []).filter(p => p.id !== post.id && p.kind === 'photo' && p.photoKind !== 'scale' && p.photoKey && Math.abs((p.takenAt || p.createdAt) - at) <= 30 * 60000).sort((a, b) => (a.takenAt || a.createdAt) - (b.takenAt || b.createdAt)).slice(0, 8);
   keepY = feedScroller()?.scrollTop ?? null;
-  s.food = {post, n: 1, when, at, room: roomName, cands: [post, ...near].map(p => ({...p, who: who(p)})), picks: [post.id], extra: '', memo: '', drink: '', cups: 1, left: ''}; $f.render(); fillPhotos();
+  s.food = {post, roomId, n: 1, when, at, room: roomName, cands: [post, ...near].map(p => ({...p, who: who(p)})), picks: [post.id], extra: '', memo: '', drink: '', cups: 1, left: ''}; $f.render(); fillPhotos();
 }
 // 식사 기록 쪽에서 부르는 '메이트로그에서 가져오기'
 export async function openMatePicker(){
@@ -668,7 +667,10 @@ export async function mateClick(t){
       const shots = []; for(const p of ps) shots.push(await jpegData(await photoBlob(p.photoKey)));
       f.at = ps[0].takenAt || ps[0].createdAt;
       const text = foodPrompt(f);
-      s.food = null; openChatWithPhoto(shots.map(x => x.data), shots.map(x => x.thumb), text, {auto: true, drinks: f.drink && f.drink !== '안 마심' ? f.drink : true});
+      /* 5.18.25 같이 먹은 식사: 어느 방·사진에서 왔는지와 보낼 수 있는 방 사람(나 빼고) */
+      const r = roomById(f.roomId), ppl = (r?.memberIds || []).filter(u => u !== me()).map(u => ({uid: u, name: r.memberNames?.[u] || '메이트', c: colorOf(u)}));
+      const mate = f.roomId ? {roomId: f.roomId, postId: ps[0].id, photoKey: ps[0].photoKey, room: f.room, at: f.at, ppl} : null;
+      s.food = null; openChatWithPhoto(shots.map(x => x.data), shots.map(x => x.thumb), text, {auto: true, drinks: f.drink && f.drink !== '안 마심' ? f.drink : true, mate});
     }catch(e){ f.busy = false; $f.toast(e.message || '사진을 준비하지 못했어요.'); $f.render(); fillPhotos(); }
     return true;
   }

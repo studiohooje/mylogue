@@ -124,13 +124,20 @@ export function priorSaved(msgs, d, mi) {
  }
  return '';
 }
+/* 5.18.25 대표님: 메이트 사진에서 온 식사는 저장할 때 같이 먹은 사람(같은 방, 한 명씩 고름)에게도 보낸다 */
+function mateSendHTML(d, mi, ci) {
+ const ppl = d.type === 'meal' ? d.mate?.ppl || [] : []; if (!ppl.length) return '';
+ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+ const on = new Set(d.sendTo || []);
+ return `<div class="chat-mate"><b>같이 먹은 사람에게도 보내기</b><div class="chat-mate-ppl">${ppl.map(p => `<button type="button" class="chip${on.has(p.uid) ? ' active' : ''}" data-chat-mate="${mi}|${ci}|${esc(p.uid)}" aria-pressed="${on.has(p.uid)}"><span class="mate-av sm" style="--c:${esc(p.c || '#8ce4e0')}">${esc((p.name || '?').slice(0, 1))}</span>${esc(p.name)}</button>`).join('')}</div></div>`;
+}
 function cardActions(d, mi, ci) {
  if (d.status === 'replaced') return '<div class="chat-done">아래 기록으로 바꿨어요</div>';
- if (d.status === 'saved') return `<div class="chat-done">✓ 기록했어요 <button type="button" class="text-button" data-chat-undo="${mi}|${ci}">되돌리기</button></div>`;
+ if (d.status === 'saved') return `<div class="chat-done">✓ 기록했어요${d.sentTo?.length ? ` · ${d.sentTo.map(u => d.mate?.ppl?.find(p => p.uid === u)?.name || '메이트').join(', ').replace(/[&<>"']/g, '')}에게 보냄` : ''} <button type="button" class="text-button" data-chat-undo="${mi}|${ci}">되돌리기</button></div>`;
  if (d.status === 'later') return '<div class="chat-done">검토함에 넣었어요</div>';
  const prev = priorSaved(curMsgs, d, mi);
- if (prev) return `<div class="actions chat-actions"><button type="button" class="button" data-chat-replace="${mi}|${ci}|${prev}">앞 기록 바꾸기</button><button type="button" class="button secondary" data-chat-save="${mi}|${ci}">따로 기록하기</button></div>`;
- return `<div class="actions chat-actions"><button type="button" class="button" data-chat-save="${mi}|${ci}">기록하기</button><button type="button" class="button secondary" data-chat-later="${mi}|${ci}">나중에 확인</button></div>`;
+ if (prev) return `${mateSendHTML(d, mi, ci)}<div class="actions chat-actions"><button type="button" class="button" data-chat-replace="${mi}|${ci}|${prev}">앞 기록 바꾸기</button><button type="button" class="button secondary" data-chat-save="${mi}|${ci}">따로 기록하기</button></div>`;
+ return `${mateSendHTML(d, mi, ci)}<div class="actions chat-actions"><button type="button" class="button" data-chat-save="${mi}|${ci}">기록하기</button><button type="button" class="button secondary" data-chat-later="${mi}|${ci}">나중에 확인</button></div>`;
 }
 const SUGGEST = [['🍚 점심 기록', '점심에 '], ['⚖️ 체중계 사진', '#photo'], ['🏋️ 오늘 운동', '오늘 운동: '], ['🤔 저녁 뭐 먹지?', '!오늘 저녁 뭐 먹으면 좋을까?'], ['📊 이번 주 어땠어?', '!이번 주 기록 어땠어?']];
 export function chatHTML(st, esc, {plus = false, left = null, connected = true, adminView = null} = {}) {
