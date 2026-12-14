@@ -68,3 +68,28 @@ test('이번 운동 목록: 같은 종목이어도 기구가 다르면 따로 �
   assert.equal((html.match(/지금 하는 중/g) || []).length, 1);
   assert.match(html, /뉴텍[^]*?4세트[^]*?지금 하는 중/);
 });
+
+import {variantGroups, variantLabel} from '../muscle-load.js';
+test('2026-12-14 바벨 종목은 방식에 "스미스로"(실제로 스미스에서 한 경우), 덤벨·머신엔 없음', () => {
+  assert.deepEqual(variantGroups({id: 'exercise:비하인드 넥 프레스'}).map(g => g.dim), ['기구']);
+  assert.equal(variantLabel('smith', {id: 'exercise:비하인드 넥 프레스'}), '스미스로');
+  assert.ok(!variantGroups({id: 'exercise:덤벨 숄더 프레스'}).some(g => g.dim === '기구'));
+  assert.ok(!variantGroups({id: 'exercise:스미스 숄더 프레스'}).some(g => g.dim === '기구'));
+});
+
+import {liveHeadHTML, elapsedText} from '../live-session.js';
+test('2026-12-14 운동 중 머리글에 몇 분째', () => {
+  assert.equal(elapsedText(0), '0분째'); assert.equal(elapsedText(52), '52분째'); assert.equal(elapsedText(60), '1시간째'); assert.equal(elapsedText(83), '1시간 23분째');
+  const t = new Date(Date.now() - 52 * 60000).toISOString();
+  const html = liveHeadHTML({sets: [{completedAt: t, exercise: {}}]});
+  assert.match(html, /부터 · <span class="live-min"[^>]*>5[12]분째<\/span> · 1세트/);
+});
+
+import {levelToKg} from '../gym-machines.js';
+import {BRAND_MODELS} from '../machine-brands.js';
+test('2026-12-14 사이벡스 FT360 핀 단계는 도감 값(1칸 5lb≈2.27kg)으로 환산, 헬스장에 적은 값이 있으면 그게 먼저', () => {
+  const m = BRAND_MODELS.find(b => b.id === 'bm:cybex:ft-360:ft-360-functional-trainer');
+  assert.deepEqual(levelToKg(m, 8), {kg: 18.16, est: false});
+  assert.deepEqual(levelToKg({...m, levelFirst: 5, levelStep: 5}, 8), {kg: 40, est: false});
+  assert.deepEqual(levelToKg({}, 8), {kg: 40, est: true});
+});

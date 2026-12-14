@@ -24,7 +24,7 @@ test('등은 광배·상부 등으로 나뉜다', () => {
   assert.ok(old.lats && old.upperBack && old.biceps < old.upperBack);
 });
 test('방식: 머신·케이블만, 고르면 비율이 바뀐다. 이미 방식 묶음에 있는 그립은 다시 묻지 않는다', () => {
-  assert.equal(variantGroups(ex('벤치프레스', [])).length, 0);
+  assert.deepEqual(variantGroups(ex('벤치프레스', [])).map(g => g.dim), ['기구']); // 2026-12-14 바벨은 '스미스로'만
   assert.equal(variantGroups(ex('랫풀다운', [])).some(g => /그립|잡는/.test(g.dim)), false, '랫풀다운은 와이드·클로즈·언더가 이미 따로 된 종목');
   const row = ex('시티드 로우 머신', []);
   assert.ok(variantGroups(row).length >= 2);
