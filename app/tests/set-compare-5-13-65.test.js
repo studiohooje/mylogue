@@ -5,16 +5,29 @@ import {setCompareHTML, lastSessions} from '../quick-entry.js';
 const ex = 'exercise:체스트 프레스';
 const mk = (d, sets) => ({id: 'w' + d, date: d, exercises: [{exerciseId: ex, sets: sets.map(([w, r]) => ({weight: w, reps: r, unit: 'kg', completed: true}))}]});
 
-test('실시간 비교 표: 지난 최대 5번 + 오늘 줄, 지난번 같은 세트와 차이', () => {
+test('2026-12-14 세트별 기록표: 줄=오늘+지난 4번(펼치면 전부), 칸=세트, 지금 칸은 입력값, 지난 칸 누르면 입력', () => {
   const db = {workouts: ['2026-12-03','2026-11-29','2026-11-26','2026-11-21','2026-11-18','2026-11-10'].map((d, i) => mk(d, [[60 - i, 15], [60, 15]]))};
-  const prev = lastSessions(db, {exerciseId: ex, machineId: '', date: '2026-12-07'}, 5);
-  assert.equal(prev.length, 5);
-  const html = setCompareHTML(prev, [{id: 'a', weight: 50, reps: 15, unit: 'kg'}, {id: 'b', weight: 60, reps: 12, unit: 'kg'}], {editing: true});
-  assert.match(html, /지난 5번/);
-  assert.match(html, /data-q-edit-set="a"[^>]*><span class="sc-v">50kg×15<small class="dn">−10kg/);
-  assert.match(html, /data-q-edit-set="b"[^>]*><span class="sc-v">60kg×12<small class="dn">−3회/);
-  assert.match(html, /3세트<br>지금/);
-  assert.doesNotMatch(html, /11\/10/);
+  const prev = lastSessions(db, {exerciseId: ex, machineId: '', date: '2026-12-07'}, 60);
+  assert.equal(prev.length, 6);
+  const act = [{id: 'a', weight: 50, reps: 15, unit: 'kg'}, {id: 'b', weight: 60, reps: 12, unit: 'kg', type: '웜업'}];
+  const html = setCompareHTML(prev, act, {editing: true, cmpNow: {weight: 62.5, reps: 8, unit: 'kg'}});
+  assert.match(html, /data-q-edit-set="a"[^>]*>50kg<i>×15<\/i>/);
+  assert.match(html, /60kg<i>×12<\/i><sup>웜<\/sup>/);
+  assert.match(html, /3 지금/); assert.match(html, /id="sc2-now"[^>]*>62\.5kg<i>×8<\/i>/);
+  assert.match(html, /12\/3[\s\S]*11\/21/); assert.doesNotMatch(html, /11\/18|11\/10/); // 처음엔 지난 4번
+  assert.match(html, /data-q-past="60\|15\|kg"/);
+  assert.match(html, /data-q-cmp-all[^>]*>펼치기 · 전체 6번/);
+  const open = setCompareHTML(prev, act, {editing: true, cmpAll: true});
+  assert.match(open, /11\/10/); assert.match(open, /접기/);
+  assert.match(html, /style="--h:0\.80"/); // 가장 무거운 칸이 가장 진함
+});
+
+test('쉬는 화면 표: 오늘 칸은 읽기 전용, 지난 칸·펼치기는 쉬는 화면 동작으로', () => {
+  const html = setCompareHTML([{date: '2026-12-01', sets: [{weight: 70, reps: 10, unit: 'lb'}, {weight: 3, reps: 12, unit: 'level'}]}], [{id: 'a', weight: 30, reps: 12, unit: 'kg'}], {readOnly: true, cmpCur: 1, cmpNow: {weight: 4, reps: 12, unit: 'level'}, pastAttr: 'data-rest-past', cmpAttr: 'data-rest-cmp'});
+  assert.doesNotMatch(html, /data-q-edit-set|data-q-past/);
+  assert.match(html, /data-rest-past="70\|10\|lb"[^>]*>70lb<i>×10/);
+  assert.match(html, />3<i>×12<\/i>/); // 단계는 숫자만
+  assert.match(html, /2 지금/);
 });
 
 test('지난 기록도 오늘 세트도 없으면 표를 그리지 않음', () => {
