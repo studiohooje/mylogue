@@ -154,7 +154,7 @@ async function loadRoom(id, {force = false} = {}){
     }).then(stop => { if(s.roomId === id) watchStop = stop; else stop(); }).catch(e => console.warn(e));
     sweepExpired(id).catch(() => {});
   }catch(e){ s.err = e.message || '방을 불러오지 못했어요.'; }
-  s.loading = ''; $f.render(); scrollFeedSeen(); fillPhotos();
+  s.loading = ''; $f.render(); scrollFeedEnd(); fillPhotos(); /* 5.18.31 대표님: '여기까지 봤어요'에서 열리니 늘 중간 → 항상 가장 최근에서(구분선은 그대로) */
 }
 /* 5.13.8 대표님: 방을 열면 무조건 맨 아래(가장 최근). 사진이 늦게 떠서 화면이 길어져도 6초 동안은 다시 맨 아래로 — 직접 손가락·휠로 움직이면 멈춤 */
 let stickTill = 0, stickGo = null; /* 5.16.0 붙들 자리: 맨 아래 또는 '여기까지 봤어요' */
@@ -168,8 +168,6 @@ let keepY = null;
 const feedScroller = () => { const f = document.querySelector('.mate-feed'); for(let e = f?.parentElement; e; e = e.parentElement){ if(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; } return document.scrollingElement; };
 function backToSpot(){ if(keepY == null || $s.modal || st().food || !document.querySelector('.mate-feed')?.offsetParent) return; const y = keepY; keepY = null; stickGo = () => { const e = feedScroller(); if(e) e.scrollTop = y; }; stickTill = Date.now() + 4000; stickGo(); }
 function scrollFeedEnd(){ stickGo = feedEnd; stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(feedEnd); globalThis.setTimeout?.(feedEnd, 60); }
-/* 5.13.42 대표님: 방을 열면 마지막으로 본 곳('여기까지 봤어요')에서, 아래 ↓ 버튼으로 가장 최근까지 */
-function scrollFeedSeen(){ const go = () => { const m = document.querySelector('.mate-seen'); if(m) m.scrollIntoView({block: 'start'}); else feedEnd(); endBtn(); }; if(!document.querySelector?.('.mate-seen')) return scrollFeedEnd(); /* 5.16.0 대표님: 대화창이 아무 중간에서 열림 — 본 곳으로 한 번만 내려가고, 위쪽 사진이 늦게 뜨면 밀려났다 → 6초 동안 그 자리를 붙든다(손으로 움직이면 멈춤) */stickGo = go; stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(go); globalThis.setTimeout?.(go, 60); }
 const endBtn = () => { const b = document.querySelector?.('.mate-end'); if(!b) return; const se = document.scrollingElement, far = se && se.scrollHeight - se.scrollTop - innerHeight > 320; b.hidden = !far; };
 globalThis.addEventListener?.('scroll', () => globalThis.requestAnimationFrame?.(endBtn), {passive: true});
 // 사진은 받아서 blob 주소로(로그인 토큰이 필요). 한 번 받은 사진은 이 실행 동안 다시 받지 않는다.
