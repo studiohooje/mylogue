@@ -78,7 +78,7 @@ export function quickClick(t){
  /* 5.0.6 심플 모드 초안(숨김 스위치로만): 같은 식사·운동 창 안의 러프한 기록 */
  if(simpleClick(t))return true;
  /* 5.13.36 이번 주 기록 칸·적게 먹은 날 확인 */
- if(t.dataset?.dsDay){$s.selectedDate=t.dataset.dsDay;$s.page='food';$f.render();scrollTo?.(0,0);return true}
+ if(t.dataset?.wdDay){$s.selectedDate=t.dataset.wdDay;$f.render();scrollTo?.(0,0);return true}if(t.dataset?.dsDay){$s.selectedDate=t.dataset.dsDay;$s.page='food';$f.render();scrollTo?.(0,0);return true}
  /* 5.13.36 알림 켜기·시험·식사 기록 알림 */if(t.dataset?.pushOn!==undefined){ensurePush({ask:true}).then(h=>{$f.toast(h?'이 기기 알림을 켰어요.':'알림이 허용되지 않았어요. 휴대폰 설정에서 켜 주세요.');$f.render()}).catch(e=>$f.toast(e?.message||'알림을 켜지 못했어요.'));return true}
  if(t.dataset?.pushTest!==undefined){t.disabled=true;pushTest().then(()=>{$f.toast('10초 뒤 시험 알림이 와요. 앱을 내려 두고 기다려 보세요.',6000);$f.render()}).catch(e=>{t.disabled=false;$f.toast(e?.message||'시험 알림을 보내지 못했어요.')});return true}
  if(t.dataset?.mealRemind){const k=t.dataset.mealRemind,cur=$s.db.settings?.mealRemind||{};$s.db=$f.save({...$s.db,settings:{...$s.db.settings,mealRemind:{...cur,[k]:!cur[k]}}});syncMeals($s.db);$f.render();return true}

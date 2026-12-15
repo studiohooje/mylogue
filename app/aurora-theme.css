@@ -4301,3 +4301,7 @@ main.open-ui .nutrition-summary-v2 .home-stat.home-diet{padding:14px 0!important
 /* 음식 줄 ± 도 같은 둥근 모양 */
 .qp-qty .qp-step,.quick-picked-actions .qp-qty .qp-step{width:44px!important;height:44px!important;border-radius:50%!important;border:1.5px solid #4f7aa6!important;background:transparent!important;color:#8fe3d9!important;font-size:22px!important;touch-action:manipulation}
 .qp-qty .qp-step:active{background:#8fe3d933!important}
+/* 2026-12-15 운동 없는 날: 이번 주 운동 목록 */
+.wd-wlist{display:flex;flex-direction:column;gap:6px}
+.wd-wrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto 16px;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 12px;border:0;border-radius:12px;background:#1b2740;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wd-wrow .wd-wd{font-size:13px;color:var(--muted,#9fb0c8);font-variant-numeric:tabular-nums}.wd-wrow b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wd-wrow small{font-size:13px;color:#8fe3d9;font-variant-numeric:tabular-nums}.wd-wrow i{font-style:normal;color:var(--muted,#9fb0c8)}
