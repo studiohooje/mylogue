@@ -10,3 +10,11 @@ test('운동 없는 날: 이번 주 운동(누르면 그날로) + 운동 흐름,
   assert.match(old, /마지막 운동/); assert.match(old, /data-wd-day="2026-12-01"/);
   assert.doesNotMatch(workoutDayHTML({workouts: []}, '2026-12-16'), /<h3>(이번 주 운동|마지막 운동)/);
 });
+test('이번 주 기록: 식단과 같은 모양(제목·칩·요일 동그라미), 지난주는 날짜 범위', () => {
+  const db = {workouts: [w('a', '2026-12-14', '벤치')]};
+  const h = workoutDayHTML(db, '2026-12-15', {today: '2026-12-15', goal: 4});
+  assert.match(h, /class="section ds-week"/); assert.match(h, /<h3>이번 주 기록<\/h3>/); assert.match(h, /🎯 1\/4일/);
+  assert.equal((h.match(/class="ds-d[ "]/g) || []).length, 7); assert.match(h, /<i class="ok">✓<\/i>월/); assert.match(h, /disabled[^>]*><i class="future">/);
+  const past = workoutDayHTML(db, '2026-12-09', {today: '2026-12-15'});
+  assert.match(past, /<h3>12\/7~12\/13 기록<\/h3>/); assert.doesNotMatch(past, /이번 주/);
+});

@@ -71,7 +71,7 @@ export function barInner(a, g, p=0, m=1.25){
 export const rowAxis = (total, g) => sharedScale([[total, g]]);
 const axisOf = (day, settings, extra) => sharedScale(MACRO_ROWS.map(([, , key, gk]) => [(Number(day[key])||0)+extra(key), Number(settings[gk])||0]));
 const axisNote = m => m>1.25 ? `<span class="axis-note" title="많이 넘친 항목이 있어 모든 막대의 끝을 목표의 ${m}배로 늘렸어요">막대 끝 = 목표×${m}</span>` : '';
-export function macroGoalsHTML(day={},settings={},{meals=0,planned=null,plannedCount=0,showPlanned=false,fold=null,skip=''}={}){/* 2026-11-27 fold:{open, chart(key)} — 식단 페이지: 줄을 누르면 아래로 그래프 */
+export function macroGoalsHTML(day={},settings={},{done=false,today=true,meals=0,planned=null,plannedCount=0,showPlanned=false,fold=null,skip=''}={}){/* 2026-11-27 fold:{open, chart(key)} — 식단 페이지: 줄을 누르면 아래로 그래프 */
  const hasGoal=MACRO_ROWS.some(([, , ,gk])=>Number(settings[gk])>0);
  const extra=k=>showPlanned&&planned?Number(planned[k])||0:0;
  const kcal=macroStatus(Math.round((Number(day.calories)||0)+extra('calories')),settings.calorieGoal&&Math.round(settings.calorieGoal));/* 5.13.44 전수검사(하1): 보이는 숫자끼리 빼야 707+1,494=2,201 같은 어긋남이 없음 */
@@ -81,16 +81,20 @@ export function macroGoalsHTML(day={},settings={},{meals=0,planned=null,plannedC
   const note=s.state==='none'?'<em class="macro-note">목표 없음</em>':s.state==='over'?`<em class="macro-note over">+${num(s.diff,d)}${unit} 초과</em>`:s.state==='under'?`<em class="macro-note under">${num(-s.diff,d)}${unit} 부족</em>`:'<em class="macro-note met">달성</em>';
   return `<div class="macro-row ${cls} ${s.state}${g&&a+e>g*1.25?' far':''}"${fold?` data-macro-open="${key}" role="button" tabindex="0" aria-expanded="${fold.open===key}"`:''}><span class="macro-label"><i aria-hidden="true"></i>${label}</span><span class="macro-bar" role="img" aria-label="${label} ${num(a,d)}${unit}${e?` · 예정 포함 ${num(a+e,d)}${unit}`:''} / 목표 ${g?num(g,d)+unit:'없음'}" data-tip="${label} ${num(a,d)}${unit}${e?` · 예정 포함 ${num(a+e,d)}${unit}`:''} / 목표 ${g?num(g,d)+unit:'없음'}${g?'\n흰 눈금 = 목표':''}${e?'\n흐린 부분 = 아직 안 먹은 예정 식사':''}">${barInner(a,g,e,rowAxis(a+e,g))}</span>${key==='calories'?(fold?'<span></span>':''):`<span class="macro-val">${num(a+e,d)}<small>/${g?num(Math.round(g)):'—'}${unit}</small></span>${note}`}${fold?`<span class="macro-chev" aria-hidden="true">${fold.open===key?'⌃':'⌄'}</span>`:''}</div>${fold&&fold.open===key?`<div class="macro-open">${fold.chart(key)}</div>`:''}`;/* 5.3.0 전수 검사: 칼로리 숫자·남음은 머리줄에 이미 있어 줄에서는 막대만 */
  }).join('');
- const tip=carbTipHTML((Number(day.carbs)||0)+extra('carbs'),Number(settings.carbsGoal)||0,{plannedCarbs:extra('carbs')});
+ const tip=carbTipHTML((Number(day.carbs)||0)+extra('carbs'),Number(settings.carbsGoal)||0,{plannedCarbs:extra('carbs'),kcal:(Number(day.calories)||0)+extra('calories'),kcalGoal:Number(settings.calorieGoal)||0,done,today});
  return `<div class="home-stat home-diet"><div class="home-diet-head"><div><small>식단</small><strong>${num((Number(day.calories)||0)+extra('calories'))}<span>/ ${settings.calorieGoal?num(settings.calorieGoal):'—'} kcal</span></strong></div>${plannedCount?`<div class="home-diet-side">${head}${plannedToggle(plannedCount,showPlanned)}</div>`:head}</div><div class="macro-rows">${rows}</div>${tip}${day.missingMacros?`<p class="hint macro-missing">탄수화물·지방 값을 업체가 주지 않은 음식 ${day.missingMacros}개는 열량에만 더했어요(탄단지 막대에는 빠져 있어요).</p>`:''}<p>${meals}번의 식사${hasGoal?'':' · <button type="button" class="text-button" id="gw-open">목표를 정하면 부족·초과를 보여 줘요 ›</button>'}</p></div>`;
 }
 // 4.25.0 B안: 탄수화물이 넘치면 막대 아래 한 줄로 얼마나 넘었는지, 밥으로 치면 어느 정도인지 알려 준다.
 // 탄수화물만 조절하면 된다는 대표님 방침을 따른다. 밥 1공기는 음식 DB의 쌀밥 210g(탄수화물 78.4g) 기준. 경고 말투는 쓰지 않는다.
 export const RICE_CARBS = 78.4;
-export function carbTipHTML(carbs, goal, {plannedCarbs=0}={}){
+/* 2026-12-15 대표님: 칼로리가 이미 넘었는데 탄수화물·'다음 끼니'를 말하면 안 된다 → 칼로리가 넘었으면 하루 전체 양 기준(오늘은 그만, 끝났으면 총평),
+   칼로리가 남았을 때만 탄수화물 안내(남은 kcal을 밥·면 없이) */
+export function carbTipHTML(carbs, goal, {plannedCarbs=0, kcal=0, kcalGoal=0, done=false, today=true}={}){
+ const tip = (b, t) => `<p class="carb-tip" role="note"><b>${b}</b><br><small>${t}</small></p>`, end = done || !today;
+ if(kcalGoal > 0 && kcal > kcalGoal*1.05 && !plannedCarbs) return end ? tip(`${today ? '오늘은' : '이 날은'} 목표보다 조금 더 드셨어요`, '하루쯤은 괜찮아요. 다음 날 평소대로 드시면 돼요.') : tip('오늘 먹을 양은 다 채웠어요', '오늘은 더 드시지 않는 게 좋아요. 배가 고프면 물이나 아주 가벼운 것만 드세요.');
  const over = carbs - goal; if(!(goal > 0) || over <= goal*0.05) return '';
  const bowls = Math.round(over/RICE_CARBS*2)/2, rice = over/RICE_CARBS >= 0.4 ? ` · 밥으로 치면 약 ${bowls<1 ? '반 공기' : `${num(bowls,1)}공기`}` : '';
- const how = plannedCarbs > 0 ? '예정된 식사에서 밥·면을 조금 줄이면 맞출 수 있어요.' : '다음 끼니에서 밥·면만 조금 줄이면 돼요. 단백질은 그대로 드세요.';
+ const how = plannedCarbs > 0 ? '예정된 식사에서 밥·면을 조금 줄이면 맞출 수 있어요.' : end ? `${today ? '오늘은' : '이 날은'} 밥·면이 조금 많았어요. 하루쯤은 괜찮아요.` : `남은 ${kcalGoal > 0 ? `${num(Math.max(0, kcalGoal - kcal))}kcal은` : '식사는'} 밥·면 없이 단백질·채소로 채우세요.`;
  return `<p class="carb-tip" role="note"><b>탄수화물이 목표보다 ${num(over,1)}g 많아요</b>${rice}<br><small>${how}</small></p>`;
 }
 // '예정 포함' 토글: 먹을 예정으로 넣은 식사가 있을 때만 보인다. 기본은 실제로 먹은 것만.

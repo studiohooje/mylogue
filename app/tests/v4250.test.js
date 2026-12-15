@@ -79,3 +79,12 @@ test('값 점검: 팩이 g로 잘못 저장된 기록은 경고가 뜬다', () =
  assert.equal(foodIssue({servingQty:10, servingUnit:'g', calories:177}).code, 'dense');
  assert.equal(foodIssue({servingQty:1, servingUnit:'팩', calories:177, carbs:5, protein:21, fat:8}), null);
 });
+test('2026-12-15 칼로리가 넘었으면 탄수화물·다음 끼니 말고 하루 전체로, 남았을 때만 탄수화물 안내', () => {
+  const o = carbTipHTML(295, 278, {kcal:2649, kcalGoal:2300});
+  assert.match(o, /오늘 먹을 양은 다 채웠어요/); assert.match(o, /더 드시지 않는 게 좋아요/); assert.doesNotMatch(o, /탄수화물|끼니|밥·면/);
+  assert.match(carbTipHTML(200, 278, {kcal:2649, kcalGoal:2300}), /다 채웠어요/, '탄수화물이 안 넘어도 칼로리가 넘었으면');
+  const e = carbTipHTML(295, 278, {kcal:2649, kcalGoal:2300, done:true}); assert.match(e, /오늘은 목표보다 조금 더 드셨어요/); assert.doesNotMatch(e, /탄수화물/);
+  assert.match(carbTipHTML(295, 278, {kcal:2649, kcalGoal:2300, today:false}), /이 날은/);
+  assert.match(carbTipHTML(295, 278, {kcal:1500, kcalGoal:2300}), /탄수화물이 목표보다.*남은 800kcal은 밥·면 없이/s);
+  assert.match(carbTipHTML(295, 278, {kcal:1500, kcalGoal:2300, done:true}), /오늘은 밥·면이 조금 많았어요/);
+});

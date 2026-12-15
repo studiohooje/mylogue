@@ -260,6 +260,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   for (const e of [['더블 쿼터파운더 치즈 버거 (생양파·피클·케첩·머스타드 뺌)','맥도날드','개',238,750,38.5,50,44.9,'x','맥날 mcdonalds 더쿼파치 쿼파치 소스 뺀 야채 뺀',0,[6.9,null,20.1,920]]]) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) { const i = rows.findIndex(r => r[0] === '더블 쿼터파운더 치즈 버거' && r[1] === '맥도날드'); rows.splice(i < 0 ? 0 : i + 1, 0, e); }
   /* 2026-12-09 대표님: 제로핵 직화 닭가슴살(1kg, 상품정보고시 영양정보 100g당) — 그램으로 입력 */
   for (const e of [['제로핵 직화 닭가슴살','제로핵','g',0,115,6,21,0.9,'p','제로핵 직화 닭가슴살 zerohack 냉동',0,[5,null,0.6,320]]]) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) { const i = rows.findIndex(r => r[0] === '닭가슴살' && r[8] === 'k'); rows.splice(i < 0 ? 0 : i + 1, 0, e); }
+  /* 2026-12-15 대표님: CGV 팝콘 — 공식 영양표 없음(영화관 매점은 표시 의무 없음). 한 통 112g·고소 100g당 516kcal는 소비자시민모임 조사(컨슈머치),
+     달콤은 영양앱 값(190g 877kcal → 100g당 462)·탄단지 비율은 DB의 팝콘·팝콘(카라멜) 비율로 맞춘 추정(x). 반반은 둘의 평균 */
+  for (const e of [["CGV 고소팝콘", "CGV", "통", 112, 578, 65.7, 9.4, 30.9, "x", "씨지브이 cgv 영화관 팝콘 고소 오리지널 짭짤 버터 영화관팝콘"], ["CGV 달콤팝콘", "CGV", "통", 112, 517, 75.4, 6.4, 21.2, "x", "씨지브이 cgv 영화관 팝콘 달콤 카라멜 캬라멜 영화관팝콘"], ["CGV 반반팝콘 (고소·달콤)", "CGV", "통", 112, 548, 70.6, 7.9, 26.1, "x", "씨지브이 cgv 영화관 팝콘 반반 고소 달콤 하프 영화관팝콘"]]) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) { const i = rows.findIndex(r => r[0] === '팝콘(카라멜)'); rows.splice(i < 0 ? 0 : i + 1, 0, e); }
   const cnt = {}; for (const r of rows) cnt[r[10] || 0] = (cnt[r[10] || 0] || 0) + 1; console.log('표시별 행 수', cnt);
   const out = {v: 1, builtAt: new Date().toISOString().slice(0, 10), source: '식품의약품안전처 식품영양성분 데이터베이스(공공데이터포털)·농촌진흥청 국가표준식품성분표·제조사 라벨', rows};
   const json = JSON.stringify(out);

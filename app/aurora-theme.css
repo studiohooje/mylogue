@@ -4305,3 +4305,7 @@ main.open-ui .nutrition-summary-v2 .home-stat.home-diet{padding:14px 0!important
 .wd-wlist{display:flex;flex-direction:column;gap:6px}
 .wd-wrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto 16px;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 12px;border:0;border-radius:12px;background:#1b2740;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .wd-wrow .wd-wd{font-size:13px;color:var(--muted,#9fb0c8);font-variant-numeric:tabular-nums}.wd-wrow b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wd-wrow small{font-size:13px;color:#8fe3d9;font-variant-numeric:tabular-nums}.wd-wrow i{font-style:normal;color:var(--muted,#9fb0c8)}
+
+/* 2026-12-15 운동 페이지 이번 주 기록 칩(목표 바꾸기 버튼) — 식단 칩과 같은 모양 */
+button.ds-streak{border:0;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.ds-d i.rest{border:1px solid #26365a}
