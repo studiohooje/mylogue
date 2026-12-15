@@ -431,7 +431,7 @@ test('5.13.14 바뀐 것만 읽은 서버 기록은 지난 기준 위에 덮고,
 
 test('5.13.15 쉬는 중 다음 세트 바꾸기에도 단계(핀 번호)가 늘 보임', () => {
   const src = readFileSync(new URL('../rest-screen.js', import.meta.url), 'utf8');
-  assert.match(src, /\['kg','lb','level'\]\.map\(u=>`<button type="button" class="\$\{\(n\.unit\|\|'kg'\)===u\?'on':''\}" data-rest-unit/);
+  assert.match(src, /\['kg', 'lb', 'level'\]\.map\(u => `<button type="button" class="\$\{\(n\.unit \|\| 'kg'\) === u \? 'on' : ''\}" data-rest-unit/); // 2026-12-15 구석 ⚙ 안
 });
 
 test('5.13.15 페이스 풀은 양쪽 케이블 기구라도 한쪽씩 선택지가 없음', async () => {

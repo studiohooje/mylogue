@@ -4309,3 +4309,32 @@ main.open-ui .nutrition-summary-v2 .home-stat.home-diet{padding:14px 0!important
 /* 2026-12-15 운동 페이지 이번 주 기록 칩(목표 바꾸기 버튼) — 식단 칩과 같은 모양 */
 button.ds-streak{border:0;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .ds-d i.rest{border:1px solid #26365a}
+/* 2026-12-15 대표님(쉬는 화면 2안): 구석 ⚙ · '1분30초 ▾' · 오늘 세트 칩(누르면 고치기) · 마무리는 맨 아래 */
+.rt-head{align-items:center;flex-wrap:nowrap}.rt-head>div{min-width:0}
+.rt-corner{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;min-height:36px;padding:0 10px;border:1px solid #2a3a5c;border-radius:999px;background:#ffffff08;color:var(--muted,#9fb0c8);font:inherit;font-size:13px;cursor:pointer}
+.rt-corner span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rt-corner i{font-style:normal;color:#e8eef7}
+.rt-corner.open,.rt-cfg-btn.open{border-color:#8fe3d9;color:#e8eef7}
+.rt-cfg{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid #2a3a5c;border-radius:14px;background:#16223a}
+.rt-cfg .qs-side{margin:0}.rt-cfg .q-pills{margin:0}
+.rt-cfg-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rt-cfg-r>.qs-label{min-width:40px}
+.rt-cfg-r .rt-presets{margin:0}.rt-cfg-r .rt-snd{position:static!important;width:44px!important;height:44px!important}
+.rt-goal-l{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.rt-cfg-btn{min-height:28px;padding:0 8px;border:1px solid #2a3a5c;border-radius:999px;background:none;color:#e8eef7;font:inherit;font-size:12px;cursor:pointer}
+.rt-bar-off{justify-content:space-between}.rt-bar-off .rt-cfg-btn{min-height:36px}
+.rt-sets{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0}.rt-sets::-webkit-scrollbar{display:none}
+.rt-set{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:48px;padding:4px 10px;border:1px solid #2a3a5c;border-radius:12px;background:#1b2a44;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rt-set small{font-size:12px;color:var(--muted,#9fb0c8);white-space:nowrap}.rt-set b{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.3px}
+.rt-set.new{background:#1b3a3e;border-color:#2f5c5c}
+.rt-set.sel{border-color:#ffb36b;background:#3a2a1e}.rt-set.sel small{color:#ffcf9c}
+.rt-fix-cancel{margin-left:auto;min-height:36px;padding:0 12px;border:1px solid #2a3a5c;border-radius:999px;background:none;color:var(--muted,#9fb0c8);font:inherit;font-size:13px;cursor:pointer}
+.rt-fix-foot{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;display:flex;gap:8px;margin-top:4px}
+.rt-fix-foot .rt-fire{position:static;flex:1;margin:0}
+.rt-fix-del{flex:0 0 88px;min-height:64px;border:1px solid #ff6b6b66;border-radius:18px;background:#2a1820;color:#ff9b9b;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.qs-unit-t{font-size:12px;color:var(--muted,#9fb0c8);font-weight:400}
+.live-end-wrap{padding:24px 16px calc(16px + env(safe-area-inset-bottom))}.live-end-wrap .live-end-bar{width:100%;margin:0}
+/* 2026-12-15 기록표: 세트가 많거나 폭이 좁으면 칸이 겹치던 것 → 칸 최소 폭을 지키고 옆으로 밀기 */
+.sc2-g{grid-template-columns:40px repeat(var(--n),minmax(68px,1fr))}
+@media (max-width:380px){.sc2-g{grid-template-columns:38px repeat(var(--n),minmax(62px,1fr))}}
+.rt-goal-l{gap:6px}
+.rest-screen{grid-template-columns:minmax(0,1fr)}.rest-screen>*,.rt-bottom>*{min-width:0}
+.rt-sets{position:relative}

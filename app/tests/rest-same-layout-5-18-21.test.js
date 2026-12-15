@@ -10,11 +10,11 @@ const db = {settings: {gyms: [], restMode: 'alarm'}, workouts: [], machines: [],
 const s = {date: '2026-12-11', gymName: '', targets: ['웨이트'], title: '', query: '', exerciseId: row.id, machineId: '', sets: [{id: 'a', exerciseId: row.id, machineId: '', weight: 20, reps: 10, unit: 'kg', type: '본세트', completedAt: '2026-12-11T07:20'}], editIndex: -1, workoutId: 'w', live: true, rest: {at: Date.now(), target: 90}, next: {exerciseId: row.id, machineId: '', weight: 20, reps: 10, unit: 'kg', kind: 'main', side: 'both', changed: false}};
 
 test('쉬는 화면 다음 세트: 세트 입력과 같은 방식 알약 → 같은 방식 창(그립 묶음·당기는 높이)', () => {
-  const h = quickWorkoutHTML(db, {...s, restPanel: 'weight'}, EXERCISE_CATALOG);
+  const h = quickWorkoutHTML(db, {...s, restPanel: 'weight', restCfg: 'set'}, EXERCISE_CATALOG); // 2026-12-15 방식·머신은 구석 ⚙ 안
   assert.match(h, /data-rest-fam-open/);
   assert.match(h, /data-rest-mach-open="weight"/);
   assert.match(h, /id="rest-conv"/);
-  const o = quickWorkoutHTML(db, {...s, restPanel: 'weight', restFamOpen: true}, EXERCISE_CATALOG);
+  const o = quickWorkoutHTML(db, {...s, restPanel: 'weight', restCfg: 'set', restFamOpen: true}, EXERCISE_CATALOG);
   assert.match(o, /data-rest-ex="exercise:와이드 그립 머신 로우"/);
   assert.match(o, /data-rest-variant="high"/);
   assert.doesNotMatch(o, /data-q-pillclose/);
