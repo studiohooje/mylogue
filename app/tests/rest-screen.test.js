@@ -15,17 +15,18 @@ test('지정해 두고 쉬기: 원형 타이머 + 시간 한 줄(−10초·1분�
   const h = restScreenHTML(base('alarm'), st, opts);
   assert.match(h, /id="rt-dial"/); assert.match(h, /data-target="90"/); assert.match(h, /data-rest-set="120"/); assert.match(h, /data-rest-set="180"/);
   assert.match(h, /data-rest-add="-10">−10초/); assert.match(h, /data-rest-add="10">\+10초/); assert.doesNotMatch(h, /data-rest-add="30"/);
-  assert.match(h, /class="rt-cap" data-rest-panel="fix"/); assert.match(h, /class="rt-cap next" data-rest-panel="weight".*다음 세트/s);
-  assert.match(h, /휴식 끝, 다음 세트 시작/); assert.match(h, /🔥/);
+  // 2026-12-15 추천안 v4: 방금 세트는 ✓ 줄(누르면 고치기), 다음 세트 칸은 바로, 버튼 하나 = 완료(기록될 값이 적힘)
+  assert.match(h, /class="rt-donerow" data-rest-panel="fix"/); assert.match(h, /id="rest-w"/); assert.doesNotMatch(h, /rest-w-ok/);
+  assert.match(h, /✓ 2세트 완료<\/b><span id="rest-go-v">70kg × 8회/);
   assert.doesNotMatch(h, /그대로 할게요/); // 따로 버튼 없이 '그대로' 꼬리표로
 });
 test('시간만 재기: 목표·알림 없음, 휴식 시간 고르기 없음', () => {
   const h = restScreenHTML(base('track'), st, opts);
-  assert.match(h, /data-target="0"/); assert.doesNotMatch(h, /data-rest-set/); assert.match(h, /시간만 재는 중/); assert.match(h, /휴식 끝, 다음 세트 시작/);
+  assert.match(h, /data-target="0"/); assert.doesNotMatch(h, /data-rest-set/); assert.match(h, /시간만 재는 중/); assert.match(h, /2세트 완료/);
 });
 test('사용 안 하기: 타이머 없이 다음 세트 준비만, 문구는 바로 다음 운동 고르기', () => {
   const h = restScreenHTML(base('off'), st, opts);
-  assert.doesNotMatch(h, /rt-dial/); assert.match(h, /rt-cap next/); assert.match(h, />다음 세트 시작</);
+  assert.doesNotMatch(h, /rt-dial/); assert.match(h, /id="rest-w"/); assert.match(h, /2세트 완료/);
   assert.equal(restMode({settings: {}}), 'alarm');
 });
 test('5.1.0 다음 세트 기본값: 방금 한 세트 그대로, 방금이 웜업이면 일반 세트 갈래(지난 기록의 마지막 일반 세트)', () => {
@@ -78,7 +79,7 @@ test('볼륨은 모든 화면에서 같은 규칙(기록 합계 = 종목 성장 
 test('2026-11-28 다음 세트를 바꾸면 바꿈 옆에 초기화, 초기화 값은 방금 한 세트 그대로', () => {
   assert.doesNotMatch(restScreenHTML(base('alarm'), {...st, restPanel: 'weight'}, opts), /rest-reset/);
   const ch = {...st, sets: st.sets.map(x => ({...x, machineId: ''})), next: {...st.next, weight: 90, reps: 5, changed: true}};
-  assert.match(restScreenHTML(base('alarm'), ch, opts), /바꿈 · 바꾸기/); // 5.13.31 다음 세트 칸에 '바꿈', 되돌리기는 다음 세트 창 안
+  assert.match(restScreenHTML(base('alarm'), ch, opts), /id="rest-reset">방금 세트 값으로 되돌리기/); // 2026-12-15 다음 세트 칸이 쉬는 화면에 바로
   assert.match(restScreenHTML(base('alarm'), {...ch, restPanel: 'weight'}, opts), /id="rest-reset">방금 세트 값으로 되돌리기/);
   const n = defaultNext(ch, {lastSession, db: base('alarm')});
   assert.equal(n.weight, 70); assert.equal(n.reps, 8); assert.equal(n.changed, false);

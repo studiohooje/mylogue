@@ -13,7 +13,7 @@ import {nameSuggestion,titleOptions,finalTargets} from './workout-name.js';
 import {aiReviewPrompt,parseAiReview,sessionTimes} from './session-summary.js';
 import {emptyQuickWorkout,emptyQuickMeal,quickWorkoutRecord,lastSession,findMachine,countRow,mealToRow} from './quick-entry.js';
 import {prefillFor,withUnitMemory} from './set-prefill.js';
-import {cancelRestNotice} from './rest-screen.js';
+import {cancelRestNotice,restSync} from './rest-screen.js';
 import {isPlus} from './plan.js';
 import {workoutMenuClick,timeEditHTML} from './workout-menu.js';
 import {importClick} from './import-actions.js';
@@ -91,4 +91,4 @@ function summaryClick(t){
 }
 export {liveActive};
 // 휴식 화면의 '다른 운동 찾기' 칸: 칸은 그대로 두고 결과만(한글 조합 보호)
-export function liveInput(t){if(coachLiveInput(t))return true;if($s.modal!=='quick-workout'||!$s.quickWorkout)return false;if(t.id==='rest-ex-search'){$s.quickWorkout.restQuery=t.value;if(!$s.composingSearch)$f.patchKeep('rest-ex-search');return true}return false}
+export function liveInput(t){if(coachLiveInput(t))return true;if($s.modal!=='quick-workout'||!$s.quickWorkout)return false;if(t.id==='rest-w'||t.id==='rest-r'){restSync($s.quickWorkout);return false}if(t.id==='rest-ex-search'){$s.quickWorkout.restQuery=t.value;if(!$s.composingSearch)$f.patchKeep('rest-ex-search');return true}return false}

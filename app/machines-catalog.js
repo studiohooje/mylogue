@@ -195,6 +195,21 @@ export function weightSteps(load, unit){
 }
 // 2026-11-28 대표님: −/+ 한 번에 움직이는 무게. 덤벨을 쓰는 종목이면 어떤 운동이든 kg 1씩(소수점은 칸에 직접 적기), 그 밖은 kg 2.5·lb 5·단계 1
 export const weightStep = (unit, equipment = '') => unit === 'level' ? 1 : unit === 'lb' ? 5 : /덤벨/.test(equipment || '') ? 1 : 2.5;
+// 2026-12-15 대표님: ± 한 번에 움직이는 무게는 이 종목(+머신) 지난 기록에서 저절로(30·35·50 → 5, 30·32.5·35 → 2.5). 기록이 모자라면 위 기본값
+const STEPS = [5, 2.5, 2, 1.25, 1, 0.5];
+export function learnedStep(weights, fallback){
+ const w = [...new Set((weights || []).map(Number).filter(x => Number.isFinite(x) && x > 0).map(x => Math.round(x * 100)))];
+ if (w.length < 2) return fallback;
+ const d = w.slice(1).map(x => Math.abs(x - w[0])).filter(Boolean);
+ return STEPS.find(st => d.every(x => x % Math.round(st * 100) === 0)) ?? fallback;
+}
+export function historyStep(db, {exerciseId, machineId = '', unit = 'kg', equipment = '', extra = []} = {}){
+ const fb = weightStep(unit, equipment); if (unit === 'level' || !exerciseId) return fb;
+ const out = [];
+ for (const w of (db?.workouts || [])) { if (w.planned || w.rest) continue; for (const e of (w.exercises || [])) if (e.exerciseId === exerciseId && (e.machineId || '') === (machineId || '')) for (const x of (e.sets || [])) if ((x.unit || 'kg') === unit && x.completed !== false) out.push(x.weight); }
+ for (const x of extra) if (x.exerciseId === exerciseId && (x.machineId || '') === (machineId || '') && (x.unit || 'kg') === unit) out.push(x.weight);
+ return learnedStep(out.slice(-80), fb);
+}
 export const KG_PER_LB = 0.45359237;
 export const otherUnit = (value, unit) => { const v = Number(value); if(unit==='level' || !Number.isFinite(v) || v<=0) return ''; return unit==='lb' ? `≈ ${Math.round(v*KG_PER_LB*10)/10} kg` : ''; }; // 5.13.69: kg 쓰는 사람에게 lb 환산은 군더더기
 export const UNIT_LABEL = {kg:'kg', lb:'lb', level:'숫자 단계(핀 번호)'};

@@ -25,7 +25,7 @@ test('2026-12-14 세트별 기록표: 줄=오늘+지난 4번(펼치면 전부), 
 test('쉬는 화면 표: 오늘 칸은 읽기 전용, 지난 칸·펼치기는 쉬는 화면 동작으로', () => {
   const html = setCompareHTML([{date: '2026-12-01', sets: [{weight: 70, reps: 10, unit: 'lb'}, {weight: 3, reps: 12, unit: 'level'}]}], [{id: 'a', weight: 30, reps: 12, unit: 'kg'}], {readOnly: true, cmpCur: 1, cmpNow: {weight: 4, reps: 12, unit: 'level'}, pastAttr: 'data-rest-past', cmpAttr: 'data-rest-cmp'});
   assert.doesNotMatch(html, /data-q-edit-set|data-q-past/);
-  assert.match(html, /data-rest-past="70\|10\|lb"[^>]*>70lb<i>×10/);
+  assert.match(html, /data-rest-past="70\|10\|lb"[^>]*>(<span[^>]*>)?70lb<i>×10/);
   assert.match(html, />3<i>×12<\/i>/); // 단계는 숫자만
   assert.match(html, /2 지금/);
 });
@@ -92,4 +92,19 @@ test('2026-12-14 사이벡스 FT360 핀 단계는 도감 값(1칸 5lb≈2.27kg)�
   assert.deepEqual(levelToKg(m, 8), {kg: 18.16, est: false});
   assert.deepEqual(levelToKg({...m, levelFirst: 5, levelStep: 5}, 8), {kg: 40, est: false});
   assert.deepEqual(levelToKg({}, 8), {kg: 40, est: true});
+});
+
+import {variantNow} from '../set-prefill.js';
+test('2026-12-14 이미 한 세트를 고치는 중이면 방식은 그 세트 것(editVariant)', () => {
+  const s = {exerciseId: 'exercise:비하인드 넥 프레스', machineId: '', variants: {'exercise:비하인드 넥 프레스|': ''}, sets: [], editIndex: 0, editVariant: 'smith'};
+  assert.equal(variantNow(s, {}), 'smith');
+  assert.equal(variantNow({...s, editIndex: -1}, {}), '');
+});
+
+import {learnedStep} from '../machines-catalog.js';
+test('2026-12-15 ± 간격은 지난 기록에서 저절로, 기록표 금색은 열마다 최고 하나', () => {
+  assert.equal(learnedStep([30, 35, 50], 2.5), 5); assert.equal(learnedStep([30, 32.5, 35, 37.5], 2.5), 2.5);
+  assert.equal(learnedStep([60], 2.5), 2.5); assert.equal(learnedStep([20, 24], 1), 2);
+  const h = setCompareHTML([{date: '2026-12-08', sets: [{weight: 60, reps: 10}, {weight: 60, reps: 10}]}, {date: '2026-12-01', sets: [{weight: 62.5, reps: 10}, {weight: 55, reps: 12}]}], [], {});
+  assert.equal((h.match(/pr-gold/g) || []).length, 2); assert.doesNotMatch(h, /★/);
 });

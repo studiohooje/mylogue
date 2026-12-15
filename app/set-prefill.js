@@ -14,6 +14,7 @@ export const sideOf=x=>x?.side||'both';
 export const variantKey=s=>`${s.exerciseId||''}|${s.machineId||''}`;
 export function variantNow(s,db){
  if(!s?.exerciseId)return '';
+ if(s.editIndex>=0&&s.editVariant!==undefined)return s.editVariant||''; /* 2026-12-14 이미 한 세트를 고치는 중이면 그 세트의 방식 */
  const k=variantKey(s);if(s.variants&&k in s.variants)return s.variants[k]||'';
  const t=[...(s.sets||[])].reverse().find(x=>x.exerciseId===s.exerciseId&&(x.machineId||'')===(s.machineId||'')&&!x.timed);if(t)return t.variant||'';
  const ws=[...(db?.workouts||[])].filter(w=>!w.planned&&!w.rest&&w.id!==s.workoutId).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.loggedAt||'').localeCompare(String(a.loggedAt||'')));
