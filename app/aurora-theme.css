@@ -4338,3 +4338,6 @@ button.ds-streak{border:0;font:inherit;font-size:14px;font-weight:700;cursor:poi
 .rt-goal-l{gap:6px}
 .rest-screen{grid-template-columns:minmax(0,1fr)}.rest-screen>*,.rt-bottom>*{min-width:0}
 .rt-sets{position:relative}
+/* 5.19.5 키보드가 올라와도 검색 결과가 보이게: 창 끝 여백 + 검색칸이 머리 밑으로 */
+.sheet::after{content:"";display:block;height:var(--kb,0px)}
+#q-food-search,#q-ex-search,#rest-ex-search{scroll-margin-top:76px}

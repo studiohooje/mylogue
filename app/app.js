@@ -382,10 +382,10 @@ function syncHistory(prevPage,prevModal){
  if(typeof history==='undefined'||typeof history.pushState!=='function')return;
  if($s.navFromPop){$s.navFromPop=false;return}
  const st=history.state||{};
- /* 4.18.1 운동 기록: 종목을 고르면 한 단계 더 쌓아, 뒤로가기(폰 버튼·스와이프·웹)로 종목 고르기로 돌아간다 */const qx=$s.modal==='quick-workout'&&!!$s.quickWorkout?.exerciseId;
+ /* 4.18.1 운동 기록: 종목을 고르면 한 단계 더 쌓아, 뒤로가기(폰 버튼·스와이프·웹)로 종목 고르기로 돌아간다 *//* 5.19.5 대표님: 식사도 고른 음식·새 음식 등록·묶음 펼침은 한 단계(뒤로가기로 그것만 닫고 검색어는 그대로) */const qm=$s.quickMeal,qx=$s.modal==='quick-workout'?!!$s.quickWorkout?.exerciseId:$s.modal==='quick-meal'&&!!(qm&&(qm.picked||qm.reg||qm.sgGroup||(qm.whenPicked&&qm.when&&!qm.rows?.length)));
  if(prevModal&&!$s.modal&&st.m){const steps=$s.qxPushed?2:1;$s.qxPushed=false;if($s.page!==prevPage)history.replaceState({p:$s.page},'',`#${$s.page}`);else{$s.ignorePop=true;history.go(-steps)}return}
- if($s.modal==='quick-workout'&&qx&&!$s.qxPushed&&prevModal){history.pushState({p:$s.page,m:1,qx:1},'');$s.qxPushed=true}
- if($s.modal==='quick-workout'&&!qx&&$s.qxPushed){$s.qxPushed=false;$s.ignorePop=true;history.back()}
+ if(qx&&!$s.qxPushed&&prevModal){history.pushState({p:$s.page,m:1,qx:1},'');$s.qxPushed=$s.modal}
+ if(!qx&&$s.qxPushed&&$s.qxPushed===$s.modal){$s.qxPushed=false;$s.ignorePop=true;history.back()}
  if(prevPage!==null&&$s.page!==prevPage){history.pushState({p:$s.page},'',`#${$s.page}`)/* 5.13.38 맨 위로 보내던 것 → syncScroll이 그 화면에서 보던 자리로 */}
  if(!prevModal&&$s.modal)history.pushState({p:$s.page,m:1},'');
 }
@@ -398,7 +398,7 @@ if(typeof window!=='undefined'&&typeof window.addEventListener==='function'&&typ
   if($s.ignorePop){$s.ignorePop=false;return}
   /* 5.13.39 입력·데이터 팝업은 뒤로 가기로 닫힘 */if(($s.graphOpen||$s.inputOpen)&&!$s.modal){$s.graphOpen=false;$s.inputOpen=false}
   const st=e.state||{};
-  if($s.modal==='quick-workout'&&$s.qxPushed&&$s.quickWorkout?.exerciseId){$s.qxPushed=false;const q=$s.quickWorkout;if(q.rest)cancelRestNotice();q.rest=null;q.next=null;q.exerciseId='';q.machineId='';q.editing=false;q.query='';$s.navFromPop=true;render();document.querySelector('.sheet')?.scrollTo?.({top:0});setTimeout(()=>{$s.navFromPop=false},0);return}
+  if($s.qxPushed&&$s.qxPushed===$s.modal&&($s.quickWorkout?.exerciseId||$s.modal==='quick-meal')){$s.qxPushed=false;if($s.modal==='quick-meal'){const m=$s.quickMeal;if(m){if(m.picked||m.reg||m.sgGroup){m.picked=null;m.reg=null;m.sgGroup=null;m.editIndex=-1}else{/* 담은 음식이 없으면 입력 방식 고르기로(검색어는 남김) */m.when=null;m.whenPicked=false;m.altOf=null;m.altPick=false}}}else{const q=$s.quickWorkout;if(q.rest)cancelRestNotice();q.rest=null;q.next=null;q.exerciseId='';q.machineId='';q.editing=false;q.query=q.backQuery||''/* 5.19.5 돌아가면 아까 검색어 그대로 */}$s.navFromPop=$s.modal!=='quick-meal'/* 식사는 남은 단계를 다시 쌓도록 */;render();document.querySelector('.sheet')?.scrollTo?.({top:0});setTimeout(()=>{$s.navFromPop=false},0);return}
   if($s.modal){if($s.sheetDirty&&$s.dirtyModal===$s.modal&&!($s.modal==='quick-meal'&&$s.quickMeal?.rows?.length)&&$s.modal!=='quick-workout'){/* 5.16.0 뒤로 가기는 기다릴 수 없으니 창을 일단 지키고(기록 칸 되돌림) 묻는다 */history.pushState({p:$s.page,m:1},'');ask('작성 중인 내용이 아직 저장되지 않았어요. 닫으면 지금 바꾼 내용이 사라져요. 닫을까요?').then(ok=>{if(!ok)return;$s.sheetDirty=false;const x=document.getElementById('close');if(x)x.click();else{$s.modal=null;render()}});return}
    $s.sheetDirty=false;$s.navFromPop=true;const x=document.getElementById('close');if(x)x.click();else{$s.modal=null;render()}setTimeout(()=>{$s.navFromPop=false},0);return}
   const next=$s.PAGES.includes(st.p)?st.p:'home';
@@ -733,7 +733,11 @@ $s.root.addEventListener('change',async event=>{
  }catch(e){toast(e.message)}finally{persistDraft()}
 });
 $s.root.addEventListener('compositionstart',event=>{if(['q-food-search','q-ex-search','rest-ex-search'].includes(event.target.id))$s.composingSearch=true});
-$s.root.addEventListener('compositionend',event=>{if(!['q-food-search','q-ex-search','rest-ex-search'].includes(event.target.id))return;$s.composingSearch=false;quickInput(event.target)});
+$s.root.addEventListener('compositionend',event=>{if(!['q-food-search','q-ex-search','rest-ex-search'].includes(event.target.id))return;$s.composingSearch=false;if($s.kbBlur)return/* 결과를 고른 뒤 키보드를 닫는 중: 고른 화면을 다시 그리지 않음 */;quickInput(event.target)});
+/* 5.19.5 키보드가 올라오면 검색 결과가 키보드 밑에 가려져 보이지 않던 것 → 창 끝에 키보드만큼 여백을 두고 검색칸을 위로 올린다 */
+globalThis.visualViewport?.addEventListener?.('resize',()=>{const kb=Math.max(0,Math.round(innerHeight-visualViewport.height));document.documentElement.style.setProperty('--kb',kb+'px');const a=document.activeElement;if(kb>80&&a&&['q-food-search','q-ex-search','rest-ex-search'].includes(a.id))a.scrollIntoView({block:'start'})});
+/* 5.19.5 대표님: 검색 결과를 누르면 키보드만 닫히고 안 눌림 → 누르는 동안엔 검색칸 초점을 붙잡아(키보드가 먼저 닫히며 화면이 밀리지 않게) 한 번에 눌리고, 누른 뒤 키보드를 닫는다 */
+$s.root.addEventListener('mousedown',e=>{const a=document.activeElement;if(!a||!['q-food-search','q-ex-search','rest-ex-search'].includes(a.id))return;const b=e.target.closest?.('button,[role=button]');if(!b||!b.closest('.sheet'))return;e.preventDefault();b.addEventListener('click',()=>setTimeout(()=>{if(document.activeElement!==a)return;$s.kbBlur=true;a.blur();setTimeout(()=>{$s.kbBlur=false},80)},0),{once:true})},true);
 $s.root.addEventListener('input',event=>{
  const t=event.target;
  try{
