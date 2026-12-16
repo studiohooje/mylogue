@@ -4341,3 +4341,5 @@ button.ds-streak{border:0;font:inherit;font-size:14px;font-weight:700;cursor:poi
 /* 5.19.5 키보드가 올라와도 검색 결과가 보이게: 창 끝 여백 + 검색칸이 머리 밑으로 */
 .sheet::after{content:"";display:block;height:var(--kb,0px)}
 #q-food-search,#q-ex-search,#rest-ex-search{scroll-margin-top:76px}
+/* 5.19.6 사진이 뜨기 전에도 자리를 잡아 둔다(대화가 밀리지 않게) */
+.mate-pic .mate-photo:not(.fail) img:not(.on),.mate-photo img:not(.on)[style]{width:var(--pw,min(210px,58vw))!important;height:var(--ph,280px)!important}

@@ -369,7 +369,7 @@ test('5.13.7 계획에 없던 유산소·복근 홈트는 웨이트 순서를 �
 
 test('5.13.8 메이트 방: 사진이 늦게 떠도 맨 아래로(직접 움직이면 멈춤)', () => {
   const mu = readFileSync(new URL('../mate-ui.js', import.meta.url), 'utf8');
-  assert.match(mu, /img\.addEventListener\('load', \(\) => \{ if\(Date\.now\(\) < stickTill\) \(stickGo \|\| feedEnd\)\(\); \}/); /* 5.18.31 방을 열면 '여기까지 봤어요'가 아니라 항상 가장 최근에서 */ assert.match(mu, /s\.loading = ''; \$f\.render\(\); scrollFeedEnd\(\);/); assert.doesNotMatch(mu, /scrollFeedSeen/); /* 5.18.32 사진이 뜨기 전에도 자리를 잡아 늦게 떠도 안 밀림 */ assert.match(readFileSync(new URL('../aurora-theme.css', import.meta.url), 'utf8'), /\.mate-pic \.mate-photo:not\(\.fail\) img:not\(\.on\)\{width:min\(210px,58vw\)!important;height:280px!important/);
+  assert.match(mu, /img\.addEventListener\('load', \(\) => \{ saveDim\(img\.dataset\.mateKey, img\.naturalWidth, img\.naturalHeight\); if\(Date\.now\(\) < stickTill\) \(stickGo \|\| feedEnd\)\(\); \}/); assert.match(mu, /new ResizeObserver/); assert.match(mu, /stickTill = Date\.now\(\) \+ 30000/); /* 5.18.31 방을 열면 '여기까지 봤어요'가 아니라 항상 가장 최근에서 */ assert.match(mu, /s\.loading = ''; \$f\.render\(\); scrollFeedEnd\(\);/); assert.doesNotMatch(mu, /scrollFeedSeen/); /* 5.18.32 사진이 뜨기 전에도 자리를 잡아 늦게 떠도 안 밀림 */ assert.match(readFileSync(new URL('../aurora-theme.css', import.meta.url), 'utf8'), /\.mate-pic \.mate-photo:not\(\.fail\) img:not\(\.on\)\{width:min\(210px,58vw\)!important;height:280px!important/);
   assert.match(mu, /addEventListener\?\.\('touchmove', \(\) => \{ stickTill = 0; \}/);
 });
 

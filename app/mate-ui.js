@@ -167,16 +167,24 @@ globalThis.addEventListener?.('touchmove', () => { stickTill = 0; }, {passive: t
 let keepY = null;
 const feedScroller = () => { const f = document.querySelector('.mate-feed'); for(let e = f?.parentElement; e; e = e.parentElement){ if(e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; } return document.scrollingElement; };
 function backToSpot(){ if(keepY == null || $s.modal || st().food || !document.querySelector('.mate-feed')?.offsetParent) return; const y = keepY; keepY = null; stickGo = () => { const e = feedScroller(); if(e) e.scrollTop = y; }; stickTill = Date.now() + 4000; stickGo(); }
-function scrollFeedEnd(){ stickGo = feedEnd; stickTill = Date.now() + 6000; globalThis.requestAnimationFrame?.(feedEnd); globalThis.setTimeout?.(feedEnd, 60); }
+/* 5.19.6 대표님: 또 중간에서 열림 — 사진이 6초 넘게 걸려 늦게 커지면 밀려 올라갔다 → 30초까지(손으로 스크롤하면 바로 멈춤) + 대화 높이가 바뀔 때마다 다시 맨 아래로 */
+function scrollFeedEnd(){ stickGo = feedEnd; stickTill = Date.now() + 30000; globalThis.requestAnimationFrame?.(feedEnd); globalThis.setTimeout?.(feedEnd, 60); }
 const endBtn = () => { const b = document.querySelector?.('.mate-end'); if(!b) return; const se = document.scrollingElement, far = se && se.scrollHeight - se.scrollTop - innerHeight > 320; b.hidden = !far; };
 globalThis.addEventListener?.('scroll', () => globalThis.requestAnimationFrame?.(endBtn), {passive: true});
 // 사진은 받아서 blob 주소로(로그인 토큰이 필요). 한 번 받은 사진은 이 실행 동안 다시 받지 않는다.
+/* 5.19.6 대표님: 셋로그처럼 바로 — 사진이 뜨기 전 자리가 0이라 하나씩 뜰 때마다 대화가 밀렸다 → 한 번 본 사진은 크기를 기억해 자리를 먼저 잡는다(처음 보는 사진은 예전처럼 세로 자리) */
+const DIMS_KEY = 'mylogue.mate.dims'; let dims = null;
+const loadDims = () => { if(!dims){ try{ dims = JSON.parse(globalThis.localStorage?.getItem(DIMS_KEY) || '{}'); }catch{ dims = {}; } } return dims; };
+function saveDim(key, w, h){ if(!w || !h) return; const d = loadDims(); if(d[key]) return; d[key] = [w, h]; const ks = Object.keys(d); if(ks.length > 600) for(const k of ks.slice(0, ks.length - 600)) delete d[k]; try{ globalThis.localStorage?.setItem(DIMS_KEY, JSON.stringify(d)); }catch{} }
+function photoBox(key){ const d = loadDims()[key], mw = Math.min(210, Math.round((globalThis.innerWidth || 400) * 0.58)); if(!d) return ''; const k = Math.min(1, mw / d[0], 280 / d[1]); return ` style="--pw:${Math.round(d[0] * k)}px;--ph:${Math.round(d[1] * k)}px"`; }
+let feedRO = null;
 export function fillPhotos(){
   globalThis.requestAnimationFrame?.(() => {
     backToSpot();
+    const f = document.querySelector('.mate-feed'); if(f && globalThis.ResizeObserver){ feedRO ||= new ResizeObserver(() => { if(Date.now() < stickTill) (stickGo || feedEnd)(); }); if(feedRO.el !== f){ feedRO.disconnect(); feedRO.observe(f); feedRO.el = f; } }
     for(const img of document.querySelectorAll('img[data-mate-key]')){
       if(img.dataset.loaded) continue; img.dataset.loaded = '1';
-      img.addEventListener('load', () => { if(Date.now() < stickTill) (stickGo || feedEnd)(); }, {once: true});
+      img.addEventListener('load', () => { saveDim(img.dataset.mateKey, img.naturalWidth, img.naturalHeight); if(Date.now() < stickTill) (stickGo || feedEnd)(); }, {once: true});
       photoURL(img.dataset.mateKey).then(u => { img.src = u; img.classList.add('on'); }).catch(() => { img.alt = '사진을 불러오지 못했어요'; img.closest('.mate-photo')?.classList.add('fail'); });
     }
   });
@@ -218,7 +226,7 @@ function postHTML(p, r, cont = false){
   const work = p.kind === 'text' && String(p.rec || '').startsWith('w2:');
   const bub = work ? `<div class="mate-bub mate-work">${String(p.text).split('\n').map((l, i) => !i ? `<b>${esc(l)}</b>` : l.startsWith('중량 갱신') ? `<em>${esc(l)}</em>` : i === 1 ? `<small>${esc(l)}</small>` : `<span>${esc(l)}</span>`).join('')}</div>`
     : p.kind === 'text' ? `<div class="mate-bub mate-txt">${esc(p.text)}</div>`
-    : `<div class="mate-bub mate-pic"><button type="button" class="mate-photo" data-mate-view aria-label="사진 크게 보기"><img alt="${esc(name)}님이 ${esc(hmOf(p.takenAt))}에 찍은 사진" data-mate-key="${esc(p.photoKey)}"></button>${p.rec ? `<div class="mate-rec">✓ ${esc(p.rec)}</div>` : ''}</div>`;
+    : `<div class="mate-bub mate-pic"><button type="button" class="mate-photo" data-mate-view aria-label="사진 크게 보기"><img alt="${esc(name)}님이 ${esc(hmOf(p.takenAt))}에 찍은 사진" data-mate-key="${esc(p.photoKey)}"${photoBox(p.photoKey)}></button>${p.rec ? `<div class="mate-rec">✓ ${esc(p.rec)}</div>` : ''}</div>`;
   const acts = mine ? `<div class="mate-acts">${p.kind !== 'text' && p.photoKind !== 'scale' ? `<button type="button" data-mate-tofood="${esc(p.id)}">식단으로 가져오기</button>` : ''}${/* 5.13.22 대표님: 내 사진만 저장 */p.photoKey ? `<button type="button" data-mate-save="${esc(p.id)}">저장</button>` : ''}<button type="button" data-mate-del="${esc(p.id)}">지우기</button></div>` : '';
   return `<div class="mate-msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}${reactCounts(p.claps).length || !mine ? ' has-rx' : ''}" data-post-id="${esc(p.id)}">${who}<div class="mate-col">${nameBtn}<div class="mate-line"><div class="rx-host">${bub}${clapHTML(p, mine, r)}</div><time>${esc(hmOf(p.takenAt || p.createdAt))}</time>${/* 5.13.41 대표님(목업 확정): 내 글의 가져오기·저장·지우기는 ⋯를 눌렀을 때만 */acts ? `<button type="button" class="mate-more" data-mate-more aria-label="이 글 메뉴">⋯</button>` : ''}</div>${acts}</div></div>`;
 }
@@ -427,7 +435,7 @@ export function foodPrompt(f){
 function foodSheet(){
   const f = st().food; if(!f) return '';
   const chip = (attr, v, on, label = v) => `<button type="button" class="button ${on ? '' : 'secondary'}" ${attr}="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
-  const cands = f.cands || [f.post], th = p => { const on = (f.picks || []).includes(p.id); return `<button type="button" class="mate-fth${on ? ' on' : ''}" data-mate-fpick="${esc(p.id)}" aria-pressed="${on}"><img alt="${esc(p.who)} ${esc(hmOf(p.takenAt || p.createdAt))} 사진" data-mate-key="${esc(p.photoKey)}"><span>${esc(p.who)} ${esc(hmOf(p.takenAt || p.createdAt))}</span><i aria-hidden="true">${on ? '✓' : ''}</i></button>`; };
+  const cands = f.cands || [f.post], th = p => { const on = (f.picks || []).includes(p.id); return `<button type="button" class="mate-fth${on ? ' on' : ''}" data-mate-fpick="${esc(p.id)}" aria-pressed="${on}"><img alt="${esc(p.who)} ${esc(hmOf(p.takenAt || p.createdAt))} 사진" data-mate-key="${esc(p.photoKey)}"${photoBox(p.photoKey)}><span>${esc(p.who)} ${esc(hmOf(p.takenAt || p.createdAt))}</span><i aria-hidden="true">${on ? '✓' : ''}</i></button>`; };
   return `<div class="mate-ov" data-mate-ovclose><div class="mate-sheet mate-food" role="dialog" aria-label="식단으로 가져오기"><div class="mate-sh"><b>식단으로 가져오기</b><button type="button" class="mate-ib" data-mate-foodclose aria-label="닫기">✕</button></div>
   <div class="mate-fq"><b>${cands.length > 1 ? '같이 보낼 사진' : '사진'} <button type="button" class="mate-i" data-mate-finfo="photo" aria-label="설명">ⓘ</button></b>${f.info === 'photo' ? '<p class="hint">이 방에서 앞뒤 30분 안에 올라온 사진이에요. 5장까지 골라요. 먹은 시각은 첫 사진 시각이에요.</p>' : ''}<div class="mate-fths">${cands.map(th).join('')}</div></div>
   <div class="mate-fq"><b>몇 명이서 먹었나요?</b><div class="mate-row">${[1, 2, 3, 4].map(n => chip('data-mate-share-n', n, f.n === n, n === 1 ? '혼자' : `${n}명`)).join('')}<label class="mate-nin">직접<input id="mate-n" inputmode="numeric" maxlength="2" value="${f.n > 4 ? f.n : ''}" aria-label="함께 먹은 사람 수"></label></div></div>
