@@ -99,7 +99,7 @@ export function installChartHover(doc = globalThis.document){
  };
  doc.addEventListener('pointermove', show);
  doc.addEventListener('pointerdown', show);
- doc.addEventListener('pointerout', e => { if(cur && !cur.contains(e.relatedTarget)) hide(); });
+ doc.addEventListener('pointerout', e => { if(e.pointerType==='mouse' && cur && !cur.contains(e.relatedTarget)) hide(); }); /* 5.19.8 대표님: 폰은 손을 떼도 값이 남게(다른 곳을 누르거나 스크롤하면 닫힘) */
  doc.addEventListener('scroll', hide, {passive:true, capture:true});
  doc.addEventListener('click', e => {
   const b = e.target?.closest?.('[data-chart-hover]'); if(!b) return;
