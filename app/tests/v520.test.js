@@ -1,7 +1,7 @@
 // 5.20.0 필라이즈 비교 개선: 물·단식 기본 꺼짐, 코치 말투, 저장 직후 단백질 한 줄
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {homeTracksHTML} from '../extras.js';
+import {homeTracksHTML, fastDays, fastGoal} from '../extras.js';
 import {toneNote} from '../../ai-worker/src/routes.js';
 import {mealSavedLine} from '../motivation.js';
 
@@ -9,9 +9,25 @@ test('물·단식: 기본은 꺼져 있고, 켠 것만 홈 한 줄에 나온다'
   assert.equal(homeTracksHTML({settings: {}}, '2026-12-17', '2026-12-17'), '');
   const w = homeTracksHTML({settings: {extraTracks: ['water'], water: {'2026-12-17': 3}}}, '2026-12-17', '2026-12-17');
   assert.match(w, /<b>3<\/b>/); assert.match(w, /data-xs-water="1"/); assert.doesNotMatch(w, /data-xs-fast/);
-  const f = homeTracksHTML({settings: {extraTracks: ['fast'], fast: {since: new Date(Date.now() - 2.5 * 36e5).toISOString()}}}, '2026-12-17', '2026-12-17');
-  assert.match(f, /단식 2시간 30분째/);
-  assert.equal(homeTracksHTML({settings: {extraTracks: ['fast']}}, '2026-12-16', '2026-12-17'), ''); // 지난 날엔 단식 단추 없음
+  assert.doesNotMatch(w, /fast-card/);
+});
+test('단식: 버튼 없이 식사 기록으로 — 전날 마지막 식사 → 그날 첫 식사, 계획·빈 날은 빼고', () => {
+  const at = (d, hm) => new Date(`${d}T${hm}:00`).toISOString();
+  const meals = [
+    {date: '2026-12-15', loggedAt: at('2026-12-15', '08:00')}, {date: '2026-12-15', loggedAt: at('2026-12-15', '19:30')},
+    {date: '2026-12-16', loggedAt: at('2026-12-16', '11:30')}, {date: '2026-12-16', loggedAt: at('2026-12-16', '20:00')},
+    {date: '2026-12-16', loggedAt: at('2026-12-16', '23:00'), planned: true},
+    {date: '2026-12-17', loggedAt: at('2026-12-17', '10:00')},
+  ];
+  const db = {meals, settings: {extraTracks: ['fast'], fastGoal: 16}};
+  const days = fastDays(db, '2026-12-17', 3);
+  assert.deepEqual(days.map(x => x.date), ['2026-12-15', '2026-12-16', '2026-12-17']);
+  assert.equal(days[0].h, null); // 14일 기록 없음
+  assert.equal(days[1].h, 16); assert.equal(days[2].h, 14); // 계획 식사 23:00은 빼고 20:00부터
+  const html = homeTracksHTML(db, '2026-12-17', '2026-12-17');
+  assert.match(html, /14시간 0분/); assert.match(html, /어제 20:00 → 오늘 10:00/); assert.match(html, /목표 16시간/);
+  assert.match(html, /7일 중 1일 지켰어요/); assert.doesNotMatch(html, /단식 시작|data-xs-fast[^g]/);
+  assert.equal(fastGoal({settings: {fastGoal: 99}}), 16);
 });
 test('코치 말투: 기본(존댓말·짧게)은 아무것도 덧붙이지 않고, 고른 것만 붙는다', () => {
   assert.equal(toneNote({}), ''); assert.equal(toneNote({tone: {casual: false, long: false}}), '');
