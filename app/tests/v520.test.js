@@ -26,8 +26,8 @@ test('단식: 버튼 없이 식사 기록으로 — 전날 마지막 식사 → 
   assert.equal(days[1].h, 16); assert.equal(days[2].h, 14); // 계획 식사 23:00은 빼고 20:00부터
   const html = fastCardHTML(db, '2026-12-17', '2026-12-17');
   assert.equal(homeTracksHTML(db, '2026-12-17', '2026-12-17'), ''); // 물 꺼짐 → 기록 버튼 아래 줄 없음
-  assert.match(html, /14시간/); assert.match(html, /20:00→10:00/); assert.match(html, /16h/);
-  assert.match(html, /1\/7 · 16h/); assert.doesNotMatch(html, /단식 시작|data-xs-fast[^g]/);
+  assert.match(html, /14시간/); assert.match(html, /어제 저녁 8:00 → 오늘 오전 10:00/); // 5.21.0 날·때를 붙여 읽히게
+  assert.match(html, /1\/7/); assert.doesNotMatch(html, /단식 시작/);
   assert.equal(fastGoal({settings: {fastGoal: 99}}), 16);
 });
 test('코치 말투: 기본(존댓말·짧게)은 아무것도 덧붙이지 않고, 고른 것만 붙는다', () => {

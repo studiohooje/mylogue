@@ -4430,3 +4430,77 @@ html.coach-theme .coach-sw .sw-chev{border-color:#ff9466}
 .coach-sw .sw-ic.on{background:linear-gradient(135deg,#ffb38a,#ff7a59)}
 .coach-sw .sw-ck{margin-left:auto;color:#8ce4e0;font-weight:700}
 html.coach-theme .coach-sw .sw-ck{color:#ff9466}
+/* 5.20.5 대표님: 폴드8(접은 화면 약 560px)에서 사진 양옆(입력·메이트)이 다른 칸보다 붙어 보임 → 가운데 칸을 넓혀 사진 양옆 간격 = 다른 칸 간격 + 8px 정도. 좁은 폰(380 이하)은 그대로 */
+.nav.nav7 .nav-inner{--cw:max(64px,calc((100% + 180px) / 7));grid-template-columns:repeat(3,minmax(0,1fr)) var(--cw) repeat(3,minmax(0,1fr))!important}
+.nav7 .nav6-pop{--bx:calc((100cqw - 12px - max(64px,calc((100cqw + 180px) / 7))) / 6 * (var(--col) + .5) + var(--col) * 2px)}
+@media(max-width:380px){.nav.nav7 .nav-inner{grid-template-columns:repeat(3,minmax(0,1fr)) 64px repeat(3,minmax(0,1fr))!important}.nav7 .nav6-pop{--bx:calc((100cqw - 76px) / 6 * (var(--col) + .5) + var(--col) * 2px)}}
+/* 5.21.0 대표님(목업 확정): 꽃 헤일로 히어로 — 하루의 아치·가운데 꽃·작은 페이즈 줄·이번 주 꽃밭. 배경은 기존 히어로 그림 그대로 */
+.timeline-hero.hero-bloom{display:flex!important;flex-direction:column;align-items:center!important;justify-content:flex-start;gap:0!important;padding:8px 14px 10px!important;height:auto!important;min-height:0!important;font-size:13px;font-weight:550;line-height:1.4;font-variant-numeric:tabular-nums;word-break:keep-all;color:#eaf4ff;text-shadow:0 1px 5px #080e22}
+.hero-bloom .hb-main{width:min(100%,340px);margin:0 auto}
+.hero-bloom .hb-dial{position:relative}
+.hero-bloom .hb-arc{display:block;width:100%;height:auto;overflow:visible}
+.hero-bloom .hb-center{position:absolute;inset:22% 0 6%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;pointer-events:none}
+.hero-bloom .hb-center>*{pointer-events:auto}
+.hero-bloom .hb-flower{width:104px;height:88px;overflow:visible}
+.hero-bloom .hb-ph{display:flex!important;align-items:center;justify-content:center;gap:8px;width:190px!important;height:28px!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;color:#a9bdd3!important;font:inherit!important;font-size:12px!important;white-space:nowrap;cursor:pointer;text-shadow:inherit}
+.hero-bloom .hb-ph i{flex:1;height:3px;border-radius:3px;background:linear-gradient(90deg,#b8aaf2,#8ce4e0 var(--p),#acbfe137 var(--p))}
+.hero-bloom .hb-ph.empty{color:#8ce4e0!important;font-weight:700!important}
+.hero-bloom .hb-times{display:flex;align-items:center;justify-content:space-between;height:22px;font-size:12px;color:#cbdcee;white-space:nowrap}
+.hero-bloom .hb-times time{width:22.66%;text-align:center}
+.hero-bloom .hb-legend{display:flex;gap:12px;font-size:12px;font-weight:700}
+.hero-bloom .hb-legend span{display:flex;align-items:center;gap:4px;color:var(--c)}
+.hero-bloom .hb-legend i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.hero-bloom .hb-legend span.off{color:#7d8ca3}
+.hero-bloom .hb-legend span.off i{background:none;border:1px dashed currentColor}
+.hero-bloom .hb-garden{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.hero-bloom .hb-garden span{display:flex;flex-direction:column;align-items:center;gap:1px;flex:1;max-width:44px;padding:3px 0 2px;border-radius:12px}
+.hero-bloom .hb-garden span.td{background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff26}
+.hero-bloom .hb-garden svg{width:34px;height:23px;overflow:visible}
+.hero-bloom .hb-garden b{font-size:12px;font-weight:600;color:#a9bdd3}
+.hero-bloom .hb-garden span.td b{color:#eaf4ff}
+.hero-bloom .hb-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(100%,440px);margin-top:6px;padding-top:4px;border-top:1px solid #d1e6ff24}
+.hero-bloom .hb-foot .hv-title{margin:0;font-size:13px;color:#c2d1e4;min-width:0}
+.hero-bloom .hb-foot .hb-tog{flex:none;margin:0!important}
+@media(prefers-reduced-motion:no-preference){
+ .hero-bloom .hb-pulse{animation:hbShine 2.8s ease-in-out infinite alternate}
+ .hero-bloom .hb-center.bloom .hb-flower{animation:hbBreath 3s ease-in-out infinite alternate;transform-origin:50% 60%}
+ .hero-bloom .hb-burst{animation:hbBurst 1.6s ease-out forwards;transform-origin:0 -12px}
+}
+@media(prefers-reduced-motion:reduce){.hero-bloom .hb-burst{display:none}}
+@keyframes hbShine{from{opacity:.36}to{opacity:.94}}
+@keyframes hbBreath{from{transform:scale(1)}to{transform:scale(1.06)}}
+@keyframes hbBurst{0%{opacity:0;transform:scale(.6)}25%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+.timeline-hero.hero-bloom+.home-quick,.timeline-hero.hero-bloom+*+.home-quick{margin-top:10px!important}
+/* 5.21.0 대표님: 단식 줄 — 누르면 7일 펼침, 전체 보기 */
+.fast-card{display:block!important;padding:0 4px 4px!important}
+.fast-card .fc-head{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0;margin:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.fast-card .fc-head b{font-size:13px;color:#a9bdd3;flex:none}
+.fast-card .fc-big{font-size:15px;font-weight:800;color:#eaf4ff;flex:none}
+.fast-card .fc-sub{font-size:12px;color:#a9bdd3;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fast-card .fc-kept{margin-left:auto;font-size:12px;color:#a9bdd3;flex:none}
+.fast-card .fc-chev{flex:none;width:8px;height:8px;margin:0 4px 4px 6px;border-right:2px solid #8ce4e0;border-bottom:2px solid #8ce4e0;transform:rotate(45deg)}
+.fast-card.open .fc-chev{margin-left:auto;margin-bottom:-2px;transform:rotate(225deg)}
+.fc-list{display:grid;gap:2px;margin:2px 0 6px}
+.fc-day{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:8px;min-height:36px;padding:0 6px;border-radius:10px;font-size:13px;font-variant-numeric:tabular-nums;word-break:keep-all}
+.fc-day:nth-child(odd){background:#ffffff06}
+.fc-day .fd-d{color:#a9bdd3}.fc-day .fd-t{color:#c9d6e6;min-width:0}
+.fc-day .fd-h{font-weight:800;text-align:right;white-space:nowrap}
+.fc-day .fd-h.ok{color:#8ce4e0}.fc-day .fd-h.no{color:#f2b49b}.fc-day .fd-h.na{color:#6f819c;font-weight:500}
+.fast-card .fc-foot{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.fast-card .fc-foot>span{font-size:13px;color:#cfdbea}
+.fast-card .fc-foot .fc-goal{margin-left:auto;min-height:36px!important;padding:0 10px!important;border:1px solid #2b4056!important;border-radius:999px!important;background:none!important;font-size:12px!important;color:#a9bdd3!important}
+.fast-card .fc-foot .fc-more{min-height:44px;padding:0 4px;background:none;border:0;font:inherit;font-size:13px;font-weight:700;color:#8ce4e0;cursor:pointer}
+.fast-card .fc-goals{margin-top:6px}
+.fast-all .fc-list{margin:8px 0 12px}
+@media(max-width:380px){.fc-day{grid-template-columns:48px 1fr auto;gap:6px;font-size:12px}}
+/* 5.21.0 '먹었어요' 시각 고르기 */
+.eat-when .ew-big{display:flex;flex-direction:column;gap:8px;margin:4px 0 6px}
+.eat-when .ew-big button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;padding:0 16px;border-radius:14px;border:1px solid #2b4056;background:#ffffff08;color:#eaf4ff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;text-align:left}
+.eat-when .ew-big button.pri{background:linear-gradient(90deg,#8ce4e0,#a9c8f0);color:#101625;border:0}
+.eat-when .ew-big small{font-weight:500;font-size:13px;opacity:.8;white-space:nowrap}
+.eat-when .ew-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px}
+.eat-when .ew-chips button{min-height:44px;border-radius:12px;border:1px solid #2b4056;background:none;color:#eaf4ff;font:inherit;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
+.eat-when .ew-chips button.on{border-color:#8ce4e0;color:#8ce4e0}
+.eat-when .ew-other{display:flex;gap:8px;align-items:center}
+.eat-when .ew-other input{flex:1;font-size:16px}
+.eat-when .ew-other .button{flex:none;min-height:44px}

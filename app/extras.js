@@ -5,6 +5,7 @@
 //   · settings['xlog:YYYY-MM-DD']: {supp:{묶음id:{at,taken:[id]}}, drink:[…], bowel:[…]}  — 날짜마다 한 칸
 // - 식단 점수·합계·분석에는 넣지 않는다. 메이트·코치·AI로 보내지 않는다.
 // 이 파일은 app.js를 import하지 않는다.
+import {eatDecide, eatSheetHTML, eatTitle, openEat} from './eat-when.js';
 import {$s, $f} from './app-state.js';
 import {cloudState} from './cloud-sync.js';
 import {isAdminUser} from './admin.js';
@@ -100,6 +101,8 @@ export function extrasModal(wrap){
   }
   if(x.kind === 'drink') return wrap(x.id ? '음주 고치기' : '음주', `<div class="xs-body"><h4>무엇을</h4>${chips(DRINK_KINDS.map(k => [k, k]), x.dk, 'data-xs-dk')}<h4>얼마나</h4><div class="xs-step"><button type="button" data-xs-da="-1" aria-label="줄이기">−</button><b>${x.amount}<small>${esc(x.unit)}</small></b><button type="button" data-xs-da="1" aria-label="늘리기">+</button></div>${chips([['잔', '잔'], ['병', '병']], x.unit, 'data-xs-du')}<h4>언제</h4>${whenChips(x, [60, 120])}<button type="button" class="xs-save" data-xs-dsave>저장</button>${x.id ? '<button type="button" class="text-button xs-del" data-xs-ddel>지우기</button>' : ''}</div>`, 'xs-sheet');
   if(x.kind === 'bowel') return wrap(x.id ? '비우기 고치기' : '비우기', `<div class="xs-body xs-gut"><h4>언제</h4>${whenChips(x)}<h4>양</h4>${chips([['적음', '적음'], ['보통', '보통'], ['많음', '많음']], x.amount, 'data-xs-ba')}<h4>도움받았나요 <small>선택</small></h4>${chips([['아니요', '아니요'], ['마시는 것', '마시는 것'], ['약', '약'], ['관장', '관장']], x.help, 'data-xs-bh')}<h4>특이사항 <small>여러 개 · 선택</small></h4>${chips(['시원함', '설사', '잔변감', '힘줌', '배 아픔', '가스 많음', '피가 보임'].map(k => [k, k]), x.notes, 'data-xs-bn', true)}${(x.notes || []).includes('피가 보임') ? '<p class="hint xs-warn">여러 번 보이면 진료를 받아 보세요.</p>' : ''}<button type="button" class="xs-save" data-xs-bsave>${x.id ? '고친 대로 저장' : '남기기'}</button>${x.id ? '<button type="button" class="text-button xs-del" data-xs-bdel>지우기</button>' : ''}</div>`, 'xs-sheet');
+  if(x.kind === 'eatwhen') return wrap(eatTitle(x), eatSheetHTML(x, today));
+  if(x.kind === 'fastall') return wrap('단식 기록', fastAllHTML(db, today, x.n || 30));
   if(x.kind === 'lab') return wrap('실험실', `<div class="xs-body"><button type="button" class="xs-row" data-xs-lab="bowel" aria-pressed="${!!db.settings?.labs?.bowel}"><span><b>비우기</b><small>켜면 입력 메뉴·타임라인에서 남길 수 있어요</small></span><i class="xs-sw${db.settings?.labs?.bowel ? ' on' : ''}"></i></button><p class="hint xs-note">실험실 기록은 메이트·코치·AI로 보내지 않아요.</p></div>`, 'xs-sheet');
   return '';
 }
@@ -116,6 +119,7 @@ export function openXs(kind, {id = '', date = ''} = {}){
   $s.inputOpen = false; $s.modal = 'xs'; $f.render();
 }
 
+function takeSupp(c, day, at, taken, today){ const log = dayLog($s.db, day); log.supp[c.id] = {at, taken}; putDay(day, log); if(day === today) suppDonePush(c.id, nextAt(c.time, new Date(new Date().setHours(0, 0, 0, 0)))).catch(() => {}); $f.render(); $f.toast(`${at}에 먹은 걸로 적었어요 ✓`); }
 // ── 누르기 ──
 const readTime = () => { const v = document.getElementById('xs-time')?.value; return /^\d\d:\d\d$/.test(v || '') ? v : ''; };
 export async function extrasClick(t){
@@ -124,6 +128,9 @@ export async function extrasClick(t){
   if(d.xsExtra){ const cur = db.settings?.extraTracks || [], on = !cur.includes(d.xsExtra); setSettings({extraTracks: on ? [...cur, d.xsExtra] : cur.filter(k => k !== d.xsExtra), ...(on ? {timelineFilter: {...(db.settings?.timelineFilter || {}), [d.xsExtra]: true}} : {})})/* 5.13.46 켜면 타임라인에도 바로 보이게 */; if(d.xsExtra === 'meds') syncSupps(); $f.render(); $f.toast(on ? (d.xsExtra === 'water' || d.xsExtra === 'fast' ? `${d.xsExtra === 'water' ? '물' : '단식'}을 켰어요. 홈 기록 버튼 아래에 생겨요.` : `${d.xsExtra === 'meds' ? '약·영양제' : '음주'}를 켰어요. 입력 메뉴에서 남길 수 있어요.`) : '껐어요. 남긴 기록은 그대로 있어요.'); return true; }
   /* 5.20.0 물 한 번 누르기 · 단식 시작/끝 */
   if(d.xsWater){ const day = d.xsDate || today, w = {...(db.settings?.water || {})}; w[day] = Math.max(0, (Number(w[day]) || 0) + Number(d.xsWater)); if(!w[day]) delete w[day]; setSettings({water: w}); $f.render(); return true; }
+  if(d.xsFastToggle !== undefined){ $s.fastOpen = !$s.fastOpen; $s.fastGoalOpen = false; $f.render(); return true; }
+  if(d.xsFastAll !== undefined){ openXs('fastall'); return true; }
+  if(d.xsFastMore !== undefined){ $s.xs = {...x, n: (x.n || 30) + 30}; $f.render(); return true; }
   if(d.xsFastgoalOpen !== undefined){ $s.fastGoalOpen = !$s.fastGoalOpen; $f.render(); return true; }
   if(d.xsFastgoal){ setSettings({fastGoal: Number(d.xsFastgoal)}); $s.fastGoalOpen = false; $f.render(); $f.toast(`단식 목표를 ${d.xsFastgoal}시간으로 바꿨어요.`); return true; }
   if(d.xsLab){ const labs = {...(db.settings?.labs || {})}; labs[d.xsLab] = !labs[d.xsLab]; setSettings({labs, ...(labs[d.xsLab] ? {timelineFilter: {...(db.settings?.timelineFilter || {}), [d.xsLab]: true}} : {})}); $f.render(); return true; }
@@ -135,7 +142,15 @@ export async function extrasClick(t){
   if(d.xsTfs){ const f = {...(db.settings?.timelineFilter || {})}, cur = tlFilter(db), sched = {...cur.sched}; if(cur.schedAll){ for(const [k] of SCHED_SUBS) sched[k] = true; f.schedAll = false; } sched[d.xsTfs] = !sched[d.xsTfs]; f.sched = sched; setSettings({timelineFilter: f}); $f.render(); return true; }
   if(d.xsSchedmore !== undefined){ $s.xs = {...x, more: !x.more}; $f.render(); return true; }
   // 먹었어요(묶음 통째로)
-  if(d.xsTake){ const sp = supps(db), c = sp.combos.find(k => k.id === d.xsTake); if(!c) return true; const day = d.xsDate || today, log = dayLog(db, day); log.supp[c.id] = {at: day === today && nowHM() < c.time ? nowHM() : c.time, taken: [...c.items]}; putDay(day, log); if(day === today) suppDonePush(c.id, nextAt(c.time, new Date(new Date().setHours(0, 0, 0, 0)))).catch(() => {}); $f.render(); $f.toast('먹었어요 ✓'); return true; }
+  if(d.xsTake){ const sp = supps(db), c = sp.combos.find(k => k.id === d.xsTake); if(!c) return true; const day = d.xsDate || today, dec = eatDecide(day, c.time, today);
+    /* 5.21.0 대표님: 예정보다 늦게(30분 넘게) 눌렀거나 지난 날이면 언제 먹었는지 묻는다 */
+    if(dec.ask){ openEat({what: 'supp', id: c.id, date: day, planned: c.time, label: `${c.time} 영양제`, taken: x.kind === 'take' && x.taken ? x.taken : [...c.items]}); return true; }
+    takeSupp(c, day, dec.at || c.time, [...c.items], today); return true; }
+  if(d.xsEat !== undefined || d.xsEatCustom !== undefined){ const at = d.xsEat || document.getElementById('xs-eat-time')?.value || ''; if(!/^\d\d:\d\d$/.test(at)){ $f.toast('시각을 골라 주세요.'); return true; }
+    if(x.date === today && at > nowHM()){ $f.toast('아직 오지 않은 시각이에요.'); return true; }
+    $s.modal = null; $s.xs = null;
+    if(x.what === 'meal'){ $f.confirmPlanned(x.ref, at); return true; }
+    const c = supps(db).combos.find(k => k.id === x.id); if(c) takeSupp(c, x.date, at, x.taken || [...c.items], today); else $f.render(); return true; }
   // 묶음 목록·편집
   if(d.xsCombo){ openXs('combo', {id: d.xsCombo === 'new' ? '' : d.xsCombo}); return true; }
   if(d.xsRm){ $s.xs = {...x, time: document.getElementById('xs-ctime')?.value || x.time, items: (x.items || []).filter(i => i !== d.xsRm)}; $f.render(); return true; }
@@ -146,7 +161,7 @@ export async function extrasClick(t){
   if(d.xsCdel !== undefined){ const sp = supps(db); setSettings({supps: {...sp, combos: sp.combos.filter(k => k.id !== x.id)}}); syncSupps(); $s.xs = {kind: 'supps'}; $f.render(); $f.toast('묶음을 지웠어요.'); return true; }
   // 일부만 먹었을 때(⋯에서)
   if(d.xsTick){ const sp = supps(db), c = sp.combos.find(k => k.id === x.id), done = dayLog(db, x.date).supp[x.id], cur = x.taken || done?.taken || c?.items || []; $s.xs = {...x, taken: cur.includes(d.xsTick) ? cur.filter(i => i !== d.xsTick) : [...cur, d.xsTick]}; $f.render(); return true; }
-  if(d.xsTakesave !== undefined){ const sp = supps(db), c = sp.combos.find(k => k.id === x.id); if(!c) return true; const log = dayLog(db, x.date), prev = log.supp[c.id], taken = x.taken || prev?.taken || c.items; if(!taken.length){ delete log.supp[c.id]; } else log.supp[c.id] = {at: prev?.at || (x.date === today && nowHM() < c.time ? nowHM() : c.time), taken}; putDay(x.date, log); if(x.date === today && taken.length) suppDonePush(c.id, nextAt(c.time, new Date(new Date().setHours(0, 0, 0, 0)))).catch(() => {}); $s.modal = null; $s.xs = null; $f.render(); $f.toast(taken.length ? '저장했어요.' : '먹은 걸로 하지 않았어요.'); return true; }
+  if(d.xsTakesave !== undefined){ const sp = supps(db), c = sp.combos.find(k => k.id === x.id); if(!c) return true; const log = dayLog(db, x.date), prev = log.supp[c.id], taken = x.taken || prev?.taken || c.items; if(!taken.length){ delete log.supp[c.id]; } else { const dec = prev ? null : eatDecide(x.date, c.time, today); if(dec?.ask){ openEat({what: 'supp', id: c.id, date: x.date, planned: c.time, label: `${c.time} 영양제`, taken: [...taken]}); return true; } log.supp[c.id] = {at: prev?.at || dec?.at || c.time, taken}; } putDay(x.date, log); if(x.date === today && taken.length) suppDonePush(c.id, nextAt(c.time, new Date(new Date().setHours(0, 0, 0, 0)))).catch(() => {}); $s.modal = null; $s.xs = null; $f.render(); $f.toast(taken.length ? '저장했어요.' : '먹은 걸로 하지 않았어요.'); return true; }
   if(d.xsUntake !== undefined){ const log = dayLog(db, x.date); delete log.supp[x.id]; putDay(x.date, log); $s.modal = null; $s.xs = null; $f.render(); return true; }
   // 시각
   if(d.xsWhen){ $s.xs = {...x, when: d.xsWhen, time: whenTime(d.xsWhen)}; $f.render(); return true; }
@@ -180,14 +195,24 @@ export function fastDays(db, end, n = 7){
   return Array.from({length: n}, (_, i) => { const d = shiftDay(end, i - n + 1), p = by[shiftDay(d, -1)], c = by[d]; const h = p && c ? (c.first - p.last) / 36e5 : null; return {date: d, h: h != null && h > 0 && h <= 48 ? h : null, from: p?.last, to: c?.first}; });
 }
 const hm = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+/* 5.21.0 대표님: '20:00→09:00'은 어제·오늘인지 안 읽힘 → "어제 저녁 8:00 → 오늘 오전 9:00"처럼 날과 때를 붙인다 */
+const dayWord = (d, today) => d === today ? '오늘' : d === shiftDay(today, -1) ? '어제' : '일월화수목금토'[new Date(`${d}T12:00:00`).getDay()];
+export function fastWhen(t, today){ const d = new Date(t), h = d.getHours(), ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return `${dayWord(ymd, today)} ${h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : h < 21 ? '저녁' : '밤'} ${h < 6 ? h : h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }
+const fastRowHTML = (x, goal, today) => { const dt = new Date(`${x.date}T12:00:00`);
+  return `<div class="fc-day"><span class="fd-d">${dt.getMonth() + 1}/${dt.getDate()} ${'일월화수목금토'[dt.getDay()]}</span><span class="fd-t">${x.h == null ? '앞뒤 식사 기록이 없어요' : `${fastWhen(x.from, today)} → ${fastWhen(x.to, today)}`}</span><b class="fd-h ${x.h == null ? 'na' : x.h >= goal ? 'ok' : 'no'}">${x.h == null ? '—' : fastText(x.h)}</b></div>`; };
 /* 5.20.4 대표님: 단식은 체중·식단·운동 한눈에 아래, 타임라인 바로 위 */
 export function fastCardHTML(db, date, today){
   if(!extraOn(db, 'fast')) return '';
-  /* 5.20.4 대표님: 훨씬 컴팩트하게 — 한 줄(단식 시간 · 전날→그날 시각 · 7일 작은 막대 · 지킨 날/목표) */
-  const goal = fastGoal(db), days = fastDays(db, date), last = days[days.length - 1], W = '일월화수목금토', kept = days.filter(x => x.h != null && x.h >= goal).length;
-  const bars = days.map(x => { const ok = x.h != null && x.h >= goal, ht = x.h == null ? 3 : (Math.max(8, Math.min(x.h, 20)) - 8) / 12 * 16 + 4, dw = W[new Date(`${x.date}T12:00:00`).getDay()]; return `<i class="${x.h == null ? 'na' : ok ? 'ok' : 'no'}" style="height:${ht.toFixed(0)}px" title="${dw} ${x.h == null ? '기록 없음' : fastText(x.h)}"></i>`; }).join('');
-  return `<div class="fast-card" role="group" aria-label="단식 · 최근 7일 중 ${kept}일 목표 ${goal}시간 지킴"><b>단식</b><span class="fc-big">${last.h == null ? '—' : fastText(last.h)}</span>${last.h == null ? '' : `<span class="fc-sub">${hm(last.from)}→${hm(last.to)}</span>`}<span class="fc-bars" aria-hidden="true">${bars}</span><button type="button" class="fc-goal" data-xs-fastgoal-open aria-expanded="${!!$s.fastGoalOpen}" aria-label="단식 목표 바꾸기">${kept}/7 · ${goal}h ▾</button>${$s.fastGoalOpen ? `<div class="fc-goals">${[12, 14, 16, 18].map(h => `<button type="button" class="${goal === h ? 'on' : ''}" data-xs-fastgoal="${h}" aria-pressed="${goal === h}">${h}시간</button>`).join('')}</div>` : ''}</div>`;
+  /* 5.21.0 대표님: 줄을 누르면 펼쳐져 지난 7일 단식 시간이 날짜별로, '전체 보기'로 지난 날 모두 */
+  const goal = fastGoal(db), days = fastDays(db, date), last = days[days.length - 1], kept = days.filter(x => x.h != null && x.h >= goal).length, open = !!$s.fastOpen;
+  const head = `<button type="button" class="fc-head" data-xs-fast-toggle aria-expanded="${open}"><b>단식</b><span class="fc-big">${last.h == null ? '—' : fastText(last.h)}</span>${last.h == null ? '' : `<span class="fc-sub">${fastWhen(last.from, today)} → ${fastWhen(last.to, today)}</span>`}${open ? '' : `<span class="fc-kept">${kept}/7</span>`}<i class="fc-chev${open ? ' up' : ''}" aria-hidden="true"></i></button>`;
+  const body = open ? `<div class="fc-list">${days.slice().reverse().map(x => fastRowHTML(x, goal, today)).join('')}</div><div class="fc-foot"><span>7일 중 ${kept}일 목표 지킴</span><button type="button" class="fc-goal" data-xs-fastgoal-open aria-expanded="${!!$s.fastGoalOpen}">목표 ${goal}시간 ▾</button><button type="button" class="fc-more" data-xs-fast-all>전체 보기 ›</button></div>${$s.fastGoalOpen ? `<div class="fc-goals">${[12, 14, 16, 18].map(h => `<button type="button" class="${goal === h ? 'on' : ''}" data-xs-fastgoal="${h}" aria-pressed="${goal === h}">${h}시간</button>`).join('')}</div>` : ''}` : '';
+  return `<div class="fast-card${open ? ' open' : ''}" role="group" aria-label="단식 · 최근 7일 중 ${kept}일 목표 ${goal}시간 지킴">${head}${body}</div>`;
 }
+export const fastAllHTML = (db, today, n = 30) => { const goal = fastGoal(db), days = fastDays(db, today, n).reverse(), seen = days.filter(x => x.h != null), kept = seen.filter(x => x.h >= goal).length;
+  return `<div class="xs-body fast-all"><p class="hint">${n}일 중 ${kept}일 목표 ${goal}시간 지킴${seen.length ? ` · 평균 ${fastText(seen.reduce((a, x) => a + x.h, 0) / seen.length)}` : ''}</p><div class="fc-list">${days.map(x => fastRowHTML(x, goal, today)).join('')}</div>${n < 180 ? `<button type="button" class="button secondary" data-xs-fast-more>지난 30일 더 보기</button>` : ''}</div>`; };
+
 export function homeTracksHTML(db, date, today){
   const water = extraOn(db, 'water'); if(!water) return '';
   const n = Number(db.settings?.water?.[date]) || 0;
