@@ -4343,3 +4343,9 @@ button.ds-streak{border:0;font:inherit;font-size:14px;font-weight:700;cursor:poi
 #q-food-search,#q-ex-search,#rest-ex-search{scroll-margin-top:76px}
 /* 5.19.6 사진이 뜨기 전에도 자리를 잡아 둔다(대화가 밀리지 않게) */
 .mate-pic .mate-photo:not(.fail) img:not(.on),.mate-photo img:not(.on)[style]{width:var(--pw,min(210px,58vw))!important;height:var(--ph,280px)!important}
+/* 5.19.9 지난 날 운동 입력: 제목 아래 시작 시각 */
+.live-status.past{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.live-start{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#9fb3cc}
+.live-start input{min-height:36px;padding:2px 10px;font-size:16px;border-radius:10px;border:1px solid #3a5072;background:#14203a;color:#e8f0ff;font-variant-numeric:tabular-nums}
+.q-ps-time{display:block;margin-top:12px}
+.q-ps-time input{width:100%}
