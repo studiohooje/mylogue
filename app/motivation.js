@@ -71,3 +71,10 @@ export function savedLine(db, {now = new Date(), base = '남겼어요.'} = {}){
 const pickEmpty = kind => { const pool = EMPTY.filter(x => kind==='any' || x[2]===kind); return pool[visit() % pool.length]; };
 export const emptyLine = (kind = 'meal') => esc(pickEmpty(kind)[0]);
 export function emptyAction(kind = 'meal'){ const [, , act, label] = pickEmpty(kind); return `<button type="button" class="button small motiv-act" data-modal="${act==='body'?'body':'batch'}">${esc(label)}</button>`; }
+
+// 5.20.0 대표님(필라이즈 비교 A1): 식사 저장 직후 칭찬 한 줄 + 오늘 단백질이 얼마 남았는지(목표가 있을 때만)
+export function mealSavedLine(db, date, opts){
+ const base = savedLine(db, opts), g = Number(db.settings?.proteinGoal) || 0; if(!g) return base;
+ const got = (db.meals||[]).filter(m => m.date === date && !m.planned).reduce((a, m) => a + (Number(m.protein) || 0), 0), left = Math.round(g - got);
+ return left > 0 ? `${base} 오늘 단백질 ${left}g 남았어요.` : `${base} 오늘 단백질 목표를 채웠어요.`;
+}

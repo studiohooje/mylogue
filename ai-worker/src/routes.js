@@ -5,6 +5,8 @@ import {pushRoute, pushInbox} from './push.js';
 import {HttpError, verifyIdToken, googleKeys, useQuota, readInput, buildMessages, corsHeaders, SYSTEM, LIMITS} from './handler.js';
 import {mateRoute} from './mate.js';
 import {kakaoRoute} from './kakao.js';
+// 5.20.0 대표님(필라이즈 비교 B4): 사용자가 고른 코치 말투(반말·길게). 기본은 존댓말·짧게라 아무것도 덧붙이지 않는다
+export const toneNote = body => { const t = body?.tone || {}; const a = []; if (t.casual === true) a.push('반말로(친구처럼 ~해, ~야). 그래도 다정하게'); if (t.long === true) a.push('조금 더 자세히(4~7문장)'); return a.length ? `\n\n사용자가 고른 말투: ${a.join(', ')}. 위 안전 규칙은 그대로 지킨다.` : ''; };
 import {REVIEW_SYSTEM, CHAT_SYSTEM, RECIPE_SYSTEM, CONVERSE_SYSTEM, INSIGHT_SYSTEM, fakeAnswer, MACHINE_SYSTEM, INBODY_SYSTEM, SCALE_SYSTEM} from './prompts.js';
 import {assertEnabled, assertBodySize, readJsonLimited, rateLimit, rejectDuplicate, useGlobalBudget, refundGlobal, settleCost, safeNum, guardValue, GLOBAL_UID, MAX_OUTPUT_TOKENS} from './guards.js';
 // Fable H-1: 숫자 설정은 모두 safeNum으로(글자가 섞여도 꺼지지 않게)
@@ -281,7 +283,7 @@ export async function route(request, deps) {
       const facts = String(body?.facts || '').trim().slice(0, LIMITS.contextChars);
       if (facts.length < 40) throw new HttpError(400, '인사이트를 만들 기록이 부족해요. 며칠 더 기록한 뒤 해 주세요.');
       const quota = await useFeature(env.DB, user.uid, day, 'insight', limitOf(env, 'insight', acct.plus));
-      const out = await call([{role: 'user', content: `<facts>\n${facts}\n</facts>`}], {model, system: INSIGHT_SYSTEM, feature: 'insight', input: {}, effort: 'low', limit: limitOf(env, 'insight', acct.plus)});
+      const out = await call([{role: 'user', content: `<facts>\n${facts}\n</facts>`}], {model, system: INSIGHT_SYSTEM + toneNote(body), feature: 'insight', input: {}, effort: 'low', limit: limitOf(env, 'insight', acct.plus)});
       let parsed = null; try { parsed = JSON.parse(String(out.text).match(/\{[\s\S]*\}/)?.[0] || ''); } catch {}
       const arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map(x => Array.isArray(x) ? x.slice(0, 2).map(y => String(y).slice(0, 40)) : String(x).slice(0, 120));
       if (!parsed || typeof parsed !== 'object') { await refundFeature(env.DB, user.uid, day, 'insight'); throw new HttpError(422, '인사이트를 만들지 못했어요. 잠시 뒤 다시 해 주세요.'); }
@@ -292,7 +294,7 @@ export async function route(request, deps) {
       const summary = String(body?.summary || '').trim().slice(0, LIMITS.contextChars);
       if (summary.length < 20) throw new HttpError(400, '리뷰할 기록이 부족해요. 며칠 더 기록한 뒤 해 주세요.');
       const quota = await useFeature(env.DB, user.uid, day, 'review', limitOf(env, 'review', acct.plus));
-      const out = await call([{role: 'user', content: `<week_summary>\n${summary}\n</week_summary>`}], {model: env.REVIEW_MODEL || 'claude-sonnet-5-5', system: REVIEW_SYSTEM, feature: 'review', input: {}, effort: 'medium', limit: limitOf(env, 'review', acct.plus)});
+      const out = await call([{role: 'user', content: `<week_summary>\n${summary}\n</week_summary>`}], {model: env.REVIEW_MODEL || 'claude-sonnet-5-5', system: REVIEW_SYSTEM + toneNote(body), feature: 'review', input: {}, effort: 'medium', limit: limitOf(env, 'review', acct.plus)});
       if (out.stopReason === 'refusal') { await refundFeature(env.DB, user.uid, day, 'review'); throw new HttpError(422, '리뷰를 만들지 못했어요. 잠시 뒤 다시 해 주세요.'); }
       return reply(200, {text: out.text, model: out.model, left: quota.left});
     }
@@ -302,7 +304,7 @@ export async function route(request, deps) {
       if (question.length > 500) throw new HttpError(400, '질문은 500자까지 보낼 수 있어요.');
       const context = String(body?.context || '').slice(0, LIMITS.contextChars);
       const quota = await useFeature(env.DB, user.uid, day, 'chat', limitOf(env, 'chat', acct.plus));
-      const out = await call([{role: 'user', content: `${context ? `<my_records>\n${context}\n</my_records>\n` : ''}<question>\n${question}\n</question>`}], {model, system: CHAT_SYSTEM, feature: 'chat', input: {question}, effort: 'low', limit: limitOf(env, 'chat', acct.plus)});
+      const out = await call([{role: 'user', content: `${context ? `<my_records>\n${context}\n</my_records>\n` : ''}<question>\n${question}\n</question>`}], {model, system: CHAT_SYSTEM + toneNote(body), feature: 'chat', input: {question}, effort: 'low', limit: limitOf(env, 'chat', acct.plus)});
       if (out.stopReason === 'refusal') { await refundFeature(env.DB, user.uid, day, 'chat'); throw new HttpError(422, '이 질문에는 답하기 어려워요. 다르게 물어봐 주세요.'); }
       return reply(200, {text: out.text, model: out.model, left: quota.left});
     }

@@ -30,15 +30,18 @@ test('도움받기: 못 쓰는 갈래는 숨기지 않고 회색 + 이유', () =
   assert.match(h, /hs-opt off" aria-disabled="true" data-hs-off/); assert.match(h, /코치가 없어요/); assert.match(h, /오늘 3\/3번/);
   assert.equal(photoQuota(false).limit, PHOTO_PER_DAY.free); assert.equal(photoQuota(true).limit, PHOTO_PER_DAY.plus);
 });
-test('식사 창 세 갈래: 지난 식사 · 도움받기 · 직접, 코치 제안은 도움받기 안에서', () => {
+test('식사 창: 사진(맨 앞) · 지난 식사 · 직접, 코치 제안은 받은 적 있을 때만 탭으로 (5.20.0)', () => {
   const s = {date: '2026-11-26', time: '12:00', src: 'help'};
   const none = mealSourceHTML({meals: []}, s, [], {limit: 3, left: 0}).html;
-  assert.match(none, /지난 식사에서[\s\S]*도움받기[\s\S]*직접 입력/);
-  assert.match(none, /코치 제안 식단[\s\S]*연동된 코치님이 식단을 제안하면 열려요/);
+  assert.match(none, /data-q-src="photo"[\s\S]*지난 식사에서[\s\S]*직접 입력/);
+  assert.doesNotMatch(none, /도움받기|코치 제안/);
+  assert.match(none, /class="on"[^>]*data-q-src="photo"/);
   assert.match(none, /오늘 3번을 다 썼어요/);
   const plans = [{id: 'p1', title: '점심 제안', trainerName: '이준호', items: [{name: '현미밥', servingQty: 1, servingUnit: '공기', calories: 300}]}];
   const coach = mealSourceHTML({meals: []}, {...s, src: 'coach'}, plans).html;
-  assert.match(coach, /data-q-coach-save="p1~x"/); assert.match(coach, /이준호 코치님/); assert.match(coach, /class="on"[^>]*data-q-src="help"/);
+  assert.match(coach, /data-q-coach-save="p1~x"/); assert.match(coach, /이준호 코치님/); assert.match(coach, /class="on"[^>]*data-q-src="coach"/);
+  const usual = mealSourceHTML({meals: [], settings: {preferences: {usualFoods: ['닭가슴살']}}}, {...s, src: 'past'}, []).html;
+  assert.match(usual, /data-q-usual="닭가슴살"/);
 });
 test('운동 창 세 갈래: 지난 운동 · 도움받기(코치 루틴 · AI 사진) · 직접 고르기', () => {
   const h = workSourceHTML({src: 'help', routines: []});

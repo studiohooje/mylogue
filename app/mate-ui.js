@@ -325,10 +325,10 @@ function camView(){
 function postSheet(){
   const s = st(), c = s.cap, rooms = s.rooms || [];
   const picks = rooms.map(r => `<button type="button" class="mate-pick ${c.to.includes(r.id) ? 'on' : ''}" data-mate-to="${esc(r.id)}" aria-pressed="${c.to.includes(r.id)}"><span class="ck">${c.to.includes(r.id) ? '✓' : ''}</span><span><b>${esc(r.name)}</b><small>${r.type === 'mine' ? '나만 봐요' : `${r.memberIds.length}명`}</small></span></button>`).join('');
-  const rd = c.read || {}, kgIn = `<label class="field">체중(kg)<input id="mate-kg" inputmode="decimal" placeholder="예: 75.0" autocomplete="off" value="${(c.kg ?? rd.kg) != null ? esc(Number(c.kg ?? rd.kg).toFixed(1)) : ''}"></label>`;
-  /* 5.18.10 대표님: 체중계로 찍으면(찍은 뒤 체중계로 바꿔도) 사진 숫자를 읽어 'OO.Okg 맞나요?' — 맞으면 누르기만, 틀리면 고치기 */
+  const rd = c.read || {}, kgIn = `<label class="field">체중(kg)<input id="mate-kg" inputmode="decimal" placeholder="예: 75.0" autocomplete="off" value="${c.kgTyped != null ? esc(c.kgTyped) : (c.kg ?? rd.kg) != null ? esc(Number(c.kg ?? rd.kg).toFixed(1)) : ''}"></label>`;
+  /* 5.18.10 체중계 사진 숫자 읽기 → 5.20.0 읽은 숫자 바로 반영, 틀리면 고치기 */
   const rec = c.mode === 'scale' ? (rd.loading ? `<p class="mate-kgq">체중계 숫자를 읽는 중…</p>`
-    : rd.kg != null && !c.kgEdit ? `<div class="mate-kgq"><span><b>${esc(kg1(rd.kg))}kg</b> 맞나요?</span><span class="mate-kgq-b"><button type="button" class="${c.kgOk ? 'on' : ''}" data-mate-kgok aria-pressed="${!!c.kgOk}">${c.kgOk ? '맞아요 ✓' : '맞아요'}</button><button type="button" data-mate-kgedit>고치기</button></span></div><p class="hint">${c.kgOk ? '올리면 체중 기록에도 남아요.' : '맞아요를 누르면 체중 기록에도 남아요.'}</p>`
+    : rd.kg != null && !c.kgEdit ? `<div class="mate-kgq"><span><b>${esc(kg1(rd.kg))}kg</b> · 체중에도 남아요</span><span class="mate-kgq-b"><button type="button" data-mate-kgedit>고치기</button></span></div>` /* 5.20.0 대표님: '맞아요' 없이 읽은 숫자를 바로 체중으로 — 틀렸을 때만 고치기 */
     : `${rd.err ? `<p class="hint">${esc(rd.err)}</p>` : ''}${kgIn}<p class="hint">적으면 체중 기록에도 남아요(영구). 비우면 사진만.</p>`)
     : c.mode === 'food' ? `<p class="hint">먹은 것은 올린 뒤 사진의 '식단으로 가져오기'로 AI에게 맡기거나, 식사 기록에서 '메이트로그에서 가져오기'로 옮길 수 있어요.</p>` : '';
   return `<div class="mate-ov" data-mate-ovclose><div class="mate-sheet" role="dialog" aria-label="어디에 올릴까요"><div class="mate-sh"><b>찍은 사진 확인</b><button type="button" class="mate-ib" data-mate-capcancel aria-label="올리지 않고 닫기">✕</button></div>
@@ -337,7 +337,7 @@ function postSheet(){
   <div class="mate-modes mate-capmodes" role="group" aria-label="사진 종류">${MODES.map(([k, l]) => `<button type="button" class="${c.mode === k ? 'on' : ''}" data-mate-capmode="${k}" aria-pressed="${c.mode === k}">${l}</button>`).join('')}</div>
   ${picks || '<p class="hint">먼저 방을 만들어 주세요.</p>'}
   ${rec ? `<div class="mate-card">${rec}</div>` : ''}
-  <div class="mate-capacts"><button type="button" class="button secondary" data-mate-retake ${s.busy ? 'disabled' : ''}>다시 찍기</button><button type="button" class="button" data-mate-upload ${c.to.length && !s.busy ? '' : 'disabled'}>${s.busy ? '올리는 중…' : c.to.length ? `${c.to.length}개 방에 올리기` : '방을 골라 주세요'}</button></div></div></div>`;
+  <div class="mate-capacts"><button type="button" class="button secondary" data-mate-retake ${s.busy ? 'disabled' : ''}>다시 찍기</button><button type="button" class="button" data-mate-upload ${c.to.length && !s.busy && !(c.mode === 'scale' && rd.loading) ? '' : 'disabled'}>${s.busy ? '올리는 중…' : c.mode === 'scale' && rd.loading ? '숫자 읽는 중…' : c.to.length ? `${c.to.length}개 방에 올리기` : '방을 골라 주세요'}</button></div></div></div>`;
 }
 function bars(m){
   const row = (l, c, v, g) => `<div class="mate-br"><span style="color:${c}">${l}</span><i><em style="width:${g ? Math.min(100, Math.round(v / g * 100)) : 0}%;background:${c}"></em></i></div>`;
@@ -549,9 +549,9 @@ async function readScale(c){
 }
 async function uploadCap(){
   const s = st(), c = s.cap; if(!c?.to.length || s.busy) return;
-    const kg = c.mode === 'scale' && c.read?.kg != null && !c.kgEdit ? (c.kgOk ? Number(c.read.kg) : 0) : Number(String(document.getElementById('mate-kg')?.value || '').replace(',', '.'));
-    let rec = '';
-    if(c.mode === 'scale' && kg > 20 && kg < 400){ try{ const body = cleanBody({date: ymd(c.at), weight: Math.round(kg * 10) / 10, source: 'mate', measure: 'scale'}); $s.db = $f.save({...$s.db, body: [...($s.db.body || []), body]}); rec = `체중 ${kg1(body.weight)}kg 기록`; }catch(e){ $f.toast(e.message); return; } }
+    const kg = c.mode === 'scale' && c.read?.kg != null && !c.kgEdit ? Number(c.read.kg) : Number(String(document.getElementById('mate-kg')?.value || '').replace(',', '.'));
+    let rec = c.rec || '';
+    if(c.mode === 'scale' && kg > 20 && kg < 400 && !c.bodyId){ try{ const body = cleanBody({date: ymd(c.at), weight: Math.round(kg * 10) / 10, source: 'mate', measure: 'scale'}); $s.db = $f.save({...$s.db, body: [...($s.db.body || []), body]}); rec = `체중 ${kg1(body.weight)}kg 기록`; c.bodyId = body.id; c.rec = rec; /* 5.20.0 덱스 검사: 올리기 실패 뒤 다시 눌러도 체중은 한 번만 */ }catch(e){ $f.toast(e.message); return; } }
     s.busy = true; $f.render();
     const done = [], fail = [];
     for(const id of c.to){ try{ if(!c.blob) throw Error('사진을 만들지 못했어요. 다시 찍어 주세요.'); const key = await uploadPhoto(id, c.blob); await addPost(id, {kind: 'photo', photoKey: key, photoKind: c.mode, takenAt: c.at, rec}); done.push(id); import('./push.js').then(m => m.pushMate(id, 'photo')).catch(() => {}); /* 5.13.34 방 사람들에게 알림 */ }catch(e){ fail.push(e.message); /* 5.13.11 아이폰에서 안 올라간다는 제보: 원인을 남겨 '오류 보내기'로 받을 수 있게 */ try{ logError(e, {where: `mate-upload ${c.blob?.type || 'no-blob'} ${c.blob?.size || 0}B`, version: APP_VERSION, page: 'mate'}); }catch{} } }
@@ -594,6 +594,7 @@ function viewPhoto(img){
   document.body.append(v); v.focus();
 }
 export async function mateClick(t){
+  { const ki = document.getElementById('mate-kg'), c0 = st().cap; if(c0 && ki) c0.kgTyped = ki.value; } /* 5.20.0 덱스 검사: 방을 바꿔 다시 그려도 고친 체중 유지 */
   if(t.dataset?.mateView !== undefined){ viewPhoto(t.querySelector('img.on')); return true; }
   if(t.dataset?.mateEnd !== undefined){ scrollFeedEnd(); t.hidden = true; return true; }
   if(t.dataset?.mateMore !== undefined){ t.closest('.mate-msg')?.classList.toggle('acts-on'); return true; }
@@ -622,8 +623,7 @@ export async function mateClick(t){
   if(d.mateCamclose !== undefined && s.quick){ stopCam(); s.quick = false; s.camErr = ''; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
   if(d.mateCamclose !== undefined){ stopCam(); s.view = 'room'; s.camErr = ''; $f.render(); fillPhotos(); return true; }
   if(d.mateCapmode && s.cap){ s.cap.mode = d.mateCapmode; setMode(d.mateCapmode); $f.render(); if(s.cap.mode === 'scale') readScale(s.cap); return true; }
-  if(d.mateKgok !== undefined && s.cap){ s.cap.kgOk = !s.cap.kgOk; $f.render(); return true; }
-  if(d.mateKgedit !== undefined && s.cap){ s.cap.kgEdit = true; s.cap.kgOk = false; $f.render(); document.getElementById('mate-kg')?.focus(); return true; }
+  if(d.mateKgedit !== undefined && s.cap){ s.cap.kgEdit = true; $f.render(); document.getElementById('mate-kg')?.focus(); return true; }
   if(d.mateMode){ setMode(d.mateMode); const el = document.querySelectorAll('[data-mate-mode]'); el.forEach(b => b.classList.toggle('on', b.dataset.mateMode === s.mode)); return true; }
   if(d.mateSnap !== undefined){
     const v = document.getElementById('mate-video');

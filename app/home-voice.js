@@ -36,6 +36,9 @@ export function voiceCandidates(db, today, now = new Date()) {
   const wt = bw(today), wy = bw(y);
   if (wt && wy && wt.weight - wy.weight >= 0.4 && (sodium >= 3000 || late)) add('water', `어제보다 ${kg1(wt.weight - wy.weight)}kg 늘었지만 물 무게일 가능성이 커요.`, sodium >= 3000 ? `어제 나트륨이 ${Math.round(sodium).toLocaleString('ko-KR')}mg이었어요. 보통 2~3일이면 돌아와요.` : '어제 늦게 먹은 음식 무게가 아직 남아 있을 수 있어요.', null, 5);
   else if (!wt && sodium >= 3000 && now.getHours() < 12) add('water', '오늘 아침 체중은 조금 높게 나와도 괜찮아요.', `어제 나트륨이 ${Math.round(sodium).toLocaleString('ko-KR')}mg이라 물이 잠깐 머물 수 있어요.`, {modal: 'body', label: '체중 남기기'}, 3);
+  // 5.20.0 대표님(필라이즈 비교 B5): 어제 단백질이 목표보다 15g 넘게 모자랐으면 먼저 한마디(꾸짖지 않고 작은 행동 하나)
+  const pg = Number(db.settings?.proteinGoal) || 0, yp = ym.reduce((s, m) => s + (Number(m.protein) || 0), 0);
+  if (pg && ym.length && pg - yp >= 15) add('protein', `어제 단백질이 ${Math.round(pg - yp)}g 모자랐어요.`, '오늘 한 끼에 단백질 한 가지만 더해도 채워져요.', {modal: 'batch', label: '식사 남기기'}, 3);
   // 7일 평균 흐름
   const avg = (end) => { const w = (db.body || []).filter(b => Number(b.weight) > 0 && b.date <= end && (toD(end) - toD(b.date)) / DAY < 7).map(b => Number(b.weight)); return w.length >= 3 ? w.reduce((s, x) => s + x, 0) / w.length : null; };
   const a1 = avg(today), a0 = avg(addDays(today, -7));

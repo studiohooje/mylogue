@@ -73,7 +73,7 @@ export const inputMenuItems = db => [...(extraOn(db, 'drink') ? [['drink', '음�
 export const iconSVG = k => `<svg class="mlg-icon" viewBox="0 0 24 24" aria-hidden="true">${PG_ICON[k] || ''}</svg>`;
 
 // ── 설정 칸 ──
-export const extraPrefHTML = db => `<div class="pref-item" id="pref-extra"><div><b>더 기록하기 · 선택<i class="i-tip" tabindex="0" title="켠 것만 입력 메뉴와 타임라인 필터에 나와요. 식단 점수·분석에는 넣지 않고, 메이트·코치에게 보내지 않아요">ⓘ</i></b></div><div class="pref-chips">${[['drink', '음주'], ['meds', '약·영양제']].map(([k, t]) => `<button type="button" class="${extraOn(db, k) ? 'on' : ''}" data-xs-extra="${k}" aria-pressed="${extraOn(db, k)}">${t}</button>`).join('')}</div></div>`;
+export const extraPrefHTML = db => `<div class="pref-item" id="pref-extra"><div><b>더 기록하기 · 선택<i class="i-tip" tabindex="0" title="켠 것만 입력 메뉴와 타임라인 필터에 나와요. 식단 점수·분석에는 넣지 않고, 메이트·코치에게 보내지 않아요">ⓘ</i></b></div><div class="pref-chips">${[['drink', '음주'], ['meds', '약·영양제'], ['water', '물'], ['fast', '단식']].map(([k, t]) => `<button type="button" class="${extraOn(db, k) ? 'on' : ''}" data-xs-extra="${k}" aria-pressed="${extraOn(db, k)}">${t}</button>`).join('')}</div></div>`;
 export const testerRowHTML = () => isTester() ? '<button type="button" class="xs-row xs-tester" data-xs-open="lab"><span><b>테스터 계정</b><small>실험실</small></span><span class="xs-go">›</span></button>' : '';
 
 // ── 창 ──
@@ -121,7 +121,10 @@ const readTime = () => { const v = document.getElementById('xs-time')?.value; re
 export async function extrasClick(t){
   const d = t.dataset || {}, x = $s.xs || {}, db = $s.db, today = $f.today();
   if(d.xsOpen !== undefined){ openXs(d.xsOpen, {id: d.xsId || '', date: d.xsDate || ''}); return true; }
-  if(d.xsExtra){ const cur = db.settings?.extraTracks || [], on = !cur.includes(d.xsExtra); setSettings({extraTracks: on ? [...cur, d.xsExtra] : cur.filter(k => k !== d.xsExtra), ...(on ? {timelineFilter: {...(db.settings?.timelineFilter || {}), [d.xsExtra]: true}} : {})})/* 5.13.46 켜면 타임라인에도 바로 보이게 */; if(d.xsExtra === 'meds') syncSupps(); $f.render(); $f.toast(on ? `${d.xsExtra === 'meds' ? '약·영양제' : '음주'}를 켰어요. 입력 메뉴에서 남길 수 있어요.` : '껐어요. 남긴 기록은 그대로 있어요.'); return true; }
+  if(d.xsExtra){ const cur = db.settings?.extraTracks || [], on = !cur.includes(d.xsExtra); setSettings({extraTracks: on ? [...cur, d.xsExtra] : cur.filter(k => k !== d.xsExtra), ...(on ? {timelineFilter: {...(db.settings?.timelineFilter || {}), [d.xsExtra]: true}} : {})})/* 5.13.46 켜면 타임라인에도 바로 보이게 */; if(d.xsExtra === 'meds') syncSupps(); $f.render(); $f.toast(on ? (d.xsExtra === 'water' || d.xsExtra === 'fast' ? `${d.xsExtra === 'water' ? '물' : '단식'}을 켰어요. 홈 기록 버튼 아래에 생겨요.` : `${d.xsExtra === 'meds' ? '약·영양제' : '음주'}를 켰어요. 입력 메뉴에서 남길 수 있어요.`) : '껐어요. 남긴 기록은 그대로 있어요.'); return true; }
+  /* 5.20.0 물 한 번 누르기 · 단식 시작/끝 */
+  if(d.xsWater){ const day = d.xsDate || today, w = {...(db.settings?.water || {})}; w[day] = Math.max(0, (Number(w[day]) || 0) + Number(d.xsWater)); if(!w[day]) delete w[day]; setSettings({water: w}); $f.render(); return true; }
+  if(d.xsFast !== undefined){ const f = db.settings?.fast || {}; if(f.since){ const h = (Date.now() - Date.parse(f.since)) / 36e5; setSettings({fast: {since: null, last: {since: f.since, end: new Date().toISOString()}}}); $f.render(); $f.toast(`단식 ${fastText(h)} 했어요.`); } else { setSettings({fast: {...f, since: new Date().toISOString()}}); $f.render(); $f.toast('단식을 시작했어요. 다시 누르면 끝나요.'); } return true; }
   if(d.xsLab){ const labs = {...(db.settings?.labs || {})}; labs[d.xsLab] = !labs[d.xsLab]; setSettings({labs, ...(labs[d.xsLab] ? {timelineFilter: {...(db.settings?.timelineFilter || {}), [d.xsLab]: true}} : {})}); $f.render(); return true; }
   // 필터
   if(d.xsTf){ const f = {...(db.settings?.timelineFilter || {})}, cur = tlFilter(db), k = d.xsTf;
@@ -164,3 +167,13 @@ export async function extrasClick(t){
 export function extrasChange(t){ if(t.id === 'xs-time' && $s.xs){ $s.xs = {...$s.xs, time: t.value, when: ''}; return true; } return false; }
 // 알림을 누르고 들어오면(#supp-묶음id) 그 묶음 먹었어요 창
 export function extrasBootHash(){ const m = /^#supp-([A-Za-z0-9_-]+)$/.exec(globalThis.location?.hash || ''); if(!m) return false; try{ history.replaceState(history.state, '', location.pathname + location.search); }catch{} openXs('take', {id: m[1], date: $f.today()}); return true; }
+
+// 5.20.0 대표님: 물·단식은 선택(기본 꺼짐) — 켠 사람에게만 홈 기록 버튼 아래 한 줄
+const fastText = h => h >= 1 ? `${Math.floor(h)}시간 ${Math.floor((h % 1) * 60)}분` : `${Math.max(1, Math.round(h * 60))}분`;
+export function homeTracksHTML(db, date, today){
+  const water = extraOn(db, 'water'), fast = extraOn(db, 'fast'); if(!water && !fast) return '';
+  const n = Number(db.settings?.water?.[date]) || 0, since = db.settings?.fast?.since;
+  const w = water ? `<span class="ht-water"><span class="ht-lab">물</span><b>${n}</b><span class="ht-unit">잔</span>${n ? `<button type="button" class="ht-b ht-minus" data-xs-water="-1" data-xs-date="${esc(date)}" aria-label="물 한 잔 빼기">−</button>` : ''}<button type="button" class="ht-b" data-xs-water="1" data-xs-date="${esc(date)}" aria-label="물 한 잔 더하기">＋1잔</button></span>` : '';
+  const fs = fast && date === today ? `<button type="button" class="ht-b ht-fast ${since ? 'on' : ''}" data-xs-fast aria-pressed="${!!since}">${since ? `단식 ${fastText((Date.now() - Date.parse(since)) / 36e5)}째 · 끝내기` : '단식 시작'}</button>` : '';
+  return w || fs ? `<div class="home-tracks">${w}${fs}</div>` : '';
+}

@@ -6,6 +6,7 @@ import {fakeConverse} from './ai-chat-fake.js';
 import {createAIGuard, requestKey} from './ai-guard.js';
 import {fakeAI, isDemo, adminView} from './plan.js';
 import {firestoreContext} from './ai-drafts.js';
+import {$s} from './app-state.js';
 import {searchFoodDB, foodDBReady} from './food-db.js';
 
 // 4.27.0 전수검사 M-01: 둘러보기에서 무엇을 적든 '가짜 AI 비빔밥'이 나오던 것.
@@ -67,6 +68,8 @@ export async function aiRequest(path, body = {}, {fetchImpl = globalThis.fetch, 
   if (fakeAI() || isDemo()) return fakeReply(path, body);
   // 슈퍼관리자 '보기 기준'(일반/플러스)을 서버에도 알린다. 서버는 일반으로 낮추는 것만 받아들인다.
   if (adminView() === 'free') body = {...body, viewPlan: 'free'};
+  /* 5.20.0 코치 말투(설정 › AI 연결): 질문·인사이트·주간 리뷰에만 */
+  const tone = $s.db?.settings?.coachTone; if (tone && ['chat', 'insight', 'review'].includes(path)) body = {...body, tone: {casual: !!tone.casual, long: !!tone.long}};
   const url = aiWorkerUrl();
   if (!url) throw Error('AI가 아직 연결되지 않았어요. 연결되면 바로 쓸 수 있어요.');
   // 4.29.x 불필요한 호출 막기(ai-guard.js): 같은 요청 진행 중이면 그 답을 같이 기다리고, 연타·반복·연속 실패면 부르지 않는다. 자동 재시도 없음.

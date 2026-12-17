@@ -2,7 +2,7 @@
 // - 2026-11-27부터: 모든 기기에서 브라우저별 '홈 화면에 추가'(웹앱) 방법. APK 내려받기 안내는 뺐다(파일은 계속 올림)
 // - 크롬이 바로 설치를 허락하면(beforeinstallprompt) 맨 위에 '지금 바로 앱으로 설치' 버튼
 // - 이미 앱(APK) 안이거나 홈 화면 앱으로 실행 중이면 버튼을 숨긴다.
-export const APP_VERSION='5.19.9';
+export const APP_VERSION='5.20.0';
 
 let deferredPrompt = null;
 let rerender = () => {};
@@ -82,7 +82,8 @@ export function installModalBody(device = detectDevice(), ua = ua0()) {
   const cur = picked || guessBrowser(ua, device);
   const chips = BROWSERS.filter(([, , m]) => m.any || m[device] || device === 'desktop').map(([id, label]) => `<button type="button" class="install-browser${id === cur ? ' on' : ''}" data-install-browser="${id}" aria-pressed="${id === cur}">${label}</button>`).join('');
   const pwa = deferredPrompt ? `<button type="button" class="button install-primary" id="install-pwa">지금 바로 앱으로 설치</button>` : '';
-  return `<div class="install-sheet">${pwa}<section class="install-block">
+  /* 5.20.0 대표님(필라이즈 비교 C3): 스토어 자리 — 등록 전이라 회색 + 이유 */
+  return `<div class="install-sheet"><div class="ld-price install-store"><button type="button" class="ld-store" disabled>Google Play</button><small>스토어 등록 준비 중이에요. 그동안은 아래 방법으로 설치해요.</small></div>${pwa}<section class="install-block">
 <h3>쓰는 브라우저를 골라 주세요</h3>
 <div class="install-browsers" role="group" aria-label="브라우저">${chips}</div>
 ${steps(stepsFor(cur, device))}

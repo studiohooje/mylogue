@@ -35,6 +35,7 @@ export function prefsOf(db){
  if(!p.tracks.length) p.tracks = [...PREF_DEFAULTS.tracks];
  for(const k of ['level','workoutMode','mealMode','place','cue','mealLabel']) if(!ALLOWED[k].includes(p[k])) p[k] = PREF_DEFAULTS[k];
  p.keepAwake = p.keepAwake !== false;
+ p.usualFoods = Array.isArray(raw.usualFoods) ? raw.usualFoods.filter(x=>USUAL_FOODS.some(f=>f[0]===x)).slice(0,5) : [];
  p.sports = Array.isArray(raw.sports) ? [...new Set(raw.sports.filter(x=>ALLOWED.sports.includes(x)))] : [];
  if(p.mealMode==='off' && p.tracks.includes('meal')) p.tracks = p.tracks.filter(x=>x!=='meal');
  if(!p.tracks.includes('meal')) p.mealMode = 'off';
@@ -58,6 +59,7 @@ export function withPrefs(db, patch){
  return {...db, settings:{...db.settings, preferences:next}};
 }
 
+export const USUAL_FOODS = [['쌀밥','🍚'],['현미밥','🍙'],['닭가슴살','🍗'],['삶은 달걀','🥚'],['샐러드','🥗'],['고구마','🍠'],['바나나','🍌'],['그릭요거트','🥛'],['프로틴 쉐이크','🥤'],['라면','🍜'],['김치찌개','🍲'],['돼지고기','🥩'],['김밥','🍱'],['떡볶이','🌶'],['치킨','🍖'],['피자','🍕'],['빵','🍞'],['커피','☕']];
 export const QUESTIONS = [
  {key:'tracks', multi:true, q:'무엇을 기록하고 싶나요?', s:'여러 개 골라도 돼요. 고른 것만 채우면 오늘의 헤일로가 완성돼요.', o:[
   ['workout','운','운동','세트 · 무게 · 머신'], ['meal','식','식단','끼니 · 음식 · 열량'], ['body','수치','수치','체중 · 체성분 · 눈바디']]},
@@ -70,6 +72,8 @@ export const QUESTIONS = [
   ['exact','정','음식과 양까지 정확히','음식 검색 · g 단위 · 영양 성분'], ['simple','간','끼니만 간단히','“점심 · 약 700kcal”처럼 빠르게'], ['photo','사','사진 먼저, 정리는 나중에','곧 제공돼요 · 그전까지는 정확히로 기록해요'], ['off','×','식단은 안 할래요','식단 탭을 숨겨요']]},
  {key:'mealLabel', q:'끼니는 어떻게 부를까요?', s:'언제든 설정에서 바꿀 수 있어요.', o:[
   ['number','1','식사1 · 식사2 순서대로','하루에 여러 번 나눠 먹는다면 이쪽이 편해요'], ['slot','아','아침 · 점심 · 저녁으로','먹은 시각에 따라 아침·점심·간식·저녁·야식으로 불러요']]},
+ /* 5.20.0 대표님(필라이즈 비교 B1): 평소 자주 먹는 것 — 첫 식사 기록 때 검색 바로가기로 써요 */
+ {key:'usualFoods', multi:true, optional:true, cards:true, q:'평소 자주 먹는 걸 골라 주세요', s:'5개까지. 처음 식사를 남길 때 바로 찾을 수 있게 해 둘게요.', o:USUAL_FOODS.map(([v,ic])=>[v,ic,v])},
  {key:'glp1', q:'GLP-1 계열 약(위고비·마운자로 등)을 쓰고 있나요?', s:'쓰고 있다면 적게 먹어도 단백질은 먼저 채우도록 목표와 화면을 맞춰요. 언제든 설정에서 바꿀 수 있어요.', o:[
   ['no','아','아니요','일반 기준으로 제안해요'], ['yes','네','네, 쓰고 있어요','단백질을 체중 기준으로 먼저 정하고, 식단 화면에 단백질을 먼저 보여 줘요']]},
  {key:'place', q:'주로 어디서 운동해요?', s:'운동 장소는 설정의 ‘내 운동 장소’에서 이름이나 지도로 찾아 추가해요.', o:[
@@ -102,16 +106,18 @@ export function onboardingHTML(state){
  const {step, answers} = state;
  if(step >= QUESTIONS.length){
   const p = {...PREF_DEFAULTS, ...answers};
-  const rows = [['기록할 것', prefLabel('tracks', p.tracks)], ['운동 기록', prefLabel('workoutMode', p.workoutMode)], ['운동 설명', p.level==='new'?'사용 근육 함께 보기':p.level==='pro'?'접어 두기':'필요할 때 펼치기'], ['식단 입력', prefLabel('mealMode', p.mealMode)], ['운동 장소', prefLabel('place', p.place)], ['평소 하는 운동', sportsLabel(p.sports)]];
+  const rows = [['기록할 것', prefLabel('tracks', p.tracks)], ['운동 기록', prefLabel('workoutMode', p.workoutMode)], ['운동 설명', p.level==='new'?'사용 근육 함께 보기':p.level==='pro'?'접어 두기':'필요할 때 펼치기'], ['식단 입력', prefLabel('mealMode', p.mealMode)], ['운동 장소', prefLabel('place', p.place)], ['평소 하는 운동', sportsLabel(p.sports)], ...((p.tracks||[]).includes('meal')&&(p.usualFoods||[]).length?[['자주 먹는 것', p.usualFoods.join(' · ')]]:[])];
   return `<div class="onb"><p class="onb-q">이렇게 시작할게요</p><p class="onb-s">${state.skipped?'기본값으로 시작해요':'답에 맞춰 기본값을 정했어요'}. 언제든 바꿀 수 있어요.</p><div class="onb-sum">${rows.map(([k,v])=>`<div class="onb-row"><span>${k}</span><b>${h(v)}</b></div>`).join('')}</div>${changeGuideHTML()}<div class="onb-btns"><button type="button" class="button" id="onb-finish">시작하기</button></div></div>`;
  }
  const Q = QUESTIONS[step], cur = answers[Q.key];
  const on = v => Q.multi ? (cur||[]).includes(v) : cur===v;
- return `<div class="onb"><div class="onb-top"><div class="onb-dots" aria-label="${step+1} / ${QUESTIONS.length}">${QUESTIONS.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><button type="button" class="text-button" id="onb-skip">건너뛰기</button></div><p class="onb-q">${Q.q}</p>${Q.s?`<p class="onb-s">${Q.s}</p>`:''}${Q.chips?`<div class="onb-chips" role="group">${Q.o.map(([v,,t])=>`<button type="button" class="onb-chip ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}">${t}</button>`).join('')}</div>`:`<div class="onb-opts" role="${Q.multi?'group':'radiogroup'}">${Q.o.map(([v,ic,t,d])=>`<button type="button" class="onb-opt ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}"><span class="onb-ic" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`}<div class="onb-btns">${step?'<button type="button" class="button secondary" id="onb-prev">이전</button>':''}${Q.optional&&!Q.multi?'<button type="button" class="button secondary" id="onb-later">나중에 입력할게요</button>':''}<button type="button" class="button" id="onb-next">${step===QUESTIONS.length-1?'완료':'다음'}</button></div></div>`;
+ /* 5.20.0 대표님(필라이즈 비교 C1): 대화처럼 — 바로 앞에서 고른 답을 내 말풍선으로 */
+ const prev = (()=>{ for(let i=step-1;i>=0;i--){ const P=QUESTIONS[i], v=answers[P.key]; if(v==null||v===''||(Array.isArray(v)&&!v.length)) continue; const lab=x=>{const o=P.o.find(o=>String(o[0])===String(x));return o?o[2]:''}; const t=(Array.isArray(v)?v.map(lab):[lab(v)]).filter(Boolean).join(' · '); return t||''; } return ''; })();
+ return `<div class="onb"><div class="onb-top"><div class="onb-dots" aria-label="${step+1} / ${QUESTIONS.length}">${QUESTIONS.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><button type="button" class="text-button" id="onb-skip">건너뛰기</button></div>${prev?`<p class="onb-me">${h(prev)}</p>`:''}<p class="onb-q">${Q.q}</p>${Q.s?`<p class="onb-s">${Q.s}</p>`:''}${Q.cards?`<div class="onb-cards" role="group">${Q.o.map(([v,ic,t])=>`<button type="button" class="onb-card ${on(v)?'on':''}" data-onb-pick="${h(v)}" aria-pressed="${on(v)}"><i aria-hidden="true">${ic}</i>${h(t)}</button>`).join('')}</div>`:Q.chips?`<div class="onb-chips" role="group">${Q.o.map(([v,,t])=>`<button type="button" class="onb-chip ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}">${t}</button>`).join('')}</div>`:`<div class="onb-opts" role="${Q.multi?'group':'radiogroup'}">${Q.o.map(([v,ic,t,d])=>`<button type="button" class="onb-opt ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}"><span class="onb-ic" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`}<div class="onb-btns">${step?'<button type="button" class="button secondary" id="onb-prev">이전</button>':''}${Q.optional&&!Q.multi?'<button type="button" class="button secondary" id="onb-later">나중에 입력할게요</button>':''}<button type="button" class="button" id="onb-next">${step===QUESTIONS.length-1?'완료':'다음'}</button></div></div>`;
 }
 
 // 4.7.0 식단을 기록하지 않으면 식단 질문(입력 방식·끼니 부르는 법·GLP-1)은 건너뛴다
-const MEAL_Q = new Set(['mealMode','mealLabel','glp1']);
+const MEAL_Q = new Set(['mealMode','mealLabel','glp1','usualFoods']);
 export function onboardingMove(state, dir = 1){
  let s = state.step + dir;
  const skip = i => i>=0 && i<QUESTIONS.length && ((MEAL_Q.has(QUESTIONS[i].key) && !(state.answers.tracks||PREF_DEFAULTS.tracks).includes('meal')) || (['wake','sleepAt'].includes(QUESTIONS[i].key) && state.answers.life!=='regular'));
@@ -121,14 +127,14 @@ export function onboardingMove(state, dir = 1){
 }
 export function onboardingPick(state, value){
  const Q = QUESTIONS[state.step];
- if(Q.multi){ const cur = state.answers[Q.key]||[]; let next = cur.includes(value) ? cur.filter(x=>x!==value) : [...cur, value]; if(!next.length && !Q.optional) next = cur; state.answers[Q.key] = next; }
+ if(Q.multi){ const cur = state.answers[Q.key]||[]; let next = cur.includes(value) ? cur.filter(x=>x!==value) : Q.key==='usualFoods' && cur.length>=5 ? cur : [...cur, value]; if(!next.length && !Q.optional) next = cur; state.answers[Q.key] = next; }
  else state.answers[Q.key] = Q.optional && state.answers[Q.key]===value ? null : value;
  if(Q.key==='mealMode' && value==='off') state.answers.tracks = (state.answers.tracks||PREF_DEFAULTS.tracks).filter(x=>x!=='meal');
 }
 
 export const newOnboarding = db => {
  const p = prefsOf(db);
- return {step:0, answers:{tracks:[...p.tracks], level:p.level, workoutMode:p.workoutMode, mealMode:p.mealMode==='off'&&p.tracks.includes('meal')?'exact':p.mealMode, mealLabel:p.mealLabel, glp1:p.glp1?'yes':'no', place:p.place, sports:[...p.sports], sex:['female','male'].includes(db?.settings?.nutritionProfile?.sex)?db.settings.nutritionProfile.sex:null, ageBand:p.ageBand||null, life:p.life||'', wake:p.wake==null?null:String(p.wake), sleepAt:p.sleepAt==null?null:String(p.sleepAt)}};
+ return {step:0, answers:{tracks:[...p.tracks], level:p.level, workoutMode:p.workoutMode, mealMode:p.mealMode==='off'&&p.tracks.includes('meal')?'exact':p.mealMode, mealLabel:p.mealLabel, glp1:p.glp1?'yes':'no', place:p.place, sports:[...p.sports], usualFoods:Array.isArray(p.usualFoods)?[...p.usualFoods]:[], sex:['female','male'].includes(db?.settings?.nutritionProfile?.sex)?db.settings.nutritionProfile.sex:null, ageBand:p.ageBand||null, life:p.life||'', wake:p.wake==null?null:String(p.wake), sleepAt:p.sleepAt==null?null:String(p.sleepAt)}};
 };
 
 export function finishOnboarding(db, answers){
