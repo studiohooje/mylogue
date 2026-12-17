@@ -141,7 +141,7 @@ ${gyms.length?`<div class="gym-list">${gyms.map((name, i) => { const p = places[
 }
 
 export function gymMapHTML(state={}){
- return `<div class="gym-map-flow"><p class="hint">지도를 움직여 운동하는 곳을 가운데에 두세요. 근처 운동 장소가 아래에 나와요.</p>
+ return `<div class="gym-map-flow"><form id="gym-map-find" class="gym-search" role="search"><input name="q" type="search" value="${h(state.q)}" placeholder="헬스장 이름이나 동네로 지도 옮기기" aria-label="헬스장 이름이나 동네로 찾기" autocomplete="off" enterkeyhint="search"><button class="button">찾기</button></form><p class="hint">지도를 움직여 운동하는 곳을 가운데에 두세요. 근처 운동 장소가 아래에 나와요.</p>
 <div class="gym-map-wrap"><div id="gym-map" class="gym-map" aria-label="운동 장소 고르기 지도"></div><span class="gym-map-pin" aria-hidden="true"><svg viewBox="0 0 24 32" width="28" height="38"><path d="M12 1C6 1 1.5 5.5 1.5 11.3 1.5 19 12 31 12 31s10.5-12 10.5-19.7C22.5 5.5 18 1 12 1z" fill="var(--accent,#0f8f86)" stroke="#fff" stroke-width="2"/><circle cx="12" cy="11.5" r="4" fill="#fff"/></svg></span>${state.status==='error'?`<div class="gym-map-error">${h(state.message)}</div>`:''}</div>
 <div class="gym-map-actions"><button type="button" class="button secondary" id="gym-map-locate">내 위치로</button><span class="hint">위치는 지도를 옮길 때 한 번만 쓰고 저장하지 않아요.</span></div>
 <div id="gym-map-results" aria-live="polite">${mapResultsHTML(state)}</div>

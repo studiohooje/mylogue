@@ -40,7 +40,7 @@ export function gymBrowseHTML(st = {}, shared = {}, settings = {}, {signedIn = t
  const body = st.mode === 'near' && st.loading ? '<p class="hint">내 주변 헬스장을 찾는 중…</p>'
   : st.mode === 'near' && st.err ? `<p class="hint warn">${esc(st.err)}</p>`
   : rows.length ? `<div class="gb-list">${rows.map(row).join('')}</div>`
-  : `<p class="hint">${st.mode === 'near' ? '주변 5km 안에 머신이 등록된 헬스장이 없어요. 이름으로 찾아보세요.' : all.length ? '이 이름의 헬스장이 없어요.' : '아직 머신이 등록된 헬스장이 없어요.'}</p>`;
+  : `<p class="hint">${st.mode === 'near' ? '주변 5km 안에 머신이 등록된 헬스장이 없어요. 이름으로 찾아보세요.' : all.length ? '이 이름의 헬스장이 없어요.' : '아직 머신이 등록된 헬스장이 없어요.'}</p>${st.mode !== 'near' && st.q ? `<button type="button" class="button secondary" data-gb-find="${esc(st.q)}">‘${esc(st.q)}’ 장소 찾아 내 운동 장소에 추가</button>` : ''}`;
  return `<section class="section card gym-browse"><h3>머신이 등록된 헬스장</h3><p class="hint">이름으로 찾거나 내 주변을 봐요. 헬스장을 누르면 비치된 머신을 볼 수 있어요.</p>
  <form id="gb-search" class="gym-search" role="search"><input name="q" type="search" value="${esc(st.q || '')}" placeholder="헬스장 이름으로 찾기" aria-label="헬스장 이름으로 찾기" autocomplete="off" enterkeyhint="search"><button class="button">찾기</button></form>
  <div class="chip-row gb-modes"><button type="button" class="chip ${st.mode === 'near' ? 'active' : ''}" data-gb-near>📍 내 주변</button><button type="button" class="chip ${st.mode !== 'near' ? 'active' : ''}" data-gb-all>전체 ${all.length}곳</button><button type="button" class="chip" id="gym-map-open">지도에서 보기</button></div>
