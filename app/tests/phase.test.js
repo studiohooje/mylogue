@@ -62,6 +62,6 @@ test('홈 한마디: 페이즈 제안·연속 운동·물 무게 설명이 일�
   const v = homeVoice(db, today, now); assert.ok(['water', 'streak'].includes(v.kind));
   assert.deepEqual(homeVoice(db, today, now), v);
   const h = voiceHTML({kind: 'x', title: '<b>', sub: 's', action: {modal: 'body', label: '체중'}}, '');
-  assert.match(h, /&lt;b&gt;/); assert.match(h, /data-modal="body"/);
+  assert.match(h, /&lt;b&gt;/); assert.doesNotMatch(h, /data-modal/); // 5.20.4 히어로 큰 버튼 뺌
   assert.equal(homeVoice({}, today, now).kind, 'morning');
 });

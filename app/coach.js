@@ -120,7 +120,9 @@ export function dashboardFacts(data, {today, links=[]}={}){
 // ---- 화면 조각 ----
 /* 5.4.0 코치로그 1차(대표님 승인 목업): 메뉴 5칸 — 템플릿은 수업 화면 '불러오기'에서 */
 export const coachNav = () => [['coach-clients','회원','mate'], ['coach-dash','대시보드','analysis'], ['coach-schedule','일정','calendar'], ['coach-send','수업','workout'], ['settings','설정','settings']];
-export function coachToggleHTML(on){ return `<div class="coach-toggle" role="group" aria-label="모드 전환"><button type="button" class="${on?'':'active'}" data-coach-mode="off" aria-pressed="${!on}">마이로그</button><button type="button" class="${on?'active':''}" data-coach-mode="on" aria-pressed="${on}">코치로그</button></div><button type="button" class="coach-chip${on?' to-my':''}" data-coach-mode="${on?'off':'on'}" aria-label="${on?'마이로그로 바꾸기':'코치로그로 바꾸기'}"><i aria-hidden="true">⇄</i>${on?'마이로그':'코치로그'}</button>`; /* 5.13.37 대표님: 휴대폰에선 한 줄을 다 쓰던 전환 대신 로고 아래 작은 칩 */ }
+/* 5.20.4 대표님: '⇄코치로그' 캡슐이 없어 보임 → 로고 이름 옆 ▾를 누르면 마이로그·코치로그를 고르는 작은 창(시안 A) */
+export function coachToggleHTML(on){ const item = (mode, cur, name, sub, ic) => `<button type="button" class="${cur?'on':''}" data-coach-mode="${mode}" aria-pressed="${cur}"><i class="sw-ic ${mode}" aria-hidden="true">${ic}</i><span>${name}<small>${sub}</small></span>${cur?'<b class="sw-ck" aria-hidden="true">✓</b>':''}</button>`; return `<details class="coach-sw"><summary aria-label="마이로그·코치로그 바꾸기"><span class="sw-chev" aria-hidden="true"></span></summary><div class="sw-menu" role="group" aria-label="모드 전환">${item('off', !on, '마이로그', '내 기록', 'M')}${item('on', on, '코치로그', '회원 관리', 'C')}</div></details>`; }
+if(typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('click', e => { for(const d of document.querySelectorAll('details.coach-sw[open]')) if(!d.contains(e.target)) d.open = false; });
 
 const badge = ([t, k]) => `<span class="status-badge ${k}">${esc(t)}</span>`;
 const AVC = ['#8ce4e0','#f2a98a','#b8aaf2','#f2d36b','#7fe0b0','#9fd2ee','#d4a6dc','#ffb3a1'];

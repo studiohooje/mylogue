@@ -124,7 +124,8 @@ export async function extrasClick(t){
   if(d.xsExtra){ const cur = db.settings?.extraTracks || [], on = !cur.includes(d.xsExtra); setSettings({extraTracks: on ? [...cur, d.xsExtra] : cur.filter(k => k !== d.xsExtra), ...(on ? {timelineFilter: {...(db.settings?.timelineFilter || {}), [d.xsExtra]: true}} : {})})/* 5.13.46 켜면 타임라인에도 바로 보이게 */; if(d.xsExtra === 'meds') syncSupps(); $f.render(); $f.toast(on ? (d.xsExtra === 'water' || d.xsExtra === 'fast' ? `${d.xsExtra === 'water' ? '물' : '단식'}을 켰어요. 홈 기록 버튼 아래에 생겨요.` : `${d.xsExtra === 'meds' ? '약·영양제' : '음주'}를 켰어요. 입력 메뉴에서 남길 수 있어요.`) : '껐어요. 남긴 기록은 그대로 있어요.'); return true; }
   /* 5.20.0 물 한 번 누르기 · 단식 시작/끝 */
   if(d.xsWater){ const day = d.xsDate || today, w = {...(db.settings?.water || {})}; w[day] = Math.max(0, (Number(w[day]) || 0) + Number(d.xsWater)); if(!w[day]) delete w[day]; setSettings({water: w}); $f.render(); return true; }
-  if(d.xsFastgoal){ setSettings({fastGoal: Number(d.xsFastgoal)}); $f.render(); return true; }
+  if(d.xsFastgoalOpen !== undefined){ $s.fastGoalOpen = !$s.fastGoalOpen; $f.render(); return true; }
+  if(d.xsFastgoal){ setSettings({fastGoal: Number(d.xsFastgoal)}); $s.fastGoalOpen = false; $f.render(); $f.toast(`단식 목표를 ${d.xsFastgoal}시간으로 바꿨어요.`); return true; }
   if(d.xsLab){ const labs = {...(db.settings?.labs || {})}; labs[d.xsLab] = !labs[d.xsLab]; setSettings({labs, ...(labs[d.xsLab] ? {timelineFilter: {...(db.settings?.timelineFilter || {}), [d.xsLab]: true}} : {})}); $f.render(); return true; }
   // 필터
   if(d.xsTf){ const f = {...(db.settings?.timelineFilter || {})}, cur = tlFilter(db), k = d.xsTf;
@@ -169,7 +170,7 @@ export function extrasChange(t){ if(t.id === 'xs-time' && $s.xs){ $s.xs = {...$s
 export function extrasBootHash(){ const m = /^#supp-([A-Za-z0-9_-]+)$/.exec(globalThis.location?.hash || ''); if(!m) return false; try{ history.replaceState(history.state, '', location.pathname + location.search); }catch{} openXs('take', {id: m[1], date: $f.today()}); return true; }
 
 // 5.20.0 대표님: 물·단식은 선택(기본 꺼짐) — 켠 사람에게만 홈 기록 버튼 아래 한 줄
-const fastText = h => h >= 1 ? `${Math.floor(h)}시간 ${Math.floor((h % 1) * 60)}분` : `${Math.max(1, Math.round(h * 60))}분`;
+const fastText = h => h >= 1 ? `${Math.floor(h)}시간${Math.floor((h % 1) * 60) ? ` ${Math.floor((h % 1) * 60)}분` : ''}` : `${Math.max(1, Math.round(h * 60))}분`;
 /* 5.20.3 대표님: 단식은 버튼이 아니라 식사 기록으로 — 전날 마지막 식사 → 그날 첫 식사. 계획만 한 식사는 빼고, 어느 하루라도 기록이 없으면 모름(null) */
 const shiftDay = (d, o) => { const t = new Date(`${d}T12:00:00`); t.setDate(t.getDate() + o); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 export const fastGoal = db => [12, 14, 16, 18].includes(Number(db.settings?.fastGoal)) ? Number(db.settings.fastGoal) : 16;
@@ -179,14 +180,17 @@ export function fastDays(db, end, n = 7){
   return Array.from({length: n}, (_, i) => { const d = shiftDay(end, i - n + 1), p = by[shiftDay(d, -1)], c = by[d]; const h = p && c ? (c.first - p.last) / 36e5 : null; return {date: d, h: h != null && h > 0 && h <= 48 ? h : null, from: p?.last, to: c?.first}; });
 }
 const hm = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-function fastCardHTML(db, date, today){
-  const goal = fastGoal(db), days = fastDays(db, date), last = days[days.length - 1], W = '일월화수목금토', kept = days.filter(x => x.h != null && x.h >= goal).length, isToday = date === today;
-  const bars = days.map(x => { const ok = x.h != null && x.h >= goal, ht = x.h == null ? 4 : (Math.max(8, Math.min(x.h, 20)) - 8) / 12 * 56 + 6; return `<div class="fc-b"><span class="fc-v">${x.h == null ? '' : Math.floor(x.h)}</span><i class="${x.h == null ? 'na' : ok ? 'ok' : 'no'}" style="height:${ht.toFixed(0)}px"></i><small>${W[new Date(`${x.date}T12:00:00`).getDay()]}</small></div>`; }).join('');
-  return `<div class="fast-card" role="group" aria-label="단식 기록"><div class="fc-top"><b>단식</b><span class="fc-big">${last.h == null ? '—' : fastText(last.h)}</span><em class="fc-goal">목표 ${goal}시간</em><span class="fc-sub">${last.h == null ? `${isToday ? '어제·오늘' : '전날·이날'} 식사를 남기면 보여요` : `${isToday ? '어제' : '전날'} ${hm(last.from)} → ${isToday ? '오늘' : '이날'} ${hm(last.to)}`}</span></div><div class="fc-bars">${bars}</div><p class="fc-note">7일 중 ${kept}일 지켰어요</p></div>`;
+/* 5.20.4 대표님: 단식은 체중·식단·운동 한눈에 아래, 타임라인 바로 위 */
+export function fastCardHTML(db, date, today){
+  if(!extraOn(db, 'fast')) return '';
+  /* 5.20.4 대표님: 훨씬 컴팩트하게 — 한 줄(단식 시간 · 전날→그날 시각 · 7일 작은 막대 · 지킨 날/목표) */
+  const goal = fastGoal(db), days = fastDays(db, date), last = days[days.length - 1], W = '일월화수목금토', kept = days.filter(x => x.h != null && x.h >= goal).length;
+  const bars = days.map(x => { const ok = x.h != null && x.h >= goal, ht = x.h == null ? 3 : (Math.max(8, Math.min(x.h, 20)) - 8) / 12 * 16 + 4, dw = W[new Date(`${x.date}T12:00:00`).getDay()]; return `<i class="${x.h == null ? 'na' : ok ? 'ok' : 'no'}" style="height:${ht.toFixed(0)}px" title="${dw} ${x.h == null ? '기록 없음' : fastText(x.h)}"></i>`; }).join('');
+  return `<div class="fast-card" role="group" aria-label="단식 · 최근 7일 중 ${kept}일 목표 ${goal}시간 지킴"><b>단식</b><span class="fc-big">${last.h == null ? '—' : fastText(last.h)}</span>${last.h == null ? '' : `<span class="fc-sub">${hm(last.from)}→${hm(last.to)}</span>`}<span class="fc-bars" aria-hidden="true">${bars}</span><button type="button" class="fc-goal" data-xs-fastgoal-open aria-expanded="${!!$s.fastGoalOpen}" aria-label="단식 목표 바꾸기">${kept}/7 · ${goal}h ▾</button>${$s.fastGoalOpen ? `<div class="fc-goals">${[12, 14, 16, 18].map(h => `<button type="button" class="${goal === h ? 'on' : ''}" data-xs-fastgoal="${h}" aria-pressed="${goal === h}">${h}시간</button>`).join('')}</div>` : ''}</div>`;
 }
 export function homeTracksHTML(db, date, today){
-  const water = extraOn(db, 'water'), fast = extraOn(db, 'fast'); if(!water && !fast) return '';
+  const water = extraOn(db, 'water'); if(!water) return '';
   const n = Number(db.settings?.water?.[date]) || 0;
   const w = water ? `<div class="home-tracks"><span class="ht-water"><span class="ht-lab">물</span><b>${n}</b><span class="ht-unit">잔</span>${n ? `<button type="button" class="ht-b ht-minus" data-xs-water="-1" data-xs-date="${esc(date)}" aria-label="물 한 잔 빼기">−</button>` : ''}<button type="button" class="ht-b" data-xs-water="1" data-xs-date="${esc(date)}" aria-label="물 한 잔 더하기">＋1잔</button></span></div>` : '';
-  return w + (fast ? fastCardHTML(db, date, today) : '');
+  return w;
 }

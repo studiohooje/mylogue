@@ -22,7 +22,7 @@ function streak(dates, today, skip = () => false) {
 export function voiceCandidates(db, today, now = new Date()) {
   const out = [], add = (kind, title, sub = '', action = null, weight = 1) => out.push({kind, title, sub, action, weight});
   const ph = phaseStatus(db, today), adv = ph ? phaseAdvice(db, today) : [];
-  if (ph && adv.length) add('phase', adv[0].text.split(/(?<=[.요])\s/)[0], adv[0].text.split(/(?<=[.요])\s/).slice(1).join(' ') || progressLine(ph), {modal: 'phase', label: '페이즈 보기'}, 5);
+  if (ph && adv.length) add('phase', adv[0].text.split(/(?<=[.요])\s/)[0], adv[0].text.split(/(?<=[.요])\s/).slice(1).join(' ') || progressLine(ph), null, 5); /* 5.20.4 대표님: 큰 '페이즈 보기' 버튼은 빼고, 맨 위 페이즈 표시를 눌러 보기·바꾸기 */
   const wDates = new Set((db.workouts || []).filter(w => !w.planned && !w.rest).map(w => w.date));
   const ws = streak(wDates, today, d => !!longRestOn(db, d)); /* 2026-11-29 장기 휴식 기간은 운동 연속을 끊지 않음 */
   if (ws >= 2) add('streak', pick([`운동 ${ws}일째 이어지고 있어요.`, `${ws}일 연속으로 움직였어요.`], seedOf(today)), ws >= 4 ? '몸이 무거우면 오늘은 가볍게 쉬어 가도 흐름은 그대로예요.' : '오늘도 하면 좋고, 쉬어도 괜찮아요.', null, 4);
@@ -63,5 +63,5 @@ export function homeVoice(db, today, now = new Date()) {
 const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
 export function voiceHTML(v, badgeHTML = '') {
   if (!v) return '';
-  return `<div class="home-voice v-${esc(v.kind)}">${badgeHTML}<p class="hv-title">${esc(v.title)}</p>${v.sub ? `<p class="hv-sub">${esc(v.sub)}</p>` : ''}${v.action ? `<button type="button" class="button small hv-act" data-modal="${esc(v.action.modal)}">${esc(v.action.label)}</button>` : ''}</div>`;
+  return `<div class="home-voice v-${esc(v.kind)}">${badgeHTML}<p class="hv-title">${esc(v.title)}</p>${v.sub ? `<p class="hv-sub">${esc(v.sub)}</p>` : ''}</div>`; /* 5.20.4 대표님: 히어로의 큰 버튼('식사 남기기'·'페이즈 보기' 등)은 아래 기록 버튼과 겹쳐 뺌 */
 }
