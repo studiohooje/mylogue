@@ -3,11 +3,12 @@
 // 이 파일은 app.js를 import하지 않는다.
 
 // 각 회사 로고·홈페이지에서 쓰는 대표색(어림값). 없으면 마이로그 기본 글자색.
+/* 2026-12-18 대표님: 회사끼리 색이 겹치면 안 됨 — 대표색이 빨강인 곳이 11곳이라, 대표색 계열을 살리되 색 계열·밝기(진한/연한)로 나눔.
+   뉴텍=진한 파랑, 드랙스=연한 하늘. 서로 색 차이(Lab ΔE) 21 이상, 앱 민트·최고기록 금색과도 21 이상, 바탕 대비 4.5 이상 */
 const CI = {
- 'Hammer Strength': '#C8102E', 'Life Fitness': '#E4002B', 'Cybex': '#E35205', 'Technogym': '#A7B1BC', 'Matrix': '#E31837',
- 'Panatta': '#E30613', 'gym80': '#E2001A', 'DRAX(드랙스)': '#00A0E9', 'Precor': '#D22630', 'Nautilus': '#0055B8',
- 'Hoist': '#D71920', 'Atlantis': '#00539B', 'Prime Fitness': '#F2A900', 'Watson': '#E10600', 'BH Fitness': '#E2001A',
- '뉴텍(Newtech Wellness)': '#0072BC', 'Impulse': '#D7000F', 'DHZ': '#E60012',
+ 'Hammer Strength': '#FF5A60', 'Life Fitness': '#FF9C9C', 'Matrix': '#F0559E', 'Panatta': '#FFA6D6', 'Cybex': '#F07A2E', 'gym80': '#FFBE8A',
+ 'Prime Fitness': '#DDE23A', 'Watson': '#47EB47', 'Atlantis': '#3FBF6E', 'DHZ': '#CAEA9A', 'Impulse': '#99DB57', 'BH Fitness': '#2EC4C4',
+ '뉴텍(Newtech Wellness)': '#5C8DF6', 'DRAX(드랙스)': '#9EDCFF', 'Precor': '#A47CFF', 'Hoist': '#D6C2FF', 'Technogym': '#E4E7EC', 'Nautilus': '#EB47EB',
 };
 const BG = [27, 42, 68]; // 카드 바탕(#1b2a44) 근처
 const lum = ([r, g, b]) => { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };

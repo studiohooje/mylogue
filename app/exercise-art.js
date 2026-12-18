@@ -61,7 +61,7 @@ export const EXERCISE_ART = {
  "케이블 트라이셉스 익스텐션":"cable-overhead-triceps-extension-with-rope",
  "케이블 풀스루":"cable-pull-through",
  "로프 해머 컬":"cable-rope-hammer-curl",
- "로프 푸시다운":"cable-rope-triceps-pushdown",
+ "로프 푸시다운":"cable-rope-triceps-pushdown","스트랩 푸시다운":"cable-rope-triceps-pushdown",
  "케이블 슈러그":"cable-shrug",
  "케이블 트라이셉스 킥백":"cable-triceps-kickback",
  "케이블 푸시다운":"cable-triceps-pushdown-with-straight-bar",

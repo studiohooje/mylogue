@@ -4504,3 +4504,28 @@ html.coach-theme .coach-sw .sw-ck{color:#ff9466}
 .eat-when .ew-other{display:flex;gap:8px;align-items:center}
 .eat-when .ew-other input{flex:1;font-size:16px}
 .eat-when .ew-other .button{flex:none;min-height:44px}
+/* 2026-12-18 대표님: 마무리하기는 맨 아래에서 당겨야 펼쳐짐 · 위쪽 작은 운동 종료 */
+.live-end-wrap{--pull:0;max-height:calc(var(--pull)*110px);opacity:var(--pull);overflow:hidden;padding-top:0;padding-bottom:0;transition:max-height .2s ease,opacity .2s ease,padding .2s ease}
+.live-end-wrap.open{--pull:1;max-height:140px;padding-top:24px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){.live-end-wrap{transition:none}}
+.live-head .live-end-mini{align-self:center;margin-left:auto;margin-right:8px;min-height:44px;padding:0 12px;border:1px solid #e2365a66;border-radius:12px;background:transparent;color:#ff8a7a;font-size:12px;font-weight:600;white-space:nowrap}
+.live-head .live-end-mini+.live-close{margin-left:0}
+/* 2026-12-18 대표님: 세트 완료 효과 — 가운데 체크가 톡 튀고 링이 퍼짐, 방금 칸이 한 번 반짝. 900ms 동안 화면 터치를 받아서 연달아 눌림도 막음 */
+.set-fx{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;pointer-events:auto;background:radial-gradient(circle at 50% 45%,#5ee0c826,transparent 60%);animation:setFxBg .9s ease forwards}
+.set-fx-badge{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 30px;border-radius:24px;background:#0f2a2ee6;border:1px solid #5ee0c866;box-shadow:0 10px 40px #0008;animation:setFxPop .9s cubic-bezier(.2,1.4,.4,1) forwards}
+.set-fx-badge i{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;font-style:normal;font-size:30px;font-weight:800;color:#06292b;background:linear-gradient(135deg,#8ff0d8,#9fd2f5)}
+.set-fx-badge i::after{content:"";position:absolute;left:50%;top:22px;width:56px;height:56px;margin-left:-28px;border-radius:50%;border:2px solid #8ff0d8;animation:setFxRing .8s ease-out forwards}
+.set-fx-badge b{font-size:18px;color:#e8fbf6;letter-spacing:-.01em}
+@keyframes setFxPop{0%{transform:scale(.6);opacity:0}25%{transform:scale(1.06);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(.96);opacity:0}}
+@keyframes setFxRing{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+@keyframes setFxBg{0%,70%{opacity:1}100%{opacity:0}}
+.rt-set.fx-pop{animation:rtPop .7s ease}
+@keyframes rtPop{0%{transform:scale(.85);box-shadow:0 0 0 0 #8ff0d8aa}40%{transform:scale(1.06);box-shadow:0 0 0 8px #8ff0d800}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.set-fx,.set-fx-badge,.set-fx-badge i::after,.rt-set.fx-pop{animation-duration:.01s}.set-fx{animation:none;opacity:1}}
+/* 2026-12-18 대표님: 쉬는 화면 '다른 운동으로'가 더 튀게 — 크기는 그대로, 민트(세트 완료)와 겹치지 않는 파랑·보라 빛 */
+.rt-opt.rt-other,.pl-acts .pl-other{border:1.5px solid #8fa8ffb3;background:linear-gradient(135deg,#5c8df640,#a47cff40);box-shadow:0 0 0 1px #8fa8ff22,0 6px 18px #5c8df62e;color:#fff}
+.rt-opt.rt-other b,.pl-acts .pl-other{font-weight:700}
+.rt-other .rt-oico{background:#ffffff26}
+.rt-opt.rt-other>span:last-child{color:#d6deff;font-size:18px}
+.rt-opt.rt-other:active,.pl-acts .pl-other:active{transform:scale(.98)}
+.q-pill-sheet .q-pill-done{display:block;width:100%;min-height:48px;margin-top:16px;font-size:16px;font-weight:700}

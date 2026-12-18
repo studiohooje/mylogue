@@ -53,7 +53,7 @@ export const EXERCISE_FAMILIES = Object.freeze([
  {name: '해머 컬', items: [['기본', 'exercise:해머 컬'], ['크로스바디', 'exercise:크로스바디 해머 컬'], ['로프', 'exercise:로프 해머 컬']]},
  {name: '케이블 컬', items: [['기본', 'exercise:케이블 컬'], ['하이 케이블', 'exercise:하이 케이블 컬'], ['베이지안', 'exercise:베이지안 컬']]},
  {name: '프리처 컬', items: [['바벨', 'exercise:프리처 컬'], ['덤벨', 'exercise:덤벨 프리처 컬'], ['머신', 'exercise:머신 프리처 컬']]},
- {name: '케이블 푸시다운', items: [['바', 'exercise:케이블 푸시다운'], ['로프', 'exercise:로프 푸시다운'], ['원암', 'exercise:원암 케이블 푸시다운'], ['리버스 그립', 'exercise:리버스 그립 푸시다운']]},
+ {name: '케이블 푸시다운', items: [['바', 'exercise:케이블 푸시다운'], ['로프', 'exercise:로프 푸시다운'], ['스트랩', 'exercise:스트랩 푸시다운'], ['원암', 'exercise:원암 케이블 푸시다운'], ['리버스 그립', 'exercise:리버스 그립 푸시다운']]},
  {name: '라잉 트라이셉스 익스텐션', items: [['바벨', 'exercise:스컬 크러셔'], ['EZ바', 'exercise:EZ바 스컬 크러셔']]},
  {name: '오버헤드 익스텐션', items: [['덤벨', 'exercise:오버헤드 트라이셉스 익스텐션'], ['원암 덤벨', 'exercise:원암 덤벨 오버헤드 익스텐션'], ['케이블', 'exercise:케이블 오버헤드 익스텐션']]},
  {name: '킥백', items: [['덤벨', 'exercise:덤벨 킥백'], ['케이블', 'exercise:케이블 트라이셉스 킥백']]},

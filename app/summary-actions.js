@@ -49,6 +49,7 @@ if(d.qWclass&&$s.quickWorkout){/* 5.4.2 수업 운동으로 혼자: 확정한 �
  // 숫자를 만지면 '저장 안 한 세트'로 본다
  if(t.dataset?.qWstep||t.dataset?.qRstep||t.dataset?.qReps||t.dataset?.qUnit)s.touched=true;
  if(t.id==='q-first-set'||t.id==='q-next-set'||t.dataset?.qEditSet||t.id==='rest-go')s.touched=false;
+ /* 2026-12-18 대표님: 위쪽 작은 운동 종료는 실수로 누를 수 있어 한 번 묻는다 */if(t.id==='q-end-ask'){$f.ask('운동을 여기서 끝낼까요? 정리 화면으로 넘어가요.',{ok:'운동 종료',danger:true}).then(ok=>{if(!ok||$s.quickWorkout!==s)return;if(hasPending(s)){s.ask={kind:'end',...pendingOf(s)};$f.render();return}openSummary()});return true}
  if(t.id==='q-end'){if(hasPending(s)){s.ask={kind:'end',...pendingOf(s)};$f.render();return true}openSummary();return true}
  if(t.dataset?.qFree!==undefined){s.targets=(s.targets||[]).filter(x=>!x.startsWith('웨이트:'));if(!s.targets.includes('웨이트'))s.targets.push('웨이트');$f.render();return true}
  if(t.id==='q-idle-x'){s.idleDismissed=true;$f.render();return true}
@@ -68,7 +69,7 @@ if(d.qWclass&&$s.quickWorkout){/* 5.4.2 수업 운동으로 혼자: 확정한 �
  // 휴식 화면: 방금 한 세트 고치기·지우기
  if((t.id==='rest-fix-ok'||t.id==='rest-fix-del')&&s.rest){delete s.fixDraft;const here=s.sets.filter(x=>x.exerciseId===s.exerciseId&&(x.machineId||'')===(s.machineId||'')),isLast=!(here[s.fixIdx])||s.fixIdx===here.length-1,row=here[s.fixIdx]||here.at(-1);delete s.fixIdx;if(!row)return true;const beforeSets=s.sets.slice(),beforeW=$s.db.workouts.slice(),id=s.workoutId;if(t.id==='rest-fix-ok'){const w=Number(document.getElementById('rest-w')?.value),r=Number(document.getElementById('rest-r')?.value);if(!(w>=0)||!Number.isInteger(r)||r<1)throw Error('무게와 횟수를 확인해 주세요.');row.weight=w;row.reps=r;{const u=document.querySelector('[data-rest-fix-unit].on')?.dataset.restFixUnit;if(u)row.unit=u}row.type=document.querySelector('[data-rest-fix-warm]')?.classList.contains('on')?'웜업':'본세트';{const sg=document.querySelector('[data-rest-fix-side].on')?.dataset.restFixSide;if(sg){if(sg==='single'||sg==='alt')row.side=sg;else delete row.side}}if(isLast&&s.next&&!s.next.changed&&s.next.exerciseId===s.exerciseId&&row.type!=='웜업'){s.next={...s.next,weight:w,reps:r}}}else{s.sets=s.sets.filter(x=>x!==row)}s.restPanel='main';if(!s.sets.length){$s.db=$f.save({...$s.db,workouts:$s.db.workouts.filter(w=>w.id!==id)});s.workoutId=null;s.rest=null;s.next=null;try{cancelRestNotice()}catch{}}else{const w=quickWorkoutRecord(s,$s.db);$s.db=$f.save({...$s.db,workouts:$s.db.workouts.map(x=>x.id===id?w:x)})}if(t.id==='rest-fix-del'&&!s.sets.some(x=>x.exerciseId===s.exerciseId)){s.rest=null;s.next=null;try{cancelRestNotice()}catch{}}$f.render();const undo=()=>{s.sets=beforeSets;s.workoutId=id;$s.db=$f.save({...$s.db,workouts:beforeW});$f.render()};if(t.id==='rest-fix-del')$f.toastUndo('세트를 지웠어요.',undo);else $f.toastUndo('세트를 고쳤어요.',undo);return true}
  // 5.1.0 세트 하나만 지우기(되돌리기 가능)
- if(t.id==='q-del-set'&&s.editIndex>=0){const row=s.sets[s.editIndex];if(!row)return true;const beforeSets=s.sets.slice(),beforeW=$s.db.workouts.slice(),id=s.workoutId;s.sets=s.sets.filter(x=>x!==row);s.editing=false;s.editIndex=-1;if(!s.sets.length){$s.db=$f.save({...$s.db,workouts:$s.db.workouts.filter(w=>w.id!==id)});s.workoutId=null}else{const w=quickWorkoutRecord(s,$s.db);$s.db=$f.save({...$s.db,workouts:$s.db.workouts.map(x=>x.id===id?w:x)})}$f.render();$f.toastUndo('세트를 지웠어요.',()=>{s.sets=beforeSets;s.workoutId=id;$s.db=$f.save({...$s.db,workouts:beforeW});$f.render()});return true}
+ if(t.id==='q-del-set'&&s.editIndex>=0){const row=s.sets[s.editIndex];if(!row)return true;const beforeSets=s.sets.slice(),beforeW=$s.db.workouts.slice(),id=s.workoutId;s.sets=s.sets.filter(x=>x!==row);s.editing=false;s.editIndex=-1;if(s.editBack){Object.assign(s,s.editBack);delete s.editBack}if(!s.sets.length){$s.db=$f.save({...$s.db,workouts:$s.db.workouts.filter(w=>w.id!==id)});s.workoutId=null}else{const w=quickWorkoutRecord(s,$s.db);$s.db=$f.save({...$s.db,workouts:$s.db.workouts.map(x=>x.id===id?w:x)})}$f.render();$f.toastUndo('세트를 지웠어요.',()=>{s.sets=beforeSets;s.workoutId=id;$s.db=$f.save({...$s.db,workouts:beforeW});$f.render()});return true}
  return false;
 }
 function summaryClick(t){
@@ -92,3 +93,13 @@ function summaryClick(t){
 export {liveActive};
 // 휴식 화면의 '다른 운동 찾기' 칸: 칸은 그대로 두고 결과만(한글 조합 보호)
 export function liveInput(t){if(coachLiveInput(t))return true;if($s.modal!=='quick-workout'||!$s.quickWorkout)return false;if(t.id==='rest-w'||t.id==='rest-r'){restSync($s.quickWorkout);return false}if(t.id==='rest-ex-search'){$s.quickWorkout.restQuery=t.value;if(!$s.composingSearch)$f.patchKeep('rest-ex-search');return true}return false}
+
+/* 2026-12-18 대표님: 오늘 운동 마무리하기는 맨 아래에서 한 번 더 당겨야 나온다(채팅 당겨서 새로고침처럼). 한 번 열리면 이번 운동 동안은 열린 채 */
+const PULL=70,scroller=el=>{const sh=el?.closest?.('.live-sheet');if(!sh)return null;return [sh,...sh.querySelectorAll('*')].find(x=>x.scrollHeight>x.clientHeight+4&&/auto|scroll/.test(getComputedStyle(x).overflowY))||null};
+const atEnd=x=>x.scrollTop+x.clientHeight>=x.scrollHeight-4,wrapOf=()=>document.querySelector('.live-end-wrap');
+const openEnd=w=>{w.classList.add('open');w.style.removeProperty('--pull');if($s.quickWorkout)$s.quickWorkout.endOpen=true};
+if(typeof document!=='undefined'&&typeof document.addEventListener==='function'){let y0=null,sc=null,wheel=0;
+ document.addEventListener('touchstart',e=>{const w=wrapOf();sc=w&&!w.classList.contains('open')?scroller(e.target):null;y0=sc?e.touches[0].clientY:null},{passive:true});
+ document.addEventListener('touchmove',e=>{const w=wrapOf();if(y0==null||!w||!sc||!atEnd(sc))return;const d=y0-e.touches[0].clientY;if(d>0)w.style.setProperty('--pull',Math.min(1,d/PULL).toFixed(2))},{passive:true});
+ document.addEventListener('touchend',()=>{const w=wrapOf();if(w&&!w.classList.contains('open')){if(Number(w.style.getPropertyValue('--pull'))>=1)openEnd(w);else w.style.removeProperty('--pull')}y0=null},{passive:true});
+ /* 마우스·트랙패드: 끝에서 한 번 더 굴리면 */document.addEventListener('wheel',e=>{const w=wrapOf();if(!w||w.classList.contains('open')||e.deltaY<=0){wheel=0;return}const x=scroller(e.target);if(!x||!atEnd(x)){wheel=0;return}wheel+=e.deltaY;if(wheel>120){wheel=0;openEnd(w)}},{passive:true});}

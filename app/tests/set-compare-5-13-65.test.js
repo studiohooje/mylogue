@@ -108,3 +108,12 @@ test('2026-12-15 ± 간격은 지난 기록에서 저절로, 기록표 금색은
   const h = setCompareHTML([{date: '2026-12-08', sets: [{weight: 60, reps: 10}, {weight: 60, reps: 10}]}, {date: '2026-12-01', sets: [{weight: 62.5, reps: 10}, {weight: 55, reps: 12}]}], [], {});
   assert.equal((h.match(/pr-gold/g) || []).length, 2); assert.doesNotMatch(h, /★/);
 });
+
+test('2026-12-18 쉬는 화면 표: 오늘 줄 + 지난 2번, 넘치면 펼치기', () => {
+  const prev = ['2026-12-15','2026-12-10','2026-12-07','2026-12-04'].map(date => ({date, sets: [{weight: 40, reps: 15}]}));
+  const h = setCompareHTML(prev, [{id: 'a', weight: 40, reps: 15, unit: 'kg'}], {readOnly: true, cmpCur: 1, cmpShow: 2, cmpNow: {weight: 50, reps: 15, unit: 'kg'}});
+  assert.match(h, /sc2-d t">오늘/);
+  assert.match(h, /12\/10/);
+  assert.doesNotMatch(h, /12\/7/);
+  assert.match(h, /펼치기 · 전체 4번/);
+});
