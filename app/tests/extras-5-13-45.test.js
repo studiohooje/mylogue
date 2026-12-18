@@ -91,3 +91,15 @@ test('영양제 줄은 식사 사이에 한국 시각 순서로 낌(서울 시�
   assert.ok(pos('유산균') < pos('식사1') && pos('식사1') < pos('오메가3') && pos('오메가3') < pos('식사2') && pos('식사3') < pos('마그네슘'), html.slice(0, 0));
   void kst;
 });
+
+test('2026-12-18 한 끼는 통째로: 예정 음식이 섞인 끼니를 고치면 전부 예정', () => {
+  const m = (id, planned) => ({id, date: '2026-12-01', slot: '아침', name: id, servingQty: 1, servingUnit: '회', calories: 100, mealGroupId: 'g9', loggedAt: '2026-12-01T09:00:00', ...(planned ? {planned: true} : {})});
+  const db = {meals: [m('주스', true), m('요거트', true), m('베이글', false)], foods: [], settings: {}};
+  const next = applyQuickMeal(db, quickMealState(db, '2026-12-01', 'g9'));
+  assert.deepEqual(next.meals.map(x => x.planned === true), [true, true, true]);
+});
+test('2026-12-18 예정 끼니에 음식 추가도 예정', async () => {
+  const {quickMealRecords} = await import('../quick-entry.js');
+  const rows = quickMealRecords({rows: [{name: '베이글', servingQty: 1, servingUnit: '개', calories: 200}], date: '2026-12-01', time: '09:00', groupId: 'g9', joinPlanned: true});
+  assert.equal(rows[0].planned, true);
+});
