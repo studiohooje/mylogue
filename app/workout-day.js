@@ -12,7 +12,7 @@ import {machineTagHTML} from './machine-tag.js';
 import {prCheck, PR_STAR, e1} from './pr-mark.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-export const PART_COLORS = {'가슴': '#ff7b93', '등': '#8ce4e0', '하체': '#f0d466', '어깨': '#b8aaf2', '이두': '#6fd6a3', '삼두': '#58a6ff', '복근': '#f2b49b', '전신': '#9cc8ed', '기타': '#5b6b85'};
+export const PART_COLORS = {'가슴': '#ff7b93', '등': '#8ce4e0', '하체': '#f0d466', '어깨': '#b8aaf2', '이두': '#6fd6a3', '삼두': '#58a6ff', '전완': '#d8b48a', '복근': '#f2b49b', '전신': '#9cc8ed', '기타': '#5b6b85'};
 const n0 = v => Number.isFinite(+v) ? String(Math.round(+v * 10) / 10) : '';
 const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const hm = s => String(s?.completedAt || '').slice(11, 16);

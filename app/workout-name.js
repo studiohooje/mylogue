@@ -5,7 +5,7 @@
 // - 웜업 세트는 세지 않는다.
 import {EXERCISE_CATALOG,resolveExercise} from './catalog.js';
 const MUSCLE_TO={chest:'가슴',triceps:'삼두',biceps:'이두',forearms:'이두',back:'등',traps:'등',erectors:'등',shoulders:'어깨',quads:'하체',glutes:'하체',hamstrings:'하체',calves:'하체',adductors:'하체',abs:'복근',obliques:'복근'};
-const PART_TO={'가슴':'가슴','등':'등','어깨':'어깨','하체':'하체','복근':'복근','이두':'이두','삼두':'삼두','팔':'삼두'};
+const PART_TO={'가슴':'가슴','등':'등','어깨':'어깨','하체':'하체','복근':'복근','이두':'이두','삼두':'삼두','전완':'전완','팔':'삼두'};
 export const isWarm=set=>set?.type==='웜업';
 // 종목 하나의 대표 부위(주 근육 첫 번째 → 도감 부위)
 export function partOfExercise(e={}){const x=(e.exerciseId&&EXERCISE_CATALOG.find(c=>c.id===e.exerciseId))||resolveExercise(e.name)||{};const prim=(e.primaryMuscleIds?.length?e.primaryMuscleIds:x.primaryMuscleIds)||[];for(const m of prim)if(MUSCLE_TO[m])return MUSCLE_TO[m];return PART_TO[x.part||e.part]||''}
@@ -42,7 +42,7 @@ export const sessionTitle=(exercises,targets)=>nameSuggestion(exercises,targets)
 // - 보기 2 '많이 한 부위': 3세트 이상이거나 그날의 20% 이상인 부위, 많은 순 최대 3개(가슴·어깨·삼두).
 // - 보기 1 '자주 쓴 이름': 내가 붙인 이름(Push Day·하체데이…) 중, 그 이름을 썼던 날 많이 한 부위와 오늘 많이 한 부위가 맞는 것만(하체만 한 날엔 Push Day 안 나옴).
 // - 내가 이름을 붙여 온 사람이면 보기 1을, 아니면 보기 2를 먼저 고른 상태로.
-const PARTS=new Set(['가슴','등','어깨','하체','복근','이두','삼두','팔','전신','유산소','상체']);
+const PARTS=new Set(['가슴','등','어깨','하체','복근','이두','삼두','전완','팔','전신','유산소','상체']);
 const isPartTitle=t=>{const w=String(t||'').split(/[·\s,/+&]+/).filter(Boolean);return !w.length||w.every(x=>PARTS.has(x))};
 export function topParts(exercises=[],max=3){const by=setsByPart(exercises),total=by.reduce((a,[,n])=>a+n,0);return by.filter(([,n],i)=>i===0||n>=3||n>=total*0.2).slice(0,max).map(([p])=>p)}
 export function titleOptions(db={},w={}){

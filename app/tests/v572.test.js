@@ -8,7 +8,7 @@ import {cleanWorkout} from '../domain.js';
 test('이두·삼두: 도감에 팔이 남지 않고, 컬은 이두·푸시다운은 삼두', () => {
  assert.equal(EXERCISE_CATALOG.filter(x => x.part === '팔').length, 0);
  const p = n => EXERCISE_CATALOG.find(x => x.name === n)?.part;
- assert.equal(p('케이블 컬'), '이두'); assert.equal(p('머신 프리처 컬'), '이두'); assert.equal(p('리스트 컬'), '이두');
+ assert.equal(p('케이블 컬'), '이두'); assert.equal(p('머신 프리처 컬'), '이두'); assert.equal(p('리스트 컬'), '전완'); // 5.21.4 전완 부위
  assert.equal(p('로프 푸시다운'), '삼두'); assert.equal(p('EZ바 스컬 크러셔'), '삼두'); assert.equal(p('케이블 푸시다운'), '삼두');
 });
 

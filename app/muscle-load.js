@@ -70,7 +70,7 @@ function fromIds(primary, secondary, name = ''){
  (secondary || []).forEach(id => { if (!(primary || []).includes(id)) put(id, .4); });
  return out;
 }
-const PART_IDS = {'가슴': ['chest'], '등': ['back'], '하체': ['quads', 'glutes', 'hamstrings'], '어깨': ['shoulders'], '팔': ['biceps', 'triceps'], '이두': ['biceps'], '삼두': ['triceps'], '복근': ['abs', 'obliques'], '전신': ['quads', 'glutes', 'back', 'shoulders']};
+const PART_IDS = {'가슴': ['chest'], '등': ['back'], '하체': ['quads', 'glutes', 'hamstrings'], '어깨': ['shoulders'], '팔': ['biceps', 'triceps'], '이두': ['biceps'], '삼두': ['triceps'], '전완': ['forearms'], '복근': ['abs', 'obliques'], '전신': ['quads', 'glutes', 'back', 'shoulders']};
 // 5.18.9 대표님: 어깨를 앞·옆·뒤로. 자료(muscle-shares-data)는 '어깨' 하나로 두고, 종목 이름으로 나눈다(EMG 연구의 대략적 방향).
 export const DELTS = ['frontDelt', 'sideDelt', 'rearDelt'];
 export function deltWeights(name = ''){

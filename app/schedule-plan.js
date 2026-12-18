@@ -128,7 +128,7 @@ export function suggestWeekPlan(db, today) {
   const plan = {};
   for (const [wd, m] of Object.entries(by)) {
     const [t, n] = Object.entries(m).sort((a, b) => b[1] - a[1])[0];
-    if (n >= 2) plan[wd] = t === '휴식' ? {rest: true, title: '휴식'} : {title: t, parts: t.split('·').filter(x => ['가슴', '등', '어깨', '하체', '이두', '삼두', '복근', '전신'].includes(x))};
+    if (n >= 2) plan[wd] = t === '휴식' ? {rest: true, title: '휴식'} : {title: t, parts: t.split('·').filter(x => ['가슴', '등', '어깨', '하체', '이두', '삼두', '전완', '복근', '전신'].includes(x))};
   }
   return plan;
 }
@@ -253,7 +253,7 @@ export function addSheetHTML(db, st = {}) {
   if (!st.kind) return `<div class="ad-grid">${kindsFor(db).filter(x => x.k !== 'workout').map(x => `<button type="button" class="ad-t" data-sched-kind="${x.k}"><i style="background:${x.color}22;color:${x.color}">${x.icon}</i>${x.k === 'med' && db.settings?.preferences?.glp1 ? 'GLP-1·약' : x.name}</button>`).join('')}</div>`;
   const e = st, k = kindOf(e.kind), today = ymd(new Date()), d = new Date(`${e.date}T12:00:00`), g = Math.round((d - new Date(`${today}T12:00:00`)) / 86400000), rel = g === 0 ? '오늘' : g === 1 ? '내일' : g === -1 ? '어제' : g > 0 ? `${g}일 뒤` : `${-g}일 전`;
   const chips = (name, opts, cur) => `<div class="ad-chips">${opts.map(o => `<button type="button" class="${o === cur ? 'on' : ''}" data-sched-set="${name}:${o}">${o}</button>`).join('')}</div>`;
-  const parts = ['하체', '가슴', '등', '어깨', '이두', '삼두', '복근', '전신'];
+  const parts = ['하체', '가슴', '등', '어깨', '이두', '삼두', '전완', '복근', '전신'];
   return `<form id="sched-form" class="ad-f"><input type="hidden" name="kind" value="${e.kind}"><input type="hidden" name="date" value="${e.date}">
  <div class="ad-db"><button type="button" data-sched-day="-1">‹</button><span>${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})<em>${rel}</em></span><button type="button" data-sched-day="1">›</button></div>
  ${e.kind === 'period' ? '' : `<label class="field">이름<input name="title" maxlength="40" value="${esc(e.kind === 'meal' && (!e.title || e.title === '식사 약속') ? `${e.slot || '저녁'} 약속` : e.title ?? (e.kind === 'med' && db.settings?.preferences?.glp1 ? 'GLP-1 주사' : k.name))}"></label>`}
@@ -266,13 +266,13 @@ export function addSheetHTML(db, st = {}) {
  <button class="button">${e.id ? '저장' : '일정에 넣기'}</button>${e.id ? `<button type="button" class="text-button sched-del" data-sched-del="${esc(e.id)}">이 일정 지우기</button>` : ''}</form>`;
 }
 export function weekSheetHTML(st = {}) {
-  const order = [1, 2, 3, 4, 5, 6, 0], parts = ['하체', '가슴', '등', '어깨', '이두', '삼두', '복근', '전신'];
+  const order = [1, 2, 3, 4, 5, 6, 0], parts = ['하체', '가슴', '등', '어깨', '이두', '삼두', '전완', '복근', '전신'];
   return `<div class="wk-ed">${order.map(d => { const p = st[d] || {}; return `<div class="wk-r"><b>${WD[d]}</b><div class="ad-chips">${parts.map(x => `<button type="button" class="${(p.parts || []).includes(x) ? 'on' : ''}" data-week-part="${d}:${x}">${x}</button>`).join('')}<button type="button" class="${p.rest ? 'on rest' : ''}" data-week-rest="${d}">휴식</button></div></div>`; }).join('')}<div class="actions"><button type="button" class="button" data-week-save>저장</button><button type="button" class="button secondary" data-week-clear>모두 비우기</button></div></div>`;
 }
 export const weekTitle = p => p?.rest ? '휴식' : (p?.parts || []).join('·');
 
 // 5.13.4 대표님: 일정에서 날짜를 누르면 그날 예정을 골라 고치기. 운동(미리 입력)은 그날만 바꾸면 뒤 날이 차례대로 밀린다
-export const ONCE_PARTS = ['하체', '가슴', '등', '어깨', '이두', '삼두', '복근', '전신'];
+export const ONCE_PARTS = ['하체', '가슴', '등', '어깨', '이두', '삼두', '전완', '복근', '전신'];
 export function daySheetHTML(db, date, today, ui = {}) {
   const r = rotOf(db), real = realWorkouts(db, date), parts = [];
   if (r && date >= today && !real.length) {

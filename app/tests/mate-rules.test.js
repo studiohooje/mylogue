@@ -69,6 +69,11 @@ test('5.0.0 로그메이트 규칙', {skip: !host}, async () => {
   await assertSucceeds(updateDoc(doc(c, 'rooms', R), {lastPostAt: serverTimestamp(), updatedAt: serverTimestamp()}));
   await assertFails(updateDoc(doc(x, 'rooms', R), {lastPostAt: serverTimestamp(), updatedAt: serverTimestamp()}));
   await assertFails(updateDoc(doc(c, 'rooms', R), {lastPostAt: serverTimestamp(), name: '바꿈', updatedAt: serverTimestamp()}));
+  // 5.21.4 마지막 글 한 줄: 내 uid로, 40자까지
+  await assertSucceeds(updateDoc(doc(c, 'rooms', R), {lastPostAt: serverTimestamp(), updatedAt: serverTimestamp(), lastPost: {uid: C, name: '씨', text: '오늘 하체 끝!'}}));
+  await assertFails(updateDoc(doc(c, 'rooms', R), {lastPostAt: serverTimestamp(), updatedAt: serverTimestamp(), lastPost: {uid: A, name: '에이', text: '가짜'}}));
+  await assertFails(updateDoc(doc(c, 'rooms', R), {lastPostAt: serverTimestamp(), updatedAt: serverTimestamp(), lastPost: {uid: C, name: '씨', text: 'x'.repeat(41)}}));
+  await assertFails(updateDoc(doc(x, 'rooms', R), {lastPostAt: serverTimestamp(), updatedAt: serverTimestamp(), lastPost: {uid: X, name: '엑스', text: 'hi'}}));
   // 요약: 공개한 종류만 쓰고 읽는다(운동은 비공개)
   const share = (ctx, uid, kind) => setDoc(doc(ctx, 'rooms', R, 'shares', `${uid}_${kind}`), {uid, kind, name: uid, data: {kg: 70}, updatedAt: serverTimestamp()});
   await assertSucceeds(share(b, B, 'body'));

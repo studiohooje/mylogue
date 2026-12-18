@@ -150,7 +150,7 @@ export function restScreenHTML(db, s, {selected, machine, catalog = [], recent =
     <button type="button" class="button rt-ok" id="rest-m-ok">확인</button>`;
   } else if (panel === 'ex' || panel === 'search') {
     const seen = new Set([s.exerciseId]), list = [], parts = (s.targets || []).filter(t => t.startsWith('웨이트:')).map(t => t.slice(4));
-    const okPart = x => !parts.length || parts.includes('전신') || parts.includes(x?.part) || (x?.part === '팔' && (parts.includes('이두') || parts.includes('삼두'))) || (x?.alsoParts || []).some(p => parts.includes(p));
+    const okPart = x => !parts.length || parts.includes('전신') || parts.includes(x?.part) || (x?.part === '팔' && (parts.includes('이두') || parts.includes('삼두') || parts.includes('전완'))) || (x?.alsoParts || []).some(p => parts.includes(p));
     const add = (key, name) => { if (key && !seen.has(key) && name) { seen.add(key); list.push({key, name}); } };
     for (const q of s.queue || []) add(q, exOf(q)?.name);
     for (const p of planFor(db, s.targets || [], s.date, {workoutId: s.workoutId, keyOf: exKeyOf})) if (okPart(exOf(p.key) || p)) add(p.key, p.name);

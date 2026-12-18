@@ -5,7 +5,7 @@
 import {setsByPart, chosenParts} from './workout-name.js';
 import {REC_HOURS} from './muscle-load.js';
 
-export const PARTS = ['가슴', '등', '어깨', '이두', '삼두', '하체', '복근', '전신', '유산소', '필라테스', '요가', '스트레칭'];
+export const PARTS = ['가슴', '등', '어깨', '이두', '삼두', '전완', '하체', '복근', '전신', '유산소', '필라테스', '요가', '스트레칭'];
 /* 5.13.6 대표님: 유산소만·필라테스 같은 날도 차례로. 웨이트 부위가 없는 날만 이 이름으로 센다 */
 const ACT = e => /필라테스/.test(`${e.name} ${e.part}`) || Array.isArray(e.moves) ? '필라테스' : /요가/.test(e.name) ? '요가' : /스트레칭/.test(e.name) ? '스트레칭' : '유산소';
 /* 5.13.4 대표님: 변형 분할(3분할+휴식을 조금 바꿔 두 번 등)도 고를 수 있게 선택지를 늘림. k는 저장값이라 바꾸지 않는다 */

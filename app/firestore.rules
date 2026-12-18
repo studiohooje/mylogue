@@ -551,6 +551,12 @@ service cloud.firestore {
         || mateMyNameOk(resource.data, request.resource.data)
         // 5.13.34 새 글 표시: 방 사람이 글을 올리면 마지막 글 시각만 바꾼다
         || (request.auth.uid in resource.data.memberIds && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPostAt','updatedAt']) && request.resource.data.lastPostAt == request.time)
+        // 5.21.4 안 읽은 글 바로가기: 마지막 글 한 줄(누가·이름·앞 40자)도 함께
+        || (request.auth.uid in resource.data.memberIds && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPostAt','updatedAt','lastPost']) && request.resource.data.lastPostAt == request.time
+          && request.resource.data.lastPost is map && request.resource.data.lastPost.keys().hasOnly(['uid','name','text'])
+          && request.resource.data.lastPost.uid == request.auth.uid
+          && request.resource.data.lastPost.name is string && request.resource.data.lastPost.name.size() <= 40
+          && request.resource.data.lastPost.text is string && request.resource.data.lastPost.text.size() <= 40)
         || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['scope'])
           && mateScopeChangeOk(resource.data, request.resource.data, mateProposal(roomId, request.resource.data.appliedProposal)))
       );

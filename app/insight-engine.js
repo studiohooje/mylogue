@@ -42,7 +42,7 @@ export function nextWorkout(db, today){
   if(rotOf(db)){ const f = forecast(db, today, 14), d = Object.keys(f).sort().find(k => f[k].slot && !f[k].rest); if(d){ title = slotTitle(f[d].slot); parts = f[d].slot.parts || []; } }
   const tired = tiredParts(db, today), {m} = weekSets(db, today);
   if(!title){ const p = MAIN.filter(x => !tired.includes(x)).sort((a, b) => (m[a] || 0) - (m[b] || 0))[0]; if(!p) return null; title = p; parts = [p]; }
-  const want = new Set(parts.flatMap(p => p === '이두' || p === '삼두' ? [p, '팔'] : [p]));
+  const want = new Set(parts.flatMap(p => p === '이두' || p === '삼두' || p === '전완' ? [p, '팔'] : [p]));
   const last = new Map();
   for(const w of realWorkouts(db, add(today, -42), today)) for(const e of strength(w)) if(want.has(partOf(e)) && topW(e)) last.set(e.exerciseId || e.name, {e, date: w.date});
   const plan = [...last.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map(({e}) => {
@@ -189,6 +189,6 @@ export function weekFocus(db, today){
 }
 export function insights(db, today){
   const A = actualDB(db), r = rotOf(A), f = r ? forecast(A, today, 14) : {}, d = Object.keys(f).sort().find(k => f[k].slot && !f[k].rest);
-  const parts = d ? (f[d].slot.parts || []).flatMap(p => p === '이두' || p === '삼두' ? [p, '팔'] : [p]) : [];
+  const parts = d ? (f[d].slot.parts || []).flatMap(p => p === '이두' || p === '삼두' || p === '전완' ? [p, '팔'] : [p]) : [];
   return [nextWorkout(A, today), bodyComp(A, today), partBalance(A, today), exGrowth(A, today, parts), dietCause(A, today), weightReaction(A, today)].filter(Boolean);
 }

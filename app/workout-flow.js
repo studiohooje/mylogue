@@ -11,7 +11,7 @@ const n0 = v => Math.round(Number(v)||0).toLocaleString('ko-KR');
 const monday = date => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return ymd(d); };
 const addDays = (date, n) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate()+n); return ymd(d); };
 const CW = () => Math.max(320, Math.min(760, ((globalThis.innerWidth||700) > 760 ? 760 : (globalThis.innerWidth||700) - 56)));
-const PART_COLOR = {'가슴':'#ff7b93','등':'#8ce4e0','하체':'#f0d466','어깨':'#b8aaf2','이두':'#6fd6a3','삼두':'#58a6ff','복근':'#f2b49b','전신':'#9cc8ed'};
+const PART_COLOR = {'가슴':'#ff7b93','등':'#8ce4e0','하체':'#f0d466','어깨':'#b8aaf2','이두':'#6fd6a3','삼두':'#58a6ff','전완':'#d8b48a','복근':'#f2b49b','전신':'#9cc8ed'};
 export const WF_METRICS = [['sets','세트','#b8aaf2'], ['volume','볼륨','#8ce4e0'], ['days','운동 일수','#f7c270'], ['cardio','유산소','#6fd6a3']];
 
 const real = db => (db.workouts||[]).filter(w => !w.planned && !w.rest);

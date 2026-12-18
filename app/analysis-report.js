@@ -15,8 +15,8 @@ export const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDa
 const at = (date, hh=12) => new Date(`${date}T${pad(hh)}:00:00`);
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
 export const weekStart = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const wd = (x.getDay()+6)%7; return addDays(x, -wd); };
-const PARTS = ['가슴','등','어깨','이두','삼두','하체','복근'];
-const MUSCLE_PART = {chest:'가슴',back:'등',erectors:'등',traps:'등',shoulders:'어깨',biceps:'이두',triceps:'삼두',forearms:'이두',quads:'하체',hamstrings:'하체',glutes:'하체',calves:'하체',adductors:'하체',abs:'복근',obliques:'복근'};
+const PARTS = ['가슴','등','어깨','이두','삼두','전완','하체','복근'];
+const MUSCLE_PART = {chest:'가슴',back:'등',erectors:'등',traps:'등',shoulders:'어깨',biceps:'이두',triceps:'삼두',forearms:'전완',quads:'하체',hamstrings:'하체',glutes:'하체',calves:'하체',adductors:'하체',abs:'복근',obliques:'복근'};
 const PUSH = new Set(['chest','shoulders','triceps']), PULL = new Set(['back','biceps','traps']);
 const done = ex => (ex.sets||[]).filter(s => s.completed!==false && s.type!=='워밍업');
 const primaryOf = e => e.primaryMuscleIds?.length ? e.primaryMuscleIds : (EXERCISE_CATALOG.find(x => x.id===e.exerciseId || x.name===e.name)?.primaryMuscleIds || []);

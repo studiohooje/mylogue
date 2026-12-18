@@ -4529,3 +4529,12 @@ html.coach-theme .coach-sw .sw-ck{color:#ff9466}
 .rt-opt.rt-other>span:last-child{color:#d6deff;font-size:18px}
 .rt-opt.rt-other:active,.pl-acts .pl-other:active{transform:scale(.98)}
 .q-pill-sheet .q-pill-done{display:block;width:100%;min-height:48px;margin-top:16px;font-size:16px;font-weight:700}
+/* 5.21.4 메이트 안 읽은 글: 메이트 탭 숫자 · 홈 바로가기 줄 */
+.nav.nav6 button.nv6-b b{position:relative}
+.nv-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff4d5e;color:#fff;font:800 12px/18px system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px #101625;font-variant-numeric:tabular-nums}
+.mate-jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--jump-b,112px) + env(safe-area-inset-bottom,0px));z-index:55;width:min(calc(100% - 32px),560px);display:flex;align-items:center;gap:4px;padding:4px 4px 4px 6px;border-radius:24px;background:#1e2638;border:1.5px solid #8fe3d9;box-shadow:0 8px 24px #000a}
+.mate-jump-go{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;background:none;border:0;color:#fff;padding:0 4px;text-align:left;cursor:pointer}
+.mate-jump-go .mate-av{width:32px;height:32px;cursor:inherit}
+.mate-jump-go b{flex:none;font-size:15px;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mate-jump-t{flex:1;min-width:0;font-size:14px;color:#aeb6c8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mate-jump-ok{flex:none;min-height:40px;min-width:56px;padding:0 14px;border-radius:20px;border:0;background:#8fe3d9;color:#101625;font-weight:800;font-size:14px;cursor:pointer}

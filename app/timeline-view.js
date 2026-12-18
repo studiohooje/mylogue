@@ -156,7 +156,7 @@ export function todayMuscleLoads(workouts=[]){
 export const recoveryLeft=loadRecoveryLeft;
 /* 5.4.6 대표님: 그날 한 부위(제목의 부위 우선) + 운동 종류. 짧게는 2개까지 '…' */
 // 2026-11-28 대표님: 제목을 '가슴 삼두'처럼 띄어 쓰면 '가슴·삼두'와 다르게 보였다 → 낱말이 모두 부위 이름이면 띄어쓰기도 나눔
-const PART_WORDS=new Set(['가슴','등','하체','어깨','팔','이두','삼두','복근','코어','전신','상체','엉덩이','둔근','허벅지','종아리','광배','후면','전면','측면','승모','유산소']);
+const PART_WORDS=new Set(['가슴','등','하체','어깨','팔','이두','삼두','전완','복근','코어','전신','상체','엉덩이','둔근','허벅지','종아리','광배','후면','전면','측면','승모','유산소']);
 export const splitTitle=t=>String(t||'').split(/\s*[·\/,+]\s*/).flatMap(x=>{x=x.replace(/\s*(데이|day)$/i,'');const w=x.split(/\s+/);return w.length>1&&w.every(y=>PART_WORDS.has(y))?w:[x]}).filter(Boolean);
 export function dayParts(real=[]){
  const parts=[],cats=[];const add=(a,x)=>{x=String(x||'').trim();if(x&&!a.includes(x))a.push(x)};

@@ -134,9 +134,9 @@ export function machineLabel(m){if(!m)return '머신 미지정';if(m.generic)ret
 export const REST_ICON='<svg class="rest-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z" fill="currentColor"/><path d="M16 4.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6Z" fill="currentColor" opacity=".7"/></svg>';
 // 3.18.0 운동 대분류(웨이트·러닝·필라테스·요가·기타) → 웨이트 아래 부위
 export const WORK_CATS=['전체','웨이트','러닝·유산소','필라테스','요가','기타'];
-export const WEIGHT_PARTS=['전체','하체','가슴','등','어깨','이두','삼두','복근','전신'];
+export const WEIGHT_PARTS=['전체','하체','가슴','등','어깨','이두','삼두','전완','복근','전신'];
 /* 5.18.7 대표님: 종목 고르기 칩은 부위 이름이 아니라 근육으로(보조로 쓰는 종목도 찾게). 등은 광배·상부 등, 전완 추가, '전신' 없앰 */
-export const PICK_MUSCLES={'하체':['quads','glutes','hamstrings','adductors','calves'],'가슴':['chest'],'광배':['lats'],'상부 등':['upperBack','traps'],'어깨':['frontDelt','sideDelt','rearDelt'],'이두':['biceps'],'삼두':['triceps'],'전완':['forearms'],'복근':['abs','obliques']};
+export const PICK_MUSCLES={'하체':['quads','glutes','hamstrings','adductors','calves'],'가슴':['chest'],'광배':['lats'],'상부 등':['upperBack','traps'],'어깨':['frontDelt','sideDelt','rearDelt'],'이두':['biceps'],'삼두':['triceps'],'전완':['forearms'],'전완':['forearms'],'복근':['abs','obliques']};
 const OLD_PART={'등':['광배','상부 등'],'팔':['이두','삼두'],'전신':[]};
 const _shareMemo=new Map();
 /** 고른 근육 칩에 이 종목이 얼마나 쓰이나(0~1, 가장 많이 쓰는 근육=1). 0.6 이상이면 메인 */

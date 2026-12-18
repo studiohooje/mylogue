@@ -244,7 +244,25 @@ function clapHTML(p, mine, r){
 }
 const SEEN = () => { try{ return JSON.parse(localStorage.getItem(scopedKey('mylogue.mate.seen')) || '{}') || {}; }catch{ return {}; } };
 const markSeen = id => { try{ localStorage.setItem(scopedKey('mylogue.mate.seen'), JSON.stringify({...SEEN(), [id]: Date.now()})); }catch{} };
-const unread = r => r.lastPostAt && r.lastPostAt > (SEEN()[r.id] || 0) + 2000 && r.type === 'friends';
+const unread = r => r.lastPostAt && r.lastPostAt > (SEEN()[r.id] || 0) + 2000 && r.type === 'friends' && (!r.lastPost?.uid || r.lastPost.uid !== me());
+/* 5.21.4 대표님: 안 읽은 글이 있으면 한 번에 대화창으로 — 홈 바로가기 줄(A)과 메이트 탭 숫자(B).
+   메이트 화면 밖에서는 방 목록만 가볍게 받아 본다(요약 올리기 없이, 2분에 한 번 · 앱으로 돌아오면 30초에 한 번) */
+let peekAt = 0, peekBusy = false;
+async function peekRooms(gap){
+  const s = st(); if(!ready() || $s.DEMO || peekBusy || Date.now() - peekAt < gap) return; peekAt = Date.now(); peekBusy = true;
+  try{ s.peek = (await listRooms()).filter(coachRoomOn).map(withCoachScope); if(s.rooms) s.rooms = s.peek; $f.render(); }catch{} finally{ peekBusy = false; }
+}
+try{ globalThis.document?.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') peekRooms(30_000); }); }catch{}
+export function mateUnread(){
+  const s = st(); if(!ready() || $s.DEMO) return [];
+  const list = s.rooms || s.peek; if($s.page !== 'mate') queueMicrotask(() => peekRooms(120_000));
+  return (list || []).filter(unread).sort((a, b) => b.lastPostAt - a.lastPostAt);
+}
+export function mateJumpHTML(){
+  const r = mateUnread()[0]; if(!r) return '';
+  const lp = r.lastPost || {}, who = lp.name || '', c = colorOf(lp.uid || r.id);
+  return `<div class="mate-jump" role="status"><button type="button" class="mate-jump-go" data-mate-jump="${esc(r.id)}"><span class="mate-av" style="--c:${c}">${esc((who || r.name || '메')[0])}</span><b>${esc(r.name)}</b><span class="mate-jump-t">${lp.text ? `${who ? `${esc(who)}: ` : ''}${esc(lp.text)}` : '새 글'}</span></button><button type="button" class="mate-jump-ok" data-mate-ack="${esc(r.id)}">확인</button></div>`;
+}
 function proposalHTML(p, r){
   const label = MATE_KIND_LABEL[p.kind], my = me(), voted = p.yes.includes(my) || p.no.includes(my);
   return `<div class="mate-sys" role="status"><b>공개 범위 변경 요청 · ${esc(eul(label))} ${p.to ? '공개' : '비공개'}로</b><span class="hint">${esc(p.byName)} 님이 요청했어요. 메이트 모두 동의해야 바뀌어요.</span>
@@ -619,6 +637,8 @@ export async function mateClick(t){
   if(d.mateDn){ dashPrefs().n = d.mateDn === '30' ? 30 : 7; saveDash(); $f.render(); return true; }
   if(d.mateWmode){ dashPrefs().wmode = d.mateWmode === 'abs' ? 'abs' : 'change'; saveDash(); $f.render(); return true; }
   if(d.mateDtab){ dashPrefs().cmp = d.mateDtab; saveDash(); $f.render(); return true; }
+  if(d.mateAck){ markSeen(d.mateAck); $f.render(); return true; }
+  if(d.mateJump){ const id = d.mateJump; if(!s.rooms && s.peek){ s.rooms = s.peek; loadRooms(true); } try{ sessionStorage.setItem('mylogue.mateRoom', id); }catch{} $s.page = 'mate'; $s.modal = null; $s.graphOpen = false; $s.inputOpen = false; s.view = 'room'; s.roomId = id; s.mate = null; $f.render(); globalThis.scrollTo?.({top: 0}); loadRoom(id); return true; }
   if(d.mateOpen){ try{ sessionStorage.setItem('mylogue.mateRoom', d.mateOpen); }catch{} s.roomId = d.mateOpen; s.view = 'room'; s.mate = null; $f.render(); loadRoom(d.mateOpen); return true; }
   if(d.mateCamclose !== undefined && s.quick){ stopCam(); s.quick = false; s.camErr = ''; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
   if(d.mateCamclose !== undefined){ stopCam(); s.view = 'room'; s.camErr = ''; $f.render(); fillPhotos(); return true; }

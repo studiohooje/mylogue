@@ -39,8 +39,10 @@ export async function loadDupTags(uids = []){
 export const dupUids = names => { const by = {}; for(const [u, n] of Object.entries(names || {})) (by[n] ||= []).push(u); return Object.values(by).filter(a => a.length > 1).flat(); };
 export const nameWithTag = (names, uid) => { const n = (names || {})[uid] || ''; return dupUids(names).includes(uid) && cachedTagOf(uid) ? `${n} · @${cachedTagOf(uid)}` : n; };
 const ms = t => t?.toMillis ? t.toMillis() : (typeof t === 'number' ? t : Date.parse(t || '') || 0);
-const roomOf = snap => { const d = snap.data() || {}; return {id: snap.id, name: d.name, type: d.type, ownerUid: d.ownerUid, memberIds: d.memberIds || [], memberNames: d.memberNames || {}, scope: {body: false, meal: false, work: false, ...(d.scope || {})}, appliedProposal: d.appliedProposal || '', lastPostAt: ms(d.lastPostAt) || 0, linkId: d.linkId || '', updatedAt: ms(d.updatedAt)}; };
+const roomOf = snap => { const d = snap.data() || {}; return {id: snap.id, name: d.name, type: d.type, ownerUid: d.ownerUid, memberIds: d.memberIds || [], memberNames: d.memberNames || {}, scope: {body: false, meal: false, work: false, ...(d.scope || {})}, appliedProposal: d.appliedProposal || '', lastPostAt: ms(d.lastPostAt) || 0, lastPost: d.lastPost || null, linkId: d.linkId || '', updatedAt: ms(d.updatedAt)}; };
 
+/* 5.21.4 마지막 글 한 줄: 사진은 '사진', 글은 앞 40자 */
+export const lastPostLine = (uid, name, kind, text) => ({uid, name: String(name || '').slice(0, 40), text: kind === 'photo' ? '사진' : String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40)});
 export async function listRooms(){
   const c = await firestoreContext(), fs = c.fs;
   const snap = meterSnap(await fs.getDocs(fs.query(fs.collection(c.db, 'rooms'), fs.where('memberIds', 'array-contains', c.user.uid))),'mate');
@@ -154,7 +156,8 @@ export async function sweepExpired(roomId){
 export async function addPost(roomId, {kind = 'photo', text = '', photoKey = '', photoKind = '', takenAt = Date.now(), rec = ''} = {}){
   const c = await firestoreContext(), fs = c.fs, id = randomId(20);
   await fs.setDoc(fs.doc(c.db, 'rooms', roomId, 'posts', id), {uid: c.user.uid, name: myMateName(c.user), kind, text: String(text).slice(0, 500), photoKey, photoKind, takenAt: fs.Timestamp.fromMillis(Math.min(takenAt, Date.now())), rec: String(rec).slice(0, 80), createdAt: fs.serverTimestamp(), expireAt: fs.Timestamp.fromMillis(Date.now() + MATE_KEEP_DAYS * 864e5)});
-  /* 5.13.34 방 목록 '새 글' 표시용: 마지막 글 시각(실패해도 글은 올라감) */try{ await fs.updateDoc(fs.doc(c.db, 'rooms', roomId), {lastPostAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp()}); }catch{}
+  /* 5.13.34 방 목록 '새 글' 표시용: 마지막 글 시각(실패해도 글은 올라감) · 5.21.4 홈 바로가기용 한 줄도(규칙이 아직 옛것이면 시각만) */const at = {lastPostAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp()}, ref = fs.doc(c.db, 'rooms', roomId);
+  try{ await fs.updateDoc(ref, {...at, lastPost: lastPostLine(c.user.uid, myMateName(c.user), kind, text)}); }catch{ try{ await fs.updateDoc(ref, at); }catch{} }
   return id;
 }
 /* 5.13.34 박수 → 5.13.37 반응: 내 반응만 바꾸기(문자열 = 반응, false = 없음) */

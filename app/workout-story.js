@@ -37,7 +37,7 @@ export function weekHeroHTML(db, date, goal = 3) {
 }
 
 // ③ 근육 회복 상태: 부위별 마지막 운동 경과일
-const PART_ORDER = ['가슴', '등', '하체', '어깨', '이두', '삼두', '복근', '전신'];
+const PART_ORDER = ['가슴', '등', '하체', '어깨', '이두', '삼두', '전완', '복근', '전신'];
 export function recovery(db, date) {
   const last = {}, sets = {};
   for (const w of db.workouts || []) if (moved(w) && w.date <= date) for (const e of w.exercises || []) {
