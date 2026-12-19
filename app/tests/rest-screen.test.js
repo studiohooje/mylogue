@@ -96,3 +96,10 @@ test('5.16.3 실시간 입력: 세트를 시작한 뒤에는 오늘 할 운동�
   const open = planTopHTML(db, {...s0, sets: [{}], planOpen: true}, []);
   assert.match(open, /q-cats/); assert.match(open, /접기/);
 });
+
+test('5.21.5 휴식 멈춤: 멈춤 버튼, 멈추면 data-stop·다시 버튼', () => {
+  const h = restScreenHTML(base('alarm'), st, opts);
+  assert.match(h, /data-rest-stop[^>]*><span aria-hidden="true">⏹<\/span>휴식 종료/); assert.doesNotMatch(h, /data-stop=/);
+  const h2 = restScreenHTML(base('alarm'), {...st, rest: {...st.rest, stop: st.rest.at + 30000}}, opts);
+  assert.match(h2, /data-stop="\d+"/); assert.match(h2, /휴식 재개/); assert.match(h2, /<small>멈춤<\/small>/);
+});

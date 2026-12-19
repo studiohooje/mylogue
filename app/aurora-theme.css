@@ -4567,7 +4567,7 @@ html.coach-theme .coach-sw .sw-ck{color:#ff9466}
 /* 5.21.5 쉬는 시간 C안: 칸 전체가 왼쪽부터 차오름 · 큰 숫자 */
 .rt-bar.rt-fillbar{position:relative;overflow:hidden;align-items:stretch;justify-content:space-between;min-height:104px;padding:14px 16px;border-radius:20px;background:#212e4a}
 .rt-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#2e6068;transition:width .25s linear}
-.rt-fillbar.over .rt-fill{background:#6a4a2e}
+.rt-fillbar.over .rt-fill{background:#a8323e}.rt-fillbar.over #rt-goal{color:#ffd9dc;font-weight:700}.rt-fillbar.over .rt-bar-b .chip,.rt-fillbar.over .rt-cfg-btn{border-color:#ffffff40}
 .rt-fb-t,.rt-fb-r{position:relative;display:flex;flex-direction:column}
 .rt-fb-t small{font-size:14px;font-weight:700;color:#d2ebeb}
 .rt-fb-t .rt-digits{font-size:56px;font-weight:800;line-height:1.05;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -4588,3 +4588,13 @@ html.coach-theme .coach-sw .sw-ck{color:#ff9466}
 .modal-backdrop.live-sheet .rt-go-row{background:rgb(27,41,67);border-radius:20px;box-shadow:0 0 0 10px rgb(27,41,67),0 -14px 18px 6px rgb(27,41,67),0 8px 22px rgba(0,0,0,.45)}
 .rt-fb-n #rt-goal{white-space:nowrap}
 @media (max-width:380px){.rt-fb-t .rt-digits{font-size:46px}.rt-fb-n #rt-goal{font-size:16px}.rt-fb-r .rt-bar-b .chip{padding:0 8px}}
+/* 5.21.5 휴식 멈춤 */
+.rt-fb-btns{display:flex;gap:8px;align-items:center}
+.rt-stop{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #ffffff2e;background:#ffffff10;color:#e6eef6;font-size:14px;font-weight:700;white-space:nowrap}
+.rt-fillbar.stopped .rt-fill{background:#3a4458}
+.rt-fillbar.stopped .rt-digits{color:#9fb0c8}
+/* 5.21.5 대표님: 휴식 종료(작게) | 세트 완료(크게) | 다른 운동(작게) */
+.rt-go-row .rt-stop,.rt-go-row .rt-other2{flex:0 0 auto;min-height:56px;padding:0 10px;border-radius:20px;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
+.rt-go-row .rt-stop{border:1.5px solid #6a7890;background:#1f2738;color:#c8d3e2}
+.rt-go-row .rt-stop span,.rt-go-row .rt-other2 span{font-size:18px}
+.rt-go-row{gap:8px}

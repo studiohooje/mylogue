@@ -58,7 +58,7 @@ import {resolveExercise} from './catalog.js';
 import {exerciseTargets,warmMain,nextFill,lastGym} from './workout-plan.js';
 import {restSync,defaultNext,restMode,scheduleRestNotice,cancelRestNotice,askRestNoticePermission,restNoticeBody} from './rest-screen.js';
 // 4.23.0 휴식 끝 알림 예약을 지금 상태에 맞춘다(지정해 두고 쉬기일 때만)
-function syncRestNotice(s){if(s?.rest&&s.next&&restMode($s.db)==='alarm'){const it=$f.allExercises().find(x=>(x.id||x.name)===s.next.exerciseId);scheduleRestNotice(s.rest.at+(s.rest.target||90)*1000,restNoticeBody(it?.name,s.next))}else cancelRestNotice()}
+function syncRestNotice(s){if(s?.rest&&!s.rest.stop&&s.next&&restMode($s.db)==='alarm'){const it=$f.allExercises().find(x=>(x.id||x.name)===s.next.exerciseId);scheduleRestNotice(s.rest.at+(s.rest.target||90)*1000,restNoticeBody(it?.name,s.next))}else cancelRestNotice()}
 import {isLive,planTargets,HOME_GYM,levelConvText} from './quick-entry.js';
 /* 2026-12-18 대표님: 단계로 적을 때도 ± ·칩·지난 칸을 누르면 아래 '≈ ○kg' 추정이 그대로 바뀌어야 함(예전엔 빈칸이 됐음) */const convOf=(v,u,mid)=>u==='level'?levelConvText(mid?findMachine($s.db,$s.sharedCatalog,mid,$s.quickWorkout):null,v):otherUnit(v,u);
 import {planFor} from './schedule-plan.js';
@@ -168,6 +168,7 @@ export function quickClick(t){
   if(t.dataset.locChange!==undefined){$s.locWarn=null;s.planMore=true;$f.render();document.querySelector?.('.sheet')?.scrollTo?.({top:0});return true}
   if(t.dataset.restMode){$s.db=$f.save({...$s.db,settings:{...$s.db.settings,restMode:t.dataset.restMode}});if(t.dataset.restMode==='alarm')askRestNoticePermission();syncRestNotice(s);$f.render();return true}
   if(t.dataset.restSet&&s.rest){s.rest.target=Number(t.dataset.restSet);$s.db=withPrefs($s.db,{restSec:s.rest.target});$s.db=$f.save($s.db);syncRestNotice(s);$f.render();return true}
+  /* 5.21.5 대표님: 다음 세트에 들어갔는데 휴식이 계속 돌다 울리는 것 → 멈춤(알림 취소), 다시 누르면 멈춘 데서 이어서 */if(t.dataset.restStop!==undefined&&s.rest){if(s.rest.stop){s.rest.at+=Date.now()-s.rest.stop;delete s.rest.stop}else s.rest.stop=Date.now();syncRestNotice(s);$f.render();return true}
   if(t.dataset.restAdd&&s.rest){s.rest.target=Math.max(10,Math.min(600,(s.rest.target||90)+Number(t.dataset.restAdd)));$s.db=$f.save(withPrefs($s.db,{restSec:s.rest.target}));syncRestNotice(s);$f.render();return true}
   /* 5.13.54 대표님: 운동 중 다른 종목으로 바꿀 때도 처음 고를 때와 같은 화면(검색·부위·종류·헬스장 기구). 쉬는 시간은 그대로 흐름 */if((t.dataset.restPanel==='ex'||t.dataset.restPanel==='search')&&s.rest&&s.next){s.restPick=true;s.query='';s.listOpen=false;s.restPanel='main';$f.render();document.querySelector?.('.sheet')?.scrollTo?.({top:0});return true}
   if(t.dataset.restPickBack!==undefined){s.restPick=false;s.query='';$f.render();return true}
