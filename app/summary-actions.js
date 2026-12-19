@@ -94,12 +94,12 @@ export {liveActive};
 // 휴식 화면의 '다른 운동 찾기' 칸: 칸은 그대로 두고 결과만(한글 조합 보호)
 export function liveInput(t){if(coachLiveInput(t))return true;if($s.modal!=='quick-workout'||!$s.quickWorkout)return false;if(t.id==='rest-w'||t.id==='rest-r'){restSync($s.quickWorkout);return false}if(t.id==='rest-ex-search'){$s.quickWorkout.restQuery=t.value;if(!$s.composingSearch)$f.patchKeep('rest-ex-search');return true}return false}
 
-/* 2026-12-18 대표님: 오늘 운동 마무리하기는 맨 아래에서 한 번 더 당겨야 나온다(채팅 당겨서 새로고침처럼). 한 번 열리면 이번 운동 동안은 열린 채 */
+/* 2026-12-18 대표님: 오늘 운동 마무리하기는 맨 아래에서 한 번 더 당겨야 나온다(채팅 당겨서 새로고침처럼). 5.22.2: 열린 뒤 세트·화면이 바뀌면 다시 숨김(app.js liveViewKey) */
 const PULL=70,scroller=el=>{const sh=el?.closest?.('.live-sheet');if(!sh)return null;return [sh,...sh.querySelectorAll('*')].find(x=>x.scrollHeight>x.clientHeight+4&&/auto|scroll/.test(getComputedStyle(x).overflowY))||null};
 const atEnd=x=>x.scrollTop+x.clientHeight>=x.scrollHeight-4,wrapOf=()=>document.querySelector('.live-end-wrap');
 const openEnd=w=>{w.classList.add('open');w.style.removeProperty('--pull');if($s.quickWorkout)$s.quickWorkout.endOpen=true};
 if(typeof document!=='undefined'&&typeof document.addEventListener==='function'){let y0=null,sc=null,wheel=0;
- document.addEventListener('touchstart',e=>{const w=wrapOf();sc=w&&!w.classList.contains('open')?scroller(e.target):null;y0=sc?e.touches[0].clientY:null},{passive:true});
+ document.addEventListener('touchstart',e=>{const w=wrapOf();sc=w&&!w.classList.contains('open')?scroller(e.target):null;/* 5.22.2 대표님: 끝까지 내린 '다음에' 한 번 더 당겨야 — 밀다가 끝에 닿은 건 당김이 아님 */if(sc&&!atEnd(sc))sc=null;y0=sc?e.touches[0].clientY:null},{passive:true});
  document.addEventListener('touchmove',e=>{const w=wrapOf();if(y0==null||!w||!sc||!atEnd(sc))return;const d=y0-e.touches[0].clientY;if(d>0)w.style.setProperty('--pull',Math.min(1,d/PULL).toFixed(2))},{passive:true});
  document.addEventListener('touchend',()=>{const w=wrapOf();if(w&&!w.classList.contains('open')){if(Number(w.style.getPropertyValue('--pull'))>=1)openEnd(w);else w.style.removeProperty('--pull')}y0=null},{passive:true});
  /* 마우스·트랙패드: 끝에서 한 번 더 굴리면 */document.addEventListener('wheel',e=>{const w=wrapOf();if(!w||w.classList.contains('open')||e.deltaY<=0){wheel=0;return}const x=scroller(e.target);if(!x||!atEnd(x)){wheel=0;return}wheel+=e.deltaY;if(wheel>120){wheel=0;openEnd(w)}},{passive:true});}

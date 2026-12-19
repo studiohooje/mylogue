@@ -36,13 +36,15 @@ function start(e){
   if (g?.on) { cancel(); return; } // 두 번째 손가락: 하던 끌기는 제자리로
   g = null; if (e.touches.length !== 1) return;
   const sheet = e.currentTarget, t = e.touches[0], doc = sheet.ownerDocument, tgt = e.target?.nodeType === 1 ? e.target : e.target?.parentElement;
-  if (!tgt || sheet.closest('.mlg-ghost') || !doc.getElementById('close') || sheet.querySelector(SUB)) return;
+  // 5.22.2 메이트 창(.mate-sheet)도: 닫기는 그 창 머리줄의 ✕ 버튼
+  const mate = sheet.classList.contains('mate-sheet'), closer = mate ? sheet.querySelector('.mate-sh .mate-ib') : doc.getElementById('close');
+  if (!tgt || sheet.closest('.mlg-ghost') || !closer || sheet.querySelector(SUB)) return;
   if (tgt.closest('input,textarea,select,[contenteditable],[data-no-drag],#gym-map,.gym-map')) return;
-  const head = !!tgt.closest('.sheet-head,.live-head');
+  const head = !!tgt.closest('.sheet-head,.live-head,.mate-sh');
   // 머리줄이 아니면 맨 위까지 올라가 있을 때만(아니면 스크롤). 운동 중 화면은 머리줄에서만.
   if (!head && (sheet.closest('.live-sheet') || scrolledAbove(tgt, sheet))) return;
   const reduce = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  g = {el: sheet, doc, bd: sheet.closest('.modal-backdrop'), sh: reduce ? null : doc.querySelector('.shell.mlg-sink,.shell.mlg-sunk'), sc: sinkScale(globalThis.innerWidth || 400),
+  g = {el: sheet, doc, closer, bd: mate ? null : sheet.closest('.modal-backdrop'), sh: reduce || mate ? null : doc.querySelector('.shell.mlg-sink,.shell.mlg-sunk'), sc: sinkScale(globalThis.innerWidth || 400),
     id: t.identifier, x0: t.clientX, y0: t.clientY, dy: 0, h: sheet.getBoundingClientRect().height, side: sideScroll(tgt, sheet), on: false, lt: e.timeStamp, lp: t.clientY, v: 0};
 }
 function move(e){
@@ -73,7 +75,7 @@ function end(e){
   const v = e.timeStamp - s.lt > 80 ? 0 : s.v; // 멈췄다 놓으면 튕긴 게 아님
   const go = e.type === 'touchend' && s.doc.contains(s.el) && closeCommit(d, s.h, v);
   if (!go) { settle(s, false); return; }
-  s.doc.getElementById('close')?.click();
+  s.closer?.click();
   // 닫히지 않았으면(확인 창에서 '아니요' 등) 제자리로
   setTimeout(() => settle(s, !s.doc.contains(s.el)), 60);
 }
@@ -81,11 +83,13 @@ const cancel = () => end({type: 'touchcancel', timeStamp: 0});
 // 그릴 때마다 부른다: 지금 떠 있는 창에만 터치를 건다(문서 전체에 걸면 일반 스크롤이 무거워짐)
 export function bindSheetDrag(doc = globalThis.document){
   if (g?.on && !doc?.contains?.(g.el)) cancel(); // 끄는 도중 화면이 다시 그려졌으면 정리
-  const sheet = doc?.querySelector?.('.modal-backdrop:not(.mlg-ghost) .sheet'); if (!sheet || sheet.__mlgDrag) return; sheet.__mlgDrag = true;
-  sheet.addEventListener('touchstart', start, {passive: true});
-  sheet.addEventListener('touchmove', move, {passive: false});
-  sheet.addEventListener('touchend', end, {passive: true});
-  sheet.addEventListener('touchcancel', end, {passive: true});
+  for (const sheet of doc?.querySelectorAll?.('.modal-backdrop:not(.mlg-ghost) .sheet, .mate-ov .mate-sheet') || []) {
+    if (sheet.__mlgDrag) continue; sheet.__mlgDrag = true;
+    sheet.addEventListener('touchstart', start, {passive: true});
+    sheet.addEventListener('touchmove', move, {passive: false});
+    sheet.addEventListener('touchend', end, {passive: true});
+    sheet.addEventListener('touchcancel', end, {passive: true});
+  }
 }
 // 폴드를 접거나 펼쳐 폭이 바뀌면 하던 끌기는 취소(주소창·키보드로 높이만 바뀌는 건 무시)
 globalThis.addEventListener?.('resize', () => { const w = globalThis.innerWidth || 0; if (w === lastW) return; lastW = w; if (g?.on) cancel(); else g = null; });

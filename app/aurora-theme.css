@@ -4598,3 +4598,8 @@ html.coach-theme .coach-sw .sw-ck{color:#ff9466}
 .rt-go-row .rt-stop{border:1.5px solid #6a7890;background:#1f2738;color:#c8d3e2}
 .rt-go-row .rt-stop span,.rt-go-row .rt-other2 span{font-size:18px}
 .rt-go-row{gap:8px}
+/* 5.22.2 대표님: 종목 이름 줄 + 쉬는 타이머를 한 덩어리로 위에 고정(타이머만 떠 있지 않게) */
+.rt-stick{position:sticky;top:68px;z-index:4;background:linear-gradient(180deg,#162238 0%,#141f33 100%);margin:0 -4px;padding:8px 4px 10px;border-radius:0 0 18px 18px;box-shadow:0 10px 24px -12px #000c}
+.rt-stick .rt-top{position:static;margin:8px 0 0;padding:0;background:none;box-shadow:none;border-radius:0;border-bottom:0}
+/* 매 세트 칸 제목 옆 방식 고르기 */
+.quick-overlay-head .qs-side{margin:0;flex:0 0 auto}
