@@ -5,3 +5,29 @@
 .mlg-page-enter{animation:mwlSpringIn 260ms var(--spring) backwards;transform-origin:50% 12%}.mlg-modal-enter{animation:mwlFadeIn 240ms ease-out both}.mlg-modal-enter .sheet{animation:mwlSpringIn 260ms var(--spring) both;transform-origin:50% 100%}.mlg-modal-exit{animation:mwlFadeIn 180ms ease-in reverse both}.mlg-modal-exit .sheet{animation:mwlSpringOut 180ms ease-in both}.toast{animation:mwlSpringIn 260ms var(--spring) both}
 button,.chip,.timeline-card,.home-stat{transition:transform 260ms var(--spring),background-color 220ms ease,border-color 220ms ease,box-shadow 260ms ease}button:active{transform:scale(.96)}.home-quick button:active,.nav button[data-modal=quick]:active{transform:scale(.9)}@media(hover:hover) and (pointer:fine){.button:not(:disabled):hover,.home-quick button:hover{transform:translateY(-3px) scale(1.012);box-shadow:0 10px 22px #0004}.timeline-card:hover,.home-stat:hover{transform:translateY(-3px);border-color:#78a4bc}.nav button:hover{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* 5.22.0 아이폰식 전환: 빠르게 출발해 부드럽게 멈추는 곡선 하나로 통일 */
+:root{--ios:cubic-bezier(.32,.72,0,1)}
+html{overflow-x:clip}
+.mlg-ghost{pointer-events:none;overflow:hidden;background:var(--bg);z-index:4}
+main.mlg-in-fwd,main.mlg-in-back{position:relative;background:var(--bg)}
+main.mlg-in-fwd{z-index:5;animation:mlgInR 360ms var(--ios) both;box-shadow:-12px 0 28px #0006}
+main.mlg-in-back{animation:mlgInL 360ms var(--ios) both}
+.mlg-out-fwd{animation:mlgOutL 360ms var(--ios) forwards}
+.mlg-out-back{z-index:6;animation:mlgOutR 360ms var(--ios) forwards;box-shadow:-12px 0 28px #0006}
+@keyframes mlgInR{from{transform:translateX(100%)}to{transform:none}}
+@keyframes mlgInL{from{transform:translateX(-28%);opacity:.55}to{transform:none;opacity:1}}
+@keyframes mlgOutL{to{transform:translateX(-28%);opacity:.55}}
+@keyframes mlgOutR{to{transform:translateX(100%)}}
+/* 창(시트): 아래에서 올라오고 아래로 내려감 */
+.mlg-modal-enter{animation:mlgDim 320ms ease-out both}
+@keyframes mlgDim{from{background-color:transparent;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+.mlg-modal-enter .sheet{animation:mlgSheetIn 460ms var(--ios) both}
+@keyframes mlgSheetIn{from{transform:translateY(100%)}to{transform:none}}
+.mlg-ghost.mlg-sheet-out{background:#030713b5;z-index:60;animation:mlgUndim 300ms ease-in forwards;overflow:visible}
+@keyframes mlgUndim{to{background-color:transparent;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+.mlg-sheet-out .sheet{animation:mlgSheetOut 300ms var(--ios) forwards}
+@keyframes mlgFade{to{opacity:0}}
+@keyframes mlgSheetOut{to{transform:translateY(100%)}}
+/* 누를 때: 통통 튀지 않고 살짝 눌림 */
+button,.chip{transition:transform 180ms var(--ios),background-color 220ms ease,border-color 220ms ease,box-shadow 260ms ease}
+button:active{transform:scale(.97)}
