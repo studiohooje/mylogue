@@ -2,32 +2,45 @@
 @keyframes mwlSpringIn{0%{opacity:0;transform:translateY(21px) scale(.94)}70%{opacity:1;transform:translateY(-3px) scale(1.015)}100%{opacity:1;transform:none}}
 @keyframes mwlSpringOut{to{opacity:0;transform:translateY(15px) scale(.95)}}
 @keyframes mwlFadeIn{from{opacity:0}to{opacity:1}}
-.mlg-page-enter{animation:mwlSpringIn 260ms var(--spring) backwards;transform-origin:50% 12%}.mlg-modal-enter{animation:mwlFadeIn 240ms ease-out both}.mlg-modal-enter .sheet{animation:mwlSpringIn 260ms var(--spring) both;transform-origin:50% 100%}.mlg-modal-exit{animation:mwlFadeIn 180ms ease-in reverse both}.mlg-modal-exit .sheet{animation:mwlSpringOut 180ms ease-in both}.toast{animation:mwlSpringIn 260ms var(--spring) both}
-button,.chip,.timeline-card,.home-stat{transition:transform 260ms var(--spring),background-color 220ms ease,border-color 220ms ease,box-shadow 260ms ease}button:active{transform:scale(.96)}.home-quick button:active,.nav button[data-modal=quick]:active{transform:scale(.9)}@media(hover:hover) and (pointer:fine){.button:not(:disabled):hover,.home-quick button:hover{transform:translateY(-3px) scale(1.012);box-shadow:0 10px 22px #0004}.timeline-card:hover,.home-stat:hover{transform:translateY(-3px);border-color:#78a4bc}.nav button:hover{transform:translateY(-2px)}}
+.mlg-page-enter{animation:mwlSpringIn 260ms var(--spring) backwards;transform-origin:50% 12%}.mlg-modal-enter{animation:mwlFadeIn 240ms ease-out both}.mlg-modal-enter .sheet{animation:mwlSpringIn 260ms var(--spring) both;transform-origin:50% 100%}.mlg-modal-exit{animation:mwlFadeIn 180ms ease-in reverse both}.mlg-modal-exit .sheet{animation:mwlSpringOut 180ms ease-in both}.toast{animation:mlgToast 300ms var(--ios,cubic-bezier(.32,.72,0,1)) both}
+button,.chip,.timeline-card,.home-stat{transition:transform 200ms var(--ios,cubic-bezier(.32,.72,0,1)),background-color 220ms ease,border-color 220ms ease,box-shadow 260ms ease}button:active{transform:scale(.96)}.home-quick button:active,.nav button[data-modal=quick]:active{transform:scale(.97)}@media(hover:hover) and (pointer:fine){.button:not(:disabled):hover,.home-quick button:hover{transform:translateY(-3px) scale(1.012);box-shadow:0 10px 22px #0004}.timeline-card:hover,.home-stat:hover{transform:translateY(-3px);border-color:#78a4bc}.nav button:hover{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-/* 5.22.0 아이폰식 전환: 빠르게 출발해 부드럽게 멈추는 곡선 하나로 통일 */
+/* 5.22.0~5.22.1 아이폰식 전환: 빠르게 출발해 부드럽게 멈추는 곡선 하나로 통일.
+   들어오기 효과는 backwards(끝나면 원래 규칙으로) — both면 끝난 뒤에도 손가락 끌기(인라인 transform)를 덮는다(덱스·비티 검사) */
 :root{--ios:cubic-bezier(.32,.72,0,1)}
 html{overflow-x:clip}
+@keyframes mlgToast{from{opacity:0;transform:translateY(16px)}}
 .mlg-ghost{pointer-events:none;overflow:hidden;background:var(--bg);z-index:4}
 main.mlg-in-fwd,main.mlg-in-back{position:relative;background:var(--bg)}
-main.mlg-in-fwd{z-index:5;animation:mlgInR 360ms var(--ios) both;box-shadow:-12px 0 28px #0006}
-main.mlg-in-back{animation:mlgInL 360ms var(--ios) both}
+main.mlg-in-fwd{z-index:5;animation:mlgInR 360ms var(--ios) backwards;box-shadow:-12px 0 28px #0006}
+main.mlg-in-back{animation:mlgInL 360ms var(--ios) backwards}
 .mlg-out-fwd{animation:mlgOutL 360ms var(--ios) forwards}
 .mlg-out-back{z-index:6;animation:mlgOutR 360ms var(--ios) forwards;box-shadow:-12px 0 28px #0006}
-@keyframes mlgInR{from{transform:translateX(100%)}to{transform:none}}
-@keyframes mlgInL{from{transform:translateX(-28%);opacity:.55}to{transform:none;opacity:1}}
+@keyframes mlgInR{from{transform:translateX(100%)}}
+@keyframes mlgInL{from{transform:translateX(-28%);opacity:.55}}
 @keyframes mlgOutL{to{transform:translateX(-28%);opacity:.55}}
 @keyframes mlgOutR{to{transform:translateX(100%)}}
-/* 창(시트): 아래에서 올라오고 아래로 내려감 */
-.mlg-modal-enter{animation:mlgDim 320ms ease-out both}
-@keyframes mlgDim{from{background-color:transparent;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
-.mlg-modal-enter .sheet{animation:mlgSheetIn 460ms var(--ios) both}
-@keyframes mlgSheetIn{from{transform:translateY(100%)}to{transform:none}}
-.mlg-ghost.mlg-sheet-out{background:#030713b5;z-index:60;animation:mlgUndim 300ms ease-in forwards;overflow:visible}
-@keyframes mlgUndim{to{background-color:transparent;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+/* 창(시트): 아래에서 올라오고 아래로 내려감. 뒤는 어두워지기만(창은 처음부터 또렷) */
+.mlg-modal-enter{animation:mlgDim 320ms ease-out backwards}
+@keyframes mlgDim{from{background-color:transparent}}
+.mlg-modal-enter .sheet{animation:mlgSheetIn 460ms var(--ios) backwards}
+@keyframes mlgSheetIn{from{transform:translateY(100%)}}
+.mlg-ghost.mlg-sheet-out{background:#030713b5;z-index:60;animation:mlgUndim 300ms ease-in forwards;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
+@keyframes mlgUndim{to{background-color:transparent}}
 .mlg-sheet-out .sheet{animation:mlgSheetOut 300ms var(--ios) forwards}
-@keyframes mlgFade{to{opacity:0}}
 @keyframes mlgSheetOut{to{transform:translateY(100%)}}
+/* 끄는 동안은 흐림을 빼서(매 프레임 다시 흐리게 계산하지 않게) 어둡기만 */
+.modal-backdrop.mlg-dragging{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* 누를 때: 통통 튀지 않고 살짝 눌림 */
 button,.chip{transition:transform 180ms var(--ios),background-color 220ms ease,border-color 220ms ease,box-shadow 260ms ease}
 button:active{transform:scale(.97)}
+/* 창이 뜨면 뒤 화면(머리줄+내용)이 좌우 13px씩 작아지고 모서리가 둥글어짐(아이폰 카드 창). 둥근 모서리는 움직이지 않고 바로(비용) */
+html.mlg-lock body{background:#000}
+html.mlg-lock .shell.mlg-sink,html.mlg-lock .shell.mlg-sunk{transform:scale(var(--mlg-sc,.94));border-radius:16px;overflow:hidden}
+html.mlg-lock .shell.mlg-sink{animation:mlgSink 460ms var(--ios) backwards}
+.shell.mlg-rise{animation:mlgRise 300ms var(--ios) backwards}
+@keyframes mlgSink{from{transform:none}}
+@keyframes mlgRise{from{transform:var(--mlg-from,scale(.94))}}
+.sheet{overscroll-behavior:contain}
+/* 화면이 밀리는 동안 머리줄은 제자리(아이폰 내비게이션 막대처럼). 바탕은 앱 바탕과 같은 색이라 겉모습은 그대로 */
+.shell>header{position:relative;z-index:7;background:var(--bg)}

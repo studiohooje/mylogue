@@ -1,27 +1,74 @@
 // 5.22.0 대표님: 아이폰처럼 화면이 밀려 들어오고 나가게. 떠나는 화면을 잠깐 복사해(유령) 밀어내고, 새 화면은 반대쪽에서 들어온다.
 // 화면 그리기는 그대로 바로 끝나므로(비동기 아님) 그린 뒤 DOM을 찾는 기존 코드에 영향이 없다.
-const ORDER = {home: 0, body: 1, food: 1.1, workout: 1.2, calendar: 1.3, mate: 3, analysis: 4, settings: 5};
+// 5.22.1 덱스·비티 검사 반영: 들어오기 표시는 끝나면 지움(쌓임 순서가 남아 카메라 셔터를 아래 메뉴가 덮던 것), 유령은 보이는 부분만·머리줄 아래만,
+// 같은 종류 유령은 하나만, 닫히는 창의 스크롤 자리 유지, 뒤 화면 중심은 스크롤 위치로 계산.
+// 이 파일은 app.js를 import하지 않는다.
+const ORDER = {home: 0, calendar: 1, body: 1.1, food: 1.2, workout: 1.3, mate: 3, analysis: 4, settings: 5};
 export const pageDir = (from, to) => ((ORDER[to] ?? 6) >= (ORDER[from] ?? 6) ? 'fwd' : 'back');
+// 창 뒤 화면 크기: 좌우 13px씩(vaul). 폴드 펼친 화면에서 지나치게 작아지지 않게.
+export const sinkScale = w => Math.max(0.9, Math.min(0.97, (w - 26) / Math.max(1, w)));
 const calm = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+// 사파리·크롬이 뒤로 가기에서 이미 자체 밀기 화면을 보여 줬으면(hasUAVisualTransition) 한 번 더 밀지 않는다
+let uaDone = false;
+globalThis.addEventListener?.('popstate', e => { uaDone = !!e.hasUAVisualTransition; }, true);
 
-function ghost(el, cls){
-  const r = el.getBoundingClientRect(), g = el.cloneNode(true);
-  g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
-  g.classList.remove('mlg-in-fwd', 'mlg-in-back', 'mlg-modal-enter', 'mlg-page-enter');
-  g.classList.add('mlg-ghost', cls); g.setAttribute('aria-hidden', 'true'); g.inert = true;
+let pageGhost = null;
+// 새 화면을 그리고 스크롤 자리를 되찾은 뒤: 떠나는 화면은 새 머리줄 아래만 보이게(머리줄·그 위 띠를 덮지 않게)
+const clipUnderHeader = () => { const g = pageGhost; pageGhost = null; if (!g?.isConnected) return;
+  const hb = document.querySelector('.shell > header')?.getBoundingClientRect().bottom || 0, top = parseFloat(g.style.top) || 0;
+  if (hb > top) g.style.clipPath = `inset(${Math.round(hb - top)}px 0 0 0)`; };
+function ghost(el, cls, kind){
+  document.querySelectorAll(`.mlg-ghost[data-g="${kind}"]`).forEach(x => x.remove());
+  const tf = el.style.transform; el.style.transform = ''; const r = el.getBoundingClientRect(); el.style.transform = tf;
+  const vh = globalThis.innerHeight || 800, kids = kind === 'page' ? [...el.children].map(c => c.getBoundingClientRect()) : null;
+  const g = el.cloneNode(true);
+  // 화면 밖 자식은 버림(긴 화면 복사 비용), id는 지우되 그림(svg) 안 id는 둠(그라데이션 깨짐)
+  if (kids) [...g.children].forEach((c, i) => { const k = kids[i]; if (k && (k.bottom < 0 || k.top > vh)) c.style.visibility = 'hidden'; });
+  g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(x => { if (!x.closest('svg')) x.removeAttribute('id'); });
+  g.classList.remove('mlg-in-fwd', 'mlg-in-back', 'mlg-modal-enter', 'mlg-dragging');
+  g.classList.add('mlg-ghost', cls); g.dataset.g = kind; g.setAttribute('aria-hidden', 'true'); g.inert = true;
   Object.assign(g.style, {position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0'});
-  document.body.append(g);
+  document.body.append(g); if (kind === 'page') pageGhost = g;
+  if (kind === 'sheet') { const a = el.querySelector('.sheet'), b = g.querySelector('.sheet'); if (a && b) b.scrollTop = a.scrollTop; }
   const done = () => g.remove();
   g.addEventListener('animationend', e => { if (e.target === g) done(); });
   setTimeout(done, 700);
 }
 
-// 다시 그리기 직전에 부른다. 돌려준 방향을 motionAfter에 넘긴다.
-export function motionBefore({pageChanged, modalChanged, from, to, hadModal}){
-  if (typeof document === 'undefined' || !document.body || calm()) return '';
+// 다시 그리기 직전에 부른다. 돌려준 값을 motionAfter에 넘긴다.
+// back: 뒤로 가기(폰 버튼·밀기·popstate)면 메뉴 순서와 상관없이 '뒤로' 방향
+let riseFrom = '';
+export function motionBefore({pageChanged, modalChanged, from, to, hadModal, hasModal, back}){
+  if (typeof document === 'undefined' || !document.body) return '';
+  if (calm()) { if (modalChanged) document.querySelector('.shell')?.classList.remove('mlg-sink', 'mlg-sunk', 'mlg-rise'); return ''; }
   let dir = '';
-  if (pageChanged && from && !hadModal) { const m = document.querySelector('main'); dir = pageDir(from, to); if (m) ghost(m, `mlg-out-${dir}`); }
-  if (modalChanged && hadModal) { const b = document.querySelector('.modal-backdrop'); if (b) ghost(b, 'mlg-sheet-out'); }
-  return dir;
+  if (back && uaDone) { uaDone = false; pageChanged = false; }
+  if (pageChanged && from && !hadModal) { const m = document.querySelector('main'); dir = back ? 'back' : pageDir(from, to); if (m) ghost(m, `mlg-out-${dir}`, 'page'); }
+  if (modalChanged && hadModal) { const b = document.querySelector('.modal-backdrop:not(.mlg-ghost)'); if (b) ghost(b, 'mlg-sheet-out', 'sheet'); }
+  // 창이 새로 뜨면 뒤 화면이 살짝 작아지고(sink), 창에서 창으로는 그대로(sunk), 창이 모두 닫히면 원래대로(rise)
+  if (modalChanged && hasModal) dir += hadModal ? ' sunk' : ' sink';
+  else if (modalChanged && hadModal) { dir += ' rise'; const sh = document.querySelector('.shell'); riseFrom = sh ? getComputedStyle(sh).transform : ''; }
+  return dir.trim();
 }
-export function motionAfter(dir){ if (dir) document.querySelector?.('main')?.classList.add(`mlg-in-${dir}`); }
+// y: 지금 보고 있는 스크롤 위치(창이 떠 있으면 잠그기 전 자리)
+export function motionAfter(dir, y = globalThis.scrollY || 0){
+  if (!dir) return; const m = document.querySelector?.('main'), sh = document.querySelector?.('.shell') || m; if (!m) return;
+  const drop = (el, cls) => { const f = () => el.classList.remove(...cls); el.addEventListener('animationend', e => { if (e.target === el) f(); }, {once: true}); setTimeout(f, 520); };
+  for (const d of dir.split(' ')) {
+    if (/^(sink|sunk|rise)$/.test(d)) continue;
+    m.classList.add(`mlg-in-${d}`); drop(m, ['mlg-in-fwd', 'mlg-in-back']);
+    (globalThis.requestAnimationFrame || setTimeout)(clipUnderHeader);
+  }
+  if (/sink|sunk|rise/.test(dir)) {
+    sh.classList.remove('mlg-sink', 'mlg-sunk', 'mlg-rise');
+    sh.style.setProperty('--mlg-sc', sinkScale(globalThis.innerWidth || 400).toFixed(4));
+    // 뒤 화면은 보이는 화면 가운데를 기준으로(축소 전 위치로 계산)
+    sh.style.transformOrigin = `50% ${Math.round(y + (globalThis.innerHeight || 800) / 2 - (sh.offsetTop || 0))}px`;
+    if (/rise/.test(dir)) {
+      // 끌어서 닫았으면 끌던 크기에서부터 원래대로
+      sh.style.setProperty('--mlg-from', riseFrom && riseFrom !== 'none' ? riseFrom : 'scale(var(--mlg-sc))');
+      sh.style.transform = ''; sh.style.transition = ''; sh.style.willChange = '';
+      sh.classList.add('mlg-rise'); drop(sh, ['mlg-rise']);
+    } else sh.classList.add(/sunk/.test(dir) ? 'mlg-sunk' : 'mlg-sink');
+  }
+}

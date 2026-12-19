@@ -7,3 +7,13 @@ test('탭 순서대로 오른쪽 이동은 들어가기, 반대는 뒤로', () =
   assert.equal(pageDir('analysis', 'ai-inbox'), 'fwd'); assert.equal(pageDir('ai-inbox', 'home'), 'back');
 });
 test('문서가 없으면(서버·시험) 아무것도 안 함', () => assert.equal(motionBefore({pageChanged: true, from: 'home', to: 'mate'}), ''));
+import {closeCommit, sinkScale, scrolledAbove} from '../gesture.js';
+test('창 끌어 닫기: 30%(최대 220px) 또는 빠르게, 위로 놓으면 취소', () => {
+  assert.equal(closeCommit(100, 600, 0.1), false); assert.equal(closeCommit(200, 600, 0.1), true); assert.equal(closeCommit(40, 600, 0.8), true);
+  assert.equal(closeCommit(10, 600, 2), false); assert.equal(closeCommit(300, 600, -0.5), false); assert.equal(closeCommit(230, 1000, 0), true);
+});
+test('뒤 화면은 좌우 13px씩 작아짐(0.9~0.97)', () => { assert.equal(sinkScale(412).toFixed(3), '0.937'); assert.equal(sinkScale(860).toFixed(2), '0.97'); assert.equal(sinkScale(200), 0.9); });
+test('손가락 아래 스크롤 상자가 내려가 있으면 끌지 않음', () => {
+  const sheet = {scrollTop: 0, parentElement: null}, box = {scrollTop: 40, parentElement: sheet}, el = {scrollTop: 0, parentElement: box};
+  assert.equal(scrolledAbove(el, sheet), true); box.scrollTop = 0; assert.equal(scrolledAbove(el, sheet), false);
+});
