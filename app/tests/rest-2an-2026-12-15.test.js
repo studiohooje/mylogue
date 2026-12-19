@@ -13,7 +13,8 @@ const opts = {selected: sq, machine: null, catalog: EXERCISE_CATALOG, recent: []
 
 test('오늘 세트는 칩으로, 설정 줄·단위 칸은 접혀 있음', () => {
   const h = restScreenHTML(db, st, opts);
-  assert.equal((h.match(/class="rt-set[ "]/g) || []).length, 2);
+  assert.equal((h.match(/class="rt-set[ "]/g) || []).length, 0); // 5.21.5 아래 비교표 '오늘' 줄과 겹쳐 평소엔 숨김
+  assert.equal((restScreenHTML(db, {...st, restPanel: 'fix', fixIdx: 0}, opts).match(/class="rt-set[ "]/g) || []).length, 2);
   assert.match(h, /data-rest-cfg="set"[^>]*>.*kg/); assert.doesNotMatch(h, /data-rest-unit=/); assert.doesNotMatch(h, /data-rest-mode=/); assert.doesNotMatch(h, /data-rest-warm/);
   assert.match(restScreenHTML(db, {...st, restCfg: 'set'}, opts), /data-rest-unit="lb"/);
 });

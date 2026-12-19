@@ -48,7 +48,7 @@ test('같은 운동이라도 기구를 바꾸면 세트 번호는 그 기구에�
   const sets = [...Array.from({length: 7}, (_, i) => set('bm:drax:bench', i)), ...Array.from({length: 4}, (_, i) => set('bm:newtech:wide', i))];
   const s = {exerciseId: ex, machineId: 'bm:newtech:wide', sets, rest: {at: Date.now(), sec: 90}, next: {exerciseId: ex, machineId: 'bm:newtech:wide', weight: 40, reps: 8, unit: 'kg', kind: 'main'}};
   const html = restScreenHTML({settings: {}, workouts: []}, s, {selected: {id: ex, name: '아이소래터럴 체스트 프레스'}, machine: null, lastSession: () => null, exKeyOf: e => e.exerciseId});
-  assert.match(html, /4세트/); assert.match(html, /5세트/); assert.doesNotMatch(html, /1[12]세트/);
+  assert.match(html, /5세트/); assert.doesNotMatch(html, /1[12]세트/);
 });
 
 import {brandMachinesAt} from '../machines-catalog.js';

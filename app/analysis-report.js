@@ -22,7 +22,7 @@ const done = ex => (ex.sets||[]).filter(s => s.completed!==false && s.type!=='�
 const primaryOf = e => e.primaryMuscleIds?.length ? e.primaryMuscleIds : (EXERCISE_CATALOG.find(x => x.id===e.exerciseId || x.name===e.name)?.primaryMuscleIds || []);
 const partOf = e => { const p = primaryOf(e)[0]; return MUSCLE_PART[p] || (PARTS.includes(bodyPart(e)) ? bodyPart(e) : e.part==='전신' ? '하체' : null); };
 const when = w => { const v = new Date(w.loggedAt || ''); return Number.isNaN(v.getTime()) ? at(w.date, 18) : v; };
-const best1RM = ex => Math.max(0, ...done(ex).filter(s => s.type !== '웜업').map(s => estimate1RM(setWeightKg(s), Number(s.reps)||0)));
+const best1RM = ex => Math.max(0, ...done(ex).filter(s => s.type !== '웜업').map(s => estimate1RM(setWeightKg(s,ex), Number(s.reps)||0)));
 const exKey = e => e.exerciseId || e.name;
 
 export function buildReport(db, now=new Date(), {focus=''}={}){
@@ -51,7 +51,7 @@ export function buildReport(db, now=new Date(), {focus=''}={}){
  const soonest = recovery.filter(x => x.state==='recovering').sort((a, b) => a.readyAt-b.readyAt);
  // 이번 달 새 기록(이번 달 최고 추정 1RM이 그 전 최고보다 높으면)
  const monthStart = `${today.slice(0,7)}-01`, beforeBest = new Map(), monthBest = new Map();
- for(const w of ws) for(const e of w.exercises||[]){ if(e.kind==='cardio') continue; const b = best1RM(e); if(!b) continue; const k = exKey(e); const target = w.date>=monthStart ? monthBest : beforeBest; const cur = target.get(k); if(!cur || b > cur.e1rm){ const top = done(e).reduce((a, s) => estimate1RM(setWeightKg(s), Number(s.reps)||0) > estimate1RM(setWeightKg(a), Number(a.reps)||0) ? s : a, done(e)[0]); target.set(k, {name:e.name, e1rm:b, weight:top.originalWeight??top.weight, unit:top.originalUnit||top.unit||'kg', reps:top.reps}); } }
+ for(const w of ws) for(const e of w.exercises||[]){ if(e.kind==='cardio') continue; const b = best1RM(e); if(!b) continue; const k = exKey(e); const target = w.date>=monthStart ? monthBest : beforeBest; const cur = target.get(k); if(!cur || b > cur.e1rm){ const top = done(e).reduce((a, s) => estimate1RM(setWeightKg(s,e), Number(s.reps)||0) > estimate1RM(setWeightKg(a,e), Number(a.reps)||0) ? s : a, done(e)[0]); target.set(k, {name:e.name, e1rm:b, weight:top.originalWeight??top.weight, unit:top.originalUnit||top.unit||'kg', reps:top.reps}); } }
  const prs = [...monthBest.entries()].filter(([k, m]) => beforeBest.has(k) && m.e1rm > beforeBest.get(k).e1rm).map(([k, m]) => ({...m, gain:Math.round((m.e1rm-beforeBest.get(k).e1rm)*10)/10})).sort((a, b) => b.gain-a.gain);
  // 주 단위 연속(주 3회 이상 / 1회 이상)
  const weekCount = new Map(); for(const w of ws){ const k = ymd(weekStart(at(w.date))); weekCount.set(k, (weekCount.get(k)||new Set()).add(w.date)); }

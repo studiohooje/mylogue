@@ -74,7 +74,7 @@ export function prCards(db, date, limit = 12) {
     if (e.kind === 'cardio') continue;
     for (const one of [false, true]) { if (!(e.sets || []).some(s => s.completed !== false && oneSide(s) === one)) continue;
     const key = (e.exerciseId || e.name) + (one ? '|한쪽' : ''), x = g.get(key) || {key, name: e.name + sideLabel(one), exerciseId: e.exerciseId || null, part: e.part, best: 0, bestReps: 0, bestDate: '', best1RM: 0, days: new Set(), weeks: {}};
-    for (const s of e.sets || []) { if (s.completed === false || oneSide(s) !== one) continue; const kg = setWeightKg(s); if (kg > x.best || (kg === x.best && (s.reps || 0) > x.bestReps)) { x.best = kg; x.bestReps = s.reps || 0; x.bestDate = w.date; } if (s.type !== '웜업') x.best1RM = Math.max(x.best1RM, estimate1RM(kg, s.reps || 0)); const wk = mondayOf(w.date); x.weeks[wk] = Math.max(x.weeks[wk] || 0, kg); }
+    for (const s of e.sets || []) { if (s.completed === false || oneSide(s) !== one) continue; const kg = setWeightKg(s,e); if (kg > x.best || (kg === x.best && (s.reps || 0) > x.bestReps)) { x.best = kg; x.bestReps = s.reps || 0; x.bestDate = w.date; } if (s.type !== '웜업') x.best1RM = Math.max(x.best1RM, estimate1RM(kg, s.reps || 0)); const wk = mondayOf(w.date); x.weeks[wk] = Math.max(x.weeks[wk] || 0, kg); }
     x.days.add(w.date); g.set(key, x);
     }
   }
@@ -92,7 +92,7 @@ export function prGalleryHTML(db, date) {
 
 // ⑤ 성장 한 줄(4주 전과 비교, 늘어난 것만)과 다음에 해 볼 무게(제안일 뿐)
 export function growthLines(db, date, n = 3) {
-  const maxIn = (key, from, to) => { let m = 0; for (const w of db.workouts || []) if (done(w) && w.date >= from && w.date <= to) for (const e of w.exercises || []) if ((e.exerciseId || e.name) === key && e.kind !== 'cardio') for (const s of e.sets || []) if (s.completed !== false) m = Math.max(m, setWeightKg(s)); return m; };
+  const maxIn = (key, from, to) => { let m = 0; for (const w of db.workouts || []) if (done(w) && w.date >= from && w.date <= to) for (const e of w.exercises || []) if ((e.exerciseId || e.name) === key && e.kind !== 'cardio') for (const s of e.sets || []) if (s.completed !== false) m = Math.max(m, setWeightKg(s,e)); return m; };
   return prCards(db, date, 20).map(x => ({name: x.name, now: maxIn(x.key, addDays(date, -13), date), then: maxIn(x.key, addDays(date, -41), addDays(date, -28))})).filter(x => x.now > 0 && x.then > 0 && x.now > x.then).slice(0, n).map(x => ({...x, diff: Math.round((x.now - x.then) * 10) / 10}));
 }
 export function growthHTML(db, date) {
@@ -119,7 +119,7 @@ export function milestoneHTML(db) { const l = milestoneLines(totals(db)); return
 // 운동 끝 결과 카드: 이번 운동의 요약과 새 기록(이 운동을 뺀 이전 기록보다 무거운 세트)
 export function newRecords(db, workout) {
   const prior = new Map();
-  for (const w of db.workouts || []) if (done(w) && w.id !== workout.id) for (const e of w.exercises || []) if (e.kind !== 'cardio') { const k = e.exerciseId || e.name; for (const s of e.sets || []) if (s.completed !== false) prior.set(k, Math.max(prior.get(k) || 0, setWeightKg(s))); }
+  for (const w of db.workouts || []) if (done(w) && w.id !== workout.id) for (const e of w.exercises || []) if (e.kind !== 'cardio') { const k = e.exerciseId || e.name; for (const s of e.sets || []) if (s.completed !== false) prior.set(k, Math.max(prior.get(k) || 0, setWeightKg(s,e))); }
   const out = [];
   for (const e of workout.exercises || []) if (e.kind !== 'cardio') { const k = e.exerciseId || e.name, before = prior.get(k); const best = Math.max(0, ...(e.sets || []).filter(s => s.completed !== false).map(setWeightKg)); if (before != null && best > before) out.push({name: e.name, before, best}); }
   return out;
@@ -147,8 +147,8 @@ export function nextGoals(db, date, limit = 2) {
       if (e.kind === 'cardio') continue;
       const sets = (e.sets || []).filter(s => s.completed !== false && Number(s.reps) > 0);
       if (!sets.length) continue;
-      const top = sets.reduce((b, s) => { const kg = setWeightKg(s) ?? 0, bk = setWeightKg(b) ?? 0; return kg > bk || (kg === bk && s.reps > b.reps) ? s : b; });
-      const list = byName.get(e.name) || []; list.push({date: w.date, kg: setWeightKg(top) ?? 0, w: top.weight, unit: top.unit || 'kg', reps: top.reps, sets: sets.length}); byName.set(e.name, list);
+      const top = sets.reduce((b, s) => { const kg = setWeightKg(s,e) ?? 0, bk = setWeightKg(b,e) ?? 0; return kg > bk || (kg === bk && s.reps > b.reps) ? s : b; });
+      const list = byName.get(e.name) || []; list.push({date: w.date, kg: setWeightKg(top,e) ?? 0, w: top.weight, unit: top.unit || 'kg', reps: top.reps, sets: sets.length}); byName.set(e.name, list);
     }
   const out = [];
   for (const [name, list] of byName) {
@@ -178,7 +178,7 @@ function newRecordsIn(db, mon, sun) {
   let n = 0; const best = new Map();
   for (const w of [...(db.workouts || [])].filter(done).sort((a, b) => a.date.localeCompare(b.date))) for (const e of w.exercises || []) {
     if (e.kind === 'cardio') continue;
-    const top = Math.max(0, ...(e.sets || []).filter(s => s.completed !== false && s.type !== '웜업' && s.reps > 0).map(s => estimate1RM(setWeightKg(s) ?? 0, s.reps)));
+    const top = Math.max(0, ...(e.sets || []).filter(s => s.completed !== false && s.type !== '웜업' && s.reps > 0).map(s => estimate1RM(setWeightKg(s,e) ?? 0, s.reps)));
     if (!top) continue;
     const prev = best.get(e.name);
     if (prev != null && top > prev && w.date >= mon && w.date <= sun) n++;
@@ -205,7 +205,7 @@ export function yearRecap(db, date, firstFn = null) {
   for (const w of ws) for (const e of w.exercises || []) count.set(e.name, (count.get(e.name) || 0) + 1);
   const best = [...byMonth].sort((a, b) => b[1] - a[1])[0], fav = [...count].sort((a, b) => b[1] - a[1]).slice(0, 3);
   const prDays = new Set(), bestKg = new Map();
-  for (const w of [...(db.workouts || [])].filter(done).sort((a, b) => a.date.localeCompare(b.date))) for (const e of w.exercises || []) { if (e.kind === 'cardio') continue; const k = e.exerciseId || e.name, top = Math.max(0, ...(e.sets || []).filter(s => s.completed !== false).map(s => setWeightKg(s) || 0)); if (!top) continue; const prev = bestKg.get(k); if (prev != null && top > prev && w.date >= from && w.date <= date) prDays.add(w.date); if (prev == null || top > prev) bestKg.set(k, top); }
+  for (const w of [...(db.workouts || [])].filter(done).sort((a, b) => a.date.localeCompare(b.date))) for (const e of w.exercises || []) { if (e.kind === 'cardio') continue; const k = e.exerciseId || e.name, top = Math.max(0, ...(e.sets || []).filter(s => s.completed !== false).map(s => setWeightKg(s,e) || 0)); if (!top) continue; const prev = bestKg.get(k); if (prev != null && top > prev && w.date >= from && w.date <= date) prDays.add(w.date); if (prev == null || top > prev) bestKg.set(k, top); }
   const prs = prDays.size;
   const firsts = firstFn ? firstFn(db.workouts || []).filter(f => f.date >= from && f.date <= date) : [];
   let km = 0, min = 0; for (const w of ws) for (const e of w.exercises || []) if (e.kind === 'cardio') { km += Number(e.distanceKm) || 0; min += Number(e.durationMin) || 0; }

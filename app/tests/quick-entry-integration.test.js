@@ -29,9 +29,9 @@ test('실제 앱 버튼에서 빠른 식사와 연속 운동 세트를 같은 �
   await click({},'q-first-set');fields.set('q-set-weight',{value:'120'});fields.set('q-set-reps',{value:'10'});fields.set('q-set-time',{value:'2026-11-13T13:40'});await click({},'q-save-set');
   skew+=2000;await click({},'q-repeat-set');db=JSON.parse(disk.get('mylogue.v1'));assert.equal(db.workouts.length,1);assert.equal(db.workouts[0].exercises[0].sets.length,2);assert.equal(db.workouts[0].exercises[0].machineId,seed.machines[0].id);assert.equal(db.workouts[0].exercises[0].sets[0].completedAt,'2026-11-13T13:40');assert.equal(toasts.some(x=>x.includes('실패')),false);
   // 2026-12-15 추천안 v4: 세트를 저장하면 쉬는 화면(✓ 줄 + 다음 세트 칸) → 아래 버튼 하나가 곧 다음 세트 완료
-  assert.match(root.innerHTML,/✓ 3세트 완료/);assert.match(root.innerHTML,/class="rt-set new"/);assert.match(root.innerHTML,/id="rest-w"/);
-  await click({},'close');await click({modal:'workout'});assert.match(root.innerHTML,/✓ 3세트 완료/);
-  skew+=2000;await click({},'rest-go');db=JSON.parse(disk.get('mylogue.v1'));assert.equal(db.workouts[0].exercises[0].sets.length,3);assert.match(root.innerHTML,/✓ 4세트 완료/);Date.now=realNow;
+  assert.match(root.innerHTML,/💪<\/span> 3세트 완료/);assert.match(root.innerHTML,/data-rest-fix-n="1"/);assert.match(root.innerHTML,/id="rest-w"/);
+  await click({},'close');await click({modal:'workout'});assert.match(root.innerHTML,/💪<\/span> 3세트 완료/);
+  skew+=2000;await click({},'rest-go');db=JSON.parse(disk.get('mylogue.v1'));assert.equal(db.workouts[0].exercises[0].sets.length,3);assert.match(root.innerHTML,/💪<\/span> 4세트 완료/);Date.now=realNow;
   assert.doesNotMatch(root.innerHTML,/새 운동 기록 시작/);await click({},'q-ex-clear');
   const bulgarian=EXERCISE_CATALOG.find(x=>x.name==='불가리안 스플릿 스쿼트');
   await click({qEx:bulgarian.id});

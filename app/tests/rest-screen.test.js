@@ -17,8 +17,8 @@ test('지정해 두고 쉬기: 원형 타이머 + 시간 한 줄(−10초·1분�
   { const t = restScreenHTML(base('alarm'), {...st, restCfg: 'time'}, opts); assert.match(t, /data-rest-set="120"/); assert.match(t, /data-rest-set="180"/); assert.match(t, /data-rest-mode="off"/); }
   assert.match(h, /data-rest-add="-10">−10초/); assert.match(h, /data-rest-add="10">\+10초/); assert.doesNotMatch(h, /data-rest-add="30"/);
   // 2026-12-15 추천안 v4: 방금 세트는 ✓ 줄(누르면 고치기), 다음 세트 칸은 바로, 버튼 하나 = 완료(기록될 값이 적힘)
-  assert.match(h, /class="rt-set new" data-rest-fix-n="0"/); assert.match(h, /id="rest-w"/); assert.doesNotMatch(h, /rest-w-ok/);
-  assert.match(h, /✓ 2세트 완료<\/b><span id="rest-go-v">70kg × 8회/);
+  assert.doesNotMatch(h, /class="rt-set/); // 5.21.5 위 세트 줄은 고칠 때만 assert.match(h, /id="rest-w"/); assert.doesNotMatch(h, /rest-w-ok/);
+  assert.match(h, /💪<\/span> 2세트 완료<\/b><span id="rest-go-v">70kg × 8회/);
   assert.doesNotMatch(h, /그대로 할게요/); // 따로 버튼 없이 '그대로' 꼬리표로
 });
 test('시간만 재기: 목표·알림 없음, 휴식 시간 고르기 없음', () => {

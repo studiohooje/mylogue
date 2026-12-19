@@ -4538,3 +4538,53 @@ html.coach-theme .coach-sw .sw-ck{color:#ff9466}
 .mate-jump-go b{flex:none;font-size:15px;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mate-jump-t{flex:1;min-width:0;font-size:14px;color:#aeb6c8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mate-jump-ok{flex:none;min-height:40px;min-width:56px;padding:0 14px;border-radius:20px;border:0;background:#8fe3d9;color:#101625;font-weight:800;font-size:14px;cursor:pointer}
+.sc2-c.sel{box-shadow:inset 0 0 0 2px #f0d466}
+/* 5.21.5 대표님: 운동 중 머리줄 — '잠시 나가기'가 칸 밖으로 삐져나와 운동 종료와 높이·끝이 안 맞던 것: 같은 44px 칸 안에, 오른쪽 끝은 아래 카드와 같게 */
+.modal-backdrop .sheet>.sheet-head.live-head .live-close{width:auto;min-width:64px;height:44px;padding:0 8px;margin-right:4px;gap:2px;display:flex}
+.live-head .live-close small{font-size:11px;margin-top:0}
+/* 5.21.5 대표님: 칸 간격 맞추기 — 쉬는 칸 좌우 끝을 아래 카드와 같게(−4px 빼기), 운동 종료↔나가기 8px, 완료 버튼은 카드와 12px 띄움 */
+.rt-top{margin:0;padding-left:0;padding-right:0}
+.live-head .live-end-mini{margin-right:0}
+#rest-go{margin-top:12px}
+/* 5.21.5 세트 완료 이펙트(목업 2): 어둡게 + 원판 터짐 + 큰 숫자, 글상자 없음 */
+.set-fx{background:radial-gradient(circle at 50% 46%,#5ee0c855 0,#0a0e18dd 38%,#080a14e6 70%);animation:setFxBg 1s ease forwards}
+.set-fx-burst{position:absolute;left:50%;top:46%;width:0;height:0}
+.set-fx-burst span{position:absolute;left:calc(var(--s) / -2);top:calc(var(--s) / -2);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#101a2c 0 28%,var(--c) 30%);transform:rotate(var(--a)) translateY(0) scale(.3);opacity:0;animation:setFxPlate .85s cubic-bezier(.15,.8,.3,1) var(--d) forwards}
+@keyframes setFxPlate{0%{opacity:0;transform:rotate(var(--a)) translateY(0) scale(.3)}15%{opacity:1}75%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-150px) scale(1)}}
+.set-fx-c{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1;animation:setFxPop 1s cubic-bezier(.2,1.4,.4,1) forwards}
+.set-fx-c i{font-style:normal;font-size:52px;margin-bottom:4px}
+.set-fx-c b{font-size:96px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 4px 24px #5ee0c866}
+.set-fx-c span{margin-top:6px;font-size:26px;font-weight:800;color:#8fe3d9}
+.sc2-c.t.fx-pop{animation:sc2Gold 1.2s ease .8s both}
+@keyframes sc2Gold{0%{box-shadow:0 0 0 0 #f0d46600}35%{box-shadow:0 0 0 3px #f0d466,0 0 18px 4px #f0d46688;transform:scale(1.06)}100%{box-shadow:0 0 0 0 #f0d46600;transform:scale(1)}}
+/* 완료 버튼 2초 잠금: 저장됨 + 아래 막대가 차오름 */
+#rest-go.rt-lock{pointer-events:none;background:#283a58!important;border:1.5px solid #5a7896;color:transparent;position:relative;overflow:hidden}
+#rest-go.rt-lock>*{visibility:hidden}
+#rest-go.rt-lock::before{content:attr(data-lock);position:absolute;inset:0;display:grid;place-items:center;color:#8fe3d9;font-weight:800;font-size:18px}
+#rest-go.rt-lock::after{content:"";position:absolute;left:16px;right:16px;bottom:8px;height:4px;border-radius:2px;background:#8fe3d9;transform-origin:left;animation:rtLock 2s linear forwards}
+@keyframes rtLock{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.set-fx-burst span,.set-fx-c,.sc2-c.t.fx-pop{animation-duration:.01s}}
+/* 5.21.5 쉬는 시간 C안: 칸 전체가 왼쪽부터 차오름 · 큰 숫자 */
+.rt-bar.rt-fillbar{position:relative;overflow:hidden;align-items:stretch;justify-content:space-between;min-height:104px;padding:14px 16px;border-radius:20px;background:#212e4a}
+.rt-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#2e6068;transition:width .25s linear}
+.rt-fillbar.over .rt-fill{background:#6a4a2e}
+.rt-fb-t,.rt-fb-r{position:relative;display:flex;flex-direction:column}
+.rt-fb-t small{font-size:14px;font-weight:700;color:#d2ebeb}
+.rt-fb-t .rt-digits{font-size:56px;font-weight:800;line-height:1.05;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.rt-fb-r{align-items:flex-end;justify-content:space-between}
+.rt-fb-r #rt-goal{font-size:18px;color:#c8d7e6;font-variant-numeric:tabular-nums}
+.rt-fb-under:empty{display:none}
+.rt-fb-under .rt-bar-b{justify-content:flex-end}
+/* 5.21.5 완료 + 다른 운동 한 줄(B안) */
+.rt-go-row{display:flex;gap:12px;align-items:stretch}
+.modal-backdrop.live-sheet .rt-go-row{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;margin-top:12px}
+.modal-backdrop.live-sheet .rt-go-row #rest-go{position:static;margin-top:0}
+.rt-go-row #rest-go{flex:1;min-width:0}
+.rt-other2{flex:0 0 auto;min-height:56px;padding:0 14px;border-radius:20px;border:1.5px solid #8478dc;background:#26284e;color:#d6ceff;font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
+.rt-fb-n{display:flex;align-items:baseline;gap:8px}
+.rt-fb-n #rt-goal{font-size:18px;color:#c8d7e6;font-variant-numeric:tabular-nums}
+.rt-fb-r .rt-bar-b .chip{min-height:40px;padding:0 10px;background:#ffffff10}
+.modal-backdrop.live-sheet .rt-go-row #rest-go{box-shadow:none}
+.modal-backdrop.live-sheet .rt-go-row{background:rgb(27,41,67);border-radius:20px;box-shadow:0 0 0 10px rgb(27,41,67),0 -14px 18px 6px rgb(27,41,67),0 8px 22px rgba(0,0,0,.45)}
+.rt-fb-n #rt-goal{white-space:nowrap}
+@media (max-width:380px){.rt-fb-t .rt-digits{font-size:46px}.rt-fb-n #rt-goal{font-size:16px}.rt-fb-r .rt-bar-b .chip{padding:0 8px}}

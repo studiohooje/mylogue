@@ -78,13 +78,13 @@ export const estimate1RM=(weight,reps)=>reps>0?round(weight*(1+Math.min(reps,30)
 // 4.24.0 볼륨 규칙 하나(모든 화면이 같은 숫자): 한 손 기준·양손이면 ×2, 한쪽 횟수 기준이면 ×2,
 // '한쪽씩'(side:single) 세트는 양쪽을 다 했다고 보고 ×2 — 종목이 이미 한쪽 기준이면 두 번 곱하지 않는다.
 export function volumeFactor(ex={},s={}){if(ex.oneLever&&ex.weightBasis==='per-hand'&&ex.handCount===2)return 2*(s.side==='single'||s.side==='alt'?2:1);/* 2026-11-27 레버 하나·원판 양쪽(핵 스쿼트·가온핏 리니어 로우) */const base=(ex.weightBasis==='per-hand'&&ex.handCount===2?2:1)*(ex.repBasis==='per-side'?2:1);return base===1&&(s.side==='single'||s.side==='alt')?2:base}
-/* 5.1.0 웜업 세트는 볼륨·최고 기록·성장에서 뺀다 */export const setVolume=(ex,s)=>s?.type==='웜업'?0:setWeightKg(s)*(s.reps||0)*volumeFactor(ex,s);
+/* 5.1.0 웜업 세트는 볼륨·최고 기록·성장에서 뺀다 */export const setVolume=(ex,s)=>s?.type==='웜업'?0:setWeightKg(s,ex)*(s.reps||0)*volumeFactor(ex,s);
 // 2026-11-27 대표님: 원판을 양쪽에 40kg씩 끼우면 그 세트 무게는 총 80kg. 양팔이 따로 움직이는 머신은 '40kg씩 (총 80kg)', 한쪽씩·번갈아는 꼬리표
 export const SIDE_TEXT={single:'한쪽씩',alt:'번갈아'};
 export function setLoadText(ex={},s={},fmt=v=>String(v)){const w=Number(s.weight)||0,u=s.unit==='level'?'단계':unitText(s.unit||'kg')||'kg',two=ex.weightBasis==='per-hand'&&ex.handCount===2;if(two&&ex.machineId&&s.unit!=='level'&&(ex.oneLever||s.side!=='single'))return `${fmt(w)}${u}씩 (총 ${fmt(w*2)}${u})`;return `${fmt(w)}${u}${ex.weightBasis==='per-hand'?'씩':''}`}
 export const setSideTag=s=>SIDE_TEXT[s?.side]?' · '+SIDE_TEXT[s.side]:'';
 export const setReps=(ex={},s={})=>(s.reps||0)*(ex.repBasis==='per-side'||((ex.weightBasis!=='per-hand'||ex.handCount!==2)&&ex.repBasis!=='per-side'&&(s.side==='single'||s.side==='alt'))?2:1);
-export function workoutTotals(w){let warm=0,volume=0,reps=0,sets=0,best1RM=0,cardioMinutes=0,distanceKm=0;const parts={};for(const ex of w.exercises||[]){if(ex.kind==='cardio'){cardioMinutes+=ex.durationMin||0;distanceKm+=ex.distanceKm||0;continue}for(const s of ex.sets||[]){if(s.completed===false)continue;const v=setVolume(ex,s);volume+=v;reps+=setReps(ex,s);/* 5.13.59 F-14: 세트 수는 어디서나 웜업 빼고(요약엔 '+웜업 n') */if(s.type==='웜업')warm++;else sets++;if(s.type!=='웜업')best1RM=Math.max(best1RM,estimate1RM(setWeightKg(s),s.reps||0));{const p=partOf(ex);parts[p]=(parts[p]||0)+v}}}return {volume:round(volume),reps,sets,warm,exercises:w.exercises?.length||0,best1RM,parts,cardioMinutes:round(cardioMinutes),distanceKm:round(distanceKm,2)}}
+export function workoutTotals(w){let warm=0,volume=0,reps=0,sets=0,best1RM=0,cardioMinutes=0,distanceKm=0;const parts={};for(const ex of w.exercises||[]){if(ex.kind==='cardio'){cardioMinutes+=ex.durationMin||0;distanceKm+=ex.distanceKm||0;continue}for(const s of ex.sets||[]){if(s.completed===false)continue;const v=setVolume(ex,s);volume+=v;reps+=setReps(ex,s);/* 5.13.59 F-14: 세트 수는 어디서나 웜업 빼고(요약엔 '+웜업 n') */if(s.type==='웜업')warm++;else sets++;if(s.type!=='웜업')best1RM=Math.max(best1RM,estimate1RM(setWeightKg(s,ex),s.reps||0));{const p=partOf(ex);parts[p]=(parts[p]||0)+v}}}return {volume:round(volume),reps,sets,warm,exercises:w.exercises?.length||0,best1RM,parts,cardioMinutes:round(cardioMinutes),distanceKm:round(distanceKm,2)}}
 export const emptyDB=()=>({schemaVersion:VERSION,body:[],meals:[],foods:[],workouts:[],routines:[],machines:[],customExercises:[],favorites:[],recipes:[],dayStates:{},checkins:{},settings:{calorieGoal:2200,carbsGoal:250,proteinGoal:150,fatGoal:67,barbellWeightKg:20,workoutTitles:[],gyms:[]}});
 export const LB_TO_KG=0.45359237;
 // 4.7.0 무게 표시: kg·lb, 그리고 'level' = 머신에 kg 없이 숫자(핀 번호·단계)만 적힌 경우. 단계는 kg로 바꿀 수 없어 볼륨·1RM에서 뺀다.
@@ -94,7 +94,11 @@ export const unitText=u=>u==='level'?'단계':['kg','lb'].includes(u)?u:'kg';/* 
 /* 5.13.55 운동 볼륨은 어디서나 같은 단위: 1,000kg 넘으면 소수 한 자리 톤(전수검사: t가 낯섦) */export const volTxt=v=>{const n=Number(v)||0;return n>=1000?`${(Math.round(n/100)/10).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1})}톤`:`${Math.round(n).toLocaleString('ko-KR')}kg`};
 /* 5.13.55 '을(를)'처럼 조사를 둘 다 쓰지 않게: 받침 있으면 a, 없으면 b(한글 아니면 b) */export const josa=(w,a,b)=>{const t=String(w??''),c=t.trim().slice(-1).charCodeAt(0);return t+(c>=0xac00&&c<=0xd7a3&&(c-0xac00)%28?a:b)};
 export const kg1=v=>v==null||v===''||!Number.isFinite(Number(v))?'—':(Math.round(Number(v)*10)/10).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1});
-export const setWeightKg=s=>{
+/* 5.21.5 대표님: 어시스트 풀업·딥스는 보조 무게가 클수록 쉬움 → 계산은 '몸무게 − 보조 무게'(실제로 든 무게). 몸무게 기록이 없으면 0(볼륨·최고 기록에서 빠짐). 저장된 기록은 그대로 */
+export const isAssisted=ex=>/어시스트|어시스티드|assist/i.test(`${ex?.name||''} ${ex?.exerciseId||''} ${ex?.machineId||''}`);
+let assistBodyKg=0;export const setAssistBody=kg=>{assistBodyKg=Number(kg)>0?Number(kg):0};
+export const setWeightKg=(s,ex)=>{const raw=rawWeightKg(s);return ex&&isAssisted(ex)?(assistBodyKg?Math.round(Math.max(0,assistBodyKg-raw)*100)/100:0):raw};
+const rawWeightKg=s=>{
  if((s?.unit||'kg')==='level')return Math.round((number(s?.levelKg)||0)*100)/100; // 4.7.0 숫자 단계는 저장할 때 환산한 kg
  const hasOriginal=number(s?.originalWeight)!==null&&['kg','lb'].includes(s?.originalUnit);
  return Math.round((number(hasOriginal?s.originalWeight:s?.weight)||0)*((hasOriginal?s.originalUnit:s?.unit)==='lb'?LB_TO_KG:1)*100)/100;

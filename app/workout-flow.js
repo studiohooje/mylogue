@@ -29,7 +29,7 @@ export function grassHTML(db, end){
  const start = addDays(monday(end), -77), cells = [], kind = new Map(), prBest = new Map(), prDays = new Set();
  for(const w of [...(db.workouts||[])].filter(w => !w.planned).sort((a, b) => String(a.date).localeCompare(String(b.date)))){
   if(w.rest){ if(w.date>=start && w.date<=end && !kind.has(w.date)) kind.set(w.date, 'rest'); continue; }
-  for(const e of w.exercises||[]){ if(e.kind==='cardio') continue; const k = e.exerciseId || e.name, best = Math.max(0, ...(e.sets||[]).filter(s => s.completed!==false).map(s => setWeightKg(s) || 0)); if(!best) continue; const prev = prBest.get(k); if(prev != null && best > prev && w.date>=start && w.date<=end) prDays.add(w.date); if(prev == null || best > prev) prBest.set(k, best); }
+  for(const e of w.exercises||[]){ if(e.kind==='cardio') continue; const k = e.exerciseId || e.name, best = Math.max(0, ...(e.sets||[]).filter(s => s.completed!==false).map(s => setWeightKg(s,e) || 0)); if(!best) continue; const prev = prBest.get(k); if(prev != null && best > prev && w.date>=start && w.date<=end) prDays.add(w.date); if(prev == null || best > prev) prBest.set(k, best); }
   if(w.date<start || w.date>end) continue;
   const k = isTimed(w) ? 'timed' : 'strength', cur = kind.get(w.date); kind.set(w.date, cur && cur !== 'rest' && cur !== k ? 'both' : k);
  }
@@ -55,14 +55,14 @@ export function liftGrowth(db, end){
  const from = addDays(end, -84), count = new Map();
  for(const w of real(db)) if(w.date>=from && w.date<=end) for(const e of w.exercises||[]) if(e.kind!=='cardio') count.set(e.name, (count.get(e.name)||0)+1);
  const name = [...count.entries()].sort((a, b) => b[1]-a[1])[0]?.[0]; if(!name) return null;
- const track = one => { const pts = []; for(const w of [...real(db)].sort((a, b) => a.date.localeCompare(b.date))){ if(w.date<from || w.date>end) continue; let best = 0; for(const e of w.exercises||[]) if(e.name===name) for(const s of e.sets||[]) if(s.completed!==false && oneSide(s)===one) best = Math.max(best, setWeightKg(s)); if(best>0) pts.push({date:w.date, w:best}); } return pts; };
+ const track = one => { const pts = []; for(const w of [...real(db)].sort((a, b) => a.date.localeCompare(b.date))){ if(w.date<from || w.date>end) continue; let best = 0; for(const e of w.exercises||[]) if(e.name===name) for(const s of e.sets||[]) if(s.completed!==false && oneSide(s)===one) best = Math.max(best, setWeightKg(s,e)); if(best>0) pts.push({date:w.date, w:best}); } return pts; };
  const both = track(false), single = both.length>1 ? [] : track(true), pts = both.length>1 ? both : single;
  return pts.length>1 ? {name: name + sideLabel(pts===single), pts} : null;
 }
 export function newRecords(db, end, days = 28){
  const from = addDays(end, -days), before = new Map(), out = [];
  for(const w of [...real(db)].sort((a, b) => a.date.localeCompare(b.date))){
-  for(const e of w.exercises||[]){ if(e.kind==='cardio') continue; for(const one of [false, true]){ let best = 0; for(const s of e.sets||[]) if(s.completed!==false && oneSide(s)===one) best = Math.max(best, setWeightKg(s)); if(!best) continue;
+  for(const e of w.exercises||[]){ if(e.kind==='cardio') continue; for(const one of [false, true]){ let best = 0; for(const s of e.sets||[]) if(s.completed!==false && oneSide(s)===one) best = Math.max(best, setWeightKg(s,e)); if(!best) continue;
    const nm = e.name + sideLabel(one), prev = before.get(nm); if(w.date>=from && w.date<=end && prev!=null && best>prev) out.push({name:nm, from:prev, to:best, date:w.date}); if(prev==null || best>prev) before.set(nm, best); } }
  }
  const last = new Map(); for(const r of out) last.set(r.name, {...(last.get(r.name)||{from:r.from}), name:r.name, to:r.to, date:r.date});
@@ -86,7 +86,7 @@ export function workoutFlowHTML(db, {end, metric = 'sets'}){
 export function liftTracks(db, end, days = 84){
  const from = addDays(end, -days), m = new Map();
  for(const w of [...real(db)].sort((a, b) => a.date.localeCompare(b.date))){ if(w.date<from || w.date>end) continue;
-  for(const e of w.exercises||[]){ if(e.kind==='cardio') continue; for(const one of [false, true]){ let best = 0; for(const s of e.sets||[]) if(s.completed!==false && oneSide(s)===one) best = Math.max(best, setWeightKg(s)); if(!best) continue;
+  for(const e of w.exercises||[]){ if(e.kind==='cardio') continue; for(const one of [false, true]){ let best = 0; for(const s of e.sets||[]) if(s.completed!==false && oneSide(s)===one) best = Math.max(best, setWeightKg(s,e)); if(!best) continue;
    const nm = e.name + sideLabel(one), a = m.get(nm) || []; const last = a.at(-1); if(last?.date===w.date) last.w = Math.max(last.w, best); else a.push({date:w.date, w:best}); m.set(nm, a); } } }
  return [...m].filter(([, a]) => a.length>1 && a.at(-1).w>a[0].w).map(([name, pts]) => ({name, pts})).sort((x, y) => y.pts.at(-1).date.localeCompare(x.pts.at(-1).date)).slice(0, 10);
 }
