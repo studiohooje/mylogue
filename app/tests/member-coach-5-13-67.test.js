@@ -119,6 +119,6 @@ test('5.16.1 끊긴 코치의 루틴·식단 제안은 보관함에 남는다', 
   assert.equal(withArchives(a1, [ended]), a1); // 같은 연동은 다시 넣지 않는다
   assert.equal(withArchives(a1, [{...ended, inviteCode: 'NEWC2345', routines: [{id: 'r2', title: '상체', items: []}]}]).length, 2); // 다시 연결했다 끊으면 따로
   const html = myCoachPageHTML([ended], {archive: a1});
-  assert.match(html, /보관함/); assert.match(html, /김코치 코치/); assert.match(html, /하체 루틴/); assert.match(html, /닭가슴살/);
-  assert.doesNotMatch(myCoachPageHTML([], {}), /보관함/);
+  assert.match(html, /김코치 코치/); assert.match(html, /하체 루틴/); assert.match(html, /닭가슴살/);
+  assert.match(myCoachPageHTML([], {}), /코치와 연결하기/); // 5.22.3 보관함 이름은 안쪽 메뉴(log-nav.js), 아무것도 없으면 소개 화면
 });

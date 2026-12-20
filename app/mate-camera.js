@@ -52,10 +52,23 @@ export async function capture(video, {at = new Date(), stamp = true, maxEdge = M
   const g = c.getContext('2d');
   g.drawImage(video, sx, sy, cw, ch, 0, 0, w, h);
   if(stamp) drawStamp(g, w, at);
+  return {blob: await toPhoto(c), at: at.getTime(), w, h};
+}
+async function toPhoto(c){
   const blob = await new Promise(res => c.toBlob(b => res(b), 'image/webp', QUALITY));
   const out = blob && blob.type === 'image/webp' ? blob : await new Promise(res => c.toBlob(b => res(b), 'image/jpeg', QUALITY));
   if(!out) throw Error('사진을 만들지 못했어요. 다시 찍어 주세요.');
-  return {blob: out, at: at.getTime(), w, h};
+  return out;
+}
+// 5.22.3 가운데 카메라로 찍은 사진을 메이트 사진으로(같은 크기·같은 시각 도장)
+export async function stampFile(file, at){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error('사진을 읽지 못했어요.')); i.src = url; });
+    const k = Math.min(1, MAX_EDGE / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height); drawStamp(g, c.width, new Date(at));
+    return {blob: await toPhoto(c), at, w: c.width, h: c.height};
+  } finally { URL.revokeObjectURL(url); }
 }
 // 5.0.4 대표님: 왼쪽 위 도장을 마이로그 스타일로. 반투명 유리 알약 + 헤일로 링(마이로그 그라데이션) + 큰 시각 + 날짜 · mylogue.
 // 미리보기(.mate-stamp)와 저장되는 사진이 같은 모양이 되도록 stampParts를 함께 쓴다.

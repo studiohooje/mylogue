@@ -5,6 +5,7 @@ import {atOf} from './day-reset.js';
 import {cleanMeal, cleanWorkout, isFuture, MASS, MEAL_UNITS, unitFactor, setWeightKg, setVolume} from './domain.js';
 import {mealGroups} from './timeline-view.js';
 import {foodIssue} from './food-check.js';
+import {portionOf} from './portion-dict.js';
 
 const h = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (n, d=0) => Number(n||0).toLocaleString('ko-KR', {maximumFractionDigits:d});
@@ -14,7 +15,7 @@ const hhmm = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) 
 const SLOTS = ['아침','점심','저녁','간식','보충제','식사'];
 // 4.2.1 단위 바로잡기(예: 1 mL로 잘못 저장된 '1회'). 단위만 바꾸고 영양값은 그대로다.
 export const UNITS = MEAL_UNITS;
-const NUT = ['calories','carbs','protein','fat'];
+const NUT = ['calories','carbs','protein','fat'], MICRO = ['sugar','fiber','satFat','sodium'];
 
 // 2026-11-27 대표님(목업 승인): 날짜는 체중 창과 같은 ‹ 날짜 › 한 줄(오늘까지만), 시각은 지금·−30분·−1시간
 const WD = '일월화수목금토', ymdL = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -24,7 +25,7 @@ export function quickMealState(db, date, key){
  const g = mealGroups((db.meals||[]).filter(m => m.date===date)).find(x => x.key===key);
  if(!g) return null;
  const first = g.items[0];
- return {key, date, newDate:date, slot:first.slot||'식사', name:(db.settings?.mealNames||{})[key]||'', time:hhmm(g.at), origTime:hhmm(g.at), rows:g.items.map(m => ({id:m.id, name:m.name, unit:m.servingUnit||'회', origUnit:m.servingUnit||'회', alt:altUnits(db, m), qty:m.servingQty, base:{qty:m.servingQty, ...Object.fromEntries(NUT.map(k=>[k, m[k]]))}, removed:false}))};
+ return {key, date, newDate:date, slot:first.slot||'식사', name:(db.settings?.mealNames||{})[key]||'', time:hhmm(g.at), origTime:hhmm(g.at), rows:g.items.map(m => ({id:m.id, name:m.name, unit:m.servingUnit||'회', origUnit:m.servingUnit||'회', alt:altUnits(db, m), qty:m.servingQty, base:{qty:m.servingQty, ...Object.fromEntries(NUT.map(k=>[k, m[k]])), ...Object.fromEntries(MICRO.filter(k=>m[k]!=null).map(k=>[k, m[k]]))}, removed:false}))};
 }
 export const stepFor = unit => MASS.has(unit) ? 10 : 0.5;
 // 4.26.0 대표님 지시: 식사 수정의 단위 칸에는 '그 음식에 실제로 맞는 단위'만. 무게를 알 때만 g ↔ 팩처럼 바꾸고 양도 함께 환산한다.
@@ -32,21 +33,35 @@ export const stepFor = unit => MASS.has(unit) ? 10 : 0.5;
 export function altUnits(db, m){
  const u = m.servingUnit||'회', g = Number(m.unitGrams) > 0 ? Number(m.unitGrams) : null;
  if(!MASS.has(u)) return g ? [{unit:'g', grams:g, from:u}] : [];
- const f = (db.foods||[]).find(x => x.name===m.name && !MASS.has(x.servingUnit||'회') && Number(x.unitGrams) > 0);
+ const hit = x => x.name===m.name && !MASS.has(x.servingUnit||'회') && Number(x.unitGrams) > 0, f = (db.foods||[]).find(hit) || (db.meals||[]).findLast(hit);/* 5.22.3 한 번 알려 준 '1팩 = 몇 g'은 지난 기록에서 다시 쓴다 */
  return f ? [{unit:f.servingUnit, grams:Number(f.unitGrams), to:true}] : [];
 }
 export const unitChoices = row => [...new Set([row.origUnit, ...(row.alt||[]).map(a => a.unit), ...(row.alt||[]).filter(a => a.from).map(a => a.from)])];
 // 단위 사이 양 환산(무게를 아는 경우). 못 바꾸면 null.
-export function convertQty(row, qty, from, to){
+const tidy = (v, d) => v >= 1 ? Math.round(v*10**d)/10**d : Number(v.toPrecision(3)); // 작은 양이 0으로 반올림되지 않게
+export function convertQty(row, qty, from, to, raw = false){
  if(from === to) return Number(qty);
- const a = (row.alt||[])[0]; if(!a) return null;
- const grams = a.grams, unitName = a.to ? a.unit : a.from;
- if(MASS.has(from) && to === unitName) return Math.round(Number(qty)/grams*100)/100;
- if(from === unitName && MASS.has(to)) return Math.round(Number(qty)*grams*10)/10;
+ if(MASS.has(from) && MASS.has(to)) return Number(qty);
+ for(const a of row.alt||[]){
+  const grams = Number(a.grams), unitName = a.to ? a.unit : a.from, base = x => a.base ? x===a.base : MASS.has(x); if(!(grams>0)) continue;
+  if(base(from) && to === unitName) return raw ? Number(qty)/grams : tidy(Number(qty)/grams, 2);
+  if(from === unitName && base(to)) return raw ? Number(qty)*grams : tidy(Number(qty)*grams, 1);
+ }
  return null;
 }
+// 5.22.3 대표님: 양 고치기에서 단위도 고른다. 무게를 모르는 단위면 '1팩은 몇 g'을 묻는다(사전에 흔한 무게가 있으면 미리 채움, 고칠 수 있음)
+// alt.asked = 이 창에서 물어본 환산. base = g이 아닌 원래 단위를 기준으로 물은 것(1팩 = 6개)
+export const askedOf = row => row.unit===row.origUnit ? null : (row.alt||[]).find(a => a.asked && (a.to ? a.unit===row.unit : MASS.has(row.unit))) || null;
+export function pickUnit(row, u){
+ const o = row.origUnit, oq = row.oq ?? convertQty(row, row.qty, row.unit, o) ?? row.base.qty;
+ if(u!==o && convertQty(row, 1, o, u)==null && !(row.alt||[]).some(a => a.asked && (a.to ? a.unit===u : MASS.has(u)))){
+  const g = n => portionOf(row.name, n)?.grams || '';
+  row.alt = [...(row.alt||[]), MASS.has(u) ? {unit:u, grams:g(o), from:o, asked:true} : MASS.has(o) ? {unit:u, grams:g(u), to:true, asked:true} : {unit:u, grams:'', to:true, base:o, asked:true}];
+ }
+ row.unit = u; row.oq = oq; row.qty = convertQty(row, oq, o, u) ?? '';
+}
 // 4.4.1 점검 D-2: 단위를 바꾸면 같은 양을 다른 단위로 적은 것으로 보고 영양값은 그대로 둔다(양 비율은 같은 단위일 때만).
-export function rowTotals(row){ const unitChanged = row.origUnit && row.unit && row.unit!==row.origUnit, conv = unitChanged ? convertQty(row, row.base.qty, row.origUnit, row.unit) : null; const f = unitChanged ? (conv>0 ? Number(row.qty)/conv : 1) : row.base.qty>0 ? Number(row.qty)/row.base.qty : 0; return Object.fromEntries(NUT.map(k => [k, row.base[k]==null ? null : r1(row.base[k]*f)])); }
+export function rowTotals(row){ const unitChanged = row.origUnit && row.unit && row.unit!==row.origUnit, conv = unitChanged ? convertQty(row, row.base.qty, row.origUnit, row.unit, true) : null; const f = unitChanged ? (!(conv>0) || Number(row.qty)===convertQty(row, row.base.qty, row.origUnit, row.unit) ? 1 : Number(row.qty)/conv) : row.base.qty>0 ? Number(row.qty)/row.base.qty : 0; return Object.fromEntries([...NUT, ...MICRO.filter(k => row.base[k]!=null)].map(k => [k, row.base[k]==null ? null : r1(row.base[k]*f)])); }
 export function readQuickMeal(st, root){
  if(!root) return st;
  const v = id => root.querySelector('#'+id)?.value;
@@ -64,6 +79,13 @@ export function quickMealHTML(st){
 <p class="qe-total">이 식사 <b>${fmt(tot.calories)}kcal</b> · 탄${fmt(tot.carbs)}g 단${fmt(tot.protein)}g 지${fmt(tot.fat)}g<i class="i-tip" tabindex="0" title="양을 바꾸면 칼로리·탄단지도 같은 비율로 바뀌어요. 단위는 무게를 아는 음식만 바꿀 수 있어요. 음식 이름이나 영양값 자체는 '영양값 고치기'에서 고쳐요.">ⓘ</i></p>
 <div class="actions qe-actions"><button type="button" class="button qm-save-btn" id="qm-save">저장</button><button type="button" class="button secondary" id="qm-add">음식 추가</button><button type="button" class="text-button qe-del" id="qm-delete-all">이 식사 지우기</button></div></div>`;
 }
+// 5.22.3 대표님: 기록한 음식은 대부분 양만 고친다 → 양만 묻는 창이 먼저, 영양값은 그 안에서
+export const qtyLine = r => { const t = rowTotals(r); return `${fmt(t.calories)}kcal · 탄 ${fmt(t.carbs,1)}g · 단 ${fmt(t.protein,1)}g · 지 ${fmt(t.fat,1)}g`; };
+export function mealQtyHTML(r, {grams = [100,200,210,250,300], usual = []} = {}){
+ const u = r.unit, st = stepFor(u), list = [...new Set([...(MASS.has(u) ? grams : [0.5,1,1.5,2,3]), ...(u===r.origUnit ? [...usual, Number(r.base.qty)] : [])])].sort((a, b) => a-b);
+ const ask = askedOf(r), units = [...new Set([...unitChoices(r), ...MEAL_UNITS])], one = ask && (ask.to ? ask.unit : ask.from);
+ return `<div class="quick-overlay mq"><h3>${h(r.name)}</h3><div class="chip-row" role="group" aria-label="양 단위">${units.map(x => `<button type="button" class="chip ${x===u?'active':''}" data-mq-unit="${h(x)}" aria-pressed="${x===u}">${h(x)}</button>`).join('')}</div>${ask ? `<label class="mq-per"><span>1${h(one)}</span><span aria-hidden="true">=</span><input id="mq-per" type="number" inputmode="decimal" min="0.01" step="any" value="${h(ask.grams)}" aria-label="1${h(one)}의 양"><span>${h(ask.to ? ask.base||r.origUnit : u)}</span></label>` : ''}<div class="chip-row">${list.map(q => `<button type="button" class="chip ${q===Number(r.qty)?'active':''}" data-mq-set="${q}">${fmt(q,2)}${h(u)}</button>`).join('')}</div><div class="qs-steppers q-qty-box"><div class="qs-field"><span class="qs-label">먹은 양 · ${h(u)}</span><div class="qs-row"><button type="button" class="qs-btn" data-mq-step="-${st}" aria-label="줄이기">−</button><input id="mq-qty" type="number" inputmode="decimal" min="0.01" step="any" value="${h(r.qty)}" aria-label="먹은 양"><button type="button" class="qs-btn" data-mq-step="${st}" aria-label="늘리기">+</button></div></div></div><p class="quick-food-macro" id="mq-macro" aria-live="polite">${qtyLine(r)}</p><button type="button" class="text-button q-food-fix" data-meal-full="${h(r.id)}">이름·영양값 고치기</button><button type="button" class="button" id="mq-save">저장</button></div>`;
+}
 export function applyQuickMeal(db, st){
  const ids = new Set(st.rows.map(r => r.id)), byId = new Map((db.meals||[]).map(m => [m.id, m]));
  if(!/^\d{2}:\d{2}$/.test(st.time)) throw Error('먹은 시각을 확인해 주세요.');
@@ -71,16 +93,17 @@ export function applyQuickMeal(db, st){
  // 4.4.3 끼니 칸을 없앴다(화면은 식사N + 시각). 묶음 번호 없는 예전 기록은 고친 이 식사에만 번호를 붙여 한 식사로 유지한다.
  const gid = String(st.key||'').startsWith('legacy:') ? `g-${st.date}-${String(st.key).slice(7)}-${Date.now().toString(36)}` : '';
  /* 2026-12-18 대표님: 한 끼는 통째로 — 예정 음식이 하나라도 있으면 이 끼니 전체가 예정(먹었어요로 함께 확정) */const groupPlanned = st.rows.some(r => byId.get(r.id)?.planned === true);
- const kept = st.rows.filter(r => !r.removed).map(r => { const m = byId.get(r.id); if(!m) return null; const t = rowTotals(r); return cleanMeal({...m, planned:groupPlanned||isFuture(at), date:st.newDate, slot:m.slot||'식사', mealGroupId:m.mealGroupId||gid, loggedAt:at.toISOString(), servingQty:r.qty, servingUnit:r.unit||m.servingUnit, ...(r.unit && !MASS.has(r.unit) && r.unit!==r.origUnit ? (a => a ? {unitGrams:a.grams} : {})((r.alt||[]).find(x => x.unit===r.unit)) : {}), ...t, updatedAt:new Date().toISOString()}); }).filter(Boolean);
+ const kept = st.rows.filter(r => !r.removed).map(r => { const m = byId.get(r.id); if(!m) return null; const t = rowTotals(r); return cleanMeal({...m, ...(st.only ? {} : {planned:groupPlanned||isFuture(at), date:st.newDate, slot:m.slot||'식사', mealGroupId:m.mealGroupId||gid, loggedAt:at.toISOString()}), servingQty:r.qty, servingUnit:r.unit||m.servingUnit, ...(r.unit && !MASS.has(r.unit) && r.unit!==r.origUnit ? (a => a ? {unitGrams:a.base ? a.grams*Number(m.unitGrams||0) : a.grams} : {})((r.alt||[]).find(x => x.to && x.unit===r.unit)) : {}), ...t, updatedAt:new Date().toISOString()}); }).filter(Boolean);
  // 단위를 바로잡았으면 같은 이름·옛 단위의 저장된 음식도 함께 바로잡는다(다음에 또 잘못 나오지 않게)
  // 4.4.1 점검 D-2: 값도 새 단위 기준(1단위당·100당)으로 바꿔 넣는다. 같은 이름·새 단위가 이미 있으면 하나로.
- const fixes = st.rows.filter(r => !r.removed && r.unit && byId.get(r.id) && (byId.get(r.id).servingUnit||'회')!==r.unit && convertQty(r, 1, r.origUnit, r.unit)==null).map(r => { const t = rowTotals(r), fac = unitFactor(r.qty, r.unit) || 1; return {name:byId.get(r.id).name, from:byId.get(r.id).servingUnit||'회', to:r.unit, replace:Number(r.qty)===Number(byId.get(r.id).servingQty||1), per:Object.fromEntries(NUT.map(k => [k, t[k]==null ? null : Math.round(t[k]/fac*10)/10]))}; }).filter(z => NUT.some(k => z.per[k]!=null)); /* 4.27.0 DAT-01: 영양값이 모두 빈 기록으로는 내 음식을 덮어쓰지 않는다(그러면 저장이 잠겼다) */
+ const fixes = st.rows.filter(r => !r.removed && r.unit && byId.get(r.id) && (byId.get(r.id).servingUnit||'회')!==r.unit && convertQty(r, 1, r.origUnit, r.unit)==null).map(r => { const t = rowTotals(r), fac = unitFactor(r.qty, r.unit) || 1; return {name:byId.get(r.id).name, from:byId.get(r.id).servingUnit||'회', to:r.unit, replace:Number(r.qty)===Number(byId.get(r.id).servingQty||1), per:Object.fromEntries(Object.keys(t).map(k => [k, t[k]==null ? null : Math.round(t[k]/fac*10)/10]))}; }).filter(z => NUT.some(k => z.per[k]!=null)); /* 4.27.0 DAT-01: 영양값이 모두 빈 기록으로는 내 음식을 덮어쓰지 않는다(그러면 저장이 잠겼다) */
  let foods = db.foods;
  // 4.11.0 점검 R-6: 양은 그대로 두고 단위만 바꿨으면 '잘못 적은 단위 바로잡기'로 보고 저장된 음식을 고친다.
  // 양까지 함께 바꿨으면 뜻이 애매하므로 원래 음식은 그대로 두고 새 단위 음식만 없을 때 하나 더 만든다.
  if(fixes.length){ const now = new Date().toISOString(), fixR = fixes.filter(z => z.replace), fixA = fixes.filter(z => !z.replace);
   foods = (db.foods||[]).filter(f => !fixR.some(z => z.name===f.name && z.to===(f.servingUnit||'회'))).map(f => { const x = fixR.find(z => z.name===f.name && z.from===(f.servingUnit||'회')); if(!x) return f; const {unitGrams, ...rest} = f; return {...rest, servingUnit:x.to, ...x.per, updatedAt:now}; });
   for(const x of fixA){ const src = foods.find(f => f.name===x.name && (f.servingUnit||'회')===x.from); if(!src || foods.some(f => f.name===x.name && (f.servingUnit||'회')===x.to)) continue; const {unitGrams, id, ...rest} = src; foods = [...foods, {...rest, id:`f-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,6)}`, servingQty:1, servingUnit:x.to, ...x.per, createdAt:now, updatedAt:now}]; } }
+ if(st.only) return {...db, foods, meals:(db.meals||[]).map(m => kept.find(k => k.id===m.id) || m)}; // 양 고치기: 이 음식만, 같은 끼니의 시각·예정·묶음은 그대로
  const finalKey = kept[0]?.mealGroupId || st.key, names = {...(db.settings?.mealNames||{})}; delete names[st.key]; if(st.name && finalKey) names[finalKey] = st.name; else delete names[finalKey];
  return {...db, foods, meals:[...(db.meals||[]).filter(m => !ids.has(m.id)), ...kept], settings:{...db.settings, mealNames:names}};
 }

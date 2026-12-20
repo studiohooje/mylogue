@@ -4,7 +4,8 @@ import {cameraSupported} from './snap-camera.js';
 // 등록한 음식은 그 사용자의 '내 음식'에만 저장된다(공용 DB·다른 사람에게 가지 않음).
 // 저장 규칙(기존과 같음): g·ml 음식은 100g(100ml)당 값, 그 밖의 단위는 1단위당 값 + 1단위 무게(unitGrams, 선택).
 // 이 파일은 app.js를 import하지 않는다.
-import {MASS} from './domain.js';
+import {MASS, cleanFoodPreset} from './domain.js';
+import {countUnitFor} from './portion-dict.js';
 
 export const REG_UNITS = ['외식', '팩', '개', '봉', '그릇', '인분', '컵', '조각', 'g', 'ml'];
 // 2026-11-29 대표님: 외식은 한 끼를 통째로(샤브올데이 1회) 적는다. 그 식사에만 남고 '내 음식'·추천에는 안 들어간다.
@@ -135,11 +136,13 @@ const basisText = reg => (basisOptions(reg).find(([k]) => k === reg.basis) || ba
 export function regHTML(reg, {similar = [], dbReady = true} = {}){
  const u = reg.unit, mass = massU(u), steps = ['이름·단위', '영양값', '먹은 양'];
  const head = `<div class="quick-overlay-head"><h3>새 음식 등록</h3><button type="button" class="close" data-reg-close aria-label="새 음식 등록 닫기">×</button></div>${u === OUT ? '' : `<ol class="reg-steps">${steps.map((s, i) => `<li class="${reg.step === i + 1 ? 'on' : reg.step > i + 1 ? 'done' : ''}">${i + 1}. ${s}</li>`).join('')}</ol>`}${reg.err ? `<p class="reg-err" role="alert">${esc(reg.err)}</p>` : ''}`;
+ const keepBox = `<label class="keep-one"><input type="checkbox" data-reg-keep ${reg.keep ? 'checked' : ''}><span>앞으로도 쓸게요 · 내 음식에 저장</span></label>`;
  let body = '';
  if (u === OUT) {
   body = `<label class="field">가게 이름<input id="reg-name" value="${esc(reg.name)}" placeholder="예: 샤브올데이" autocomplete="off"></label>
 <p class="reg-q">어떻게 먹었나요?</p><div class="chip-row" role="group" aria-label="단위">${REG_UNITS.map(x => `<button type="button" class="chip ${x === u ? 'active' : ''}" data-reg-unit="${esc(x)}">${esc(x)}</button>`).join('')}</div>
 <div class="form-grid reg-vals">${REG_NUTS.map(([k, l, un]) => `<label class="field">${l} · ${un}<input id="reg-v-${k}" type="number" inputmode="decimal" min="0" step="any" value="${reg.vals[k] == null ? '' : esc(reg.vals[k])}"></label>`).join('')}</div>
+${keepBox}
 <button type="button" class="button" data-reg-done>1회 담기</button>`;
  } else if (reg.step === 1) {
   body = `<label class="field">음식 이름<input id="reg-name" value="${esc(reg.name)}" placeholder="예: 우리집 수제 그래놀라" autocomplete="off"></label>
@@ -165,9 +168,32 @@ ${basis}${reg.source === 'similar' && reg.from ? `<p class="reg-from">추정 · 
 <p class="reg-q">얼마나 먹었나요?</p><div class="chip-row">${opts.map(q => `<button type="button" class="chip ${Number(reg.qty) === q ? 'active' : ''}" data-reg-qty="${q}">${q === 0.5 && !mass ? '반' : q}${esc(u)}</button>`).join('')}</div>
 <label class="field">직접 입력 · ${esc(u)}<input id="reg-qty" type="number" inputmode="decimal" min="0.01" step="any" value="${esc(reg.qty)}"></label>
 <p class="quick-food-macro">${eaten[0] == null ? '칼로리 모름' : `${fmt(eaten[0])} kcal`} · 탄 ${eaten[1] ?? '—'}g · 단 ${eaten[2] ?? '—'}g · 지 ${eaten[3] ?? '—'}g</p>
-<p class="hint">'내 음식'에 저장돼서 다음부터는 검색에 바로 나와요. 다른 사람에게는 보이지 않아요.</p>
+${keepBox}
 <div class="reg-actions"><button type="button" class="button secondary" data-reg-back>이전</button><button type="button" class="button" data-reg-done>이 식사에 담기</button></div>`;
  }
  return `<div class="quick-overlay reg-overlay" role="dialog" aria-label="새 음식 등록">${head}${body}</div>`;
 }
 export {basisText};
+
+// ── 내 음식 고치기 ── 2026-12-20 대표님: 등록한 뒤에도 이름·칼로리·탄단지·나트륨 같은 상세값을 고칠 수 있게.
+// 값은 저장 규칙 그대로(g·ml은 100당, 그 밖은 1단위당). 지난 식사 기록의 숫자는 그때 값으로 남는다.
+const keyOf = x => `${String(x.name || '').trim().toLocaleLowerCase('ko')}|${String(x.servingUnit || '회').toLocaleLowerCase('ko')}`;
+export const baseLabel = x => massU(x.servingUnit) ? `100${x.servingUnit}` : `1${x.servingUnit || '회'}`;
+export function foodEditHTML(x){
+ const field = ([k, l, un]) => `<label class="field">${l} · ${un}<input name="${k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(x[k])}"></label>`, u = x.servingUnit || '회';
+ return `<form id="food-edit-form" class="gap"><label class="field">음식 이름<input name="name" required value="${esc(x.name)}" autocomplete="off"></label>
+${massU(u) ? '' : `<label class="field">1${esc(u)} 무게 · g<input name="unitGrams" type="number" inputmode="decimal" min="0" step="any" value="${esc(x.unitGrams)}"></label>`}
+<p class="reg-q">${esc(baseLabel(x))}당 기본 정보</p><div class="form-grid reg-vals">${REG_NUTS.map(field).join('')}</div>
+<p class="reg-q">${esc(baseLabel(x))}당 상세 정보</p><div class="form-grid reg-vals">${REG_MICRO.map(field).join('')}</div>
+<p class="hint">모르는 칸은 비워 두세요. 지난 식사 기록의 숫자는 그대로 남아요.</p>
+<button class="button">저장</button></form>`;
+}
+export function editFood(foods = [], item, d){
+ const mine = foods.find(x => x.id === item.id), vals = Object.fromEntries(KEYS.map(k => [k, num(d[k])])), changed = KEYS.some(k => (vals[k] ?? null) !== (item[k] ?? null));
+ for (const k of KEYS) if (String(d[k] ?? '').trim() !== '' && vals[k] == null) throw Error('영양값은 0 이상의 숫자로 적어 주세요.');
+ const saved = cleanFoodPreset({id: mine?.id, name: d.name, servingUnit: item.servingUnit || '회', unitGrams: d.unitGrams, source: changed ? 'manual' : item.source, ...(changed ? {} : {aiEstimate: item.aiEstimate, aiEvidence: item.aiEvidence}), ...vals});
+ if (foods.some(x => x.id !== mine?.id && keyOf(x) === keyOf(saved))) throw Error(`'${saved.name}'은(는) 내 음식에 이미 있어요. 다른 이름으로 적어 주세요.`);
+ return {saved, foods: mine ? foods.map(x => x.id === mine.id ? saved : x) : [...foods, saved]};
+}
+// 고르는 중인 음식 → 고칠 대상: 내 음식에 있으면 그것(개수로 저장한 음식을 g으로 보는 중이어도 원래 것), 없으면 그 값으로 새로
+export const ownFood = (foods = [], row) => foods.find(x => keyOf(x) === keyOf(row)) || foods.find(x => x.name === row.name && countUnitFor(x.name)?.unit === x.servingUnit) || {...row, id: ''};

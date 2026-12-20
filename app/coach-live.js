@@ -38,7 +38,7 @@ export function startCoachLive(ctx){
 export function coachBandHTML(){
   const c = coachLive(); if(!c) return '';
   const nm = (c.names || []).join(', ') || '회원';
-  return `<div class="cl-band" role="status"><span class="cl-av" style="background:#8ce4e0" aria-hidden="true">${esc(nm[0])}</span><div class="cl-band-t"><b>${esc(nm)} 님 수업 중${c.ptLine ? ` · ${esc(c.ptLine)}` : ''}</b>${c.plan?.length ? `<small>계획 ${c.plan.length}종목: ${esc(c.plan.slice(0, 4).map(x => x.name).join(' → '))}${c.plan.length > 4 ? ' …' : ''}</small>` : c.lastLine ? `<small>${esc(c.lastLine)}</small>` : '<small>세트마다 적고, 끝나면 회원에게 보내요</small>'}</div><button type="button" class="text-button cl-band-x" data-cl-stop aria-label="코치 수업 끄기">끄기</button></div>`;
+  return `<div class="cl-band" role="status"><span class="cl-av" style="background:var(--t-a)" aria-hidden="true">${esc(nm[0])}</span><div class="cl-band-t"><b>${esc(nm)} 님 수업 중${c.ptLine ? ` · ${esc(c.ptLine)}` : ''}</b>${c.plan?.length ? `<small>계획 ${c.plan.length}종목: ${esc(c.plan.slice(0, 4).map(x => x.name).join(' → '))}${c.plan.length > 4 ? ' …' : ''}</small>` : c.lastLine ? `<small>${esc(c.lastLine)}</small>` : '<small>세트마다 적고, 끝나면 회원에게 보내요</small>'}</div><button type="button" class="text-button cl-band-x" data-cl-stop aria-label="코치 수업 끄기">끄기</button></div>`;
 }
 
 export function coachSummaryHTML(){

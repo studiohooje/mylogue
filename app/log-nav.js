@@ -1,0 +1,55 @@
+// 5.22.3 대표님(목업 nav5-2026-12-20 확정): 하단 메뉴 5칸 — 마이로그 · 코치로그 · 카메라 · 메이트로그 · 다이얼로그.
+// 로그마다 안쪽 메뉴(탭)·색·로고가 따로 있다. 화면 상태는 모르고 그림만 그린다.
+// 이 파일은 app.js를 import하지 않는다.
+import {brandIcon} from './brand-icons.js';
+
+const svg = d => `<svg class="mlg-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+export const CAM = '<svg class="mlg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
+const ICON = {
+  my: on => brandIcon('home', '', on),
+  coach: () => svg('<rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9.5 3.5h5v3h-5zM9 13.5l2.2 2.2 4-4.4"/>'),
+  mate: on => brandIcon('mate', '', on),
+  dial: () => svg('<circle cx="12" cy="12" r="8.6"/><path d="M7 8.2l.9.8M12 5.6v1.2M9.2 14.8c1.6 1.7 4 1.7 5.6 0"/><path d="M12.2 10.6l2.6-3.3" stroke-width="2"/><circle cx="8.8" cy="12" r=".7" fill="currentColor"/><circle cx="15.2" cy="12" r=".7" fill="currentColor"/>'),
+};
+export const LOGS = {
+  my: {name: '마이로그', en: 'mylogue', bar: '#101625'},
+  coach: {name: '코치로그', en: 'coachlogue', bar: '#15111a'},
+  mate: {name: '메이트로그', en: 'matelogue', bar: '#14111f'},
+  dial: {name: '다이얼로그', en: 'dialogue', bar: '#14141c'},
+};
+export const logOf = (page, coachOn = false) => coachOn || page === 'my-coach' ? 'coach' : page === 'mate' ? 'mate' : page === 'dialog' ? 'dial' : 'my';
+
+// slots: {로그: 버튼 속성}. 누르면 어디로 갈지는 부르는 쪽(app.js)이 정한다.
+export function navHTML({cur = 'my', slots = {}, mates = 0, liveHTML = ''} = {}) {
+  const slot = k => `<button type="button" ${slots[k] || ''} data-log="${k}" class="nv6-b lg-${k} ${cur === k ? 'active' : ''}" ${cur === k ? 'aria-current="page"' : ''}><b>${ICON[k](cur === k)}${k === 'mate' && mates ? `<i class="nv-badge" aria-label="안 읽은 방 ${mates}개">${mates}</i>` : ''}</b>${LOGS[k].name}</button>`;
+  return `<nav class="nav nav6 nav7 nav5" aria-label="하단 메뉴">${liveHTML}<div class="nav-inner">${slot('my')}${slot('coach')}<button type="button" class="nv6-b nv-cam" data-cam-open aria-label="사진 찍기"><b>${CAM}</b>카메라</button>${slot('mate')}${slot('dial')}</div></nav>`;
+}
+
+const MY = [['home', '오늘'], ['food', '식단', 'meal'], ['workout', '운동', 'workout'], ['body', '수치', 'body'], ['calendar', '일정'], ['analysis', '분석']];
+const MEMBER = [['cls', '오늘'], ['rt', '받은 운동'], ['meal', '받은 식단'], ['led', '출결']];
+// 고른 메뉴에만 붙는 그림
+const SUN = svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>');
+const ONE = svg('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/>');
+const TICKET = svg('<path d="M4 7h16v3.5a1.5 1.5 0 0 0 0 3V17H4v-3.5a1.5 1.5 0 0 0 0-3z"/><path d="M14 7v10" stroke-dasharray="2 2.4"/>');
+const TAB_ICON = {오늘: SUN, 식단: brandIcon('food'), 운동: brandIcon('workout'), 수치: brandIcon('body'), 일정: brandIcon('calendar'), 분석: brandIcon('graph'), 회원: brandIcon('mate'), '받은 운동': brandIcon('workout'), '받은 식단': brandIcon('food'), 출결: TICKET, 보관함: TICKET, 회원이라면: ONE, 코치라면: ICON.coach()};
+// 로그 안 메뉴. 그 로그의 본 화면이 아니면(설정·검토함 등) 그리지 않는다.
+export function tabsHTML({page, tracks = [], coachTabs = null, member = null, intro = ''} = {}) {
+  let rows = [];
+  if (intro) rows = [['member', '회원이라면'], ['coach', '코치라면']].map(([k, l]) => [`data-coach-intro="${k}"`, l, intro === k]);
+  else if (member) rows = [...MEMBER, ...(member.archive ? [['arc', '보관함']] : [])].map(([k, l]) => [`data-mc-tab="${k}"`, l, member.tab === k, member.news?.[k]]);
+  else if (coachTabs) rows = coachTabs.map(([p, l]) => [`data-page="${p}"`, l, page === p]);
+  else rows = MY.filter(([, , t]) => !t || tracks.includes(t)).map(([p, l]) => [`data-page="${p}"`, l, page === p]);
+  if (!rows.some(r => r[2])) return '';
+  return `<nav class="log-tabs" aria-label="안쪽 메뉴">${rows.map(([a, l, on, n]) => `<button type="button" ${a} class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${on ? TAB_ICON[l] || '' : ''}${l}${n ? `<i class="lt-n" aria-label="새로 온 것 ${n}개">${n}</i>` : ''}</button>`).join('')}</nav>`;
+}
+
+// 로고: 바깥 고리 + 안쪽 심볼(마이로그는 오늘 기록 고리가 움직이는 예전 로고 그대로)
+const ART = {
+  coach: {g: ['#ffc46b', '#ff7a59', '#f0508a'], b: ['#42231f', '#1a1118'], s: '<path d="M186 322l50 52 92-104" fill="none" stroke="#fff1e8" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>'},
+  mate: {g: ['#f3c6ef', '#b8aaf2', '#8c7bf5'], b: ['#34285a', '#171327'], s: '<circle cx="214" cy="330" r="52" fill="none" stroke="#f3c6ef" stroke-width="30"/><circle cx="298" cy="330" r="52" fill="none" stroke="#b8aaf2" stroke-width="30"/>'},
+  dial: {g: ['#fff3b8', '#ffd84d', '#ffb13d'], b: ['#2f2f40', '#14141c'], s: '<path d="M256 292l62-74" stroke="#ff9d72" stroke-width="30" stroke-linecap="round"/><circle cx="256" cy="292" r="26" fill="#ff9d72"/><path d="M190 356q66 62 132 0" fill="none" stroke="#ffd84d" stroke-width="30" stroke-linecap="round"/>'},
+};
+export function markHTML(k) {
+  const l = ART[k]; if (!l) return '';
+  return `<span class="lgm" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="lg-${k}" x1="0" x2="1">${l.g.map((c, i) => `<stop offset="${i / 2}" stop-color="${c}"/>`).join('')}</linearGradient></defs><circle cx="24" cy="24" r="21" fill="none" stroke="url(#lg-${k})" stroke-width="3"/></svg><svg viewBox="0 0 512 512"><defs><radialGradient id="lb-${k}" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="${l.b[0]}"/><stop offset="1" stop-color="${l.b[1]}"/></radialGradient></defs><rect width="512" height="512" rx="112" fill="url(#lb-${k})"/><path d="M100 300A156 156 0 0 1 412 300" fill="none" stroke="url(#lg-${k})" stroke-width="34" stroke-linecap="round"/>${l.s}</svg></span>`;
+}

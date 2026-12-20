@@ -4,6 +4,8 @@
 // - 앞의 대화를 함께 보내 "콜라는 제로였어"처럼 이어서 고칠 수 있다(AI 서버 converse).
 // - 사진은 'AI가 읽어 주기'와 '사진만 남기고 직접 입력' 중에서 고른다.
 // 이 파일은 app.js를 import하지 않는다. 저장·검토함 넣기는 app이 넘겨준 함수로 한다.
+import {keepRowHTML} from './ai-inbox.js';
+import {CAM} from './log-nav.js';
 import {cameraSupported} from './snap-camera.js';
 import {parsePaste} from './ai-paste.js';
 import {MASS} from './domain.js';
@@ -135,25 +137,37 @@ function cardActions(d, mi, ci) {
  if (d.status === 'replaced') return '<div class="chat-done">아래 기록으로 바꿨어요</div>';
  if (d.status === 'saved') return `<div class="chat-done">✓ 기록했어요${d.sentTo?.length ? ` · ${d.sentTo.map(u => d.mate?.ppl?.find(p => p.uid === u)?.name || '메이트').join(', ').replace(/[&<>"']/g, '')}에게 보냄` : ''} <button type="button" class="text-button" data-chat-undo="${mi}|${ci}">되돌리기</button></div>`;
  if (d.status === 'later') return '<div class="chat-done">검토함에 넣었어요</div>';
- const prev = priorSaved(curMsgs, d, mi);
- if (prev) return `${mateSendHTML(d, mi, ci)}<div class="actions chat-actions"><button type="button" class="button" data-chat-replace="${mi}|${ci}|${prev}">앞 기록 바꾸기</button><button type="button" class="button secondary" data-chat-save="${mi}|${ci}">따로 기록하기</button></div>`;
- return `${mateSendHTML(d, mi, ci)}<div class="actions chat-actions"><button type="button" class="button" data-chat-save="${mi}|${ci}">기록하기</button><button type="button" class="button secondary" data-chat-later="${mi}|${ci}">나중에 확인</button></div>`;
+ const prev = priorSaved(curMsgs, d, mi), keep = keepRowHTML(d, `chat:${mi}|${ci}`);
+ if (prev) return `${keep}${mateSendHTML(d, mi, ci)}<div class="actions chat-actions"><button type="button" class="button" data-chat-replace="${mi}|${ci}|${prev}">앞 기록 바꾸기</button><button type="button" class="button secondary" data-chat-save="${mi}|${ci}">따로 기록하기</button></div>`;
+ return `${keep}${mateSendHTML(d, mi, ci)}<div class="actions chat-actions"><button type="button" class="button" data-chat-save="${mi}|${ci}">기록하기</button><button type="button" class="button secondary" data-chat-later="${mi}|${ci}">나중에 확인</button></div>`;
 }
 const SUGGEST = [['🍚 점심 기록', '점심에 '], ['⚖️ 체중계 사진', '#photo'], ['🏋️ 오늘 운동', '오늘 운동: '], ['🤔 저녁 뭐 먹지?', '!오늘 저녁 뭐 먹으면 좋을까?'], ['📊 이번 주 어땠어?', '!이번 주 기록 어땠어?']];
-export function chatHTML(st, esc, {plus = false, left = null, connected = true, adminView = null} = {}) {
+// 5.22.3 다이얼로그 맨 위: 다이얼과 바로 쓰는 버튼. 아직 없는 기능은 숨기지 않고 회색 + 이유
+function dialHeadHTML(st, plus) {
+ const last = (st.msgs || []).at(-1), [pic, line] = st.asking ? ['think', '잠깐만요,<br>정리하고 있어요.'] : last?.role === 'note' && !last.action ? ['sorry', '미안해요.<br>다시 한번 말해 주세요.'] : ['hi', '안녕하세요, 코치 다이얼이에요.<br>무엇부터 볼까요?'];
+ const b = (l, v) => `<button type="button" data-chat-suggest="${v}" ${st.asking ? 'disabled' : ''}>${l}</button>`;
+ // 무료는 질문을 받지 않는다(서버가 거절하면서 하루 횟수만 줄어듦) → 소개로
+ const q = (l, v) => plus ? b(l, v) : `<button type="button" class="off" data-dial-intro>${l}<small>플러스에서 쓸 수 있어요</small></button>`;
+ return `<div class="dl-hero"><img src="art/dial-${pic}.webp" alt="" width="120" height="120"><b>${line}</b></div><div class="dl-qs"><button type="button" disabled>기구 찍고 무게 추천<small>준비하고 있어요</small></button>${q('다음 식사 추천', '!지금까지 먹은 걸 보고 다음 식사로 뭘 먹으면 좋을지 알려 줘')}${b('말로 기록하기', '')}${q('내 기록에서 찾기', '내 기록에서 ')}</div>`;
+}
+export function chatHTML(st, esc, {plus = false, left = null, connected = true, adminView = null, page = false} = {}) {
  curMsgs = st.msgs || [];
- const msgs = st.msgs.map((m, mi) => {
+ /* 5.22.3 다이얼로그 화면에서는 최근 대화만 펴 두고 앞의 것은 눌러서 본다(열자마자 옛 대화부터 보이지 않게) */
+ const from = page && !st.all ? Math.max(0, curMsgs.length - 4) : 0;
+ const msgs = (from ? `<button type="button" class="text-button chat-older" data-chat-all>이전 대화 ${from}개 보기</button>` : '') + st.msgs.map((m, mi) => {
+  if (mi < from) return '';
   if (m.role === 'user') return `<div class="chat-msg me">${(m.photos || []).length ? `<div class="chat-photos">${m.photos.map(p => `<img src="${esc(p)}" alt="보낸 사진">`).join('')}</div>` : ''}${m.text ? `<p>${esc(m.text).replace(/\n/g, '<br>')}</p>` : ''}</div>`;
   if (m.role === 'note') return `<div class="chat-note">${esc(m.text)}${m.action === 'meal' ? ' <button type="button" class="text-button" data-modal="meal">식사 직접 입력 ›</button>' : ''}</div>`;
-  return `<div class="chat-msg ai"><span class="who">마이로그 AI</span><p>${esc(m.text).replace(/\n/g, '<br>')}</p></div>${(m.cards || []).map((d, ci) => d.type === 'meal' ? mealCardHTML(d, mi, ci, st, esc) : d.type === 'body' ? bodyCardHTML(d, mi, ci, esc) : d.type === 'workout' ? workoutCardHTML(d, mi, ci, esc) : '').join('')}`;
+  return `<div class="chat-msg ai"><span class="who">코치 다이얼</span><p>${esc(m.text).replace(/\n/g, '<br>')}</p></div>${(m.cards || []).map((d, ci) => d.type === 'meal' ? mealCardHTML(d, mi, ci, st, esc) : d.type === 'body' ? bodyCardHTML(d, mi, ci, esc) : d.type === 'workout' ? workoutCardHTML(d, mi, ci, esc) : '').join('')}`;
  }).join('');
- const empty = !st.msgs.length ? `<div class="chat-msg ai"><span class="who">마이로그 AI</span><p>먹은 것, 한 운동, 체중을 말하듯 적거나 사진을 보내 주세요. 포장지나 체중계 사진도 읽어요. 확정은 언제나 직접 해요.</p></div><div class="chips chat-suggest">${SUGGEST.map(([l, v]) => `<button type="button" class="chip" data-chat-suggest="${esc(v)}">${esc(l)}</button>`).join('')}</div>` : '';
+ const empty = !st.msgs.length && !page ? `<div class="chat-msg ai"><span class="who">코치 다이얼</span><p>먹은 것, 한 운동, 체중을 말하듯 적거나 사진을 보내 주세요. 포장지나 체중계 사진도 읽어요. 확정은 언제나 직접 해요.</p></div><div class="chips chat-suggest">${SUGGEST.map(([l, v]) => `<button type="button" class="chip" data-chat-suggest="${esc(v)}">${esc(l)}</button>`).join('')}</div>` : '';
  /* 5.18.2 대표님(목업 1안): 고른 사진은 바로 보내지 않고 입력칸 안에 붙는다(✕ 빼기·＋ 더 넣기). 보내기 = 사진과 말을 함께 AI에게 */
  const tray = st.thumbs.length ? `<div class="chat-tray" role="group" aria-label="보낼 사진 ${st.thumbs.length}장">${st.thumbs.map((p, i) => `<span class="chat-tray-th"><img src="${esc(p)}" alt="보낼 사진 ${i + 1}"><button type="button" class="chat-tray-x" data-chat-photo-x="${i}" aria-label="사진 ${i + 1} 빼기">✕</button></span>`).join('')}${st.thumbs.length < CHAT_PHOTO_MAX ? '<button type="button" class="chat-tray-add" data-chat-cam aria-label="사진 더 넣기">＋</button>' : ''}</div>` : '';
  const switchBar = st.pickAsk ? `<div class="ai-switch-warn" role="alertdialog" aria-label="다른 방법으로 입력"><b>다른 방법으로 입력할까요?</b><span>지금 대화와 고른 사진이 지워져요. 이미 저장한 기록은 그대로예요.</span><div class="actions"><button type="button" class="button" data-ai-pick-ok>지우고 바꾸기</button><button type="button" class="button secondary" data-ai-pick-no>계속 입력</button></div></div>` : '';
- return `<div class="ai-chat-wrap"><button type="button" class="ai-back" data-ai-pick aria-label="뒤로 가서 다른 방법으로 입력">‹ 다른 방법으로 입력</button>${switchBar}<div class="chat-top">${adminView ? `<span class="seg chat-view" role="group" aria-label="슈퍼관리자 보기 기준">${[['free', '일반'], ['plus', '플러스']].map(([k, l]) => `<button type="button" class="${adminView === k ? 'active' : ''}" data-plan-view="${k}" aria-pressed="${adminView === k}">${l}</button>`).join('')}</span>` : plus ? '<span class="status-badge info plus-cap">✦ 플러스</span>' : ''}${left != null ? `<span class="hint">오늘 AI ${left}번 남음</span>` : ''}</div>
+ const back = '<button type="button" class="ai-back" data-ai-pick aria-label="뒤로 가서 다른 방법으로 입력">‹ 다른 방법으로 입력</button>';
+ return `<div class="ai-chat-wrap${page ? ' dl-page' : ''}">${page ? dialHeadHTML(st, plus) + (st.pickAsk ? '' : back.replace('‹ ', '').replace('뒤로 가서 ', '')) : back}${switchBar}<div class="chat-top">${adminView ? `<span class="seg chat-view" role="group" aria-label="슈퍼관리자 보기 기준">${[['free', '일반'], ['plus', '플러스']].map(([k, l]) => `<button type="button" class="${adminView === k ? 'active' : ''}" data-plan-view="${k}" aria-pressed="${adminView === k}">${l}</button>`).join('')}</span>` : plus && !page ? '<span class="status-badge info plus-cap">✦ 플러스</span>' : ''}${left != null ? `<span class="hint">오늘 AI ${left}번 남음</span>` : ''}</div>
  ${connected ? '' : '<p class="hint warn">AI가 아직 연결되지 않았어요. 연결되면 바로 대화할 수 있어요.</p>'}
- <div class="chat-log" id="chat-log" aria-live="polite">${empty}${msgs}${st.asking ? '<div class="chat-msg ai typing"><span class="who">마이로그 AI</span><p>정리하는 중…</p></div>' : ''}</div>
- ${st.camMenu ? `<div class="chat-cam-menu" role="menu" aria-label="사진 넣기">${cameraSupported()?`<button type="button" class="chat-cam-item" role="menuitem" id="chat-cam-live">📸 사진 찍기</button>`:`<label class="chat-cam-item" role="menuitem">📸 사진 찍기<input id="chat-photo-cam" type="file" accept="image/*" capture="environment" hidden></label>`}<label class="chat-cam-item" role="menuitem">🖼 앨범에서 고르기<input id="chat-photo" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label><button type="button" class="chat-cam-item" role="menuitem" data-mate-picker>👥 메이트로그에서 가져오기</button>${st.thumbs.length ? '<button type="button" class="chat-cam-item" role="menuitem" data-chat-photo="only">📝 AI 없이 사진만 남기기</button>' : ''}</div>` : ''}<div class="chat-input${tray ? ' has-photos' : ''}">${tray}<button type="button" class="chat-cam" data-chat-cam aria-label="사진 넣기(찍기·앨범·메이트로그)" aria-expanded="${!!st.camMenu}">📷</button><textarea id="chat-text" rows="1" placeholder="${st.thumbs.length ? '사진에 한마디 (없어도 돼요)' : st.freeLeft > 0 ? `고쳐 말하기 ${st.freeLeft}번 무료` : '말하듯 적어 주세요'}" ${st.asking ? 'disabled' : ''}>${esc(st.input || '')}</textarea><button type="button" class="chat-send" id="chat-send" aria-label="보내기" ${st.asking ? 'disabled' : ''}>↑</button></div>
+ <div class="chat-log" id="chat-log" aria-live="polite">${empty}${msgs}${st.asking ? '<div class="chat-msg ai typing"><span class="who">코치 다이얼</span><p>정리하는 중…</p></div>' : ''}</div>
+ ${st.camMenu ? `<div class="chat-cam-menu" role="menu" aria-label="사진 넣기">${cameraSupported()?`<button type="button" class="chat-cam-item" role="menuitem" id="chat-cam-live">📸 사진 찍기</button>`:`<label class="chat-cam-item" role="menuitem">📸 사진 찍기<input id="chat-photo-cam" type="file" accept="image/*" capture="environment" hidden></label>`}<label class="chat-cam-item" role="menuitem">🖼 앨범에서 고르기<input id="chat-photo" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label><button type="button" class="chat-cam-item" role="menuitem" data-mate-picker>👥 메이트로그에서 가져오기</button>${st.thumbs.length ? '<button type="button" class="chat-cam-item" role="menuitem" data-chat-photo="only">📝 AI 없이 사진만 남기기</button>' : ''}</div>` : ''}<div class="chat-input${tray ? ' has-photos' : ''}">${tray}<button type="button" class="chat-cam" data-chat-cam aria-label="사진 넣기(찍기·앨범·메이트로그)" aria-expanded="${!!st.camMenu}">${CAM}</button><textarea id="chat-text" rows="1" placeholder="${st.thumbs.length ? '사진에 한마디 (없어도 돼요)' : st.freeLeft > 0 ? `고쳐 말하기 ${st.freeLeft}번 무료` : '말하듯 적어 주세요'}" ${st.asking ? 'disabled' : ''}>${esc(st.input || '')}</textarea><button type="button" class="chat-send" id="chat-send" aria-label="보내기" ${st.asking ? 'disabled' : ''}>↑</button></div>
  <p class="hint chat-foot">AI 답은 참고용이에요. 진단이나 처방이 아니에요.</p></div>`;
 }

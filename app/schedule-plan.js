@@ -9,6 +9,7 @@ import {daySummary, mealGroups, evTitle, slotAbout, shortParts} from './timeline
 import {setsByPart} from './workout-name.js';
 import {isInbody} from './body-series.js';
 import {rotOf, rotPlanFor, nextSlot, forecast, slotTitle, actsOf, actPlan} from './workout-rotation.js';
+import {weekName} from './date-bar.js';
 import {PG_ICON} from './page-more.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -225,7 +226,7 @@ export function weekViewHTML(db, start, today) {
     const d = addDays(s0, i), dt = new Date(`${d}T12:00:00`), wd = dt.getDay(), ls = cellLines(db, d, today), tone = dayTone(d);
     rows += `<div class="wk2-r${d === today ? ' t' : ''}${d > today ? ' f' : ''}${tone ? ' ' + tone : ''}" data-calendar="${d}" role="button" tabindex="0"><span class="dt"><small>${WD[wd]}</small><b>${dt.getDate()}</b></span><span class="ln">${ls.length ? (ls.length > 4 ? ls.slice(0, 3) : ls).map(([k, t, c, , sub, id]) => `<span class="it"${id ? ` data-sched-ev="${esc(id)}" role="button" tabindex="0"` : ''}><span class="k2 ${k}${k === 'e' ? (d >= today ? ' pe' : ' done') : ''}"${(k === 'e' || k === 'c') && c ? ` style="--c:${c}"` : ''}>${esc(t)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}</span>`).join('') + (ls.length > 4 ? `<span class="it"><em>+${ls.length - 3}</em></span>` : '') : '<span class="it"><em>—</em></span>'}</span></div>`;
   }
-  return `<section class="section sc-cal"><div class="section-title mc-head"><span class="mc-arw"><button type="button" data-sched-wk="-1" aria-label="이전 주">‹</button><b>${md(s0)} – ${md(e0)}</b><button type="button" data-sched-wk="1" aria-label="다음 주">›</button></span>${today < s0 || today > e0 ? '<button type="button" class="text-button mc-today" data-sched-today>오늘</button>' : ''}</div>${legend}<div class="wk2">${rows}</div></section>`;
+  return `<section class="section sc-cal"><div class="section-title mc-head"><span class="mc-arw"><button type="button" data-sched-wk="-1" aria-label="이전 주">‹</button><b>${weekName(s0)}</b><button type="button" data-sched-wk="1" aria-label="다음 주">›</button></span>${today < s0 || today > e0 ? '<button type="button" class="text-button mc-today" data-sched-today>오늘</button>' : ''}</div>${legend}<div class="wk2">${rows}</div></section>`;
 }
 const legend = '<div class="sc-leg"><span class="lg-dots"><s class="b"></s>체중<s class="m"></s>식사<s class="w"></s>운동</span><span><i class="lg-d"></i>한 것</span><span><i class="lg-f"></i>고정</span><span><i class="lg-p"></i>예정</span></div>';/* 5.13.44 전수검사: 날짜 옆 점 뜻 */
 export function schedulePageHTML(db, selected, today, {coachHTML = '', view = 'm', weekStart = ''} = {}) {

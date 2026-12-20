@@ -31,7 +31,7 @@ export function eatWhenAsk(db, ref, today){
  openEat({what: 'meal', ref, date: ms[0].date, planned, label: `${ms[0].slot || '식사'}${ms.length ? `(${ms.map(m => m.name).filter(Boolean).slice(0, 2).join(' · ')})` : ''}`});
  return true;
 }
-export function openEat(x){ $s.xs = {kind: 'eatwhen', ...x}; $s.inputOpen = false; $s.modal = 'xs'; $f.render(); }
+export function openEat(x){ $s.xs = {kind: 'eatwhen', ...x}; $s.modal = 'xs'; $f.render(); }
 
 export function eatSheetHTML(x, today){
  const isToday = x.date === today, now = nowHM(), ch = eatChoices(x.planned, isToday, now);

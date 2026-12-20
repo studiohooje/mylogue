@@ -295,6 +295,7 @@ export function clearAccountLocal(uid,store=globalThis.localStorage,idb=globalTh
   // 4.27.0 재검사 N-3: 동기화 직전 사본(IndexedDB)도 함께 지운다
   try{Promise.resolve(kvDel(`mylogue.cloud.before-sync${tail}`)).catch(()=>{})}catch{}
   /* 5.13.59 T-12: AI 대화 기록(IndexedDB)도 */try{Promise.resolve(kvDel(`mylogue.aichat${tail}`)).catch(()=>{})}catch{}
+  /* 5.22.3 아직 안 고른 사진도 */try{Promise.resolve(kvDel(`mylogue.heldPhotos${tail}`)).catch(()=>{})}catch{}
   return n;
 }
 export function syncMetadata() {

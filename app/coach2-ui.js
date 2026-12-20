@@ -1,5 +1,6 @@
 // 코치로그 v2 화면(오늘·회원·일정·코치 설정). 계산은 coach2-data.js, 창은 coach2-sheets.js.
 import * as D from './coach2-data.js';
+import {weekName} from './date-bar.js';
 import {sentHTML} from './member-coach.js';
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const COLORS = ['#8ce4e0', '#b8aaf2', '#f2a98a', '#8fc9f2', '#f7c270', '#a8e6a1', '#f28a9b'];
@@ -147,7 +148,7 @@ export function scheduleHTML(data, st, now = new Date()) {
   const list = D.classesOn(data, day);
   const stChip = x => x.type === 'block' ? '<span class="c2-chip">막음</span>' : x.status === 'done' ? '<span class="c2-chip ok">끝냄</span>' : D.endOf(x) <= now ? '<span class="c2-chip warn">끝내기 전</span>' : replyChip(x);
   const rows = list.map(x => `<button type="button" class="cl-row c2-rowbtn${x.type === 'block' ? ' c2-block' : ''}" data-c2-slot="${x.id}"><span class="cl-time">${time(x)}</span><div class="cl-who"><b>${esc(x.type === 'block' ? x.title : whoLine(data, x))}</b><small>${esc([x.type === 'block' ? '' : x.title, x.type === 'ot' ? 'OT·체험' : '', placeName(data, x.placeId), x.repeat?.days?.length ? `매주 ${x.repeat.days.map(d => D.W[d]).join('·')}` : '', x.capacity ? `${x.clientIds.length}/${x.capacity}${x.waitlist ? ` · 대기 ${x.waitlist}` : ''}` : ''].filter(Boolean).join(' · '))}</small></div>${stChip(x)}</button>`).join('');
-  return `<div class="c2"><div class="coach-head2"><div><h2>일정</h2><small>${D.md(ws)} - ${D.md(D.addDays(ws, 6))}</small></div><div class="c2-arw"><button type="button" class="cl-ib" data-c2-week="-1" aria-label="이전 주">‹</button><button type="button" class="cl-ib" data-c2-week="1" aria-label="다음 주">›</button></div></div>${seg}
+  return `<div class="c2"><div class="coach-head2"><div><h2>일정</h2><small>${weekName(ws)}</small></div><div class="c2-arw"><button type="button" class="cl-ib" data-c2-week="-1" aria-label="이전 주">‹</button><button type="button" class="cl-ib" data-c2-week="1" aria-label="다음 주">›</button></div></div>${seg}
   <div class="c2-strip">${strip}</div>
   <section class="section card cl-card"><h3>${D.md(day)} (${D.wd(day)})${day === today ? ' · 오늘' : ''}</h3>${rows || '<p class="c2-empty">수업 없음</p>'}<button type="button" class="cl-ghost c2-wide" data-c2-book="" data-c2-date="${day}">수업 예약</button></section></div>`;
 }

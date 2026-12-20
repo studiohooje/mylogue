@@ -3,8 +3,8 @@
 // 5.22.1 덱스·비티 검사 반영: 들어오기 표시는 끝나면 지움(쌓임 순서가 남아 카메라 셔터를 아래 메뉴가 덮던 것), 유령은 보이는 부분만·머리줄 아래만,
 // 같은 종류 유령은 하나만, 닫히는 창의 스크롤 자리 유지, 뒤 화면 중심은 스크롤 위치로 계산.
 // 이 파일은 app.js를 import하지 않는다.
-const ORDER = {home: 0, calendar: 1, body: 1.1, food: 1.2, workout: 1.3, mate: 3, analysis: 4, settings: 5};
-export const pageDir = (from, to) => ((ORDER[to] ?? 6) >= (ORDER[from] ?? 6) ? 'fwd' : 'back');
+const ORDER = {home: 0, food: 1, workout: 2, body: 3, calendar: 4, analysis: 5, settings: 6, 'coach-dash': 10, 'coach-clients': 11, 'coach-schedule': 12, 'my-coach': 13, mate: 20, dialog: 30};
+export const pageDir = (from, to) => ((ORDER[to] ?? 7) >= (ORDER[from] ?? 7) ? 'fwd' : 'back');
 // 창 뒤 화면 크기: 좌우 13px씩(vaul). 폴드 펼친 화면에서 지나치게 작아지지 않게.
 export const sinkScale = w => Math.max(0.9, Math.min(0.97, (w - 26) / Math.max(1, w)));
 const calm = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -15,7 +15,7 @@ globalThis.addEventListener?.('popstate', e => { uaDone = !!e.hasUAVisualTransit
 let pageGhost = null;
 // 새 화면을 그리고 스크롤 자리를 되찾은 뒤: 떠나는 화면은 새 머리줄 아래만 보이게(머리줄·그 위 띠를 덮지 않게)
 const clipUnderHeader = () => { const g = pageGhost; pageGhost = null; if (!g?.isConnected) return;
-  const hb = document.querySelector('.shell > header')?.getBoundingClientRect().bottom || 0, top = parseFloat(g.style.top) || 0;
+  const hb = (document.querySelector('.shell > .log-tabs') || document.querySelector('.shell > header'))?.getBoundingClientRect().bottom || 0, top = parseFloat(g.style.top) || 0;
   if (hb > top) g.style.clipPath = `inset(${Math.round(hb - top)}px 0 0 0)`; };
 function ghost(el, cls, kind){
   document.querySelectorAll(`.mlg-ghost[data-g="${kind}"]`).forEach(x => x.remove());

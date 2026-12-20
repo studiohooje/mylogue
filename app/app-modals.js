@@ -1,3 +1,4 @@
+import {myBookHTML} from './my-book.js';
 import {ssWrap} from './superset.js';
 import {inbodyAllHTML} from './body-flow.js';
 import {extrasModal} from './extras.js';
@@ -26,14 +27,16 @@ import {workoutTotals,actualDB,BODY_FLAGS,setLoadText,setSideTag} from './domain
 import {isCatalogAdmin} from './catalog-cloud.js';
 import {recentFoods} from './nutrition.js';
 import {isInbody} from './body-series.js';
-import {quickMealHTML as qmHTML,quickWorkoutHTML as qwHTML} from './quick-edit.js';
+import {mealQtyHTML,quickMealHTML as qmHTML,quickWorkoutHTML as qwHTML} from './quick-edit.js';
 import {profileEditHTML} from './profile.js';
 import {goalWizardHTML} from './nutrition-plan.js';
 import {setGap} from './workout-times.js';
 import {mealFormHTML,workoutFormHTML} from './ui-helpers.js';
+import {foodEditHTML} from './food-register.js';
 import {aiUsable} from './ai-client.js';
 import {scaleQuota} from './input-sources.js';
 import {chatHTML} from './ai-chat.js';
+import {photoUseHTML} from './photo-use.js';
 import {qmMateHTML} from './mate-meal.js';
 import {aiPickHTML,aiModeDefault,changeModeButton} from './ai-mode.js';
 import {isPlus,isSuperAdmin,adminView,isDemo} from './plan.js';
@@ -55,7 +58,7 @@ import {movesListHTML} from './pilates.js';
 import {workoutBurn,BURN_NOTE} from './exercise-burn.js';
 import {personaCardsHTML} from './personas.js';
 import {demoPersona} from './landing.js';
-import {quickMealHTML,quickWorkoutHTML,planBarHTML} from './quick-entry.js';
+import {quickMealHTML,quickWorkoutHTML,planBarHTML,usualQty} from './quick-entry.js';
 import {planSheetHTML,workListHTML,actSheetHTML} from './plan-sheet.js';
 import {prCheck,PR_STAR} from './pr-mark.js';
 import {dayItemsHTML} from './day-plan.js';
@@ -69,6 +72,7 @@ export function modalHTML(){if(!$s.modal)return '';const wrap=(title,content,kin
  if($s.modal==='install')return wrap('마이로그 앱 설치',installModalBody());
  if($s.modal==='onboarding')return wrap($s.onb&&$s.onb.step>=QUESTIONS.length?'나에게 맞춘 마이로그':'나에게 맞추기',onboardingHTML($s.onb||newOnboarding($s.db)));
  if($s.modal==='after-workout')return wrap('운동 후 입력',afterWorkoutHTML($s.afterWorkout||emptyAfterWorkout($f.today()),$f.allExercises().map(x=>x.name),$s.db.settings.gyms||[]));
+ if($s.modal==='meal-qty'&&$s.mq){const r=$s.mq.row;return wrap('양 고치기',mealQtyHTML(r,{grams:$s.db.settings.gramOptions?.[r.name],usual:usualQty($s.db.meals,r.name,r.origUnit).map(x=>x.qty)}),'quick-palette')}
  if($s.modal==='quick-meal-edit'&&$s.qm){/* 5.18.25 메이트 사진에서 온 식사는 '같은 양 보내기' */const mm=qmMateHTML();return wrap('식사 고치기',qmHTML($s.qm).replace('<div class="actions qe-actions">',mm.box+'<div class="actions qe-actions">'))+mm.sheet}
  if($s.modal==='quick-work-edit'&&$s.qw)return wrap('운동 고치기',qwHTML($s.qw));
  if($s.modal==='profile-edit'&&$s.pfEdit)return wrap('내 프로필',profileEditHTML($s.pfEdit,{coach:!!$s.coach?.allowed?.(),plus:isPlus(),tagReady:cloudState.approval==='approved'&&!!cloudState.user,admin:$s.adminLogOK(),prefsHTML:prefsSettingsHTML($s.db),email:cloudState.user?.email||'',statusText:cloudState.approval==='approved'?'':({pending:'승인 대기',not_applied:'신청 필요',rejected:'반려됨'}[cloudState.approval]||'')}));
@@ -98,7 +102,7 @@ export function modalHTML(){if(!$s.modal)return '';const wrap=(title,content,kin
  if($s.modal==='catalog-request')return wrap('공용 도감 등록 요청',$f.catalogRequestHTML());
  if($s.modal==='catalog-photo')return wrap('머신 전체·명판 사진',`<div class="gap"><p class="hint">요청자가 보낸 압축 사진이에요. 제조사와 모델이 분명한지 확인한 뒤 요청 상태를 정하세요.</p><figure><figcaption>머신 전체</figcaption><img class="preview" src="${$s.esc($s.catalogPhotoView?.whole||'')}" alt="머신 전체 사진"></figure><figure><figcaption>제조사·모델 명판</figcaption><img class="preview" src="${$s.esc($s.catalogPhotoView?.nameplate||'')}" alt="머신 명판 사진"></figure></div>`);
  if($s.modal==='catalog-admin-food')return wrap('공용 음식 도감',$f.catalogAdminFoodHTML());
-  if($s.modal==='help')return wrap('도움말',helpHTML('')+errorHelpHTML($s.esc,{version:HELP_VERSION,ua:globalThis.navigator?.userAgent||''}),'help-sheet');if($s.modal==='health')return wrap('헬스에서 가져오기',$s.hc?.cands?healthPreviewHTML($s.hc.cands,$s.esc,{auto:!!$s.db.settings?.healthAuto}):'<p class="hint">가져올 기록이 없어요.</p>');if($s.modal==='persona')return wrap('다른 사람의 기록으로 보기',`<p class="hint">누르면 그 사람의 120일 예시 기록으로 바뀌어요. 지금 둘러본 예시는 지워져요.</p>${personaCardsHTML({current:demoPersona(),compact:true})}`,'persona-sheet');if($s.modal==='muscle-view')return wrap('근육 보기',muscleViewHTML($s.db),'mv-sheet');if($s.modal==='phase')return wrap('목표 페이즈',phaseWizardHTML($s.phaseWiz||newPhaseWizard($s.db),$s.db,$f.today()),'phase-sheet');if($s.modal==='macro-plan'){if(!$s.mpPlan)$s.mpPlan=planFromSettings($s.db.settings||{});return wrap('탄단지 목표 정하기',macroPlanFormHTML($s.mpPlan,$s.latestWeight()),'macro-plan-sheet')}if($s.modal==='ai-recipe')return wrap('레시피 글로 음식 만들기',recipeModalHTML($s.aiRecipe,$s.esc),'ai-recipe-sheet');if($s.modal==='ai-pick')return wrap('AI로 입력',aiPickHTML($s.aiPick||{},{plus:isPlus(),current:aiModeDefault()}),'aim-sheet');if($s.modal==='ai-chat')return wrap('AI 기록',chatHTML($s.aiChat||{msgs:[],photos:[],thumbs:[]},$s.esc,{plus:isPlus(),left:$s.aiChat?.left??null,connected:aiUsable(),adminView:isSuperAdmin()?(adminView()||'plus'):null}),'ai-chat-sheet');if($s.modal==='ai-input')return wrap('AI로 입력',changeModeButton(!!$s.aiPickAsk)+aiInputHTML({...$s.aiInput,fullPrompt:fullPrompt($s.db)},{pending:$s.aiDrafts.filter(d=>d.status==='pending'&&!(d.sourceModel==='trainer'&&$s.coach?.hasMemberCoach?.())).length,ready:$s.aiReady(),server:false}),'ai-input-sheet');if($s.modal==='quick-meal')return wrap($s.quickMeal?.joinLabel?'이 식사에 음식 더하기':$s.coachMeal?'식단 제안':'식사 기록',coachMealBandHTML()+(simpleOn()&&!$s.quickMeal?.simpleOff&&!$s.quickMeal?.joinLabel?simpleMealPanelHTML($s.db,$s.quickMeal,{search:q=>searchFoodDB(q,{limit:1})}):quickMealHTML($f.foodChoices(),$s.quickMeal,{meals:$s.db.meals,pop:$s.popularity})),$s.coachMeal?'quick-palette coach-meal':'quick-palette');
+  if($s.modal==='help')return wrap('도움말',helpHTML('')+errorHelpHTML($s.esc,{version:HELP_VERSION,ua:globalThis.navigator?.userAgent||''}),'help-sheet');if($s.modal==='health')return wrap('헬스에서 가져오기',$s.hc?.cands?healthPreviewHTML($s.hc.cands,$s.esc,{auto:!!$s.db.settings?.healthAuto}):'<p class="hint">가져올 기록이 없어요.</p>');if($s.modal==='persona')return wrap('다른 사람의 기록으로 보기',`<p class="hint">누르면 그 사람의 120일 예시 기록으로 바뀌어요. 지금 둘러본 예시는 지워져요.</p>${personaCardsHTML({current:demoPersona(),compact:true})}`,'persona-sheet');if($s.modal==='muscle-view')return wrap('근육 보기',muscleViewHTML($s.db),'mv-sheet');if($s.modal==='phase')return wrap('목표 페이즈',phaseWizardHTML($s.phaseWiz||newPhaseWizard($s.db),$s.db,$f.today()),'phase-sheet');if($s.modal==='macro-plan'){if(!$s.mpPlan)$s.mpPlan=planFromSettings($s.db.settings||{});return wrap('탄단지 목표 정하기',macroPlanFormHTML($s.mpPlan,$s.latestWeight()),'macro-plan-sheet')}if($s.modal==='ai-recipe')return wrap('레시피 글로 음식 만들기',recipeModalHTML($s.aiRecipe,$s.esc),'ai-recipe-sheet');if($s.modal==='ai-pick')return wrap('AI로 입력',aiPickHTML($s.aiPick||{},{plus:isPlus(),current:aiModeDefault()}),'aim-sheet');if($s.modal==='photo-use')return wrap('어디에 쓸까요?',photoUseHTML(),'photo-use-sheet');if($s.modal==='ai-chat')return wrap('AI 기록',chatHTML($s.aiChat||{msgs:[],photos:[],thumbs:[]},$s.esc,{plus:isPlus(),left:$s.aiChat?.left??null,connected:aiUsable(),adminView:isSuperAdmin()?(adminView()||'plus'):null}),'ai-chat-sheet');if($s.modal==='ai-input')return wrap('AI로 입력',changeModeButton(!!$s.aiPickAsk)+aiInputHTML({...$s.aiInput,fullPrompt:fullPrompt($s.db)},{pending:$s.aiDrafts.filter(d=>d.status==='pending'&&!(d.sourceModel==='trainer'&&$s.coach?.hasMemberCoach?.())).length,ready:$s.aiReady(),server:false}),'ai-input-sheet');if($s.modal==='quick-meal')return wrap($s.quickMeal?.joinLabel?'이 식사에 음식 더하기':$s.coachMeal?'식단 제안':'식사 기록',coachMealBandHTML()+(simpleOn()&&!$s.quickMeal?.simpleOff&&!$s.quickMeal?.joinLabel?simpleMealPanelHTML($s.db,$s.quickMeal,{search:q=>searchFoodDB(q,{limit:1})}):quickMealHTML($f.foodChoices(),$s.quickMeal,{meals:$s.db.meals,pop:$s.popularity})),$s.coachMeal?'quick-palette coach-meal':'quick-palette');
  if($s.modal==='workout-time'){const w=($s.db.workouts||[]).find(x=>x.id===$s.wtimeId);if(w)return wrap('운동 시간 고치기',timeEditHTML(w),'quick-palette ss-sheet')}
  /* 5.1.0 오늘 운동 정리(기록 완료) · 내 AI에게 오입력 검토 */if($s.modal==='workout-summary'||$s.modal==='ai-review'){const q=$s.quickWorkout,w=($s.db.workouts||[]).find(x=>x.id===q?.workoutId);if(w)return $s.modal==='ai-review'?wrap('AI 오입력 검토',aiReviewHTML(w,$s.airSt||{}),'quick-palette ss-sheet'):(()=>{const sh=summaryHTML(w,q,{burn:workoutBurn(w,$s.latestWeight())?.kcal??null,plus:isPlus(),state:$s.sumSt||{},db:$s.db}).replace('<div class="ss-actions">',nextLineHTML(w)+'<div class="ss-actions">');const cl=coachLive();/* 5.4.0 코치 수업이면 '이대로 기록 완료' 대신 회원에게 보내기 */return cl?wrap(`수업 정리 · ${(cl.names||[]).join(', ')||'회원'}`,sh.replace('<div class="ss-actions">',`${coachSummaryHTML()}<div class="ss-actions">`).replace('<button type="button" class="ss-done" id="ss-done">이대로 기록 완료</button>',''),'quick-palette ss-sheet'):wrap(w.date&&w.date<$f.today()?`${Number(w.date.slice(5,7))}/${Number(w.date.slice(8,10))} 운동 정리`:'오늘 운동 정리',sh,'quick-palette ss-sheet')})()}
  if($s.modal==='quick-workout'&&liveActive($s.quickWorkout,$s.db)){/* 2026-12-15 대표님: 오늘 운동 마무리하기는 늘 위에 말고 맨 아래(끝까지 밀어 올리면 보임) */const LH=liveHeadHTML($s.quickWorkout),EI=LH.indexOf('<button type="button" class="live-end-bar"'),END=EI<0||$s.quickWorkout?.restPanel==='fix'&&$s.quickWorkout?.rest/* 고치는 중엔 숨김(잘못 누름 방지) */?'':`<div class="live-end-wrap${$s.quickWorkout?.endOpen?' open':''}">${LH.slice(EI)}</div>`;/* 5.1.0 진행 중 세션: 머리글에 운동 중 + 붉은 운동 끝내기, ×는 잠시 나가기 */const w=wrap('운동 기록',`${coachBandHTML()}${(()=>{try{const qw=$s.quickWorkout,cr=qw?.coachRoutine;if(!cr?.items?.length)return '';const rec=($s.db.workouts||[]).find(x=>x.id===qw.workoutId);return routineBandHTML(cr,(rec?.exercises||[]).map(e=>e.name))}catch{return ''}})()}${idleHTML($s.quickWorkout)}${quickWorkoutHTML($s.db,$s.quickWorkout,$f.allExercises(),$s.sharedCatalog,$s.popularity)}${askHTML($s.quickWorkout)}${END}`,'quick-palette live-sheet');return w.replace(/<div class="sheet-head">[\s\S]*?<\/button><\/div>/,(EI<0?LH:LH.slice(0,EI))+planBarHTML($s.quickWorkout))}
@@ -107,6 +111,8 @@ export function modalHTML(){if(!$s.modal)return '';const wrap=(title,content,kin
  if($s.modal==='workout-result'&&$s.resultWorkout)return wrap('운동 완료',resultCardHTML(actualDB($s.db),$s.resultWorkout,{burn:workoutBurn($s.resultWorkout,$s.latestWeight())}));
  if($s.modal==='bot-fill'&&$s.bot)return wrap('백 온 트랙 · 비워 둔 날',botFillHTML($s.bot));
  if($s.modal==='checkin')return wrap('오늘 상태',$f.checkinHTML());
+ if($s.modal==='my-book')return wrap('내 음식·내 종목',myBookHTML());
+ if($s.modal==='food-edit'&&$s.foodEdit)return wrap('음식 고치기',foodEditHTML($s.foodEdit));
  if($s.modal==='meal'){
   const meal=$s.db.meals.find(x=>x.id===$s.mealEditId);
   const recent=recentFoods($s.db.meals).slice(0,8);

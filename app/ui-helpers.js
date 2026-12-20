@@ -11,6 +11,7 @@ const UNIT_LABEL = {level:'단계'};
 const option = (items, selected) => (selected!=null&&selected!==''&&!items.includes(selected)?[selected,...items]:items).map(item => `<option value="${esc(item)}" ${item===selected?'selected':''}>${esc(UNIT_LABEL[item]||item)}</option>`).join('');
 const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 
+const MICRO=[['sugar','당류 g'],['fiber','식이섬유 g'],['sodium','나트륨 mg'],['satFat','포화지방 g']];
 export function mealFormHTML({meal, date, recent=[], presets=[]}) {
   const m=meal||{};
   const qty=num(m.servingQty)||(MASS.has(m.servingUnit)?100:1);
@@ -28,6 +29,7 @@ export function mealFormHTML({meal, date, recent=[], presets=[]}) {
       <label class="field">1회 탄수화물 g<input name="carbs" type="number" min="0" step="0.1" value="${esc(base('carbs'))}"></label>
       <label class="field">1회 단백질 g<input name="protein" type="number" min="0" step="0.1" value="${esc(base('protein'))}"></label>
       <label class="field">1회 지방 g<input name="fat" type="number" min="0" step="0.1" value="${esc(base('fat'))}"></label>
+      <details class="reg-micro wide" ${MICRO.some(([k])=>m[k]!=null)?'open':''}><summary>상세 정보 · 당류·식이섬유·나트륨·포화지방</summary><div class="form-grid">${MICRO.map(([k,l])=>`<label class="field">1회 ${l}<input name="${k}" type="number" min="0" step="0.1" value="${esc(base(k))}"></label>`).join('')}</div></details>
       <label class="field wide">영양값 출처<select name="source">${(l=>(m.source&&!l.some(x=>x[0]===m.source)?[[m.source,`지금 값 그대로(${m.source})`],...l]:l))([['manual','사용자 직접 입력'],['label','제품 영양 라벨'],['estimate','추정값']]).map(([value,label])=>`<option value="${esc(value)}" ${(m.source||'manual')===value?'selected':''}>${esc(label)}</option>`).join('')}</select></label><label class="field wide">메모<input name="note" value="${esc(m.note||'')}"></label>
       <div id="meal-preview" class="alert wide" role="status"></div>
       <button class="button wide">${meal?'저장':'식사 저장'}</button>${/* 5.13.41 대표님: 음식 하나 '수정'에서도 그 음식만 빼기(되돌리기·휴지통 30일) */meal?`<button type="button" class="text-button wide meal-del" data-delete="meals:${esc(meal.id)}">이 음식 빼기</button>`:''}

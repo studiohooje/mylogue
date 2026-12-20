@@ -117,7 +117,7 @@ function draftRecords(draft,reviewedData){
     if(!Array.isArray(raw.items)||raw.items.length<1||raw.items.length>30)throw Error('식사 음식은 1~30개여야 해요.');
     return finalized(raw.items.map((item,i)=>{
       const aiEstimate=item.aiEstimate||null;
-      const m=cleanMeal({...item,planned:isFuture(item.loggedAt)||String(item.date||'')>localToday(),id:`ai-${draft.id}-${i}`,mealGroupId:`ai-${draft.id}`,source:aiEstimate?.estimated?'ai-estimated':'ai-reviewed',aiEvidence:evidenceFor(item,draft)});
+      const m=cleanMeal({...item,planned:isFuture(item.loggedAt)||String(item.date||'')>localToday(),id:`ai-${draft.id}-${i}`,mealGroupId:`ai-${draft.id}`,source:aiEstimate?.estimated?'ai-estimated':'ai-reviewed',aiEvidence:evidenceFor(item,draft),/* 5.22.3 대표님: AI로 넣은 음식은 체크했을 때만 앞으로도 쓴다 */once:!item.keep&&!item.foodId});
       return {kind:'meals',record:m};
     }));
   }

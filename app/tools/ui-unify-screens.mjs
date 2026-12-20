@@ -2,7 +2,7 @@
 const pg = p => `js:$s.modal=null;$s.page='${p}';$f.render();scrollTo(0,0)`;
 const md = m => `js:$s.modal='${m}';$f.render()`;
 const W = [pg('home'), '[data-modal=workout]'], M = [pg('home'), '[data-modal=batch]'], B = [pg('home'), '[data-modal=body]'];
-const L = [...W, '[data-q-live="1"]'], A = [...W, '[data-q-live="0"]'], C = ['[data-coach-mode=on]', 600];
+const L = [...W, '[data-q-live="1"]'], A = [...W, '[data-q-live="0"]'], C = ['.nav [data-log=coach]', 600];
 const LEX = [...L, '[data-q-ex="exercise:랫풀다운"]'], AEX = [...A, '[data-q-ex="exercise:랫풀다운"]'];
 const MS = [...M, '[data-q-when=now]', '[data-q-src=self]'];
 const set = k => ({name: 'set-' + k, group: '설정', steps: [pg('settings'), `[data-set-sec=${k}]`]});
@@ -107,7 +107,7 @@ export const SCREENS = [
   {name: 's-datepick', group: '일정', steps: [pg('home'), '[data-db-open]']},
   // 그 밖의 창
   {name: 'o-phase', group: '그 밖', steps: [pg('home'), '[data-modal=phase]']},
-  {name: 'o-ai-chat', group: '그 밖', steps: [pg('home'), '[data-modal=ai-chat]']},
+  {name: 'o-ai-chat', group: '그 밖', steps: ['.nav [data-log=dial]']},
   {name: 'o-tl-filter', group: '그 밖', steps: [pg('home'), '[data-xs-open=filter]']},
   {name: 'o-checkin', group: '그 밖', steps: [pg('home'), md('checkin')]},
   {name: 'o-profile-edit', group: '그 밖', steps: [pg('home'), md('profile-edit')]},

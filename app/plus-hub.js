@@ -4,6 +4,7 @@
 import {exGrowth, dietCause, weekFocus} from './insight-engine.js';
 import {actualDB, workoutTotals} from './domain.js';
 import {FEATURES, PRICE} from './plan.js';
+import {weekName} from './date-bar.js';
 import {PG_ICON} from './page-more.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const strip = h => String(h || '').replace(/<[^>]+>/g, '');
@@ -11,7 +12,6 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const add = (s, n) => { const d = new Date(`${s}T12:00:00`); d.setDate(d.getDate() + n); return ymd(d); };
 export const mondayOf = s => add(s, -((new Date(`${s}T12:00:00`).getDay() + 6) % 7));
-const md = s => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
 
 // 도구: [이름, 아이콘(PG_ICON 열쇠), 더 보기 열쇠, 플러스 기능 id(null = 언제나 열림)]
 export const HUB_TOOLS = [
@@ -46,7 +46,7 @@ export function plusHubHTML({db = {}, today = '', plus = false, open = false, in
   const tools = HUB_TOOLS.map(([n, ic, key, f]) => { const ok = !f || can(f); return `<button type="button" class="ph-t${ok ? '' : ' lock'}" data-pg-sec="${key}"><i class="ph-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON[ic]||''}</svg></i>${/* 5.13.44 대표님(아이콘 목업 확정): 이모지 대신 더 보기와 같은 선 아이콘 */''}<span>${esc(n)}${ok ? '' : '<small>플러스</small>'}</span></button>`; }).join('');
   const infoHTML = info ? `<div class="ph-info"><b>플러스에서 달라지는 것</b><ul>${FEATURES.map(f => `<li><span>${esc(f.name)}</span><small>무료 ${f.free === 0 ? '잠금' : f.free === Infinity ? '전부' : f.ai ? `하루 ${f.free}번` : f.free} · 플러스 ${f.plus === Infinity ? '전부' : f.ai ? `하루 ${f.plus}번` : f.plus}</small></li>`).join('')}</ul><p class="hint">월 ${PRICE.monthly.toLocaleString('ko-KR')}원 · 결제는 곧 열려요</p></div>` : '';
   return `<section class="ph" aria-label="마이로그 플러스"><div class="ph-h"><b>✦ 마이로그 플러스</b><small>${plus ? '플러스 사용 중' : `월 ${PRICE.monthly.toLocaleString('ko-KR')}원`}</small></div>
-<div class="ph-week"><b>${plus ? `이번 주 한 장 · ${md(c.from)}~${md(today)}` : '이번 주 한 장 (미리보기)'}</b><p>${body}${plus ? '' : '<span class="ph-more">이번 주 바꿀 한 가지와 지난주 제안 결과는 플러스에서 보여요.</span>'}</p></div>
+<div class="ph-week"><b>${plus ? `이번 주 한 장 · ${weekName(today)}` : '이번 주 한 장 (미리보기)'}</b><p>${body}${plus ? '' : '<span class="ph-more">이번 주 바꿀 한 가지와 지난주 제안 결과는 플러스에서 보여요.</span>'}</p></div>
 <button type="button" class="ph-fold" data-plus-tools aria-expanded="${!!open}"><span>도구 ${HUB_TOOLS.length}개</span><em>${open ? '접기 ⌃' : '펼치기 ⌄'}</em></button>
 ${open ? `<div class="ph-grid">${tools}</div>` : ''}
 ${plus ? '' : `<button type="button" class="ph-cta" data-plus-info aria-expanded="${!!info}">플러스에서 달라지는 것</button>${infoHTML}`}</section>`;

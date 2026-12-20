@@ -116,7 +116,7 @@ export function openXs(kind, {id = '', date = ''} = {}){
   else if(kind === 'take') $s.xs = {kind, id, date: d};
   else if(kind === 'combo'){ const c = supps(db).combos.find(k => k.id === id); $s.xs = c ? {kind, id, time: c.time, items: [...c.items], remind: !!c.remind} : {kind, id: '', time: nowHM().slice(0, 3) + '00', items: [], remind: true}; }
   else $s.xs = {kind};
-  $s.inputOpen = false; $s.modal = 'xs'; $f.render();
+  $s.modal = 'xs'; $f.render();
 }
 
 function takeSupp(c, day, at, taken, today){ const log = dayLog($s.db, day); log.supp[c.id] = {at, taken}; putDay(day, log); if(day === today) suppDonePush(c.id, nextAt(c.time, new Date(new Date().setHours(0, 0, 0, 0)))).catch(() => {}); $f.render(); $f.toast(`${at}에 먹은 걸로 적었어요 ✓`); }

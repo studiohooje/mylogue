@@ -42,27 +42,25 @@ try {
  // 둘러보기(데모) 시작 — 버튼이 있으면 누르고, 없으면 지금 화면 그대로
  await c.run(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>/둘러보기/.test(x.innerText));b?.click();return !!b})()`); await wait(2500);
  const steps = [];
- // 5.0.0 하단 메뉴: 홈·그래프·입력·메이트·분석·설정. 수치·식단·운동·일정은 '그래프'를 눌러 뜨는 팝업 안에 있다.
- for (const p of ['home', 'body', 'food', 'workout', 'analysis', 'calendar', 'mate', 'settings', 'home']) {
-  const ok = await c.run(`(()=>{let b=document.querySelector('.nav [data-page="${p}"]')||document.querySelector('[data-page="${p}"]');if(!b){document.querySelector('[data-graph-toggle]')?.click();b=document.querySelector('.nav6-pop [data-page="${p}"]')}if(!b)return false;b.click();return true})()`); await wait(700); steps.push(`${p}:${ok ? 'ok' : '없음'}`);
+ // 5.22.3 하단 5칸(마이로그·코치로그·카메라·메이트로그·다이얼로그). 식단·운동·수치·일정·분석은 마이로그 안쪽 메뉴(.log-tabs)에 있다.
+ for (const p of ['home', 'body', 'food', 'workout', 'analysis', 'calendar', 'mate', 'dialog', 'my-coach', 'settings', 'home']) {
+  const ok = await c.run(`(()=>{if(${['body','food','workout','analysis','calendar'].includes(p)}&&!document.querySelector('.log-tabs [data-page="${p}"]'))document.querySelector('.nav [data-log="my"]')?.click();const b=document.querySelector('${p === 'my-coach' ? '.nav [data-log="coach"]' : `.log-tabs [data-page="${p}"]`}')||document.querySelector('.nav [data-page="${p}"]')||document.querySelector('[data-page="${p}"]');if(!b)return false;b.click();return true})()`); await wait(700); steps.push(`${p}:${ok ? 'ok' : '없음'}`);
  }
  // 기록 창 열고 닫기(식사·운동·수치)
  // 4.27.0 재검사 N-10: 빠른 식사(검색까지)·운동 실시간 입력·AI 입력·무엇을 기록할까 창까지
- for (const m of ['batch', 'body', 'quick', 'meal', 'workout', 'ai-chat']) {
-  // 홈에서 시작하고, 버튼이 홈에 없으면 '무엇을 기록할까요'(quick) 창 안에서 찾는다
+ for (const m of ['batch', 'body', 'camera', 'workout', 'ai-chat']) {
+  // 홈에서 시작한다. 카메라는 하단 가운데, AI 대화는 다이얼로그 화면
   await c.run(`(()=>{document.querySelector('.sheet .close')?.click();document.querySelector('[data-page="home"]')?.click();return true})()`); await wait(500);
-  // 5.0.3 하단 '입력'은 작은 팝업(data-input-toggle) — 'quick'은 그 팝업이 열리는지, 다른 창은 홈 버튼이나 팝업 안에서 찾는다
-  const opened = await c.run(`(()=>{if('${m}'==='quick'){const t=document.querySelector('[data-input-toggle]');t?.click();return !!t&&!!document.querySelector('.nav6-pop')}let b=document.querySelector('main [data-modal="${m}"]');if(!b){document.querySelector('[data-input-toggle]')?.click();b=document.querySelector('.nav6-pop [data-modal="${m}"]')}b?.click();return !!b})()`); await wait(900); steps.push(`창 ${m}:${opened ? 'ok' : '없음'}`);
+  const opened = await c.run(`(()=>{const b=document.querySelector('${m === 'camera' ? '[data-cam-open]' : m === 'ai-chat' ? '.nav [data-log="dial"]' : `main [data-modal="${m}"]`}');b?.click();return !!b})()`); await wait(900); steps.push(`창 ${m}:${opened ? 'ok' : '없음'}`);
   // 4.29.0 AI 기록 대화창: 말 보내기 → 답(연결 전이면 안내, 둘러보기면 예시 카드)
-  // 4.29.0 'AI로 입력'은 방식 고르기 창이 먼저 → 대화하듯 입력 · 이번만
-  if (m === 'ai-chat') { await c.run(`(()=>{document.querySelector('[data-ai-mode="chat"]')?.click();return 1})()`); await wait(400); await c.run(`(()=>{document.querySelector('[data-ai-once="chat"]')?.click();return 1})()`); await wait(700); steps.push(`대화창:${await c.run(`!!document.getElementById('chat-text')`) ? 'ok' : '없음'}`); await c.run(`(()=>{const t=document.getElementById('chat-text');if(!t)return false;t.value='점심 김밥 한 줄';t.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('chat-send')?.click();return true})()`); await wait(2500); }
-  if (m === 'meal') { await c.run(`(()=>{const i=document.getElementById('q-food-search');if(!i)return false;i.value='닭가슴살';i.dispatchEvent(new Event('input',{bubbles:true}));return true})()`); await wait(1200); }
-  await c.run(`(()=>{const x=document.querySelector('.sheet .close, .sheet [aria-label*="닫기"], #modal-close');x?.click();return true})()`); await wait(500);
+  if (m === 'ai-chat') { /* 로그인 전에는 소개 화면 → '쓰던 다른 AI로 기록하기' → 방식 고르기 → 대화하듯 입력 */ for (const q of ['main [data-modal="ai-chat"]', '[data-ai-mode="chat"]', '[data-ai-once="chat"]']) { await c.run(`(()=>{document.querySelector('${q}')?.click();return 1})()`); await wait(600); } steps.push(`대화창:${await c.run(`!!document.getElementById('chat-text')`) ? 'ok' : '없음'}`); await c.run(`(()=>{const t=document.getElementById('chat-text');if(!t)return false;t.value='점심 김밥 한 줄';t.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('chat-send')?.click();return true})()`); await wait(2500); }
+  if (m === 'batch') { await c.run(`(()=>{const i=document.getElementById('q-food-search');if(!i)return false;i.value='닭가슴살';i.dispatchEvent(new Event('input',{bubbles:true}));return true})()`); await wait(1200); }
+  await c.run(`(()=>{const x=document.querySelector('[data-snap-close], .sheet .close, .sheet [aria-label*="닫기"], #modal-close');x?.click();return true})()`); await wait(500);
  }
  // 4.28.0: 운동 기록 안에서 헬스장 새로 추가 → 바로 골라져야 한다
  {
   await c.run(`(()=>{document.querySelector('.sheet .close')?.click();document.querySelector('[data-page="home"]')?.click();return true})()`); await wait(500);
-  await c.run(`(()=>{let b=document.querySelector('main [data-modal="workout"]');if(!b){document.querySelector('[data-input-toggle]')?.click();b=document.querySelector('.nav6-pop [data-modal="workout"]')}b?.click();return !!b})()`); await wait(900);
+  await c.run(`(()=>{const b=document.querySelector('main [data-modal="workout"]');b?.click();return !!b})()`); await wait(900);
   await c.run(`(()=>{document.querySelector('[data-q-live]')?.click();return true})()`); await wait(700);
   await c.run(`(()=>{const m=document.querySelector('[data-q-plan-more]');if(m&&m.getAttribute('aria-expanded')!=='true')m.click();return 1})()`); await new Promise(r => setTimeout(r, 400));
   const opened = await c.run(`(()=>{const b=document.getElementById('q-gym-add-open');if(b){b.click();return 'btn'}const sel=document.querySelector('select[data-q-work="gymName"]');if(!sel)return 'none';sel.value='__new__';sel.dispatchEvent(new Event('change',{bubbles:true}));return 'select'})()`); await wait(600);

@@ -24,12 +24,12 @@ export function scaleEstimate(estimate,servingQty=1){
 export function toFoodPreset(meal){
  const q=number(meal?.servingQty)??1;if(q<=0)throw Error('섭취량을 확인해 주세요.');
  const factor=unitFactor(q,meal.servingUnit||'회');
- return {name:String(meal.name||'').trim(),servingUnit:String(meal.servingUnit||'회'),aiEstimate:scaleEstimate(meal.aiEstimate,1/factor),aiEvidence:meal.aiEvidence||null,...Object.fromEntries(NUTRIENT_KEYS.map(k=>[k,meal[k]==null?null:round(meal[k]/factor)]))};
+ return {name:String(meal.name||'').trim(),servingUnit:String(meal.servingUnit||'회'),aiEstimate:scaleEstimate(meal.aiEstimate,1/factor),aiEvidence:meal.aiEvidence||null,...Object.fromEntries(NUTRIENT_KEYS.map(k=>[k,meal[k]==null?null:round(meal[k]/factor)])),...Object.fromEntries(MICRO_KEYS.filter(k=>meal[k]!=null).map(k=>[k,round(meal[k]/factor)]))};
 }
 export function recentFoods(meals,limit=12){
  const seen=new Set(),result=[];
  for(const meal of [...(meals||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')))){
-  if(meal.source==='외식')continue;// 외식 한 끼는 다시 고를 일이 없어 최근·추천에서 뺀다
+  if(meal.source==='외식'||meal.once)continue;// 외식 한 끼는 다시 고를 일이 없어 최근·추천에서 뺀다
   const key=String(meal.name||'').trim().toLocaleLowerCase('ko');if(!key||seen.has(key))continue;
   seen.add(key);result.push(toFoodPreset(meal));if(result.length>=limit)break;
  }

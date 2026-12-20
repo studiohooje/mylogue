@@ -11,6 +11,8 @@ export function relLabel(date, today){
  if(g===0) return '오늘'; if(g===-1) return '어제'; if(g===1) return '내일'; if(g===-2) return '그저께';
  return g<0 ? `${-g}일 전` : `${g}일 뒤`;
 }
+// 주 이름('12월 2주차'). 달에 걸친 주는 목요일이 든 달로 센다(달력 표준과 같음)
+export function weekName(date){ const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() - (d.getDay()+6)%7 + 3); return `${d.getMonth()+1}월 ${Math.ceil(d.getDate()/7)}주차`; }
 export const eulReul = w => { const c = String(w).charCodeAt(String(w).length-1); return w + (c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28 ? '을' : '를'); };
 export function dateLabel(date){ const d = new Date(`${date}T12:00:00`); return `${d.getMonth()+1}월 ${d.getDate()}일 (${WD[d.getDay()]})`; }
 

@@ -25,6 +25,8 @@ main.mlg-in-back{animation:mlgInL 360ms var(--ios) backwards}
 @keyframes mlgDim{from{background-color:transparent}}
 .mlg-modal-enter .sheet{animation:mlgSheetIn 460ms var(--ios) backwards}
 @keyframes mlgSheetIn{from{transform:translateY(100%)}}
+/* 앱 안 카메라도 창처럼 아래에서 올라온다 */
+.snap-cam{animation:mlgSheetIn 460ms var(--ios) backwards}
 .mlg-ghost.mlg-sheet-out{background:#030713b5;z-index:60;animation:mlgUndim 300ms ease-in forwards;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
 @keyframes mlgUndim{to{background-color:transparent}}
 .mlg-sheet-out .sheet{animation:mlgSheetOut 300ms var(--ios) forwards}

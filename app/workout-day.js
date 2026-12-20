@@ -8,6 +8,7 @@ import {setsByPart} from './workout-name.js';
 import {weekMoves, overreachNote} from './workout-story.js';
 import {weeks} from './workout-flow.js';
 import {partOf} from './body-part.js';
+import {weekName} from './date-bar.js';
 import {machineTagHTML} from './machine-tag.js';
 import {prCheck, PR_STAR, e1} from './pr-mark.js';
 
@@ -48,8 +49,8 @@ export function exerciseNote(db, date, e){
 /* 2026-12-15 대표님(통일성): 식단 페이지 '이번 주 기록'과 같은 모양(제목·칩 한 줄, 아래 요일 동그라미 7개) */
 function weekBlock(db, date, goal, today = date){
  const w = weekMoves(db, date), g = Math.max(1, goal | 0), D = '월화수목금토일', e = new Date(`${w.mon}T12:00:00`); e.setDate(e.getDate() + 6); const sun = `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}`;
- const days = Array.from({length: 7}, (_, i) => { const d = new Date(`${w.mon}T12:00:00`); d.setDate(d.getDate() + i); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; const c = w.days.has(k) ? 'ok' : k > today ? 'future' : k === today ? 'today' : 'rest'; return `<button type="button" class="ds-d${k === date ? ' sel' : ''}" data-wd-day="${k}" ${c === 'future' ? 'disabled' : ''} aria-label="${D[i]}요일 ${c === 'ok' ? '운동함' : ''}"><i class="${c}">${c === 'ok' ? '✓' : ''}</i>${D[i]}</button>`; }).join('');
- return `<section class="section ds-week"><div class="ds-head"><h3>${today >= w.mon && today <= sun ? '이번 주 기록' : `${md(w.mon)}~${md(sun)} 기록`}</h3><button type="button" class="ds-streak" data-week-goal aria-label="운동한 날 ${w.count}일, 목표 ${g}일 · 목표 바꾸기">🎯 ${w.count}/${g}일</button></div><div class="ds-days">${days}</div></section>`;
+ const days = Array.from({length: 7}, (_, i) => { const d = new Date(`${w.mon}T12:00:00`); d.setDate(d.getDate() + i); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; const c = w.days.has(k) ? 'ok' : k > today ? 'future' : k === today ? 'today' : 'rest'; return `<button type="button" class="ds-d${k === date ? ' sel' : ''}" data-wd-day="${k}" ${c === 'future' ? 'disabled' : ''} aria-label="${D[i]}요일 ${c === 'ok' ? '운동함' : ''}">${D[i]}<i class="${c}">${d.getDate()}</i></button>`; }).join('');
+ return `<section class="section ds-week"><div class="ds-head"><h3>${today >= w.mon && today <= sun ? '이번 주 기록' : `${weekName(w.mon)} 기록`}</h3><button type="button" class="ds-streak" data-week-goal aria-label="운동한 날 ${w.count}일, 목표 ${g}일 · 목표 바꾸기">🎯 ${w.count}/${g}일</button></div><div class="ds-days">${days}</div></section>`;
 }
 
 // 2026-11-27 대표님(내 기록 기준 세트 색): 같은 종목·기구·방식(한쪽씩 여부)의 그날 이전 최고 추정무게(무게×(1+횟수/30)) 대비
@@ -89,7 +90,7 @@ export function weekListHTML(db, date, today = date){
  const days = [...new Set(list.map(w => w.date))].sort();
  const row = d => { const ws = list.filter(w => w.date === d), sets = ws.reduce((a, w) => a + workoutTotals(w).sets, 0), mins = ws.flatMap(w => w.exercises || []).filter(e => e.kind === 'cardio').reduce((a, e) => a + (Number(e.durationMin) || 0), 0), dow = '일월화수목금토'[new Date(`${d}T12:00:00`).getDay()];
   return `<button type="button" class="wd-wrow" data-wd-day="${esc(d)}"><span class="wd-wd">${dow} ${md(d)}</span><b>${esc([...new Set(ws.map(workoutTitle))].join(' + '))}</b><small>${[sets ? `${sets}세트` : '', mins ? `${mins}분` : ''].filter(Boolean).join(' · ') || '유산소'}</small><i aria-hidden="true">›</i></button>`; };
- return `<div class="wd-title"><h3>${!wk.length ? '마지막 운동' : today >= mon && today <= end ? '이번 주 운동' : `${md(mon)}~${md(end)} 운동`}</h3></div><section class="wd-card wd-wlist">${days.map(row).join('')}</section>`;
+ return `<div class="wd-title"><h3>${!wk.length ? '마지막 운동' : today >= mon && today <= end ? '이번 주 운동' : `${weekName(mon)} 운동`}</h3></div><section class="wd-card wd-wlist">${days.map(row).join('')}</section>`;
 }
 export function workoutDayHTML(db, date, {today = date, goal = 3, open = '', weight = null, burn = () => null, findMachine = () => null} = {}){
  const all = (db.workouts || []).filter(w => w.date === date), ws = all.filter(real);
@@ -122,8 +123,7 @@ export function workoutFlowRowsHTML(db, date){
  if(!ws.length) return '';
  const mx = Math.max(...ws.map(w => w.sets)), thisK = weeks(db, date, 1)[0].k, label = w => { const n = Math.round((new Date(`${thisK}T12:00:00`) - new Date(`${w.k}T12:00:00`)) / 604800000); return n <= 0 ? '이번 주' : `${n}주 전`; }; /* 2026-11-27 대표님: '11/16 주' 대신 지난주·2주 전 */
  const used = new Set(ws.flatMap(w => Object.keys(w.parts)));
- const end = k => { const d = new Date(`${k}T12:00:00`); d.setDate(d.getDate() + 6); return `${d.getMonth() + 1}/${d.getDate()}`; };
  return `<div class="wd-title"><h3>운동 흐름</h3><small>주마다 부위별 세트</small></div>
-<section class="wd-card"><div class="wd-wk">${ws.map(w => `<div class="wd-wl"><b>${label(w)} ${w.sets}세트</b><small>${md(w.k)}–${end(w.k)} · ${w.days}일${w.volume ? ` · ${n0(w.volume / 1000)}t` : ''}</small></div><div class="wd-bar" style="width:${Math.max(12, Math.round(w.sets / mx * 100))}%">${Object.entries(w.parts).sort((a, b) => b[1] - a[1]).map(([p, v]) => `<span style="flex:${v};background:${PART_COLORS[p] || PART_COLORS['기타']}" title="${esc(label(w))} · ${esc(p)} ${v}세트">${v}</span>`).join('')}</div>`).join('')}</div>
+<section class="wd-card"><div class="wd-wk">${ws.map(w => `<div class="wd-wl"><b>${label(w)} ${w.sets}세트</b><small>${weekName(w.k)} · ${w.days}일${w.volume ? ` · ${n0(w.volume / 1000)}t` : ''}</small></div><div class="wd-bar" style="width:${Math.max(12, Math.round(w.sets / mx * 100))}%">${Object.entries(w.parts).sort((a, b) => b[1] - a[1]).map(([p, v]) => `<span style="flex:${v};background:${PART_COLORS[p] || PART_COLORS['기타']}" title="${esc(label(w))} · ${esc(p)} ${v}세트">${v}</span>`).join('')}</div>`).join('')}</div>
 <div class="wd-legend">${Object.keys(PART_COLORS).filter(p => used.has(p)).map(p => `<span><i style="background:${PART_COLORS[p]}"></i>${p}</span>`).join('')}</div></section>`;
 }

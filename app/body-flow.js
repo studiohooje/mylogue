@@ -6,6 +6,7 @@ import {mealTotals} from './domain.js';
 import {scaleRecords, inbodyRecords, weightTrend, paceText, bodyChartHTML} from './body-series.js';
 import {myMaintenance} from './maintenance.js';
 import {estimate as energyEstimate} from './nutrition-plan.js';
+import {weekName} from './date-bar.js';
 import {lineChart, barChart, hoverButton} from './band-chart.js';
 
 const esc = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -29,7 +30,7 @@ export function bucket(points, view){
  if(view==='day') return points.map(p => ({key:p.date, label:md(p.date), w:p.w, n:1}));
  const m = new Map();
  for(const p of points){ const k = view==='week' ? monday(p.date) : p.date.slice(0,7); if(!m.has(k)) m.set(k, []); m.get(k).push(p.w); }
- return [...m.entries()].map(([k, ws]) => ({key:k, label:view==='week' ? md(k) : `${Number(k.slice(5,7))}월`, w:r1(avg(ws)), n:ws.length}));
+ return [...m.entries()].map(([k, ws]) => ({key:k, label:view==='week' ? weekName(k) : `${Number(k.slice(5,7))}월`, w:r1(avg(ws)), n:ws.length}));
 }
 // 주간 변화: 주 평균의 전주 대비
 export function weeklyChanges(points, weeks = 16){
@@ -56,7 +57,7 @@ const BODY = '#f2b49b', DOWN = '#6fd6a3', UP = '#ff7b93';
 function mainChart(rows, view, goal, dayAvg, trend = true){
  if(!rows.length) return '<p class="hint bf-empty">체중을 기록하면 여기에 흐름이 그려져요.</p>';
  const vals = rows.map(r => r.w);
- const tips = rows.map((r, i) => `<span class="d">${esc(view==='day'?md(r.key):view==='week'?`${r.label} 주`:r.label)}</span><b>${f1(r.w)}kg</b>${view==='day'&&dayAvg[i]!=null?`<span class="d">7일 평균 ${f1(dayAvg[i])}kg</span>`:''}${view!=='day'?`<span class="d">${r.n}번 잰 평균</span>`:''}${goal?`<span class="s">${Math.abs(r.w-goal)<=1?'목표 범위 안':`목표까지 ${f1(Math.abs(r.w-goal))}kg`}</span>`:''}`);
+ const tips = rows.map((r, i) => `<span class="d">${esc(view==='day'?md(r.key):r.label)}</span><b>${f1(r.w)}kg</b>${view==='day'&&dayAvg[i]!=null?`<span class="d">7일 평균 ${f1(dayAvg[i])}kg</span>`:''}${view!=='day'?`<span class="d">${r.n}번 잰 평균</span>`:''}${goal?`<span class="s">${Math.abs(r.w-goal)<=1?'목표 범위 안':`목표까지 ${f1(Math.abs(r.w-goal))}kg`}</span>`:''}`);
  // 5.0.4 대표님: 시안 A — 점은 옅게, 7일 평균 흐름을 굵은 그라데이션 선 + 띠로, 목표 체중은 점선, 옅은 격자 칸
  // 2026-11-27 대표님: 흐린 띠(±0.35kg)는 뜻이 안 보이고 복잡해 뺌. '추세선'을 끄면 잰 점만 이은 마이로그 민트 한 줄
  // 2026-11-27 대표님: 일간은 실제 날짜 비율로(띄엄띄엄 잰 기간이 한 칸으로 붙지 않게), 2주 넘게 빈 기간은 흐린 선
@@ -69,8 +70,8 @@ function changeBars(ch, goalDir){
  ch = ch.slice(-8);/* 2026-11-27 대표님: 16주가 한 줄에 몰려 숫자·날짜가 겹침 → 최근 8주만 */
  if(ch.length<2) return '';
  const good = d => goalDir ? Math.sign(d)===goalDir || d===0 : d<=0;
- const tips = ch.map(c => `<span class="d">${esc(c.label)} 주</span><b>${sg(c.d)}kg</b><span class="d">지난주 평균보다 ${c.d>0?'늘었어요':c.d<0?'줄었어요':'그대로예요'}</span>`);
- return `<section class="section bf-sec"><div class="section-title"><h3>주간 변화</h3><i class="i-tip" tabindex="0" title="지난주 평균보다 늘었는지 줄었는지. 목표 쪽이면 초록, 반대면 분홍">ⓘ</i></div><div class="card bf-card">${(mx => `<div class="bf-wk" role="img" aria-label="주간 체중 변화">${ch.map((c, i) => `<div class="bf-wc" data-tip="${esc(i===ch.length-1?'이번 주':c.label+' 주')} · 지난주 평균보다 ${c.d>0?`${Math.abs(c.d).toFixed(1)}kg 늘었어요`:c.d<0?`${Math.abs(c.d).toFixed(1)}kg 줄었어요`:'그대로예요'} · ${good(c.d)?'목표 쪽(초록)':'목표 반대쪽(분홍)'}"><b class="${good(c.d)?'good':'bad'}">${sg(c.d)}</b><span class="bf-wz"><i class="${c.d>0?'up':'dn'} ${good(c.d)?'good':'bad'}" style="height:${Math.max(3, Math.round(Math.abs(c.d)/mx*26))}px"></i></span><small>${i===ch.length-1?'이번 주':esc(c.label)}</small></div>`).join('')}</div>`)(Math.max(0.3, ...ch.map(c => Math.abs(c.d))))/* 2026-11-27 대표님: 칸이 이상 — 주마다 한 칸, 값·날짜를 막대 위아래에(0에 가까운 주도 보이게) */}<p class="bf-last">이번 주 <b class="${good(ch.at(-1).d)?'good':'bad'}">${sg(ch.at(-1).d)}kg</b> · 지난 ${ch.length}주 중 ${ch.filter(c => good(c.d)).length}주가 목표 쪽</p></div></section>`;
+ const tips = ch.map(c => `<span class="d">${esc(c.label)}</span><b>${sg(c.d)}kg</b><span class="d">지난주 평균보다 ${c.d>0?'늘었어요':c.d<0?'줄었어요':'그대로예요'}</span>`);
+ return `<section class="section bf-sec"><div class="section-title"><h3>주간 변화</h3><i class="i-tip" tabindex="0" title="지난주 평균보다 늘었는지 줄었는지. 목표 쪽이면 초록, 반대면 분홍">ⓘ</i></div><div class="card bf-card">${(mx => `<div class="bf-wk" role="img" aria-label="주간 체중 변화">${ch.map((c, i) => `<div class="bf-wc" data-tip="${esc(i===ch.length-1?'이번 주':c.label)} · 지난주 평균보다 ${c.d>0?`${Math.abs(c.d).toFixed(1)}kg 늘었어요`:c.d<0?`${Math.abs(c.d).toFixed(1)}kg 줄었어요`:'그대로예요'} · ${good(c.d)?'목표 쪽(초록)':'목표 반대쪽(분홍)'}"><b class="${good(c.d)?'good':'bad'}">${sg(c.d)}</b><span class="bf-wz"><i class="${c.d>0?'up':'dn'} ${good(c.d)?'good':'bad'}" style="height:${Math.max(3, Math.round(Math.abs(c.d)/mx*26))}px"></i></span><small>${i===ch.length-1?'이번<br>주':esc(c.label).replace(' ','<br>')}</small></div>`).join('')}</div>`)(Math.max(0.3, ...ch.map(c => Math.abs(c.d))))/* 2026-11-27 대표님: 칸이 이상 — 주마다 한 칸, 값·날짜를 막대 위아래에(0에 가까운 주도 보이게) */}<p class="bf-last">이번 주 <b class="${good(ch.at(-1).d)?'good':'bad'}">${sg(ch.at(-1).d)}kg</b> · 지난 ${ch.length}주 중 ${ch.filter(c => good(c.d)).length}주가 목표 쪽</p></div></section>`;
 }
 // 2026-11-27 대표님(목업 승인): 체성분 막대 → '인바디' 카드 — 골격근량·체지방량·체지방률 세 칸, 최근 7회만.
 // 칸마다 지금 값 · 7회 전보다 바뀐 양(근육은 늘면, 지방은 줄면 민트) · 작은 흐름선.
@@ -99,8 +100,8 @@ function dietWithWeight(db, points, today){
  const rows = weeks.map(k => { const end = new Date(`${k}T12:00:00`); end.setDate(end.getDate()+6); const e = ymd(end); const days = new Map(); for(const x of db.meals||[]) if(!x.planned && x.date>=k && x.date<=e){ if(!days.has(x.date)) days.set(x.date, []); days.get(x.date).push(x); } const kcal = days.size ? avg([...days.values()].map(ms => mealTotals(ms).calories)) : null; const ws = points.filter(p => p.date>=k && p.date<=e).map(p => p.w); return {k, kcal, w:ws.length ? avg(ws) : null}; });
  if(rows.filter(r => r.kcal!=null).length<4 || rows.filter(r => r.w!=null).length<4) return ''; /* 2026-11-27 기록 4주가 쌓일 때까지 숨김(2주뿐이면 빈 칸만) */
  // 4.7.0 목표 띠형으로: 위 = 주별 평균 섭취(민트 막대), 아래 = 주별 평균 체중(살구 선). 같은 8주 칸을 쓴다.
- const kTips = rows.map(r => r.kcal==null ? '' : `<span class="d">${md(r.k)} 주</span><b>${Math.round(r.kcal).toLocaleString('ko-KR')}kcal</b><span class="d">하루 평균 섭취</span>`);
- const wTips = rows.map(r => r.w==null ? '' : `<span class="d">${md(r.k)} 주</span><b>${f1(r.w)}kg</b><span class="d">주 평균 체중</span>`);
+ const kTips = rows.map(r => r.kcal==null ? '' : `<span class="d">${weekName(r.k)}</span><b>${Math.round(r.kcal).toLocaleString('ko-KR')}kcal</b><span class="d">하루 평균 섭취</span>`);
+ const wTips = rows.map(r => r.w==null ? '' : `<span class="d">${weekName(r.k)}</span><b>${f1(r.w)}kg</b><span class="d">주 평균 체중</span>`);
  return `<section class="section bf-sec"><div class="section-title"><h3>식단과 함께</h3><small>주별 평균 섭취와 체중</small></div><div class="card bf-card"><div class="bf-legend"><span><i style="background:#8ce4e0"></i>평균 섭취 kcal</span></div>${barChart({bars:rows.map(r => ({v:r.kcal||0})), color:'#8ce4e0', h:70, tips:kTips, label:'주별 평균 섭취 칼로리'})}<div class="bf-legend"><span><i style="background:${BODY}"></i>체중</span></div>${lineChart({vals:rows.map(r => r.w==null ? null : r1(r.w)), color:BODY, h:80, tips:wTips, dateL:'8주 전', dateR:'이번 주', label:'주별 평균 체중'})}</div></section>`;
 }
 export function weekdayPattern(points, today){

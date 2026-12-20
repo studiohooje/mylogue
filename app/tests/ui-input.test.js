@@ -25,7 +25,11 @@ test('식단 수량 계산과 수정, 프로그램 운동 저장과 수정을 �
   let db=JSON.parse(data.get('mylogue.v1'));
   assert.equal(db.meals[0].calories,400);
   assert.equal(db.meals[0].carbs,40);
+  // 고치기 → 양만 고치는 창 → 이름·영양값 고치기
   await click({mealEdit:db.meals[0].id});
+  assert.match(root.innerHTML,/id="mq-qty"/);assert.doesNotMatch(root.innerHTML,/id="meal-form"/);
+  await click({mqSet:'1'});
+  await click({id:'x',mealFull:db.meals[0].id});
   assert.match(root.innerHTML,/<button class="button wide">저장<\/button>/);
   submit({_id:'meal-form',date:'2026-11-01',slot:'저녁',name:'수정한 식사',servingQty:'1',servingUnit:'접시',calories:'250',carbs:'25',protein:'12',fat:'5',note:''});
   db=JSON.parse(data.get('mylogue.v1'));

@@ -34,7 +34,7 @@ export function buildImport(raw,{label='가져오기'}={}){
  const items=[],unmatched=[],errors=[];
  raw.forEach((r0,i)=>{const r={...r0};const type=String(r.type||'').toLowerCase();const date=String(r.date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){errors.push(`${i+1}번째: 날짜(YYYY-MM-DD)가 없어요`);return}
   if(type==='workout'){const keep=[];for(const e of r.exercises||[]){if(e.minutes||e.km){keep.push(e);continue}const hit=resolveExercise(e.name)||(e.machine&&matchMachine?.(e.machine,e.name)&&resolveExercise(e.machine));if(hit){keep.push({...e,name:hit.name})}else unmatched.push({date,name:String(e.name||'(이름 없음)')})}if(!keep.length){errors.push(`${date} 운동: 넣을 수 있는 종목이 없어요`);return}r.exercises=keep}
-  try{const [draft]=parsePaste('```json\n'+JSON.stringify({mylogue:1,records:[r]})+'\n```');const recs=validateDraftRecords(draft);items.push({kind:draft.type,date,summary:draft.summary,recs})}catch(e){errors.push(`${date} ${type==='meal'?'식사':type==='workout'?'운동':'수치'}: ${e.message}`)}});
+  try{const [draft]=parsePaste('```json\n'+JSON.stringify({mylogue:1,records:[r]})+'\n```');for(const it of draft.parsedData?.items||[])it.keep=true;/* 옮겨 온 지난 기록은 예전처럼 최근 음식에 */const recs=validateDraftRecords(draft);items.push({kind:draft.type,date,summary:draft.summary,recs})}catch(e){errors.push(`${date} ${type==='meal'?'식사':type==='workout'?'운동':'수치'}: ${e.message}`)}});
  return {items:items.sort((a,b)=>a.date.localeCompare(b.date)),unmatched,errors,label};
 }
 const KEY={meal:'meals',workout:'workouts',body:'body'};

@@ -1,5 +1,6 @@
 // 4.0.0 코치 모드 화면 상태와 이벤트. app.js는 이 컨트롤러에 클릭·제출·변경과 화면 그리기를 넘긴다.
 // 마스터 계정이 아니면 visible()이 false라 어떤 버튼·메뉴·문구도 그리지 않는다.
+import {coachIntroHTML} from './log-intro.js';
 import {startCoachLive, startCoachMeal, startSoloClass, coachMeal} from './coach-live.js';
 import {coachTagText} from './profile.js';
 import {planSheetHTML, readPlanForm, emptyPlan, prefsOf, planShowAt, suggest, kindOfExercise} from './coach-plan.js';
@@ -10,7 +11,7 @@ import {findExercise} from './catalog.js';
 import {passOf, deduct, withLog, hold, lateCancel, reportOf, reportText, drawReport, readPassForm, passPreviewHTML} from './coach-pass.js';
 import {memberHomeCardHTML} from './coach.js';
 import {coachAllowed, coachData, withCoach, cid, emptySend, readSendForm, rowsToExercises, exercisesToRows, sessionSummary, applyAcks, clientStatus,
- coachNav, coachToggleHTML, coachClientsHTML, coachSendHTML, coachDashHTML, coachScheduleHTML, coachTemplatesHTML, coachSettingsHTML, memberCoachHTML, sharedSummary, COACH_PAGES} from './coach.js';
+ coachNav, coachClientsHTML, coachSendHTML, coachDashHTML, coachScheduleHTML, coachTemplatesHTML, coachSettingsHTML, memberCoachHTML, sharedSummary, COACH_PAGES} from './coach.js';
 import {newMove, bumpSpring, lastMove, readAssessment} from './pilates.js';
 import {PILATES_TEMPLATES} from './templates-data.js';
 import * as cloud from './coach-cloud.js';
@@ -107,7 +108,8 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  async function syncSchedule(){ const d = data(); for(const c of d.clients) if(c.linkId){ const l = links.find(x => x.id===c.linkId); if(l?.status!=='active') continue; const sched = d.schedules.filter(x => x.status==='planned' && (x.clientIds||[]).includes(c.id) && String(x.startAt)>=today()).sort((a, b) => String(a.startAt).localeCompare(String(b.startAt))).slice(0, 20).map(x => { const showAt = planShowAt(x, prefsOf(d)); return {id:x.id, status:x.status, startAt:x.startAt, durationMin:x.durationMin||50, title:x.title||'', place:x.place||'', ...(showAt?{plan:{items:x.plan.items.slice(0, 20), note:x.plan.note||'', showAt}}:{})}; }); await cloud.updateLink(c.linkId, {schedule:sched}).catch(() => {}); } }
 
  // 헤더·메뉴
- const headerExtra = () => visible() ? coachToggleHTML(on) : '';
+ /* 5.22.3 머리줄의 '마이로그/코치로그' 고르기 대신 하단 메뉴가 바꾼다 */
+ function setMode(v){ v = !!v && visible(); if(on===v) return; on = v; try{ localStorage.setItem(MODE_KEY, on?'on':'off'); }catch{} if(on) refresh(); }
  const navItems = () => active() ? V2_NAV : null;
  const headerClass = () => active() ? ' coach-mode' : '';
  function pageHTML(page){
@@ -131,7 +133,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  async function click(t){
   if(!(visible() || memberOK())) return false; // 5.13.59 F-02: 회원 일(연결·공유 범위·끊기)은 코치 권한 없이도
   const ds = t.dataset||{};
-  if(ds.coachMode){ on = ds.coachMode==='on'; try{ localStorage.setItem(MODE_KEY, on?'on':'off'); }catch{} setPage(on ? 'coach-dash' : 'home'); if(on) refresh(); return true; }
+  if(ds.coachMode){ setMode(ds.coachMode==='on'); setPage(on ? 'coach-dash' : 'home'); return true; }
   if(t.id==='coach-reload'){ await refresh({quiet:false}); return true; }
   if(ds.mcEnd){ if(!confirmInline(t, '정말 끊을까요? 다시 누르면 끊겨요.')) return true; await cloud.updateLink(ds.mcEnd, {status:'ended', shared:{}}); /* 5.13.59 F-04: 끊을 때 공유했던 요약도 비운다 */ toast('연동을 끊었어요. 코치님은 이제 내 기록을 볼 수 없어요.'); await refresh(); return true; }
   /* 5.13.67 회원 일은 코치 모드가 아니어도(일반 회원은 코치 권한이 없다 — 예전엔 아래 줄에서 막혀 홈 카드 버튼이 듣지 않았다) */
@@ -333,7 +335,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  }
  // ?invite=코드 링크로 들어오면 내 코치 칸에 채운다(마스터 계정만)
  function takeInvite(code){ if(!memberOK() || !/^[A-Z2-9]{8}$/.test(String(code||'').toUpperCase())) return false; member.code = String(code).toUpperCase(); on = false; return true; }
- return {visible, memberOK, active, refresh, headerExtra, headerClass, addMealPlan(ids, plan){ const d = data(); const cs = d.clients.filter(c => ids.includes(c.id)); if(!cs.length) return; put({clients:d.clients.map(c => ids.includes(c.id) ? {...c, mealPlans:[...(c.mealPlans||[]), plan].slice(-12)} : c)}); for(const c of cs) pushPlans({...c, mealPlans:[...(c.mealPlans||[]), plan].slice(-12)}); st.open = cs[0].id; st.tab = 'diet'; setPage('coach-clients'); toast(cs[0].memberUid ? `${cs[0].name} 님에게 식단 제안을 보냈어요.` : '식단 제안을 저장했어요. 미가입 회원은 \'글로 복사\'로 보내요.'); },
+ return {visible, memberOK, active, refresh, setMode, headerClass, addMealPlan(ids, plan){ const d = data(); const cs = d.clients.filter(c => ids.includes(c.id)); if(!cs.length) return; put({clients:d.clients.map(c => ids.includes(c.id) ? {...c, mealPlans:[...(c.mealPlans||[]), plan].slice(-12)} : c)}); for(const c of cs) pushPlans({...c, mealPlans:[...(c.mealPlans||[]), plan].slice(-12)}); st.open = cs[0].id; st.tab = 'diet'; setPage('coach-clients'); toast(cs[0].memberUid ? `${cs[0].name} 님에게 식단 제안을 보냈어요.` : '식단 제안을 저장했어요. 미가입 회원은 \'글로 복사\'로 보내요.'); },
  allowed(){ return visible(); },
  formInput(t){
   if(active() && v2.input(t)) return true;
@@ -348,8 +350,10 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  waitingFor(linkId){ const d = data(), c = d.clients.find(x => x.linkId===linkId); if(!c) return []; return d.sessions.filter(x => (x.targets||[]).some(t => t.clientId===c.id && t.status==='sent')).map(x => `${String(x.date).slice(5).replace('-','/')} ${x.title||'수업'}`); },
  /* 5.13.67 일반 회원에게도(예전엔 코치 권한이 있어야 그려져서 회원 홈에 카드가 안 나왔다). 아래 세 줄(확정 전·장부·도움받기 안내)은 칩 한 줄 + 내 코치 › 로 */
  memberHomeHTML(pending=0, lastClass=null){ if(!memberOK() || active() || !activeLinks(links).length) return ''; mc.pending = pending; const nw = newIds(links, seenLocal()); return memberHomeCardHTML(links, {openPlan:st.mplan, lastClass, chipsHTML:homeChipsHTML({routines:routinesOf(links).length, plans:plansOf(links).length, newR:nw.routines.length, newP:nw.plans.length, pending})}); },
- memberPageHTML(drafts=[]){ mc.pending = trainerDrafts(drafts).length; const t0 = new Date(), days = Array.from({length:7}, (_, i) => { const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()+i); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; });
-  return myCoachPageHTML(links, {drafts, tab:mc.tab, snap:mc.snap, time:t0.toTimeString().slice(0,5), schedFor:st.mcSched, days, archive:getDB().settings?.coachArchive||[], headHTML:memberHomeCardHTML(links, {openPlan:st.mplan})}); },
+ memberPageHTML(drafts=[]){ if(!memberOK()) return coachIntroHTML({tab:$s.coachIntro, login:true}); mc.pending = trainerDrafts(drafts).length; const t0 = new Date(), days = Array.from({length:7}, (_, i) => { const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()+i); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; });
+  return myCoachPageHTML(links, {drafts, tab:mc.tab, snap:mc.snap, time:t0.toTimeString().slice(0,5), schedFor:st.mcSched, days, archive:getDB().settings?.coachArchive||[], events:schedOf(getDB()).events, intro:$s.coachIntro, headHTML:memberHomeCardHTML(links, {openPlan:st.mplan})}); },
+ /* 5.22.3 코치로그 안쪽 메뉴(회원). 코치도 보관함도 없으면 메뉴 대신 연결 안내만 */
+ memberTabs(drafts=[]){ const archive = (getDB().settings?.coachArchive||[]).length>0, nL = activeLinks(links).length, pend = trainerDrafts(drafts).length; if(!memberOK() || !(nL || archive || pend)) return null; return {tab:mc.tab || (nL || pend ? 'cls' : 'arc'), archive, news:{rt:mc.snap.routines.length, meal:mc.snap.plans.length}}; },
  hasMemberCoach(){ return memberOK() && activeLinks(links).length>0; },
  routineStrip(date){ const r = routineForToday(links, schedOf(getDB()).events, date); return r ? routineStripHTML(r, {isNew:!isSeen(r.id)}) : ''; },
  mealStrip(time){ const pk = planForNow(links, time); return pk ? mealStripHTML(pk, {isNew:!isSeen(pk.plan.id)}) : ''; },

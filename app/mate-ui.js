@@ -15,7 +15,7 @@ import {cleanBody} from './domain.js';
 import {MATE_KINDS, MATE_KIND_LABEL, sharesFor, liveShown} from './mate-share.js';
 import {liveActive, liveStart, liveLast, readLive} from './live-session.js';
 import {mateDashHTML, COLORS as DASH_COLORS} from './mate-dash.js';
-import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported} from './mate-camera.js';
+import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported, stampFile} from './mate-camera.js';
 import {swipeDeck} from './swipe-motion.js';
 // 5.0.4 카메라 미리보기 도장: 저장되는 사진(drawStamp)과 같은 모양
 const stampHTML = () => { const t = stampParts(); return `<div class="mate-stamp" id="mate-stamp" aria-label="찍은 시각 ${esc(stampText())}"><i aria-hidden="true"></i><p><b>${t.time}</b><span>${t.date} · <em>mylogue</em></span></p></div>`; };
@@ -365,7 +365,7 @@ function spark(arr){
   if(!arr || arr.length < 2) return '';
   const w = 320, h = 70, mn = Math.min(...arr) - .3, mx = Math.max(...arr) + .3, pts = arr.map((v, i) => [i * (w / (arr.length - 1)), h - (v - mn) / (mx - mn) * h]);
   const line = pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(''), e = pts[pts.length - 1];
-  return `<svg viewBox="0 0 ${w} ${h + 6}" class="mate-spark" aria-hidden="true"><path d="${line}L${w},${h}L0,${h}Z" fill="#8ce4e033"/><path d="${line}" fill="none" stroke="#8ce4e0" stroke-width="2.5"/><circle cx="${e[0]}" cy="${e[1]}" r="5" fill="#fff"/></svg>`;
+  return `<svg viewBox="0 0 ${w} ${h + 6}" class="mate-spark" aria-hidden="true"><path d="${line}L${w},${h}L0,${h}Z" fill="var(--t-a)" fill-opacity=".2"/><path d="${line}" fill="none" stroke="var(--t-a)" stroke-width="2.5"/><circle cx="${e[0]}" cy="${e[1]}" r="5" fill="#fff"/></svg>`;
 }
 function mateSheet(){
   const s = st(), r = roomById(s.roomId), uid = s.mate, sh = s.shares; if(!r || !uid) return '';
@@ -401,7 +401,7 @@ function settingsView(){
   const owner = r.ownerUid === me(), pending = (s.props[r.id] || []).some(p => p.status === 'open');
   return `${head('방 설정', r.name, {back: 'room'})}
   ${r.type === 'friends' ? `<div class="mate-card"><b>메이트 ${r.memberIds.length}명 <small class="hint">(${(cap => cap ? `최대 ${cap}명` : `최대 ${MATE_MAX}명 · 방장이 플러스면 ${MATE_MAX_PLUS}명`)(mateRoomCap(r, me(), isPlus()))})</small></b>${r.memberIds.map(m => `<div class="mate-row" style="justify-content:space-between"><span><span class="mate-av sm" style="--c:${colorOf(m)}">${esc((r.memberNames[m] || '메')[0])}</span>${esc(nameWithTag(r.memberNames, m) || '메이트')}${m === r.ownerUid ? ' <span class="mate-tag on">방장</span>' : ''}${m === me() ? ' <small class="hint">나</small>' : ''}</span>${owner && m !== me() ? `<button type="button" class="button secondary" data-mate-hand="${esc(m)}">방장 넘기기</button>` : ''}</div>`).join('')}</div>
-  <button type="button" class="button" data-mate-go="invite" ${r.memberIds.length >= (mateRoomCap(r, me(), isPlus()) || MATE_MAX_PLUS) ? 'disabled' : ''}>메이트 초대하기 · 링크·QR</button><form class="mate-row" data-mate-form="taginv"><span class="mate-at">@</span><input id="mate-taginv" maxlength="17" autocomplete="off" autocapitalize="off" placeholder="마이태그로 초대" aria-label="초대할 마이태그"><button type="submit" class="button secondary" ${r.memberIds.length >= (mateRoomCap(r, me(), isPlus()) || MATE_MAX_PLUS) ? 'disabled' : ''}>초대</button></form><p class="hint">방장이 아니어도 초대할 수 있어요. 마이태그로 초대하면 상대의 메이트 탭 '받은 초대'에 떠요.</p>
+  <button type="button" class="button" data-mate-go="invite" ${r.memberIds.length >= (mateRoomCap(r, me(), isPlus()) || MATE_MAX_PLUS) ? 'disabled' : ''}>메이트 초대하기 · 링크·QR</button><form class="mate-row" data-mate-form="taginv"><span class="mate-at">@</span><input id="mate-taginv" maxlength="17" autocomplete="off" autocapitalize="off" placeholder="마이태그로 초대" aria-label="초대할 마이태그"><button type="submit" class="button secondary" ${r.memberIds.length >= (mateRoomCap(r, me(), isPlus()) || MATE_MAX_PLUS) ? 'disabled' : ''}>초대</button></form><p class="hint">방장이 아니어도 초대할 수 있어요. 마이태그로 초대하면 상대의 메이트로그 '받은 초대'에 떠요.</p>
   <div class="mate-card"><b>메이트끼리 볼 수 있는 기록</b><p class="hint">세 가지를 따로 정해요. 바꿀 때마다 메이트 모두 동의해야 해요. 한 명이라도 거절하면 그대로예요.</p>
   ${MATE_KINDS.map(k => `<button type="button" class="mate-sw ${r.scope[k] ? 'on' : ''}" data-mate-scope="${k}" ${pending ? 'disabled' : ''} aria-pressed="${r.scope[k]}"><span>${MATE_KIND_LABEL[k]}<small class="hint">${r.scope[k] ? '공개 중' : '비공개'}</small></span><span class="tog"></span></button>`).join('')}
   ${pending ? '<p class="hint warn">변경 요청이 진행 중이에요. 끝나면 다시 바꿀 수 있어요.</p>' : ''}
@@ -468,7 +468,7 @@ function pickerSheet(){
   const rows = (pk.items || []).map(x => `<button type="button" class="mate-pickph" data-mate-pickph="${esc(x.roomId)}|${esc(x.id)}"><img alt="${esc(x.when)}에 찍은 사진" data-mate-key="${esc(x.photoKey)}"><span>${esc(x.when)}<small>${esc(x.room)}</small></span></button>`).join('');
   return `<div class="mate-ov" data-mate-ovclose><div class="mate-sheet" role="dialog" aria-label="메이트로그에서 가져오기"><div class="mate-sh"><b>메이트로그에서 가져오기</b><button type="button" class="mate-ib" data-mate-pickclose aria-label="닫기">✕</button></div>
   <p class="hint">내가 메이트 방에 올린 사진이에요. 고르면 '몇 명이서 먹었나요?'로 이어져요.</p>
-  ${pk.loading ? '<p class="hint">불러오는 중…</p>' : rows ? `<div class="mate-pickgrid">${rows}</div>` : '<p class="hint">아직 올린 사진이 없어요. 메이트 탭에서 먹은 것을 찍어 올려 보세요.</p>'}</div></div>`;
+  ${pk.loading ? '<p class="hint">불러오는 중…</p>' : rows ? `<div class="mate-pickgrid">${rows}</div>` : '<p class="hint">아직 올린 사진이 없어요. 메이트로그에서 먹은 것을 찍어 올려 보세요.</p>'}</div></div>`;
 }
 
 /* 5.13.38 대표님(출시 검토 G): 둘러보기에서 '쓸 수 없어요' 대신 예시 방 — 사진(예시 그림)·반응이 어떻게 보이는지. 눌러도 아무에게도 가지 않음 */
@@ -588,16 +588,15 @@ async function savePhoto(p){
     $f.toast('사진을 저장했어요.');
   }catch(e){ $f.toast(e.message || '사진을 저장하지 못했어요.'); }
 }
-// 5.4.3 대표님: 홈 '바로 찍기' — 카메라 바로 → 맨 위 방에 올리고 그 방으로
-async function quickShoot(){
+// 5.22.3 하단 가운데 카메라로 찍은 사진을 메이트로그에 — 맨 위 방을 골라 둔 채 '찍은 사진 확인'부터
+export async function postFile(file, at){
   const s = st();
-  if(!ready()){ openAuth('pick', {reason: '메이트로그는 로그인하고 이용 승인을 받으면 쓸 수 있어요.'}); return; }
-  if(!cameraSupported()){ $f.toast('이 기기·브라우저에서는 카메라를 열 수 없어요.'); return; }
-  try{ if(!s.rooms) s.rooms = (await listRooms()).filter(coachRoomOn).map(withCoachScope); }catch(e){ $f.toast(e.message || '방을 불러오지 못했어요.'); return; }
+  if(!s.rooms) s.rooms = (await listRooms()).filter(coachRoomOn).map(withCoachScope);
   const top = orderRooms(s.rooms)[0];
-  $s.page = 'mate';
-  if(!top){ s.view = 'rooms'; $f.toast('먼저 메이트로그 방을 하나 만들어 주세요(내 방도 돼요).'); $f.render(); return; }
-  s.roomId = top.id; s.quick = true; s.mate = null; s.err = ''; s.view = 'cam'; s.mode = 'food'; /* 2026-11-28 대표님: 홈 바로 찍기는 마지막 종류가 아니라 늘 음식으로 시작(체중계·운동은 골라서) */ $f.render(); startCam();
+  $s.page = 'mate'; s.mate = null; s.err = '';
+  if(!top){ s.view = 'rooms'; $f.render(); return false; }
+  const shot = await stampFile(file, at);
+  s.roomId = top.id; s.cap = {...shot, mode: 'food', url: URL.createObjectURL(shot.blob), to: [top.id], quick: true}; s.view = 'room'; $f.render();
 }
 /* 5.16.4 대표님: 사진을 누르면 화면 가득 크게(저장한 사진 그대로 — 긴 변 720px). 한 번 더 누르거나 뒤로 가기·Esc로 닫는다 */
 function viewPhoto(img){
@@ -626,7 +625,6 @@ export async function mateClick(t){
   if(d.mateTagsave !== undefined){ const v = document.getElementById('mate-tag')?.value || ''; const p = tagProblem(v); if(p){ s.tag = {value: v, msg: p, ok: false}; $f.render(); return true; } s.busy = true; $f.render(); try{ const t = await setMyTag(v, {rooms: s.rooms || []}); s.busy = false; s.tagState = 'set'; s.view = 'rooms'; s.tag = null; $f.toast(`마이태그를 @${t}(으)로 정했어요.`); $f.render(); }catch(e){ s.busy = false; s.tag = {value: v, msg: e.message, ok: false}; $f.render(); } return true; }
   if(d.mateDirok){ const x = (s.direct || []).find(i => i.id === d.mateDirok); if(x){ s.direct = s.direct.filter(i => i.id !== x.id); dropDirectInvite(x.id); openMateJoin(x.code); } return true; }
   if(d.mateDirno){ s.direct = (s.direct || []).filter(i => i.id !== d.mateDirno); dropDirectInvite(d.mateDirno); $f.toast('초대를 거절했어요.'); $f.render(); return true; }
-  if(d.mateQuick !== undefined){ await quickShoot(); return true; }
   if(d.mateReorder !== undefined){ s.reorder = !s.reorder; $f.render(); return true; }
   if(d.mateUp || d.mateDown){ const ids = orderRooms(s.rooms || []).map(r => r.id), id = d.mateUp || d.mateDown, i = ids.indexOf(id), k = d.mateUp ? i - 1 : i + 1; if(i < 0 || k < 0 || k >= ids.length) return true; [ids[i], ids[k]] = [ids[k], ids[i]]; saveOrder(ids); $f.render(); return true; }
   if(d.matePicker !== undefined){ openMatePicker(); return true; }
@@ -638,7 +636,7 @@ export async function mateClick(t){
   if(d.mateWmode){ dashPrefs().wmode = d.mateWmode === 'abs' ? 'abs' : 'change'; saveDash(); $f.render(); return true; }
   if(d.mateDtab){ dashPrefs().cmp = d.mateDtab; saveDash(); $f.render(); return true; }
   if(d.mateAck){ markSeen(d.mateAck); $f.render(); return true; }
-  if(d.mateJump){ const id = d.mateJump; if(!s.rooms && s.peek){ s.rooms = s.peek; loadRooms(true); } try{ sessionStorage.setItem('mylogue.mateRoom', id); }catch{} $s.page = 'mate'; $s.modal = null; $s.graphOpen = false; $s.inputOpen = false; s.view = 'room'; s.roomId = id; s.mate = null; $f.render(); globalThis.scrollTo?.({top: 0}); loadRoom(id); return true; }
+  if(d.mateJump){ const id = d.mateJump; if(!s.rooms && s.peek){ s.rooms = s.peek; loadRooms(true); } try{ sessionStorage.setItem('mylogue.mateRoom', id); }catch{} $s.page = 'mate'; $s.modal = null; s.view = 'room'; s.roomId = id; s.mate = null; $f.render(); globalThis.scrollTo?.({top: 0}); loadRoom(id); return true; }
   if(d.mateOpen){ try{ sessionStorage.setItem('mylogue.mateRoom', d.mateOpen); }catch{} s.roomId = d.mateOpen; s.view = 'room'; s.mate = null; $f.render(); loadRoom(d.mateOpen); return true; }
   if(d.mateCamclose !== undefined && s.quick){ stopCam(); s.quick = false; s.camErr = ''; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
   if(d.mateCamclose !== undefined){ stopCam(); s.view = 'room'; s.camErr = ''; $f.render(); fillPhotos(); return true; }
@@ -754,7 +752,7 @@ export async function mateSubmit(form){
   if(kind === 'taginv'){
     const el = document.getElementById('mate-taginv'), v = String(el?.value || '').trim().replace(/^@/, ''); if(!v) return true;
     const r = roomById(s.roomId); if(!r) return true;
-    try{ const t = await inviteByTag(r, v, room => createMateInvite(room)); el.value = ''; $f.toast(`@${t} 님에게 초대를 보냈어요. 상대의 메이트 탭 '받은 초대'에 떠요.`); }catch(e){ $f.toast(e.message || '초대하지 못했어요.'); }
+    try{ const t = await inviteByTag(r, v, room => createMateInvite(room)); el.value = ''; $f.toast(`@${t} 님에게 초대를 보냈어요. 상대의 메이트로그 '받은 초대'에 떠요.`); }catch(e){ $f.toast(e.message || '초대하지 못했어요.'); }
     return true;
   }
   if(kind === 'say'){
