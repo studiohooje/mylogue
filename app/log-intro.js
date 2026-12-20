@@ -6,7 +6,7 @@ import {PRICE, FEATURES} from './plan.js';
 const won = PRICE.monthly.toLocaleString('ko-KR');
 const card = (title, rows, act = '') => `<div class="li-eg" aria-hidden="true"><small>예시</small>${title ? `<b>${title}</b>` : ''}${rows.map(([a, b]) => `<p><span>${a}</span><strong>${b}</strong></p>`).join('')}${act ? `<em>${act}</em>` : ''}</div>`;
 const talk = (me, ai) => `<div class="li-eg li-talk" aria-hidden="true"><small>예시</small><p class="me">${me}</p><p class="ai">${ai}</p></div>`;
-const point = ([h, d, eg = '', pic = '']) => `<section class="li-pt">${pic ? `<div class="li-h"><div><h3>${h}</h3><p>${d}</p></div><img src="art/dial-${pic}.webp" alt="" width="96" height="96" loading="lazy"></div>` : `<h3>${h}</h3><p>${d}</p>`}${eg}</section>`;
+const point = ([h, d, eg = '', pic = '']) => `<section class="li-pt">${pic ? `<div class="li-h"><div><h3>${h}</h3><p>${d}</p></div><img src="art/milo-${pic}.webp" alt="" width="96" height="96" loading="lazy"></div>` : `<h3>${h}</h3><p>${d}</p>`}${eg}</section>`;
 
 const MEMBER = [
   ['코치가 보낸 운동, 바로 시작', '종목·무게·횟수·세트가 채워진 채로 열려요. 하면서 체크만 하면 내 운동 기록이 돼요.', card('하체 루틴', [['레그프레스', '80kg × 12회 × 4세트'], ['힙 쓰러스트', '50kg × 10회 × 4세트']], '이대로 시작')],
@@ -35,7 +35,7 @@ export function dialIntroHTML({meals = 0, workouts = 0, login = false} = {}) {
   const has = [meals && `식사 ${meals.toLocaleString('ko-KR')}끼`, workouts && `운동 ${workouts.toLocaleString('ko-KR')}번`].filter(Boolean).join(' · ');
   const act = `<button type="button" class="button li-go" ${login ? 'id="cloud-login"' : 'data-dial-try'}>${login ? '로그인하고 무료로 써 보기' : '무료로 먼저 써 보기'}</button><button type="button" class="button secondary li-go" disabled>플러스 구독하기<small>결제는 곧 열려요</small></button>`;
   const rows = [['사진으로 식사 기록', ...per('ai-photo')], ['말로 기록', ...per('ai-input')], ['내 기록에 묻기', '—', '됨'], ['AI 주간 리뷰', ...per('ai-review')], ['레시피 영양 계산', ...per('ai-recipe')], ['운동 프로그램 자동 설계', '—', '됨'], ['목표 시뮬레이터', '—', '됨'], ['영양 심화 리포트', '—', '됨']];
-  return `<div class="li li-dial"><section class="li-hero"><img src="art/dial-hi.webp" alt="마일로 코치" width="168" height="168"><h2>내가 먹고 운동한 걸<br>다 아는 마일로 코치</h2><p class="li-price"><b>월 ${won}원</b><span>하루 ${Math.round(PRICE.monthly / 30)}원꼴</span></p>${act}</section>
+  return `<div class="li li-dial"><section class="li-hero"><img src="art/milo-hi.webp" alt="마일로 코치" width="168" height="168"><h2>내가 먹고 운동한 걸<br>다 아는 마일로 코치</h2><p class="li-price"><b>월 ${won}원</b><span>하루 ${Math.round(PRICE.monthly / 30)}원꼴</span></p>${act}</section>
 ${has ? `<section class="li-mine"><b>${has}</b><span>이미 쌓아 둔 내 기록에서 답을 찾아요</span></section>` : ''}
 ${[
   ['마일로 코치는 내 점심을 알아요', '똑같이 물어도 답이 달라요. 내 기록을 보고 말하니까요.', `<div class="li-eg li-talk" aria-hidden="true"><small>예시</small><p class="me">저녁 뭐 먹지?</p><b>다른 AI</b><p class="ai dim">닭가슴살이나 샐러드처럼 단백질이 많은 음식을 추천해요.</p><b class="on">마일로 코치</b><p class="ai hit">점심까지 1,240kcal 드셨고 단백질이 52g 남았어요. 연어 덮밥이나 닭가슴살 쌈밥이면 딱 맞아요.</p></div>`, 'food'],
@@ -46,5 +46,5 @@ ${[
 ].map(point).join('')}
 <section class="li-pt"><h3>무료와 플러스</h3><table class="li-cmp"><thead><tr><th scope="col"><span class="sr-only">기능</span></th><th scope="col">무료</th><th scope="col">플러스</th></tr></thead><tbody>${rows.map(([n, a, b]) => `<tr><th scope="row">${n}</th><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table></section>
 <section class="li-pt"><h3>손으로 남기는 기록은 계속 무료</h3><p>기록·그래프·검색은 구독하지 않아도 그대로예요. 마일로 코치가 적은 것도 내가 확인해야 저장돼요.</p></section>
-<section class="li-end"><img src="art/dial-yay.webp" alt="" width="120" height="120" loading="lazy"><h2>기록은 이미 하고 있잖아요.<br>이제 답을 받아 보세요</h2><p class="li-price"><b>월 ${won}원</b><span>하루 ${Math.round(PRICE.monthly / 30)}원꼴</span></p>${act}<button type="button" class="text-button" data-modal="ai-chat">쓰던 다른 AI로 기록하기</button></section></div>`;
+<section class="li-end"><img src="art/milo-yay.webp" alt="" width="120" height="120" loading="lazy"><h2>기록은 이미 하고 있잖아요.<br>이제 답을 받아 보세요</h2><p class="li-price"><b>월 ${won}원</b><span>하루 ${Math.round(PRICE.monthly / 30)}원꼴</span></p>${act}<button type="button" class="text-button" data-modal="ai-chat">쓰던 다른 AI로 기록하기</button></section></div>`;
 }

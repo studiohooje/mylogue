@@ -147,7 +147,7 @@ const SUGGEST = [['🍚 점심 기록', '점심에 '], ['⚖️ 체중계 사진
 const GREET = {meal: '무엇을 드셨어요? 말하듯 적거나 사진을 보내 주세요.', gym: '오늘 무슨 운동 하세요? 기구를 찍어 보내면 지난 기록을 보고 무게를 알려 드려요.', body: '체중을 적거나 체중계 사진을 보내 주세요.'};
 function dialHeadHTML(st, left) {
  const last = (st.msgs || []).filter(m => topicOf(m) === st.topic).at(-1), pic = st.asking ? 'think' : last?.role === 'note' && !last.action ? 'sorry' : 'hi';
- return `<div class="dl-head"><img src="art/dial-${pic}.webp" alt="" width="52" height="52"><div><b>마일로 코치</b><small>참고용이에요. 진단이나 처방이 아니에요.</small></div>${left != null ? `<small class="dl-left">오늘 ${left}번 남음</small>` : ''}</div>`;
+ return `<div class="dl-head"><img src="art/milo-${pic}.webp" alt="" width="52" height="52"><div><b>마일로 코치</b><small>참고용이에요. 진단이나 처방이 아니에요.</small></div>${left != null ? `<small class="dl-left">오늘 ${left}번 남음</small>` : ''}</div>`;
 }
 function dialChipsHTML(st, plus) {
  const b = (l, v) => `<button type="button" class="chip" data-chat-suggest="${v}" ${st.asking ? 'disabled' : ''}>${l}</button>`;

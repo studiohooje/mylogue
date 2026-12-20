@@ -9,7 +9,8 @@ const ICON = {
   my: on => brandIcon('home', '', on),
   coach: () => svg('<rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9.5 3.5h5v3h-5zM9 13.5l2.2 2.2 4-4.4"/>'),
   mate: on => brandIcon('mate', '', on),
-  dial: () => svg('<circle cx="12" cy="12" r="8.6"/><path d="M7 8.2l.9.8M12 5.6v1.2M9.2 14.8c1.6 1.7 4 1.7 5.6 0"/><path d="M12.2 10.6l2.6-3.3" stroke-width="2"/><circle cx="8.8" cy="12" r=".7" fill="currentColor"/><circle cx="15.2" cy="12" r=".7" fill="currentColor"/>'),
+  /* 6.2.3 마일로 얼굴(곱슬머리) */
+  dial: () => svg('<path d="M5.6 11.2a2.6 2.6 0 0 1 1-4.6 2.9 2.9 0 0 1 5.4-1.6 2.9 2.9 0 0 1 5.4 1.6 2.6 2.6 0 0 1 1 4.6"/><path d="M5.6 11.2a7 7 0 1 0 12.8 0"/><path d="M9.4 16.4c1.4 1.4 3.8 1.4 5.2 0"/><circle cx="9.4" cy="13.2" r=".8" fill="currentColor"/><circle cx="14.6" cy="13.2" r=".8" fill="currentColor"/>'),
 };
 export const LOGS = {
   my: {name: '마이로그', en: 'mylogue', bar: '#8ce4e0'},
