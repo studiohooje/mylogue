@@ -4738,3 +4738,27 @@ html .header:has(+.log-tabs){margin-bottom:0;border-bottom-color:transparent;box
 .modal-backdrop.quick-palette .sheet .quick-overlay.mq{margin:0;border:0!important;background:none!important;box-shadow:none}.mq h3{margin:0}
 @media(max-width:380px){.qs-btn::after{right:-13px}.qs-btn:last-child::after{right:-8px;left:-13px}}
 .mq-per{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700}.mq-per input{width:110px;min-width:0;text-align:center;font-size:16px}
+/* 6.0.0 대표님: 오늘 화면만은 탭 아래 청록 띠를 빼고, 탭이 히어로 그림의 밤하늘과 한 면으로 이어지게 */
+html:has(.log-tabs .on[data-page="home"]){--lt:#01040f;--lt-fade:linear-gradient(transparent,transparent)}
+.log-tabs:has(.on[data-page="home"])+main{padding-top:0}
+/* 6.0.0 펼친 화면·웹에서 하단 다섯 칸이 왼쪽으로 쏠리던 것 */
+.nav.nav5 .nav-inner{margin-inline:auto}
+/* 6.0.0 반응 표시가 말풍선 글자를 가리던 것 */
+.rx-host:has(>.mate-txt) .rx-bar{bottom:-21px!important}
+/* 6.0.0 대표님: 탭을 바꿔도 글자 자리가 그대로 — 칸 폭은 늘 같고 고른 칸의 모양만 바뀐다 */
+.log-tabs button,.log-tabs button.on{flex:1 1 0;min-width:0;padding:0}
+.log-tabs button.on{gap:4px;font-size:clamp(17px,4.6vw,19px)}
+@media(max-width:400px){.log-tabs .on .mlg-icon{width:20px;height:20px}.log-tabs button.on{gap:3px}}
+/* 6.0.0 대표님: 회색 섞인 청록·갈색 띠가 바탕과 따로 놀던 것 → 앱의 남색, 코치로그는 와인빛 */
+html:has(.log-tabs){--lt:#243463}
+html.coach-theme:has(.log-tabs){--lt:#4a2130}
+html:has(.log-tabs .on[data-page="home"]){--lt:#01040f}
+.shell>main,.log-tabs{touch-action:pan-y pinch-zoom}
+/* 6.0.0 제목을 빼고 버튼을 아래 줄로 */
+.bf-head .bf-add{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;font-size:20px;display:grid;place-items:center}
+.sc-main .mc-head.section-title{justify-content:flex-start;gap:6px}
+.sc-main .mc-head .mc-arw{gap:4px}.sc-main .mc-head .mc-today{position:static}
+.sc-main .sc-tools{margin-left:auto}.sc-main .sc-seg button{min-width:42px;padding:0 8px}
+@media(max-width:380px){.sc-main .tl-filter{font-size:0!important;min-width:32px;justify-content:center}}
+/* 6.0.0 360px에서 "웨이트 (가슴·어깨)" 칩이 화면 끝까지 나가던 것 */
+@media(max-width:380px){.home-stat-work .wl-row em{max-width:100%;letter-spacing:-.04em}.home-stat-work .wl-row{gap:4px}}

@@ -1,5 +1,6 @@
 // 4.0.0 코치 모드 화면 상태와 이벤트. app.js는 이 컨트롤러에 클릭·제출·변경과 화면 그리기를 넘긴다.
 // 마스터 계정이 아니면 visible()이 false라 어떤 버튼·메뉴·문구도 그리지 않는다.
+import {$s} from './app-state.js';
 import {coachIntroHTML} from './log-intro.js';
 import {startCoachLive, startCoachMeal, startSoloClass, coachMeal} from './coach-live.js';
 import {coachTagText} from './profile.js';

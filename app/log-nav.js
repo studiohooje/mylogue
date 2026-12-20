@@ -25,13 +25,12 @@ export function navHTML({cur = 'my', slots = {}, mates = 0, liveHTML = ''} = {})
   return `<nav class="nav nav6 nav7 nav5" aria-label="하단 메뉴">${liveHTML}<div class="nav-inner">${slot('my')}${slot('coach')}<button type="button" class="nv6-b nv-cam" data-cam-open aria-label="사진 찍기"><b>${CAM}</b>카메라</button>${slot('mate')}${slot('dial')}</div></nav>`;
 }
 
-const MY = [['home', '오늘'], ['food', '식단', 'meal'], ['workout', '운동', 'workout'], ['body', '수치', 'body'], ['calendar', '일정'], ['analysis', '분석']];
-const MEMBER = [['cls', '오늘'], ['rt', '받은 운동'], ['meal', '받은 식단'], ['led', '출결']];
+const MY = [['home', '메인'], ['food', '식단', 'meal'], ['workout', '운동', 'workout'], ['body', '수치', 'body'], ['calendar', '일정'], ['analysis', '분석']];
+const MEMBER = [['cls', '메인'], ['rt', '받은 운동'], ['meal', '받은 식단'], ['led', '출결']];
 // 고른 메뉴에만 붙는 그림
-const SUN = svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>');
 const ONE = svg('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/>');
 const TICKET = svg('<path d="M4 7h16v3.5a1.5 1.5 0 0 0 0 3V17H4v-3.5a1.5 1.5 0 0 0 0-3z"/><path d="M14 7v10" stroke-dasharray="2 2.4"/>');
-const TAB_ICON = {오늘: SUN, 식단: brandIcon('food'), 운동: brandIcon('workout'), 수치: brandIcon('body'), 일정: brandIcon('calendar'), 분석: brandIcon('graph'), 회원: brandIcon('mate'), '받은 운동': brandIcon('workout'), '받은 식단': brandIcon('food'), 출결: TICKET, 보관함: TICKET, 회원이라면: ONE, 코치라면: ICON.coach()};
+const TAB_ICON = {메인: brandIcon('home'), 식단: brandIcon('food'), 운동: brandIcon('workout'), 수치: brandIcon('body'), 일정: brandIcon('calendar'), 분석: brandIcon('graph'), 회원: brandIcon('mate'), '받은 운동': brandIcon('workout'), '받은 식단': brandIcon('food'), 출결: TICKET, 보관함: TICKET, 회원이라면: ONE, 코치라면: ICON.coach()};
 // 로그 안 메뉴. 그 로그의 본 화면이 아니면(설정·검토함 등) 그리지 않는다.
 export function tabsHTML({page, tracks = [], coachTabs = null, member = null, intro = ''} = {}) {
   let rows = [];
@@ -40,7 +39,8 @@ export function tabsHTML({page, tracks = [], coachTabs = null, member = null, in
   else if (coachTabs) rows = coachTabs.map(([p, l]) => [`data-page="${p}"`, l, page === p]);
   else rows = MY.filter(([, , t]) => !t || tracks.includes(t)).map(([p, l]) => [`data-page="${p}"`, l, page === p]);
   if (!rows.some(r => r[2])) return '';
-  return `<nav class="log-tabs" aria-label="안쪽 메뉴">${rows.map(([a, l, on, n]) => `<button type="button" ${a} class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${on ? TAB_ICON[l] || '' : ''}${l}${n ? `<i class="lt-n" aria-label="새로 온 것 ${n}개">${n}</i>` : ''}</button>`).join('')}</nav>`;
+  const roomy = rows.length < 4; // 칸이 좁은데 이름이 길면(받은 운동) 그림은 뺀다
+  return `<nav class="log-tabs" aria-label="안쪽 메뉴">${rows.map(([a, l, on, n]) => `<button type="button" ${a} class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${on && (roomy || l.length < 3) ? TAB_ICON[l] || '' : ''}${l}${n ? `<i class="lt-n" aria-label="새로 온 것 ${n}개">${n}</i>` : ''}</button>`).join('')}</nav>`;
 }
 
 // 로고: 바깥 고리 + 안쪽 심볼(마이로그는 오늘 기록 고리가 움직이는 예전 로고 그대로)

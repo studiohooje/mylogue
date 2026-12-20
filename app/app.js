@@ -76,7 +76,7 @@ import {listAIDrafts,pairLocalAgent,unpairLocalAgent,bridgeStatus,BRIDGE_PORT,re
 // 4.11.0 승인 전 이 기기 검토함에서 확정한 기록은 바로 이 기기 기록에 넣는다
 onLocalConfirm(records=>{let next=$s.db;for(const {kind,record} of records){next={...next,[kind]:[...(next[kind]||[]).filter(x=>x.id!==record.id),record]}}$s.db=save(next)});
 import {aiWorkerUrl} from './ai-config.js';
-import {setAdminView,setFakeAI,adminPlanCardHTML,isSuperAdmin as planSuperAdmin,fakeAI as planFakeAI} from './plan.js';
+import {adminView,setAdminView,setFakeAI,adminPlanCardHTML,isSuperAdmin as planSuperAdmin,fakeAI as planFakeAI} from './plan.js';
 import {costItems,refreshCostInfo} from './cost-alert.js';
 import {aiRequest,aiUsable,aiConnected} from './ai-client.js';
 import {discoveries,journey,journeyHTML} from './discovery.js';
@@ -370,6 +370,11 @@ $s.root.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===
 $s.root.addEventListener('input',event=>{const t=event.target;if(t.closest?.('.sheet')&&t.id!=='pf-photo'&&!/^chat-/.test(t.id||'')&&t.type!=='search'&&!/search/i.test(t.id||'')&&/* 5.16.5 대표님: 설정 창의 스위치·고르기는 누르는 순간 저장되는데(저장 버튼 없음) 닫을 때 '저장되지 않았어요'가 떴다 — 저장 버튼이 있는 양식 안에서만 */!(t.closest('.set-pop')&&!t.closest('form')&&/* 글로 적는 칸(가져오기 붙여 넣기 등)은 그대로 지킨다 */(t.tagName==='SELECT'||/^(checkbox|radio|range|time)$/.test(t.type||'')))){$s.sheetDirty=true;$s.dirtyModal=$s.modal}},true);
 // 3.16.3 종을 눌러 연 알림은 바깥을 누르면 닫힌다(자동으로 뜬 중요한 알림은 '나중에 확인'으로만 닫힘). 누른 곳의 원래 동작은 그대로 한다.
 $s.root.addEventListener('click',event=>{if(!closesOnOutside($s.adminState,event.target))return;$s.adminState.open=false;$s.adminState.via='';document.querySelector('.admin-panel')?.remove()},true);
+/* 6.0.0 대표님: 떠 있는 창은 바깥을 누르면 닫힌다. [창, 안쪽, 닫는 버튼] — 안쪽이 있으면 뒤를 가린 창이라 바깥 누르기는 닫기만 하고, 없으면 누른 곳의 원래 동작도 그대로 한다. 새 창은 여기에 한 줄 더한다 */
+const OUTSIDE=[['.live-ask-dim','.live-ask','#q-ask-cancel'],['.ss-dim','.ss-pop','#ss-check-back'],['.auth-ov','.mate-sheet','[data-auth="close"]'],['.pa-sheet','','[data-plan-alts-open]'],['.chat-cam-menu','','[data-chat-cam]'],['.mate-plus-pop','','[data-mate-plus]']];
+let downOutside=null;const outsideOf=t=>{for(const [box,inner,x] of OUTSIDE){const el=document.querySelector(box);if(!el)continue;if(inner?t===el:!t.closest?.(box+','+x+',.modal-backdrop,.ask-back'))return [box,inner,x];if(inner&&el.contains(t))return null}return null};
+$s.root.addEventListener('pointerdown',e=>{downOutside=outsideOf(e.target)?.[0]||null},true);
+$s.root.addEventListener('click',e=>{if(!document.querySelector)return;const o=outsideOf(e.target);if(!o||(o[1]&&downOutside!==o[0]))return;if(o[1])e.stopPropagation();const x=document.querySelector(o[2]);if(x)x.click();else if($s.locWarn){$s.locWarn=null;render()}},true);
 // 4.2.1 입력칸에서 드래그해 바깥에서 손을 떼도 창이 닫히지 않게: 누른 곳과 뗀 곳이 모두 바깥(배경)일 때만 닫는다
 $s.downOnBackdrop=false;$s.root.addEventListener('pointerdown',e=>{$s.downOnBackdrop=e.target?.id==='backdrop'},true);
 $s.root.addEventListener('click',async event=>{if(event.target.id!=='backdrop'||!event.target.classList.contains('modal-backdrop'))return;if(!$s.downOnBackdrop){event.stopPropagation();return}event.stopPropagation();if($s.sheetDirty&&$s.dirtyModal===$s.modal&&!($s.modal==='quick-meal'&&$s.quickMeal?.rows?.length)&&$s.modal!=='quick-workout'&&!await ask('작성 중인 내용이 아직 저장되지 않았어요. 닫으면 지금 바꾼 내용이 사라져요. 닫을까요?'))return;$s.sheetDirty=false;const x=document.getElementById('close');if(x)x.click();else{$s.modal=null;render()}},true);
@@ -911,4 +916,9 @@ try{const q=new URLSearchParams(location.search),inv=q.get('invite');if(inv){his
 try{if($s.coach.bootLoad())$s.coach.refresh().catch(console.error)}catch(error){console.error(error)}
 
 // 4.2.0 날짜 바를 좌우로 밀면 하루 전·다음 날
+/* 6.0.0 대표님: 위 메뉴(오늘·식단·운동…)는 화면을 옆으로 밀어도 넘어간다. 안에 따로 미는 것(날짜 줄·달력·표)이 있거나 화면 맨 끝(폰의 뒤로 가기)에서 시작하면 건드리지 않는다 */
+{const step=d=>{const a=[...document.querySelectorAll('.log-tabs button')],i=a.findIndex(b=>b.classList.contains('on'));return i<0?null:a[i+d]||null};
+const sideways=t=>{for(let n=t;n&&n!==$s.root;n=n.parentElement)if(n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(getComputedStyle(n).overflowX))return true;return false};
+swipeDeck($s.root,{sel:'main,.log-tabs',edge:24,move:()=>document.querySelector('.shell>main'),after:()=>document.querySelector('.shell>main'),can:d=>!!step(d),go:d=>{const b=step(d);if(!b)return false;b.click()},
+ ok:t=>!$s.modal&&!!document.querySelector('.log-tabs')&&!t.closest?.('[data-datebar],.mc,.wk2,.mr-wrap,.gc-svg,.bchart,input,textarea,select,[data-no-drag],#gym-map,.gym-map')&&!sideways(t)})}
 swipeDeck($s.root,{sel:'[data-datebar]',go:dir=>{$s.selectedDate=shiftDate($s.selectedDate,dir);$s.dbOpen=false;render()}});

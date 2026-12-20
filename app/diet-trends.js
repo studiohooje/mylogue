@@ -5,6 +5,7 @@
 //  · 단백질 25점: 모자라면 더 크게 깎고(목표의 40%면 0점), 넘치는 건 130%까지 괜찮다
 //  · 탄수 20점·지방 15점: ±10% 안이면 만점, ±60% 벗어나면 0점
 //  탄단지 목표가 없으면 칼로리만으로 100점 환산.
+import {plannedToggle} from './nutrition-goals.js';
 import {mealTotals} from './domain.js';
 import {prefsOf, resetHour} from './prefs.js';
 import {scoreBasis, isGainPhase} from './score-lock.js';
@@ -140,14 +141,16 @@ export const STATUS_WORD = {open: '진행 중', fasting: '의도적 단식', pfa
 export const scoreWord = v => v==null ? '' : v>=90 ? '아주 좋아요' : v>=75 ? '좋아요' : v>=60 ? '보통' : '아쉬워요';
 
 // 날짜별 값(예정 제외). end까지 days일.
-export function dietSeries(db, {days = 30, end} = {}){
+// plan: 보는 날(end)만 먹을 예정인 식사까지 넣어 계산(저장·공유하는 점수는 늘 실제로 먹은 것만)
+export function dietSeries(db, {days = 30, end, plan = false} = {}){
  const e = new Date(`${end||ymd(new Date())}T12:00:00`), out = [], s = db.settings||{};
  for(let i=days-1; i>=0; i--){
   const d = new Date(e); d.setDate(e.getDate()-i); const date = ymd(d);
-  const meals = (db.meals||[]).filter(m => m.date===date && !m.planned);
+  const ate = dayMeals(db, date).length > 0, use = plan && i===0 ? {...db, meals:(db.meals||[]).map(m => m.date===date && m.planned ? {...m, planned:false} : m)} : db;
+  const meals = dayMeals(use, date);
   if(!meals.length){ out.push({date, calories:null, carbs:null, protein:null, fat:null, score:null}); continue; }
-  const t = mealTotals(meals), ds = dayStatus(db, date), sc = ds.k === 'done' || ds.k === 'live' ? ds.score : null;
-  out.push({date, calories:t.calories, carbs:t.carbs, protein:t.protein, fat:t.fat, score:sc?.total ?? null, parts:sc?.parts||null, status:ds.k});
+  const t = mealTotals(meals), ds = dayStatus(use, date), sc = ds.k === 'done' || ds.k === 'live' ? ds.score : null;
+  out.push({date, calories:t.calories, carbs:t.carbs, protein:t.protein, fat:t.fat, score:sc?.total ?? null, parts:sc?.parts||null, status:ds.k, ate});
  }
  return out;
 }
@@ -173,7 +176,7 @@ export function scoreWhy(day, s = {}){
  return {text, cut};
 }
 
-function tile(series, k, s, big){
+function tile(series, k, s, big, toggle = ''){
  const [, label, unit, c] = METRICS.find(m => m[0]===k);
  const goal = k==='score' ? null : k==='calories' ? Number(s.calorieGoal)||null : Number(s[`${k}Goal`])||null;
  const rg = RANGE(s)[k], lo = k==='score' ? 80 : goal ? goal*rg[0] : null, hi = k==='score' ? 100 : goal ? goal*rg[1] : null;
@@ -184,8 +187,8 @@ function tile(series, k, s, big){
  const wk = Math.round(n/7), dateL = n<=7 ? md(series[0].date) : `${wk}주 전`, dateR = n<=7 ? '이 날' : '이번 주';
  const chart = rec.length ? lineChart({vals, lo, hi, color:c, h:big ? (k==='score' ? 96 : 124) : 70, tips, dateL:big?dateL:'', dateR:big?dateR:'', label:`${label} ${n}일 그래프`}) : k==='score' ? (live ? '<p class="hint df-empty">하루가 끝나면 점수가 쌓여요.</p>' : '') : '<p class="hint df-empty">이 기간에는 기록이 없어요.</p>';
  /* 5.13.44 대표님(목업 확정): 식단은 점수보다 '기록했느냐' — 기록한 날을 크게, 점수는 작은 한 줄 */
- const recDays = series.filter(x => x.calories != null).length, span = n<=7 ? '이번 주' : n<=31 ? '최근 한 달' : '최근 석 달';
- const head = `<div class="df-tt"><span class="df-nm"><i></i>${k==='score'?(v==null?'식단 기록':'식단 점수'):label}</span>${goal?`<span class="df-goal">목표 ${n0(goal)}${unit}</span>`:''}</div>`;
+ const recDays = series.filter(x => x.ate).length, span = n<=7 ? '이번 주' : n<=31 ? '최근 한 달' : '최근 석 달';
+ const head = `<div class="df-tt"><span class="df-nm"><i></i>${k==='score'?(v==null?'식단 기록':'식단 점수'):label}</span>${goal?`<span class="df-goal">목표 ${n0(goal)}${unit}</span>`:''}${toggle}</div>`;
  const value = k==='score'
   ? (v==null
    ? `<div class="df-rec"><b>${recDays}일</b><small>${span} 중 기록한 날</small><p>${STATUS_WORD[last.status] || (Number(s.calorieGoal) ? '이 날 점수 없음' : '목표 칼로리를 정하면 점수가 나와요')}</p></div>`
@@ -203,11 +206,11 @@ function avgChips(series, s){
  if(!days.length) return '';
  return `<div class="df-avg">${AVG.map(([k, l, u, gk, c]) => { const v = days.reduce((a, x) => a + (Number(x[k]) || 0), 0) / days.length, g = Number(s[gk]) || 0; return `<div><span><i style="background:${c}"></i>${l}</span><b>${Math.round(v).toLocaleString('ko-KR')}<small>${u}</small></b>${g ? `<em>${Math.round(v / g * 100)}%</em>` : ''}</div>`; }).join('')}</div>`;
 }
-export function dietFlowHTML(db, {period = 30, end} = {}){
- const s = db.settings||{}, series = dietSeries(db, {days:period, end});
+export function dietFlowHTML(db, {period = 30, end, plannedCount = 0, showPlanned = false} = {}){
+ const s = db.settings||{}, series = dietSeries(db, {days:period, end, plan:showPlanned && plannedCount > 0});
  return `<section class="section diet-flow-sec"><div class="section-title df-head"><h3>식단 흐름</h3><div class="df-tools"><div class="df-period" role="group" aria-label="기간">${[[7,'1주'],[30,'1달'],[90,'3달']].map(([d, l]) => `<button type="button" class="${d===period?'on':''}" data-df-period="${d}" aria-pressed="${d===period}">${l}</button>`).join('')}</div>${hoverButton()}</div></div><div class="card diet-flow">
  <div class="gc-legend"><span><i class="lb"></i>목표 범위</span><span><i class="ld"></i>범위 안</span><span><i class="lr"></i>범위 밖</span><span>큰 점 = ${end && end!==ymd(new Date()) ? '보는 날' : '오늘'}</span></div>
- <div class="df-grid">${tile(series, 'score', s, true)}</div>${avgChips(series, s)}
+ <div class="df-grid">${tile(series, 'score', s, true, plannedToggle(plannedCount, showPlanned))}</div>${avgChips(series, s)}
  <details class="df-how" hidden><summary>점수는 이렇게 매겨요</summary><p>칼로리 40점·단백질 25점·탄지 35점이에요. 탄지는 탄수와 지방을 칼로리로 합쳐서 봐요 — 지방을 많이 먹은 날 탄수를 줄였으면 깎지 않아요. 증량 중이 아니면 조금 덜 먹은 날도 깎지 않아요(목표의 75%까지 만점). 단백질을 목표의 90% 이상 채운 날은 일부러 줄인 날로 보고 기초대사량까지 만점이에요. 어제 많이 먹었으면 오늘 덜 먹은 만큼 인정해요. 지방이 너무 적거나 운동한 날 탄수가 너무 적으면 조금 깎아요. 지난 날 점수는 그날 기준으로 굳어요 — 그날 기록을 고치면 그 기준으로 다시 계산돼요.</p></details>
  </div></section>`;
 }

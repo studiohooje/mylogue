@@ -18,7 +18,7 @@ function readPrefs(form, d) {
           ...(q('pl-brand') ? {apparatus: {brand: q('pl-brand').value}} : {})}; });
   return {...(d.prefs || {}), role: v('role') || 'pt', coachName: String(v('coachName') || ''), places, watch: {left: Number(v('w-left')), expireDays: Number(v('w-exp')), idleDays: Number(v('w-idle'))}, askDayBefore: !!v('ask'), quickNotes: String(v('quick') || '').split(',').map(s => s.trim()).filter(Boolean)};
 }
-export const V2_NAV = [['coach-dash', '오늘', 'home'], ['coach-clients', '회원', 'mate'], ['coach-schedule', '일정', 'calendar']];
+export const V2_NAV = [['coach-dash', '메인', 'home'], ['coach-clients', '회원', 'mate'], ['coach-schedule', '일정', 'calendar']];
 
 export function createV2({data: rawData, put: rawPut, render, toast, setPage, getPage, demo, startLive, links = () => [], cloud = null, trainerName = () => '코치'}) {
   // 본 앱: 연동 문서(회원이 동의한 요약·출석 응답)를 화면용으로만 덧붙이고, 저장할 때는 떼어 낸다.

@@ -13,13 +13,13 @@ export const rubber = (dx, can) => can ? dx : dx / 3;
 
 /* root: 이벤트를 걸 곳, sel: 손가락을 대는 곳(closest), move: 그 안에서 실제로 움직일 요소(없으면 sel 그 자체),
    go(dir, el): 넘기기(dir 1=다음·왼쪽으로 밂, -1=이전). 넘길 수 없으면 false. after: 다시 그린 뒤 새로 들어올 요소 찾기 */
-export function swipeDeck(root, {sel, move = el => el, go, can = () => true, after = () => document.querySelector(sel), ok = () => true}){
+export function swipeDeck(root, {sel, move = el => el, go, can = () => true, after = () => document.querySelector(sel), ok = () => true, edge = 0}){
   if(!root?.addEventListener) return;
   let st = null;
   root.addEventListener('touchstart', e => {
     st = null; if(e.touches.length !== 1 || !ok(e.target)) return;
     const host = e.target.closest?.(sel); if(!host) return;
-    const t = e.touches[0]; st = {host, el: move(host), x: t.clientX, y: t.clientY, dx: 0, at: Date.now(), dir: 0, w: host.getBoundingClientRect().width || 360};
+    const t = e.touches[0]; if(edge && (t.clientX < edge || t.clientX > (globalThis.innerWidth || 9999) - edge)) return; st = {host, el: move(host), x: t.clientX, y: t.clientY, dx: 0, at: Date.now(), dir: 0, w: host.getBoundingClientRect().width || 360};
   }, {passive: true});
   root.addEventListener('touchmove', e => {
     if(!st) return; const t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
