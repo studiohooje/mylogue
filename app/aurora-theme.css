@@ -4905,3 +4905,6 @@ html[data-theme="light"] .hero-bloom .hb-flower :is(circle,path),html[data-theme
 .ez-fix{display:grid;gap:8px}.ez-fix>b{font-size:14px;color:#aab6cd}.ez-fixb{display:flex;gap:24px}.ez-fixb .ez-t:first-child{color:#ff8f8f}
 .ss-stats:not(:has(>:nth-child(4))){grid-template-columns:repeat(3,1fr)}
 .onb-dots{min-width:0;flex:1}.onb-dots i{flex:1 1 0;min-width:0}
+/* 6.1.1 로그인 전 좁은 폰에서 '다이얼로그·메이트로그' 글자가 두 줄로 꺾이던 것 */
+.brand .brand-title{white-space:nowrap}
+@media(max-width:429px){.header .brand{flex:none}}
