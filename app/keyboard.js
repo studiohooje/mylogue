@@ -37,3 +37,21 @@ export function installKeyboardClose(root = globalThis.document){
  root.addEventListener('pointerdown', onPointerDown, true);
  root.addEventListener('click', onClick);
 }
+
+// 6.0.2 대표님: 대화 입력칸이 화면 중간에 떠 있음 → 자판이 올라오면 아래 메뉴를 치우고 입력칸을 자판 바로 위에 붙인다(다이얼로그·메이트 방)
+// 자판 높이를 빼고 알려 주는 폰과 화면 자체를 줄이는 폰이 있어, 같은 폭에서 가장 컸던 높이와 비교한다
+export function chatKeyboard(maxH, viewH, el){ return maxH - viewH > 120 && !!el?.closest?.('.dl-page .chat-input, .mate-compose'); }
+export function installChatKeyboard(win = globalThis){
+ const v = win.visualViewport, root = win.document?.documentElement; if(!v?.addEventListener || !root) return;
+ let w = v.width, max = v.height;
+ const fit = () => {
+  if(Math.abs(v.width - w) > 40 && v.scale === 1){ w = v.width; max = v.height; }
+  if(v.scale === 1) max = Math.max(max, v.height);
+  const was = root.classList.contains('chat-typing'), on = chatKeyboard(max, v.height * v.scale, win.document.activeElement);
+  root.style.setProperty('--kbo', Math.max(0, Math.round(win.innerHeight - v.height - v.offsetTop)) + 'px');
+  root.classList.toggle('chat-typing', on);
+  if(on && !was) win.requestAnimationFrame(() => { const e = win.document.scrollingElement; e.scrollTop = e.scrollHeight; });
+ };
+ v.addEventListener('resize', fit); v.addEventListener('scroll', fit);
+ win.document.addEventListener('focusin', fit); win.document.addEventListener('focusout', () => win.setTimeout(fit, 0));
+}

@@ -4193,9 +4193,6 @@ main.open-ui .nutrition-summary-v2 .home-stat.home-diet{padding:14px 0!important
 /* 5.18.14 일정 필터 버튼: 월·주 왼쪽 */
 .sc-tools{display:flex;align-items:center;gap:10px}
 /* 5.18.16 메이트 대화창: 실시간 운동 시작(가운데 한 줄)·끝(카드) */
-.mate-sys{display:flex;justify-content:center;margin:10px 0}
-.mate-sys>span{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:6px 14px;border-radius:999px;background:#ff6b6b14;border:1px solid #ff6b6b40;color:#e8ecf5;font-size:14px;word-break:keep-all}
-.mate-sys i{width:8px;height:8px;border-radius:50%;background:#ff6b6b;flex:0 0 8px}
 .mate-bub.mate-work{display:grid;gap:2px;padding:12px 16px;background:color-mix(in srgb,var(--t-a) 16%,var(--t-s));border:1px solid var(--t-a);color:#e9fffb;border-radius:16px}
 .mate-bub.mate-work b{font-size:16px}.mate-bub.mate-work small{font-size:14px;color:#cfe3f1;font-variant-numeric:tabular-nums;margin-bottom:4px}.mate-bub.mate-work span{font-size:14px;color:#b9cadb}.mate-bub.mate-work em{font-style:normal;font-size:14px;color:#f5c84b;margin-top:4px;word-break:keep-all}
 /* 5.18.16 새 최고 세트 ★ — 모든 화면 같은 모양 */
@@ -4493,9 +4490,9 @@ main.simple-home .home-quick .actions .rec-label{font-size:16px!important}
 .mate-jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--jump-b,112px) + env(safe-area-inset-bottom,0px));z-index:55;width:min(calc(100% - 32px),560px);display:flex;align-items:center;gap:4px;padding:4px 4px 4px 6px;border-radius:24px;background:#1e2638;border:1.5px solid var(--t-a);box-shadow:0 8px 24px #000a}
 .mate-jump-go{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;background:none;border:0;color:#fff;padding:0 4px;text-align:left;cursor:pointer}
 .mate-jump-go .mate-av{width:32px;height:32px;cursor:inherit}
-.mate-jump-go b{flex:none;font-size:15px;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mate-jump-t{flex:1;min-width:0;font-size:14px;color:#aeb6c8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mate-jump-ok{flex:none;min-height:40px;min-width:56px;padding:0 14px;border-radius:20px;border:0;background:var(--t-a);color:#101625;font-weight:800;font-size:14px;cursor:pointer}
+.mate-jump-t b,.mate-jump-t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mate-jump-t b{font-size:15px;color:#fff}.mate-jump-t small{font-size:13px}
+.mate-jump-t{flex:1;min-width:0;line-height:1.3;color:#aeb6c8}
+.mate-jump-ok{flex:none;min-height:40px;min-width:56px;padding:0 14px;border-radius:20px;border:0;background:var(--t-a);color:#101625;font-weight:800;font-size:14px;white-space:nowrap;cursor:pointer}.mate-jump-ok.no{background:none;color:#cfd6e6;font-weight:600;padding:0 8px;min-width:44px}
 .sc2-c.sel{box-shadow:inset 0 0 0 2px #f0d466}
 /* 5.21.5 대표님: 운동 중 머리줄 — '잠시 나가기'가 칸 밖으로 삐져나와 운동 종료와 높이·끝이 안 맞던 것: 같은 44px 칸 안에, 오른쪽 끝은 아래 카드와 같게 */
 .modal-backdrop .sheet>.sheet-head.live-head .live-close{width:auto;min-width:64px;height:44px;padding:0 8px;margin-right:4px;gap:2px;display:flex}
@@ -4646,7 +4643,7 @@ html:has(.log-tabs){--lt:color-mix(in srgb,var(--t-a) 30%,var(--bg));--lt-fade:l
 .nav.nav5 button.live-strip{flex:none;flex-direction:row;justify-content:flex-start;max-width:none;min-width:0;transform:none;display:flex;align-items:center;gap:10px;width:100vw;min-height:64px;margin:-8px 0 8px calc(50% - 50vw);padding:0 max(16px,calc(50vw - 380px)) 20px;border:0;border-radius:0;background:#33212f;box-shadow:inset 0 1px #ff8a7a66;color:#fff;font-size:15px;text-align:left;cursor:pointer}
 .nav.nav5 .live-strip strong{flex:1;min-width:0;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live-go{flex:none;color:#ffb0a6;font-weight:700}
-.shell:has(~.nav .live-strip){padding-bottom:176px}
+html:has(.nav .live-strip) .shell{padding-bottom:176px}
 html:has(.nav .live-strip){--navh:calc(142px + env(safe-area-inset-bottom,0px))}
 /* 홈: 음주·영양제·비우기(켠 사람만) */
 /* 아직 안 고른 사진 */
@@ -4771,3 +4768,78 @@ html.t-mate:has(.md-lt) body{background:var(--t-bg)}
 html.t-mate .md-bar2:has(.md-lt){background:var(--t-bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 .tl-gut-link{white-space:nowrap}.tl-gut-link.xa-supps{color:#9fd8b2}.tl-gut-link.xa-drink{color:#e8a3c0}
 @media(max-width:400px){.timeline-section .tl-head-acts{gap:7px}.timeline-section .tl-filter{font-size:0!important;min-width:28px;justify-content:center}}
+/* 6.0.2 대표님: 방의 뒤로·⋯·기간이 안 어울림 → 머리줄 버튼은 다른 로그와 같은 동그라미, 기간은 아래 체중·식단·운동과 같은 알약 */
+html.t-mate .md-bar2 .mate-ib,html.t-mate .mate-top .mate-ib:not(.mate-add){border-radius:50%}.mate-ib .mlg-icon{width:20px;height:20px}
+html.t-mate .md-bar .md-pers{display:inline-flex;gap:6px;padding:0;border:0;background:none}.md-bar .md-pers button{border-radius:999px;background:#ffffff14;color:#c9c2e6}.md-bar .md-pers button.on{background:#e8f1ff;color:#17132a}
+.mate-bub.mate-begin{padding:9px 14px;gap:0}.mate-bub.mate-begin b{display:flex;align-items:center;gap:7px;font-size:15px}.mate-bub.mate-begin i{width:8px;height:8px;border-radius:50%;background:#ff6b6b;flex:none}.mate-bub.mate-begin small{margin:0}
+html.t-mate .rx-add{background:var(--t-s);border-color:var(--t-l)}html.t-mate .rx-add b{color:var(--t-a)}
+html.t-mate .mate-msg.me .mate-bub.mate-work{background:var(--t-s2);border:1px solid var(--t-a);border-radius:16px 4px 16px 16px}
+
+/* ===== 6.0.2 대표님 "통일되게" — 앱 전체 규칙 하나로 =====
+   ① 하나 고르기 = 상자 없는 알약(고른 것만 밝게) ② 켜고 끄기 = 상자 없는 스위치+글자 ③ 작은 버튼 = '이름 ›' 글자 ④ 큰 테두리 상자 안 씀 ⑤ + 는 동그라미 */
+:is(.df-period,.sc-seg,.seg,.pref-seg,.ps-seg,.gm-seg,.cl-tabs,.mb-tabs,.ad-seg,.mv-seg,.md-pers,.ck-seg,.body-tabs,.bf-tabs){padding:0;gap:6px;border:0;background:none;border-radius:0}
+:is(.df-period,.sc-seg,.seg,.pref-seg,.ps-seg,.gm-seg,.cl-tabs,.mb-tabs,.ad-seg,.mv-seg,.md-pers,.body-tabs,.bf-tabs)>button,.ck-seg label>span{border:0!important;border-radius:999px;background:#ffffff14!important;color:#c3cfe0;font-size:13px;font-weight:700;box-shadow:none!important}
+:is(.df-period,.sc-seg,.seg,.pref-seg,.ps-seg,.gm-seg,.cl-tabs,.mb-tabs,.ad-seg,.mv-seg,.md-pers,.body-tabs,.bf-tabs)>button:is(.on,.active,[aria-pressed=true],[aria-selected=true]),.ck-seg input:checked+span{background:#e8f1ff!important;color:#17132a!important}
+.df-period button,.sc-seg button{min-width:0;padding:0 14px}
+button.plan-toggle.plan-toggle,button.sw-pill.sw-pill,.home-diet-side button.plan-toggle{min-height:36px!important;padding:0!important;gap:8px!important;border:0!important;background:none!important;color:#d6e2ec!important;font-size:13px!important;font-weight:600!important}
+:is(.plan-toggle .plan-switch,.home-diet-side .plan-toggle .plan-switch,.sw-pill>i){position:relative;width:32px!important;height:18px!important;border-radius:999px!important;background:#33415c!important;flex:none}
+:is(.plan-toggle .plan-switch,.home-diet-side .plan-toggle .plan-switch,.sw-pill>i)::after{content:"";position:absolute;left:3px!important;top:3px!important;width:12px!important;height:12px!important;border-radius:50%;background:#cfd8e6!important;transform:none!important;transition:left .15s}
+:is(.plan-toggle.on .plan-switch,.home-diet-side .plan-toggle.on .plan-switch,.sw-pill.on>i){background:#2c6f6c!important}
+:is(.plan-toggle.on .plan-switch,.home-diet-side .plan-toggle.on .plan-switch,.sw-pill.on>i)::after{left:17px!important;background:#8ce4e0!important}
+.goal-btn,.goal-btn:hover{min-height:36px;padding:0;border:0;background:none}
+.pa-toggle{padding:0;border:0;color:#d6e2ec}
+.button.wd-add,.button.bf-add{border-radius:50%!important}
+.mc-head .mc-arw button{border:0!important;background:none!important}
+.macro-label i{flex:none}
+main.open-ui>.section:first-child,.sc-main>.section:first-child{margin-top:0}
+main.open-ui>.an-head:empty,main.open-ui>.an-head{margin-bottom:0}
+main.open-ui .sc-menu.set-grid{margin:0!important;border:0!important}
+/* 수치: 유지 칼로리와 맞추기는 한 줄, 추세선과 목표도 한 줄 */
+.bf-maint{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}.bf-maint>*{grid-column:1}.bf-maint .text-button{grid-column:2;grid-row:1/span 2;min-height:44px}
+.bf-tgrow{justify-content:space-between!important;align-items:center;margin:4px 0!important}
+/* 분석 맨 위 플러스: 상자 없이 줄로 */
+section.ph{margin:0;padding:0;border:0;background:none;box-shadow:none;border-radius:0}
+.ph-h{margin:0;padding-bottom:12px;border-bottom:1px solid #ffffff14}.ph-h h3{display:flex;align-items:center;gap:8px;margin:0;font-size:20px;font-weight:800}.ph-h .plus-cap{min-height:30px;padding:0 13px!important;font-size:16px}
+.ph .ph-week{padding:12px 0 0;border:0;background:none;border-radius:0}.ph-week p{gap:0;font-size:14px}.ph-week p>span{padding:8px 0;border-bottom:1px solid #ffffff10}.ph-week p>span:last-child{border-bottom:0}
+.ph-fold{margin-top:0;padding:0;border-top:1px solid #ffffff10;border-bottom:1px solid #ffffff10}
+.ph-grid{gap:0 12px;margin:0}.ph-t{padding:8px 0;border:0;border-bottom:1px solid #ffffff10;border-radius:0;background:none}.ph .ph-info{padding:12px 0 0;border:0;background:none}
+/* 설정 목록·다이얼 첫 화면: 테두리 상자 → 줄 */
+.set-main{gap:0 12px!important;border-top:1px solid #ffffff14}.set-main .set-tile.set-tile{padding:12px 0!important;border:0!important;border-bottom:1px solid #ffffff10!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+.dl-qs{gap:0 12px;border-top:1px solid #ffffff14}.dl-qs button{border:0;border-bottom:1px solid #ffffff14;border-radius:0;background:none}
+/* 카메라: 쓸 곳은 글자만, 고르면 색 */
+.snap-chips button{border:0;background:none;color:#ffffffb3;font-size:16px}.snap-chips button.on{background:none;color:var(--t-a)}.snap-chips button.on::after{content:"";display:block;width:6px;height:6px;margin:4px auto -10px;border-radius:50%;background:currentColor}
+.mate-cam-top .mate-ib{border-radius:50%}.snap-album.snap-album{border:0;background:none}.snap-album .mlg-icon{width:28px;height:28px}
+.nav{will-change:transform}
+/* 창 안·코치로그: 상자 속 상자 없이 줄로, 칩은 테두리 없이 */
+.chip.chip,.when-chip.when-chip,.c2-chips>button{border-color:transparent!important;background:#ffffff14;color:#d6e2ec}
+.chip.chip:is(.active,.on,[aria-pressed=true]),.when-chip.strong.strong,.c2-chips>button.on{background:#e8f1ff!important;color:#17132a!important}.chip:is(.active,.on,[aria-pressed=true]) small{color:inherit!important}
+.onb-opts{gap:0;border-top:1px solid #ffffff14}.onb-opt,.onb-opt.on{padding:14px 2px;border:0;border-bottom:1px solid #ffffff14;border-radius:0;background:none}.onb-opt.on{position:relative;padding-right:32px}.onb-opt.on b{color:#8ce4e0}.onb-opt.on::after{content:"✓";position:absolute;right:4px;top:50%;transform:translateY(-50%);color:#8ce4e0;font-weight:800}
+.q-live-card.body-pick-opt.body-pick-opt{padding:12px 2px;border:0;border-bottom:1px solid #ffffff14;border-radius:0;background:none}
+.sheet .when-block.when-block,.sheet .after-row,.sheet .mp-status{padding:12px 0!important;border:0;border-top:1px solid #ffffff14;border-radius:0;background:none}
+.sheet .mp-row{padding:14px 0;border:0;border-top:1px solid #ffffff14;border-radius:0;background:none}
+.when-timebtn{border:0;background:#ffffff14}.persona-card{border-color:transparent}
+html.coach-theme .cl-ghost,html.coach-theme .cl-ib{border:0;background:#ffffff12}html.coach-theme .cl-ib{border-radius:50%}
+.mc-page>.cl-card.cl-card{margin:0;padding:16px 0;border:0;border-bottom:1px solid #ffffff14;border-radius:0;background:none;box-shadow:none}.mc-page>.mc-open{margin-top:16px;background:none;color:var(--t-a,#ff9466)}
+.li-eg.li-eg{padding:12px 0 0;border:0;border-top:1px solid #ffffff14;border-radius:0;background:none;box-shadow:none}
+/* 다이얼로그 대화: 코치 다이얼 = 노랑, 나 = 어두운 회보라. 기록은 상자 없이 줄로, 적는 칸은 테두리 없이 */
+html.t-dial .chat-msg.ai{background:#ffd84d;color:#17161d;border:0}html.t-dial .chat-msg.ai :is(.who,p,small,.hint,b,li,.text-button){color:#17161d}
+html.t-dial .chat-msg.me{background:#3a3950;color:#fff;border:0}
+html.t-dial .chat-card{padding:12px 0;border:0;border-top:1px solid #ffffff1f;border-bottom:1px solid #ffffff1f;border-radius:0;background:none}html.t-dial .pill-kcal{background:none;color:#ffd84d;padding:0}html.t-dial .chat-done{color:#e8e6f0}
+.chat-cam.chat-cam,.chat-send.chat-send{border:0;border-radius:50%}.chat-input textarea{border:0;border-radius:22px;background:#ffffff14;padding:11px 16px}
+.dl-page .chat-input{bottom:calc(var(--navh) + 8px);z-index:5}.dl-page .chat-input::after{content:"";position:absolute;left:-8px;right:-8px;top:100%;height:calc(var(--navh) + 8px);background:inherit;pointer-events:none}.dl-page .chat-foot{position:relative;z-index:6}
+.chat-input textarea:focus,html.lg .mate-compose input:focus{outline:0;box-shadow:none;background:#ffffff1f}
+html.chat-typing .nav,html.chat-typing .dl-page .chat-foot{display:none}html.chat-typing{--navh:0px}
+html.chat-typing :is(.dl-page .chat-input,.mate-compose){position:fixed;left:0;right:0;bottom:var(--kbo,0px);margin:0;z-index:40}html.chat-typing .dl-page .chat-input{padding:8px 16px}html.chat-typing .mate-compose{left:8px;right:8px;bottom:calc(var(--kbo,0px) + 6px)}html.chat-typing .shell:has(.dl-page){padding-bottom:72px}html.chat-typing .shell:has(.dl-page)>main{padding-bottom:0;margin-bottom:0}
+.chat-cam-menu{border:0}
+.sheet .exercise-picker{padding:12px 0;border:0;border-top:1px solid #ffffff14;border-radius:0;background:none}.sheet .exercise-choice{border:0;border-bottom:1px solid #ffffff10;border-radius:0;background:none}
+.c2-filter.c2-filter button{border-color:transparent;background:#ffffff14;color:#d6e2ec}.c2-filter.c2-filter button.on{background:#e8f1ff;color:#17132a}
+main .c2>.section.cl-card{margin:0;padding:16px 0 4px}main .c2>.coach-head2+.section.cl-card{margin-top:-4px}
+.dl-qs button:disabled{border-color:#ffffff14}
+/* 다이얼로그 식단·운동·수치(2026-12-20 대표님 시안) */
+html.t-dial.t-dial:has(.log-tabs){--lt:#3b3420}
+.dl-head{display:flex;align-items:center;gap:10px}.dl-head img{width:52px;height:52px;flex:none}.dl-head>div{flex:1;min-width:0}.dl-head b{display:block;font-size:16px;color:#fff}.dl-head small{font-size:12px;color:#a5a4b3}.dl-left{flex:none}
+.dl-chips{display:flex;gap:6px}.dl-chips .chip{flex:1 1 0;min-width:0;min-height:44px;padding:4px 6px;border-radius:999px;font-size:13px;font-weight:600;line-height:16px;white-space:normal;word-break:keep-all;color:#fff}.dl-chips .off{color:#a5a4b3}.dl-chips small{display:block;font-size:12px;line-height:14px}
+.chat-day{align-self:center;font-size:12px;color:#a5a4b3}.chat-start{align-self:flex-start;min-height:44px;color:#ffd84d;font-weight:700}
+html.chat-typing .dl-chips{display:none}
+.dl-page .chat-cam-menu{position:sticky;bottom:calc(var(--navh) + 80px);z-index:6;margin:0}html.chat-typing .dl-page .chat-cam-menu{position:fixed;left:16px;right:16px;bottom:calc(var(--kbo,0px) + 72px);z-index:41}
+.dl-chips .chip{flex-direction:column;justify-content:center;gap:0}

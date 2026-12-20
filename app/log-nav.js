@@ -32,9 +32,10 @@ const ONE = svg('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-4 3-6.5 7-6.5s
 const TICKET = svg('<path d="M4 7h16v3.5a1.5 1.5 0 0 0 0 3V17H4v-3.5a1.5 1.5 0 0 0 0-3z"/><path d="M14 7v10" stroke-dasharray="2 2.4"/>');
 const TAB_ICON = {메인: brandIcon('home'), 식단: brandIcon('food'), 운동: brandIcon('workout'), 수치: brandIcon('body'), 일정: brandIcon('calendar'), 분석: brandIcon('graph'), 회원: brandIcon('mate'), '받은 운동': brandIcon('workout'), '받은 식단': brandIcon('food'), 출결: TICKET, 보관함: TICKET, 회원이라면: ONE, 코치라면: ICON.coach()};
 // 로그 안 메뉴. 그 로그의 본 화면이 아니면(설정·검토함 등) 그리지 않는다.
-export function tabsHTML({page, tracks = [], coachTabs = null, member = null, intro = ''} = {}) {
+export function tabsHTML({page, tracks = [], coachTabs = null, member = null, intro = '', dial = ''} = {}) {
   let rows = [];
-  if (intro) rows = [['member', '회원이라면'], ['coach', '코치라면']].map(([k, l]) => [`data-coach-intro="${k}"`, l, intro === k]);
+  if (dial) rows = [['meal', '식단'], ['gym', '운동'], ['body', '수치']].map(([k, l]) => [`data-dial-topic="${k}"`, l, dial === k]);
+  else if (intro) rows = [['member', '회원이라면'], ['coach', '코치라면']].map(([k, l]) => [`data-coach-intro="${k}"`, l, intro === k]);
   else if (member) rows = [...MEMBER, ...(member.archive ? [['arc', '보관함']] : [])].map(([k, l]) => [`data-mc-tab="${k}"`, l, member.tab === k, member.news?.[k]]);
   else if (coachTabs) rows = coachTabs.map(([p, l]) => [`data-page="${p}"`, l, page === p]);
   else rows = MY.filter(([, , t]) => !t || tracks.includes(t)).map(([p, l]) => [`data-page="${p}"`, l, page === p]);

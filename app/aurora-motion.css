@@ -8,7 +8,7 @@ button,.chip,.timeline-card,.home-stat{transition:transform 200ms var(--ios,cubi
 /* 5.22.0~5.22.1 아이폰식 전환: 빠르게 출발해 부드럽게 멈추는 곡선 하나로 통일.
    들어오기 효과는 backwards(끝나면 원래 규칙으로) — both면 끝난 뒤에도 손가락 끌기(인라인 transform)를 덮는다(덱스·비티 검사) */
 :root{--ios:cubic-bezier(.32,.72,0,1)}
-html{overflow-x:clip}
+html,body{overflow-x:clip}/* 6.0.2 body도: 새 화면이 오른쪽에서 들어올 때 폰이 페이지 폭을 넓혀 아래 메뉴가 화면 밖으로 밀려났다 */
 @keyframes mlgToast{from{opacity:0;transform:translateY(16px)}}
 .mlg-ghost{pointer-events:none;overflow:hidden;background:var(--bg);z-index:4}
 main.mlg-in-fwd,main.mlg-in-back{position:relative;background:var(--bg)}

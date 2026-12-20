@@ -1,7 +1,7 @@
 // 5.13.5 대표님: 인사이트 개편 — "누구나 할 수 있는 말" 대신 내 기록으로 계산한 숫자.
 // 여섯 줄: 다음 운동 · 몸 구성 · 부위 균형 · 종목 성장 · 식단 · 체중 반응. 계산은 전부 여기서(앱), 말은 한 줄 결론 + 근거 숫자 한 줄.
 // 기록이 모자라면 그 줄은 빼거나 '몇 주 더'를 붙인다. 추측을 사실처럼 말하지 않는다.
-import {mealTotals, actualDB} from './domain.js';
+import {mealTotals, actualDB, isAssisted} from './domain.js';
 import {recoveryLeft} from './timeline-view.js';
 import {scaleRecords, inbodyRecords} from './body-series.js';
 import {rotOf, forecast, slotTitle} from './workout-rotation.js';
@@ -34,6 +34,14 @@ function weekSets(db, today){
 }
 function tiredParts(db, today){ return [...new Set(Object.entries(recoveryLeft(db, today)).filter(([, v]) => v >= 0.25).sort((a, b) => b[1] - a[1]).map(([id]) => REC_PART[id]).filter(Boolean))]; }
 
+// 다음 세트 목표: 가장 무거운 세트를 모두 12회 채웠으면 한 단계 올리고, 아니면 같은 무게로 한 번 더. 어시스트는 보조 무게를 줄이는 게 올리는 것
+export function nextSetGoal(sets, {assisted = false, hold = false} = {}){
+  const t = assisted ? Math.min(...sets.map(s => Number(s.weight))) : Math.max(...sets.map(s => Number(s.weight))), top = sets.filter(s => Number(s.weight) === t), unit = top[0].unit || 'kg';
+  const lastReps = top.map(s => Number(s.reps) || 0), up = !hold && lastReps.every(r => r >= 12);
+  const step = unit === 'level' ? 1 : unit === 'lb' ? (t >= 90 ? 10 : 5) : t >= 40 ? 5 : 2.5;
+  return {up, unit, lastWeight: t, lastReps, sets: Math.max(3, top.length), weight: up ? (assisted ? Math.max(0, t - step) : t + step) : t, reps: up ? 10 : hold ? Math.max(...lastReps) : Math.min(12, Math.max(...lastReps) + 1)};
+}
+
 // 1. 다음 운동: 운동 미리 입력의 차례(없으면 이번 주 가장 적게 한 회복된 부위) + 지난번 그 부위 종목으로 다음 세트 목표
 export function nextWorkout(db, today){
   /* 5.13.39 운동 기록도 분할도 없으면 근거 없는 추천을 하지 않는다 */
@@ -46,9 +54,8 @@ export function nextWorkout(db, today){
   const last = new Map();
   for(const w of realWorkouts(db, add(today, -42), today)) for(const e of strength(w)) if(want.has(partOf(e)) && topW(e)) last.set(e.exerciseId || e.name, {e, date: w.date});
   const plan = [...last.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map(({e}) => {
-    const t = topW(e), top = doneSets(e).filter(s => Number(s.weight) === t), reps = Math.max(...top.map(s => Number(s.reps) || 0)), hit = top.every(s => (Number(s.reps) || 0) >= 12);
-    const step = t >= 40 ? 5 : 2.5, nw = hit ? t + step : t, sets = Math.max(3, top.length);
-    return {name: e.name, line: `${fx(nw)}kg × ${hit ? '10~12' : Math.min(12, reps + 1)} · ${sets}세트`, up: hit};
+    const g = nextSetGoal(doneSets(e), {assisted: isAssisted(e)});
+    return {name: e.name, line: `${fx(g.weight)}${g.unit === 'level' ? '단계' : g.unit} × ${g.up ? '10~12' : g.reps} · ${g.sets}세트`, up: g.up};
   });
   const g = strengthTrend(db, today).filter(x => want.has(x.part) && x.pct <= -0.05 && x.pct > -0.5).sort((a, b) => a.pct - b.pct)[0]; /* 5.13.38 성장과 같은 계산 */
   const head = g ? `${title} — ${shortName(g.name)}${josa(shortName(g.name), '을', '를')} 다시 올릴 차례` : plan.some(x => x.up) ? `${title} — ${shortName(plan.find(x => x.up).name)} 무게 올릴 차례` : title;

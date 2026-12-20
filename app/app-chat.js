@@ -1,9 +1,14 @@
 // 4.28.x 'AI 기록' 대화창의 동작(보내기·양 바꾸기·다른 음식·기록하기·되돌리기·나중에 확인·사진 갈래). 화면은 ai-chat.js.
 // 이 파일은 app.js를 import하지 않는다($s·$f로 앱 상태와 공용 함수를 쓴다).
-import {openSnapCamera} from './snap-camera.js';
+import {openSnapCamera, cameraSupported} from './snap-camera.js';
 import {$s, $f} from './app-state.js';
 import {newChat, replyToMsg, historyForServer, scaleItem, swapItem, CHAT_MAX, CHAT_PHOTO_MAX, reshare, pickOption, dropPhotoDrinks, looksLikeQuestion} from './ai-chat.js';
 import {aiRequest} from './ai-client.js';
+import {TOPICS, assignTopics, cardTopic, trimChat, machineMsg} from './dial-topic.js';
+import {photoQuota, usePhoto} from './input-sources.js';
+import {isPlus} from './plan.js';
+import {emptyQuickWorkout} from './quick-entry.js';
+import {resolveExercise} from './catalog.js';
 import {aiContextText} from './ai-paste.js';
 import {chatContext} from './ai-coach-ui.js';
 import {validateDraftRecords, addPastedDrafts} from './ai-drafts.js';
@@ -19,22 +24,23 @@ const st = () => ($s.aiChat ||= newChat());
 export async function loadChat() {
  const s = st(); if (s.loaded) return;
  s.loaded = true;
- try { const raw = await kvGet(KEY()); const msgs = raw ? JSON.parse(raw) : []; if (Array.isArray(msgs) && !s.msgs.length) { s.msgs = msgs.slice(-CHAT_MAX); $f.render(); if ($s.modal) scrollEnd(); } } catch {}
+ try { const raw = await kvGet(KEY()); const msgs = raw ? JSON.parse(raw) : []; if (Array.isArray(msgs) && !s.msgs.length) { s.msgs = trimChat(assignTopics(msgs), CHAT_MAX); $f.render(); if (chatOn()) scrollEnd(); } } catch {}
 }
-function persist() { const s = st(); try { kvSet(KEY(), JSON.stringify(s.msgs.slice(-CHAT_MAX))); } catch {} }
+function persist() { const s = st(); try { kvSet(KEY(), JSON.stringify(trimChat(s.msgs, CHAT_MAX))); } catch {} }
+export const chatEnd = () => scrollEnd();
 function scrollEnd() { globalThis.requestAnimationFrame?.(() => { const l = document.getElementById('chat-log'); const sheet = l?.closest('.sheet'); if (sheet) sheet.scrollTop = sheet.scrollHeight; else if (l) globalThis.scrollTo?.(0, document.documentElement.scrollHeight); }); }
 // 5.22.3 다이얼로그 화면에 있으면 그 안에서, 다른 화면이면 예전처럼 창으로
 const onPage = () => $s.page === 'dialog' && !$s.modal;
 const chatOn = () => $s.modal === 'ai-chat' || onPage();
 const show = () => { $s.dialTry = true; $s.modal = $s.page === 'dialog' ? null : 'ai-chat'; };
 // 5.0.0 로그메이트 '식단으로 가져오기': 메이트에 올린 사진(JPEG base64)과 말을 채워 대화창을 연다. 보내기는 사람이 누른다(AI는 누를 때만).
-export function openChatWithPhoto(data, thumb, text = '', {auto = false, drinks = false, mate = null} = {}) { const s = st(); s.camMenu = false; s.choose = !auto; s.photos = [].concat(data); s.thumbs = [].concat(thumb); s.input = String(text || ''); s.mateDrinks = drinks; s.mateFrom = mate; show(); $f.render(); loadChat(); scrollEnd(); if (auto) send({withPhotos: true}); }
+export function openChatWithPhoto(data, thumb, text = '', {auto = false, drinks = false, mate = null, topic = 'meal'} = {}) { const s = st(); s.topic = topic; s.camMenu = false; s.choose = !auto; s.photos = [].concat(data); s.thumbs = [].concat(thumb); s.input = String(text || ''); s.mateDrinks = drinks; s.mateFrom = mate; show(); $f.render(); loadChat(); scrollEnd(); if (auto) send({withPhotos: true}); }
 /* 5.18.21 대표님: 식사 1건 = 1회 — 사진을 보내면 새 식사(mealSession), 그 식사를 저장할 때까지 고쳐 말하기 3번은 차감 없음(서버가 셈). 질문 글은 세션에 안 넣음 */
 const newSession = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 export function sessionFor(s, say, withPhotos) { if (withPhotos) return (s.mealSession = newSession()); return s.mealSession && !looksLikeQuestion(say) ? s.mealSession : ''; }
 /* 5.18.21 대표님: 대화창을 닫았다 다시 열면 그 식사의 무료 고쳐 말하기도 끝 */
 const endMeal = s => { s.mealSession = ''; s.freeLeft = null; s.mateDrinks = false; s.mateFrom = null; };
-export function openChat(text = '') { const s = st(); endMeal(s); if (text) s.input = text; show(); $f.render(); loadChat(); scrollEnd(); }
+export function openChat(text = '') { const s = st(); endMeal(s); if ($s.page !== 'dialog') s.topic = {workout: 'gym', body: 'body'}[$s.page] || 'meal'; if (text) s.input = text; show(); $f.render(); loadChat(); scrollEnd(); }
 async function thumb(file) {
  const url = URL.createObjectURL(file);
  try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error('사진을 읽지 못했어요.')); i.src = url; }); const k = Math.min(1, 320 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6); } finally { URL.revokeObjectURL(url); }
@@ -49,18 +55,47 @@ async function send({text = null, withPhotos = false} = {}) {
  const s = st(); if (s.asking) return;
  const say = String(text ?? s.input ?? '').trim(), photos = withPhotos ? s.photos : [];
  if (!say && !photos.length) { $f.toast('먹은 것·운동·체중을 적거나 사진을 보내 주세요.'); return; }
- s.msgs.push({id: `u${Date.now().toString(36)}`, role: 'user', text: say, photos: withPhotos ? s.thumbs : [], at: Date.now()});
+ const topic = s.askTopic = s.topic || 'meal', mine = {id: `u${Date.now().toString(36)}`, role: 'user', topic, text: say, photos: withPhotos ? s.thumbs : [], at: Date.now()};
+ s.msgs.push(mine);
  s.input = ''; s.asking = true; const images = photos.map(data => ({media_type: 'image/jpeg', data}));
  s.photos = []; s.thumbs = []; $f.render(); scrollEnd();
  const d = new Date(), today = $f.today();
  try {
   await fullDB();
-  const mealSession = sessionFor(s, say, images.length > 0);
-  const r = await aiRequest('converse', {messages: historyForServer(s), images, ...(mealSession ? {mealSession} : {}), context: `${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), /* 5.18.23 AI에는 실제 달력 날짜·시각(새벽이면 다음 날) — 앱이 기록할 때 하루 기준으로 바꾼다 */today: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
+  const mealSession = images.length || topic === 'meal' ? sessionFor(s, say, images.length > 0) : '', word = TOPICS.find(t => t[0] === topic)[1];
+  const r = await aiRequest('converse', {messages: historyForServer({...s, topic}), images, ...(mealSession ? {mealSession} : {}), context: `지금은 ${word} 대화예요.\n${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), /* 5.18.23 AI에는 실제 달력 날짜·시각(새벽이면 다음 날) — 앱이 기록할 때 하루 기준으로 바꾼다 */today: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
   const msg = replyToMsg(r.text, $s.db); if (s.mateDrinks) msg.cards = dropPhotoDrinks(msg.cards, s.mateDrinks); /* 5.18.25 메이트 사진에서 온 식사 카드: 같이 먹은 사람에게도 보낼 수 있게 출처를 붙임 */ if (s.mateFrom) for (const c of msg.cards || []) if (c.type === 'meal') c.mate = s.mateFrom;
+  /* 다른 주제의 기록이면(식단 칸에서 체중을 말함) 물은 말과 답을 그 칸에 남기고 따라간다 */const to = cardTopic(msg.cards) || topic; mine.topic = msg.topic = to; if (to !== topic && s.topic === topic) { s.topic = to; s.all = false; $f.toast(`${TOPICS.find(t => t[0] === to)[1]} 대화에 남겼어요.`); }
   s.msgs.push(msg); if (r.left != null) s.left = r.left; s.freeLeft = r.freeLeft ?? (images.length ? null : s.freeLeft);
- } catch (e) { s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', text: e.message || 'AI에게 보내지 못했어요.'}); }
- s.asking = false; s.msgs = s.msgs.slice(-CHAT_MAX); persist(); $f.render(); scrollEnd();
+ } catch (e) { s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', topic, text: e.message || 'AI에게 보내지 못했어요.'}); }
+ s.asking = false; s.msgs = trimChat(s.msgs, CHAT_MAX); persist(); $f.render(); scrollEnd();
+}
+// 기구 사진 → 이름은 AI, 무게는 내 기록으로(운동 창 'AI 머신 찾기'와 같은 하루 횟수)
+function askMachine() {
+ const s = st(), qt = photoQuota(isPlus()); if (s.asking) return;
+ if (qt.left <= 0) { $f.toast(`오늘 사진 ${qt.limit}번을 다 썼어요.`); return; }
+ openSnapCamera(async file => {
+  const put = m => s.msgs.push({id: `g${Date.now().toString(36)}${s.msgs.length}`, topic: 'gym', at: Date.now(), ...m});
+  try {
+   const data = await $f.aiPhotoData(file), th = await thumb(file);
+   s.topic = 'gym'; put({role: 'user', text: '이 기구 오늘 몇으로 할까?', photos: [th]}); s.asking = true; s.askTopic = 'gym'; $f.render(); scrollEnd();
+   const r = await aiRequest('machine', {images: [{media_type: 'image/jpeg', data}]}); if (!r?.refunded) usePhoto();
+   const m = r?.machine || {};
+   if (!m.name) put({role: 'note', text: '무슨 기구인지 알아보지 못했어요. 기구 전체나 이름표가 보이게 다시 찍어 주세요. 횟수는 줄지 않았어요.'});
+   else { const all = [...(m.exercises || []), m.name, ...(m.aka || [])].map(n => resolveExercise(n)).filter(Boolean).map(x => ({key: x.id || x.name, name: x.name})), done = all.find(x => ($s.db.workouts || []).some(w => !w.planned && (w.exercises || []).some(e => e.exerciseId === x.key))); put({role: 'ai', cards: [], ...machineMsg($s.db, $f.today(), m, done || all[0])}); }
+  } catch (e) { put({role: 'note', text: e.message || '기구를 알아보지 못했어요.'}); }
+  s.asking = false; s.msgs = trimChat(s.msgs, CHAT_MAX); persist(); $f.render(); scrollEnd();
+ }, {title: '기구 전체가 보이게'});
+}
+// 추천한 종목·무게로 운동 창을 연다. 하던 운동이 있으면 거기에 이어서
+function startFromChat(x) {
+ if (!x) return;
+ let q = $s.quickWorkout; const going = q && !q.finished && ((q.sets || []).length || q.workoutId);
+ if (!going) { q = $s.quickWorkout = emptyQuickWorkout($f.today(), $s.db.settings.gyms || [], $s.db); q.live = true; $s.selectedDate = $f.today(); }
+ $s.modal = 'quick-workout';
+ if (q.rest && q.next) { $f.quickClickRaw({dataset: {restEx: x.key}, id: '', closest: () => null}); q = $s.quickWorkout.next; } else { $f.quickClickRaw({dataset: {qEx: x.key}, id: '', closest: () => null}); q = $s.quickWorkout; }
+ if (q && q.exerciseId === x.key && x.weight != null) { q.weight = x.weight; q.reps = x.reps; q.unit = x.unit; }
+ $f.render();
 }
 const card = key => { const [mi, ci] = key.split('|').map(Number); return st().msgs[mi]?.cards?.[ci]; };
 function saveCard(key) {
@@ -112,7 +147,7 @@ export function chatClick(t) {
  const busyChat = () => { const s = $s.aiChat; return !!s && ((s.msgs || []).some(m => m.role === 'user') || !!String(s.input || '').trim() || (s.photos || []).length > 0); };
  const busyPaste = () => $s.modal === 'ai-input' && !!String($s.aiInput?.text || '').trim();
  const goPick = () => { $s.aiPickAsk = false; if ($s.aiChat) $s.aiChat.pickAsk = false; $s.aiPick = {}; $s.modal = 'ai-pick'; $f.render(); };
- if (d0.aiPick != null) { if (chatOn() && busyChat()) { st().pickAsk = true; $f.render(); return true; } if (busyPaste()) { $s.aiPickAsk = true; $f.render(); return true; } goPick(); return true; }
+ if (d0.aiPick != null) { if (onPage()) { st().camMenu = false; goPick(); return true; } if (chatOn() && busyChat()) { st().pickAsk = true; $f.render(); return true; } if (busyPaste()) { $s.aiPickAsk = true; $f.render(); return true; } goPick(); return true; }
  if (d0.aiPickNo != null) { $s.aiPickAsk = false; if ($s.aiChat) $s.aiChat.pickAsk = false; $f.render(); return true; }
  if (d0.aiPickOk != null) { if (chatOn()) { $s.aiChat = newChat(); persist(); } else if ($s.aiInput) { $s.aiInput = {...$s.aiInput, text: '', msg: ''}; } $s.sheetDirty = false; goPick(); return true; }
  if (d0.chatCam != null) { st().camMenu = !st().camMenu; $f.render(); return true; }
@@ -126,9 +161,13 @@ export function chatClick(t) {
  const s = st(), ds = t.dataset || {};
  if (t.id === 'chat-send') { send({withPhotos: s.photos.length > 0}); return true; }
  if (ds.chatPhotoX != null) { const i = Number(ds.chatPhotoX); s.photos.splice(i, 1); s.thumbs.splice(i, 1); $f.render(); return true; }
+ if (ds.dialTopic) { s.topic = ds.dialTopic; s.all = false; s.camMenu = false; s.search = null; $f.render(); scrollEnd(); return true; }
+ if (ds.chatMachine != null) { askMachine(); return true; }
+ if (ds.chatStart != null) { startFromChat(s.msgs[Number(ds.chatStart)]?.start); return true; }
  if (ds.chatAll != null) { s.all = true; $f.render(); return true; }
  if (ds.chatSuggest != null) {
   const v = ds.chatSuggest;
+  if (v === '#cam') { if (cameraSupported()) openSnapCamera(file => readPhotos({files: [file]}), {title: s.topic === 'body' ? '체중계 사진' : '음식 사진'}); else { s.camMenu = true; $f.render(); } return true; }
   if (v === '#photo') { document.getElementById('chat-photo')?.click(); return true; }
   if (v.startsWith('!')) { send({text: v.slice(1)}); return true; }
   s.input = v; $f.render(); globalThis.requestAnimationFrame?.(() => { const i = document.getElementById('chat-text'); i?.focus(); i?.setSelectionRange?.(v.length, v.length); }); return true;
@@ -148,9 +187,9 @@ export function chatClick(t) {
  if (ds.chatPhoto === 'ai') { s.choose = false; send({withPhotos: true}); return true; }
  if (ds.chatPhoto === 'only') {
   s.camMenu = false;
-  s.msgs.push({id: `u${Date.now().toString(36)}`, role: 'user', text: s.input || '', photos: s.thumbs, at: Date.now()});
-  s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', text: '사진을 남겼어요. 음식과 양은 직접 골라 주세요.', action: 'meal'});
-  s.photos = []; s.thumbs = []; s.input = ''; persist(); $f.render(); scrollEnd(); return true;
+  s.msgs.push({id: `u${Date.now().toString(36)}`, role: 'user', topic: 'meal', text: s.input || '', photos: s.thumbs, at: Date.now()});
+  s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', topic: 'meal', text: '사진을 남겼어요. 음식과 양은 직접 골라 주세요.', action: 'meal'});
+  s.topic = 'meal'; s.photos = []; s.thumbs = []; s.input = ''; persist(); $f.render(); scrollEnd(); return true;
  }
  if (ds.chatPhoto === 'cancel') { s.photos = []; s.thumbs = []; $f.render(); return true; }
  return false;
@@ -188,5 +227,5 @@ export function chatKey(e) {
  e.preventDefault(); send({withPhotos: st().photos.length > 0}); return true;
 }
 // 5.22.3 가운데 카메라로 찍은 사진을 다이얼로그 입력칸에 붙인다(보내기는 사람이)
-export async function chatWithFile(file, text = '') { const data = await $f.aiPhotoData(file), th = await thumb(file); $s.page = 'dialog'; openChatWithPhoto(data, th, text); }
+export async function chatWithFile(file, text = '') { const data = await $f.aiPhotoData(file), th = await thumb(file); $s.page = 'dialog'; openChatWithPhoto(data, th, text, {topic: text ? 'meal' : st().topic}); }
 Object.assign($f, {chatCard: card, persistChat: persist});
