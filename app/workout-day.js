@@ -1,7 +1,7 @@
 // 2026-11-27 대표님(운동 페이지 2안, 식단 페이지와 같은 틀): 고른 날짜의 운동만 —
 // ① 오늘 운동 요약 카드(세트·부위·이번 주 운동한 날·쉬어 가기 안내) ② 운동 흐름(주마다 부위별 세트) ③ 한 운동(식단 '먹은 것'처럼 한 줄, 누르면 세트가 그 자리에서 펼쳐짐).
 // 이 파일은 app.js를 import하지 않는다.
-import {workoutTotals,volTxt} from './domain.js';
+import {workoutTotals,volTxt,isBlankSet,blankText,feelText} from './domain.js';
 import {workoutTitle} from './timeline-view.js';
 import {workoutMenuHTML} from './workout-menu.js';
 import {setsByPart} from './workout-name.js';
@@ -61,15 +61,15 @@ export function setLevels(db, date, e){
  for(const w of db.workouts || []) if(real(w) && w.date < date) for(const x of w.exercises || []) if(key(x) === key(e)) for(const s of doneSets(x)) if((s.side === 'single') === one) base = Math.max(base, e1(s));
  const ref = base || Math.max(1, ...ss.map(e1));
  const pr = prCheck(db, date, e);
- return ss.map(s => { const v = e1(s), r = v / ref; return pr(s) ? 'pr' : r < .75 ? 'lv1' : r < .9 ? 'lv2' : r < 1 ? 'lv3' : 'lv4'; });
+ return ss.map(s => { if(isBlankSet(s)) return s.rpe === 5 ? 'lv2' : s.rpe === 9 ? 'lv4' : 'lv3'; const v = e1(s), r = v / ref; return pr(s) ? 'pr' : r < .75 ? 'lv1' : r < .9 ? 'lv2' : r < 1 ? 'lv3' : 'lv4'; });
 }
 // 5.13.66 대표님: 막대·기둥에 올리거나(PC) 꾹 누르면(폰) 그 세트 설명
 const LV_TIP = {pr: '새 최고(지난 최고를 넘음)', lv4: '지난 최고 수준', lv3: '지난 최고의 90% 이상', lv2: '지난 최고의 75~90%', lv1: '지난 최고의 75% 미만'};
-export const setTip = (s, j, lv) => `${j + 1}세트 · ${n0(s.weight)}${unitOf(s)} × ${s.reps ?? '-'}회${s.type === '웜업' ? ' · 웜업' : ''}${LV_TIP[lv] ? ` · ${LV_TIP[lv]}` : ''}`;
+export const setTip = (s, j, lv) => `${j + 1}세트 · ${isBlankSet(s) ? blankText(s, n0) : `${n0(s.weight)}${unitOf(s)} × ${s.reps ?? '-'}회`}${s.type === '웜업' ? ' · 웜업' : ''}${LV_TIP[lv] && !isBlankSet(s) ? ` · ${LV_TIP[lv]}` : ''}`;
 // 세트 기둥(B-1): 위에 무게(단위 붙여), 막대 높이 = 무게, 아래 ×횟수. 앞 세트보다 오르면 민트
 function setCols(e, lv = []){
  const ss = doneSets(e), mx = Math.max(1, ...ss.map(s => +s.weight || 0));
- return `<div class="wd-cols">${ss.map((s, i) => { const w = +s.weight || 0, up = i > 0 && w > (+ss[i - 1].weight || 0), u = unitOf(s); return `<div class="wd-sc${up ? ' up' : ''}${w === 0 ? ' z' : ''}"><b>${lv[i] === 'pr' ? PR_STAR : ''}${n0(w)}<small>${u}</small></b><i class="${lv[i] || ''}" style="height:${Math.max(6, Math.round(w / mx * 30))}px" data-tip="${esc(setTip(s, i, lv[i]))}"></i><span>×${s.reps ?? '-'}${s.side === 'single' ? '<em>한쪽</em>' : ''}</span></div>`; }).join('')}</div>`;
+ return `<div class="wd-cols">${ss.map((s, i) => { const w = +s.weight || 0, up = i > 0 && w > (+ss[i - 1].weight || 0), u = unitOf(s); if(isBlankSet(s)) return `<div class="wd-sc z"><b>${s.weight != null ? `${n0(w)}<small>${u}</small>` : feelText(s.rpe)}</b><i style="height:${[0, 10, 18, 26][(s.rpe - 3) / 2] || 18}px" data-tip="${esc(setTip(s, i))}"></i><span>${s.reps != null ? `×${s.reps}` : `${i + 1}세트`}</span></div>`; return `<div class="wd-sc${up ? ' up' : ''}${w === 0 ? ' z' : ''}"><b>${lv[i] === 'pr' ? PR_STAR : ''}${n0(w)}<small>${u}</small></b><i class="${lv[i] || ''}" style="height:${Math.max(6, Math.round(w / mx * 30))}px" data-tip="${esc(setTip(s, i, lv[i]))}"></i><span>×${s.reps ?? '-'}${s.side === 'single' ? '<em>한쪽</em>' : ''}</span></div>`; }).join('')}</div>`;
 }
 
 export function exerciseRowHTML(db, date, w, e, i, {open = false, machine = null} = {}){

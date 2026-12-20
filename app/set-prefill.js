@@ -3,6 +3,7 @@
 // - 웜업을 켜면: 그 머신에서 마지막 '웜업' 세트의 중량·횟수
 // - 그날 첫 세트는 지난 기록, 그다음부터는 방금 한 세트
 // - 단위: 그 머신(프리웨이트는 기준 운동)에서 마지막에 쓴 단위
+import {isBlankSet} from './domain.js';
 export const isWarm=x=>x?.type==='웜업';
 export const unitKey=s=>s.machineId?`m:${s.machineId}`:`e:${s.exerciseId}`;
 export const rememberedUnit=(db,s)=>(db?.settings?.unitMemory||{})[unitKey(s)]||'';
@@ -22,7 +23,7 @@ export function variantNow(s,db){
  return '';
 }
 export function prefillFor(s,db,{warm=false,lastSession,machineUnit='',side=s.side||'both'}={}){
- const v=variantNow(s,db),here=(s.sets||[]).filter(x=>x.exerciseId===s.exerciseId&&x.machineId===s.machineId&&!x.timed&&(x.variant||'')===v);
+ const v=variantNow(s,db),here=(s.sets||[]).filter(x=>x.exerciseId===s.exerciseId&&x.machineId===s.machineId&&!x.timed&&!isBlankSet(x)&&(x.variant||'')===v);
  const past=(lastSession?.(db,s)?.sets||[]).filter(x=>x.completed!==false);
  const find=(list,same)=>[...list].reverse().find(x=>isWarm(x)===warm&&(!same||sideOf(x)===side));
  for(const same of [true,false]){

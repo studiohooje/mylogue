@@ -13,17 +13,17 @@ test('맞춤: 처음에는 무난한 기본값(세 가지 기록, 세트마다, 
 
 test('맞춤: 문답 결과가 설정에 저장되고, 집을 고르면 홈트 장소가 생긴다', () => {
  const s = newOnboarding(db0);
- s.step = 3; onboardingPick(s, 'after');
- s.step = 4; onboardingPick(s, 'simple');
- s.step = 5; onboardingPick(s, 'slot');
- s.step = 6; onboardingPick(s, '닭가슴살'); onboardingPick(s, '쌀밥');
- s.step = 7; onboardingPick(s, 'yes');
- s.step = 8; onboardingPick(s, 'home');
+ s.step = 4; onboardingPick(s, 'after');
+ s.step = 5; onboardingPick(s, 'simple');
+ s.step = 6; onboardingPick(s, 'slot');
+ s.step = 7; onboardingPick(s, '닭가슴살'); onboardingPick(s, '쌀밥');
+ s.step = 8; onboardingPick(s, 'yes');
+ s.step = 9; onboardingPick(s, 'home');
  const db = finishOnboarding(db0, s.answers), p = prefsOf(db);
  assert.equal(p.onboarded, true); assert.equal(p.workoutMode, 'after'); assert.equal(p.mealMode, 'simple'); assert.equal(p.mealLabel, 'slot'); assert.equal(p.glp1, true); assert.ok(db.settings.nutritionProfile.diets.includes('glp1'));
  assert.ok(db.settings.gyms.includes('집'));
  assert.deepEqual(p.usualFoods, ['닭가슴살', '쌀밥']); // 5.20.0 자주 먹는 것
- const t = newOnboarding(db0); t.step = 6; for (const f of ['쌀밥','현미밥','닭가슴살','삶은 달걀','샐러드','고구마']) onboardingPick(t, f); assert.equal(t.answers.usualFoods.length, 5); // 5개까지
+ const t = newOnboarding(db0); t.step = 7; for (const f of ['쌀밥','현미밥','닭가슴살','삶은 달걀','샐러드','고구마']) onboardingPick(t, f); assert.equal(t.answers.usualFoods.length, 5); // 5개까지
 });
 
 test('맞춤: 식단 안 함을 고르면 식단이 기록 목록에서 빠지고, 다시 켜면 돌아온다', () => {
@@ -69,7 +69,7 @@ test('헤일로: 고른 종류만 채우면 완성된다(운동만 기록하는 
 test('맞춤: 평소 하는 운동은 복수 선택, 비워도 되고, 결과·설정에 보인다', async () => {
  const {QUESTIONS, SPORTS, onboardingHTML, prefsSettingsHTML} = await import('../prefs.js');
  const i = QUESTIONS.findIndex(q=>q.key==='sports');
- assert.equal(i, 1);
+ assert.equal(i, 2);
  const st = newOnboarding(db0); st.step = i;
  assert.match(onboardingHTML(st), /onb-chip/);
  onboardingPick(st, 'pilates'); onboardingPick(st, 'run');

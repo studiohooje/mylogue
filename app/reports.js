@@ -1,6 +1,6 @@
 import {effectiveDietState} from './diet-trends.js';
 import {partOf} from './body-part.js';
-import {mealTotals,workoutTotals,estimate1RM,round,setWeightKg,dietState,setVolume} from './domain.js';
+import {mealTotals,workoutTotals,estimate1RM,round,setWeightKg,dietState,setVolume,hasBlank} from './domain.js';
 
 const dayString=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const dayList=(days,now)=>Array.from({length:days},(_,i)=>{const d=new Date(now);d.setHours(12,0,0,0);d.setDate(d.getDate()-days+1+i);return dayString(d)});
@@ -35,7 +35,7 @@ export function comparePeriods(db,days=30,now=new Date()){
  const previousEnd=new Date(now);previousEnd.setDate(previousEnd.getDate()-days);
  const current=periodReport(db,days,now),previous=periodReport(db,days,previousEnd);
  const delta=(a,b)=>round(a-b),pct=(a,b)=>b>0?round((a-b)/b*100):null;
- return {current,previous,workoutSessionsChange:delta(current.workoutSessions,previous.workoutSessions),volumeChange:delta(current.totalVolume,previous.totalVolume),volumeChangePct:pct(current.totalVolume,previous.totalVolume),averageCaloriesChange:current.averageCalories==null||previous.averageCalories==null?null:delta(current.averageCalories,previous.averageCalories),note:'이전 같은 길이의 기간과 비교해요. 부분·미기록 식단일은 평균에서 제외해요.'};
+ return {current,previous,workoutSessionsChange:delta(current.workoutSessions,previous.workoutSessions),volumeChange:delta(current.totalVolume,previous.totalVolume),...(hasBlank((db.workouts||[]).filter(w=>w.date>=previous.from&&w.date<=current.to))?{volumeSkip:true}:{}),volumeChangePct:pct(current.totalVolume,previous.totalVolume),averageCaloriesChange:current.averageCalories==null||previous.averageCalories==null?null:delta(current.averageCalories,previous.averageCalories),note:'이전 같은 길이의 기간과 비교해요. 부분·미기록 식단일은 평균에서 제외해요.'};
 }
 
 // 4.18.0 같은 종목은 머신·제조사가 달라도 하나로 쌓고(성장·볼륨·횟수), '제조사별로 나누기'에서만 나눠 본다.

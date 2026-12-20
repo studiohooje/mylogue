@@ -61,6 +61,8 @@ export function withPrefs(db, patch){
 
 export const USUAL_FOODS = [['쌀밥','🍚'],['현미밥','🍙'],['닭가슴살','🍗'],['삶은 달걀','🥚'],['샐러드','🥗'],['고구마','🍠'],['바나나','🍌'],['그릭요거트','🥛'],['프로틴 쉐이크','🥤'],['라면','🍜'],['김치찌개','🍲'],['돼지고기','🥩'],['김밥','🍱'],['떡볶이','🌶'],['치킨','🍖'],['피자','🍕'],['빵','🍞'],['커피','☕']];
 export const QUESTIONS = [
+ {key:'inputMode', q:'기록은 어떻게 할래요?', s:'언제든 바꿀 수 있어요.', o:[
+  ['easy','1','간편','찍고 골라서 빠르게'], ['detail','2','자세히','음식과 세트까지 하나하나']]},
  {key:'tracks', multi:true, q:'무엇을 기록하고 싶나요?', s:'여러 개 골라도 돼요. 고른 것만 채우면 오늘의 헤일로가 완성돼요.', o:[
   ['workout','운','운동','세트 · 무게 · 머신'], ['meal','식','식단','끼니 · 음식 · 열량'], ['body','수치','수치','체중 · 체성분 · 눈바디']]},
  {key:'sports', multi:true, optional:true, chips:true, q:'평소에 어떤 운동을 해요?', s:'여러 개 골라도 되고, 건너뛰어도 돼요. 지금은 웨이트 기록을 중심으로 지원해요. 고른 운동은 다음에 무엇부터 만들지 정하는 데 쓰고, 지도에서 운동 장소를 찾을 때도 써요.', o:SPORTS.map(([v,t])=>[v,'',t,''])},
@@ -106,7 +108,7 @@ export function onboardingHTML(state){
  const {step, answers} = state;
  if(step >= QUESTIONS.length){
   const p = {...PREF_DEFAULTS, ...answers};
-  const rows = [['기록할 것', prefLabel('tracks', p.tracks)], ['운동 기록', prefLabel('workoutMode', p.workoutMode)], ['운동 설명', p.level==='new'?'사용 근육 함께 보기':p.level==='pro'?'접어 두기':'필요할 때 펼치기'], ['식단 입력', prefLabel('mealMode', p.mealMode)], ['운동 장소', prefLabel('place', p.place)], ['평소 하는 운동', sportsLabel(p.sports)], ...((p.tracks||[]).includes('meal')&&(p.usualFoods||[]).length?[['자주 먹는 것', p.usualFoods.join(' · ')]]:[])];
+  const ez = p.inputMode==='easy', rows = [['기록할 것', prefLabel('tracks', p.tracks)], ez ? ['입력 방식', '간편'] : ['운동 기록', prefLabel('workoutMode', p.workoutMode)], ['운동 설명', p.level==='new'?'사용 근육 함께 보기':p.level==='pro'?'접어 두기':'필요할 때 펼치기'], ...(ez?[]:[['식단 입력', prefLabel('mealMode', p.mealMode)]]), ['운동 장소', prefLabel('place', p.place)], ['평소 하는 운동', sportsLabel(p.sports)], ...((p.tracks||[]).includes('meal')&&(p.usualFoods||[]).length?[['자주 먹는 것', p.usualFoods.join(' · ')]]:[])];
   return `<div class="onb"><p class="onb-q">이렇게 시작할게요</p><p class="onb-s">${state.skipped?'기본값으로 시작해요':'답에 맞춰 기본값을 정했어요'}. 언제든 바꿀 수 있어요.</p><div class="onb-sum">${rows.map(([k,v])=>`<div class="onb-row"><span>${k}</span><b>${h(v)}</b></div>`).join('')}</div>${changeGuideHTML()}<div class="onb-btns"><button type="button" class="button" id="onb-finish">시작하기</button></div></div>`;
  }
  const Q = QUESTIONS[step], cur = answers[Q.key];
@@ -120,7 +122,7 @@ export function onboardingHTML(state){
 const MEAL_Q = new Set(['mealMode','mealLabel','glp1','usualFoods']);
 export function onboardingMove(state, dir = 1){
  let s = state.step + dir;
- const skip = i => i>=0 && i<QUESTIONS.length && ((MEAL_Q.has(QUESTIONS[i].key) && !(state.answers.tracks||PREF_DEFAULTS.tracks).includes('meal')) || (['wake','sleepAt'].includes(QUESTIONS[i].key) && state.answers.life!=='regular'));
+ const skip = i => i>=0 && i<QUESTIONS.length && ((state.answers.inputMode==='easy' && ['workoutMode','mealMode'].includes(QUESTIONS[i].key)) || (MEAL_Q.has(QUESTIONS[i].key) && !(state.answers.tracks||PREF_DEFAULTS.tracks).includes('meal')) || (['wake','sleepAt'].includes(QUESTIONS[i].key) && state.answers.life!=='regular'));
  while(skip(s)) s += dir;
  state.step = Math.max(0, s);
  return state;
@@ -134,11 +136,12 @@ export function onboardingPick(state, value){
 
 export const newOnboarding = db => {
  const p = prefsOf(db);
- return {step:0, answers:{tracks:[...p.tracks], level:p.level, workoutMode:p.workoutMode, mealMode:p.mealMode==='off'&&p.tracks.includes('meal')?'exact':p.mealMode, mealLabel:p.mealLabel, glp1:p.glp1?'yes':'no', place:p.place, sports:[...p.sports], usualFoods:Array.isArray(p.usualFoods)?[...p.usualFoods]:[], sex:['female','male'].includes(db?.settings?.nutritionProfile?.sex)?db.settings.nutritionProfile.sex:null, ageBand:p.ageBand||null, life:p.life||'', wake:p.wake==null?null:String(p.wake), sleepAt:p.sleepAt==null?null:String(p.sleepAt)}};
+ return {step:0, answers:{inputMode:p.inputMode==='easy'?'easy':'detail', tracks:[...p.tracks], level:p.level, workoutMode:p.workoutMode, mealMode:p.mealMode==='off'&&p.tracks.includes('meal')?'exact':p.mealMode, mealLabel:p.mealLabel, glp1:p.glp1?'yes':'no', place:p.place, sports:[...p.sports], usualFoods:Array.isArray(p.usualFoods)?[...p.usualFoods]:[], sex:['female','male'].includes(db?.settings?.nutritionProfile?.sex)?db.settings.nutritionProfile.sex:null, ageBand:p.ageBand||null, life:p.life||'', wake:p.wake==null?null:String(p.wake), sleepAt:p.sleepAt==null?null:String(p.sleepAt)}};
 };
 
 export function finishOnboarding(db, answers){
  const a = {...answers};
+ /* 6.1.0 '자세히'는 예전과 똑같이 저장(간편이던 사람이 바꿀 때만 적음) */if(a.inputMode!=='easy' && prefsOf(db).inputMode!=='easy') delete a.inputMode;
  if(!(a.tracks||[]).includes('meal')) a.mealMode = 'off';
  else if(a.mealMode==='off') a.mealMode = 'exact';
  const glp = a.glp1==='yes'; delete a.glp1;

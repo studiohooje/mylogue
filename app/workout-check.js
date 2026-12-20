@@ -1,6 +1,7 @@
 // 5.1.0 자동 검토(무료, AI 아님 — 규칙): '기록 완료'를 누를 때 한 번만 "이 중량이 맞나요?"
 // 대표님 실제 기록에서 찾았던 실수들: 한 종목 안 kg/lb 섞임, 평소의 2배 넘는 중량, 바로 앞 세트보다 갑자기 몇 배, 덤벨로 불가능한 무게, 0kg 세트.
 import {resolveExercise} from './catalog.js';
+import {isBlankSet} from './domain.js';
 const LB=0.45359237;
 const kg=s=>s.unit==='lb'?Number(s.weight)*LB:s.unit==='level'?null:Number(s.weight);
 const key=e=>e.exerciseId||resolveExercise(e.name)?.id||e.name;
@@ -13,7 +14,7 @@ export function checkWorkout(w,db={}){
  (w.exercises||[]).forEach((e,ei)=>{if(e.kind==='cardio')return;const sets=e.sets||[],item=resolveExercise(e.name)||{};
   const units=sets.map(s=>s.unit).filter(u=>u==='kg'||u==='lb'),major=units.filter(u=>u==='kg').length>=units.filter(u=>u==='lb').length?'kg':'lb';
   const hist=historyMax(db,e,w.id,w.date),typ=median(hist);
-  sets.forEach((s,si)=>{const v=kg(s);if(v==null)return;const push=(text,fix)=>issues.push({ei,si,name:e.name,n:si+1,weight:s.weight,unit:s.unit,reps:s.reps,text,fix});
+  sets.forEach((s,si)=>{if(isBlankSet(s))return;const v=kg(s);if(v==null)return;const push=(text,fix)=>issues.push({ei,si,name:e.name,n:si+1,weight:s.weight,unit:s.unit,reps:s.reps,text,fix});
    if(units.length>1&&s.unit!==major&&(s.unit==='kg'||s.unit==='lb')&&units.filter(u=>u===s.unit).length<units.length/2){push(`이 종목은 다른 세트가 모두 ${major}인데 이 세트만 ${s.unit}이에요.`,{unit:major});return}
    if(Number(s.weight)===0&&s.type!=='웜업'&&!/맨몸|푸시업|풀업|딥스|크런치|플랭크/.test(e.name)&&item.equipment!=='맨몸'){const prev=sets.find((x,i)=>i!==si&&Number(x.weight)>0);push('0으로 적혔어요. 빈 봉·맨몸이었다면 그대로 두세요.',prev?{weight:prev.weight,unit:prev.unit}:null);return}
    if(item.equipment==='덤벨'&&s.unit!=='level'&&v>60){push(`덤벨 한 개 ${r1(v)}kg은 흔하지 않아요. 머신을 잘못 골랐거나 단위가 다를 수 있어요.`,null);return}

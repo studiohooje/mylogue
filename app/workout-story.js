@@ -3,7 +3,7 @@
 import {muscleState, MUSCLE_NAMES} from './muscle-load.js';
 import {anatomySvg} from './exercise-ui.js';
 import {partOf, oneSide, sideLabel} from './body-part.js';
-import {workoutTotals, setWeightKg, estimate1RM} from './domain.js';
+import {workoutTotals, setWeightKg, estimate1RM, isBlankSet} from './domain.js';
 import {exArtHTML} from './exercise-art-ui.js';
 import {shareButtonsHTML} from './share-cards.js';
 
@@ -145,7 +145,7 @@ export function nextGoals(db, date, limit = 2) {
   for (const w of [...(db.workouts || [])].filter(w => done(w) && w.date >= from && w.date <= date).sort((a, b) => a.date.localeCompare(b.date)))
     for (const e of w.exercises || []) {
       if (e.kind === 'cardio') continue;
-      const sets = (e.sets || []).filter(s => s.completed !== false && Number(s.reps) > 0);
+      const sets = (e.sets || []).filter(s => s.completed !== false && !isBlankSet(s) && Number(s.reps) > 0);
       if (!sets.length) continue;
       const top = sets.reduce((b, s) => { const kg = setWeightKg(s,e) ?? 0, bk = setWeightKg(b,e) ?? 0; return kg > bk || (kg === bk && s.reps > b.reps) ? s : b; });
       const list = byName.get(e.name) || []; list.push({date: w.date, kg: setWeightKg(top,e) ?? 0, w: top.weight, unit: top.unit || 'kg', reps: top.reps, sets: sets.length}); byName.set(e.name, list);

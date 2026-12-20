@@ -2,6 +2,7 @@
 // 수업 종류(웨이트·필라테스·요가·기타)는 회원 설정대로 미리 걸러지고, 그날만 바꾸거나 한 수업 안에 섞을 수 있다.
 // 이 파일은 app.js를 import하지 않는다.
 import {searchExercises} from './catalog.js';
+import {isBlankSet, blankText} from './domain.js';
 import {MOVES} from './pilates.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -22,7 +23,7 @@ export function historyOf(data, clientId){
   const map = new Map();
   const mine = (data.sessions || []).filter(s => (s.targets || []).some(t => t.clientId === clientId)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   for(const s of mine) for(const e of s.exercises || []){
-    const moves = e.moves?.length ? e.moves.map(m => ({name: m.name, kind: '필라테스', last: [m.spring, m.reps && `${m.reps}회`].filter(Boolean).join(' · ')})) : [{name: e.name, kind: kindOfExercise(e), last: e.kind === 'cardio' ? (e.durationMin ? `${e.durationMin}분` : '') : (() => { const w = (e.sets || []).filter(x => x.type !== '웜업'); const top = w.at(-1); return top ? `${top.weight || 0}kg×${top.reps || 0} · ${w.length}세트` : ''; })()}];
+    const moves = e.moves?.length ? e.moves.map(m => ({name: m.name, kind: '필라테스', last: [m.spring, m.reps && `${m.reps}회`].filter(Boolean).join(' · ')})) : [{name: e.name, kind: kindOfExercise(e), last: e.kind === 'cardio' ? (e.durationMin ? `${e.durationMin}분` : '') : (() => { const w = (e.sets || []).filter(x => x.type !== '웜업'); const top = w.at(-1); return top ? `${isBlankSet(top) ? blankText(top) : `${top.weight || 0}kg×${top.reps || 0}`} · ${w.length}세트` : ''; })()}];
     for(const m of moves){ const k = `${m.kind}|${m.name}`; const was = map.get(k) || {name: m.name, kind: m.kind, count: 0}; map.set(k, {...was, count: was.count + 1, last: m.last || was.last, date: s.date}); }
   }
   return [...map.values()].sort((a, b) => b.count - a.count || String(b.date).localeCompare(String(a.date)));

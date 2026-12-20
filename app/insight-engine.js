@@ -1,7 +1,7 @@
 // 5.13.5 대표님: 인사이트 개편 — "누구나 할 수 있는 말" 대신 내 기록으로 계산한 숫자.
 // 여섯 줄: 다음 운동 · 몸 구성 · 부위 균형 · 종목 성장 · 식단 · 체중 반응. 계산은 전부 여기서(앱), 말은 한 줄 결론 + 근거 숫자 한 줄.
 // 기록이 모자라면 그 줄은 빼거나 '몇 주 더'를 붙인다. 추측을 사실처럼 말하지 않는다.
-import {mealTotals, actualDB, isAssisted} from './domain.js';
+import {mealTotals, actualDB, isAssisted, isBlankSet} from './domain.js';
 import {recoveryLeft} from './timeline-view.js';
 import {scaleRecords, inbodyRecords} from './body-series.js';
 import {rotOf, forecast, slotTitle} from './workout-rotation.js';
@@ -21,7 +21,7 @@ const MAIN = ['가슴', '등', '하체', '어깨'];
 export const REC_PART = {quads: '하체', glutes: '하체', hamstrings: '하체', adductors: '하체', calves: '하체', chest: '가슴', back: '등', lats: '등', traps: '등', erectors: '등', shoulders: '어깨', biceps: '이두', triceps: '삼두'};
 const partOf = e => e.part === '팔' ? '팔' : e.part || '';
 const strength = w => (w.exercises || []).filter(e => e.kind !== 'cardio');
-const doneSets = e => (e.sets || []).filter(s => s.completed !== false && Number(s.weight) > 0);
+const doneSets = e => (e.sets || []).filter(s => s.completed !== false && !isBlankSet(s) && Number(s.weight) > 0);
 const topW = e => Math.max(0, ...doneSets(e).map(s => Number(s.weight)));
 const shortName = n => { const w = String(n).split(/\s+/).filter(x => !['머신', '레이즈'].includes(x)); return w.slice(-2).join(' ') || n; };
 export const foodKey = n => String(n || '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/\s+/g, ' ').trim();

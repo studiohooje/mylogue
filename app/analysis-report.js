@@ -1,7 +1,7 @@
 // 3.13.0 운동 분석 'A 주간 리포트형': 숫자보다 말로 먼저, 다음 할 일, 새 기록 축하, 식단·몸 연결.
 // 모든 값은 사용자가 입력한 완료 세트에서 계산한 '대략'이며 건강 상태를 판단하지 않는다.
 import {partOf as bodyPart} from './body-part.js';
-import {workoutTotals, setWeightKg, estimate1RM} from './domain.js';
+import {workoutTotals, setWeightKg, estimate1RM, hasBlank} from './domain.js';
 import {anatomySvg, MUSCLE_LABELS} from './exercise-ui.js';
 import {EXERCISE_CATALOG} from './catalog.js';
 import {lineChart} from './band-chart.js';
@@ -42,7 +42,7 @@ export function buildReport(db, now=new Date(), {focus=''}={}){
  for(const w of ws) for(const e of w.exercises||[]){ const p = partOf(e); if(p && done(e).length && (!lastPart[p] || w.date > lastPart[p])) lastPart[p] = w.date; }
  const restDays = p => lastPart[p] ? Math.round((at(today) - at(lastPart[p]))/86400000) : null;
  const rested = ['등','가슴','하체','어깨','이두','삼두'].map(p => [p, restDays(p)]).filter(([, d]) => d!==null && d>=4).sort((a, b) => b[1]-a[1])[0] || null;
- const volDelta = P.volume>0 ? Math.round((W.volume-P.volume)/P.volume*100) : null;
+ const volDelta = P.volume>0 && !hasBlank([...wk,...prev]) ? Math.round((W.volume-P.volume)/P.volume*100) : null;
  // 회복 지도(근육별 마지막 자극과 지난 시간)
  const lastHit = new Map();
  for(const w of ws) for(const e of w.exercises||[]){ if(e.kind==='cardio' || !done(e).length) continue; const t = when(w); for(const id of primaryOf(e)){ const prevT = lastHit.get(id); if(!prevT || t > prevT.t) lastHit.set(id, {t, sets:done(e).length}); } }

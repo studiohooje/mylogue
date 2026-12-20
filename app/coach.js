@@ -1,4 +1,5 @@
 import {partOf} from './body-part.js';
+import {isBlankSet, blankText} from './domain.js';
 import {passOf, passLeft, passCardHTML, passFormHTML, holdFormHTML, ledgerHTML, reportOf, reportHTML} from './coach-pass.js';
 import {planSheetHTML, prefsOf, planVisible, memberPlanHTML, weekDone} from './coach-plan.js';
 import {dietSummary, dietKcal} from './coach-diet.js';
@@ -190,7 +191,7 @@ export function clientDetailHTML(data, c, {links=[], today='', assess='', tab=''
  <section class="section card">${inner}</section></section>`;
 }
 /* 5.4.0 D18 미가입 회원: 수업 기록을 마이로그 모양 글로(카톡에 붙여 넣기) */
-export const sessionText = (s, name='') => `[${name?`${name} 님 `:''}${md(s.date)} 수업] ${s.title||'수업'}\n${(s.exercises||[]).map(e => e.kind==='cardio' ? `· ${e.name}${e.durationMin?` ${e.durationMin}분`:''}` : `· ${e.name} ${(e.sets||[]).map(x => `${x.weight||0}×${x.reps||0}`).join(', ')}`).join('\n')}${s.memberNote?`\n코치 한마디: ${s.memberNote}`:''}\n— 마이로그 코치로그`;
+export const sessionText = (s, name='') => `[${name?`${name} 님 `:''}${md(s.date)} 수업] ${s.title||'수업'}\n${(s.exercises||[]).map(e => e.kind==='cardio' ? `· ${e.name}${e.durationMin?` ${e.durationMin}분`:''}` : `· ${e.name} ${(e.sets||[]).map(x => isBlankSet(x) ? blankText(x) : `${x.weight||0}×${x.reps||0}`).join(', ')}`).join('\n')}${s.memberNote?`\n코치 한마디: ${s.memberNote}`:''}\n— 마이로그 코치로그`;
 /* 5.4.0 D15·D18 식단 제안 카드(미가입 회원은 글로 복사해 카톡으로) */
 export const planText = (p, name='') => `[${name?`${name} 님 `:''}식단 제안] ${p.title||'식단'}\n${(p.items||[]).map(x => `· ${x.name} ${x.servingQty??''}${x.servingUnit||''}${x.calories!=null?` (${Math.round(x.calories)}kcal)`:''}`).join('\n')}\n합계 약 ${Math.round((p.items||[]).reduce((a, x) => a + (Number(x.calories)||0), 0))}kcal — 꼭 이대로가 아니어도 괜찮아요.`;
 function planCardHTML(p, c){

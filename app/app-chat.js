@@ -46,7 +46,7 @@ async function thumb(file) {
  try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error('사진을 읽지 못했어요.')); i.src = url; }); const k = Math.min(1, 320 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6); } finally { URL.revokeObjectURL(url); }
 }
 // 브랜드 음료·제품(콜라·제로 음료 등)은 음식 DB 두 번째 묶음에 있어, 예시 답이 그걸 쓰도록 잠깐(최대 3초) 기다린다
-async function fullDB() {
+export async function fullDB() {
  if (!foodDBReady()) await loadFoodDB().catch(() => {});
  if (foodDBFull() || !globalThis.addEventListener) return;
  await new Promise(ok => { const t = setTimeout(ok, 3000); globalThis.addEventListener('mylogue-fooddb-more', () => { clearTimeout(t); ok(); }, {once: true}); });

@@ -8,7 +8,7 @@ import {keepRowHTML} from './ai-inbox.js';
 import {CAM} from './log-nav.js';
 import {cameraSupported} from './snap-camera.js';
 import {parsePaste} from './ai-paste.js';
-import {MASS} from './domain.js';
+import {MASS, isBlankSet, blankText} from './domain.js';
 import {topicOf} from './dial-topic.js';
 
 const r1 = v => Math.round(Number(v) * 10) / 10;
@@ -112,7 +112,7 @@ function bodyCardHTML(d, mi, ci, esc) {
 }
 function workoutCardHTML(d, mi, ci, esc) {
  const ex = d.parsedData.exercises || [];
- return `<div class="chat-card"><div class="chat-card-head"><span>운동 · ${esc(d.parsedData.title || '')}</span></div>${ex.map(e => `<div class="chat-item"><div class="chat-item-main"><b>${esc(e.name)}</b><small>${e.kind === 'cardio' ? `${e.durationMin ?? '-'}분` : `${(e.sets || []).length}세트 · ${(e.sets || []).map(s => `${r1(s.weight)}${s.unit || 'kg'}×${s.reps}`).slice(0, 3).join(', ')}`}</small></div></div>`).join('')}${cardActions(d, mi, ci)}</div>`;
+ return `<div class="chat-card"><div class="chat-card-head"><span>운동 · ${esc(d.parsedData.title || '')}</span></div>${ex.map(e => `<div class="chat-item"><div class="chat-item-main"><b>${esc(e.name)}</b><small>${e.kind === 'cardio' ? `${e.durationMin ?? '-'}분` : `${(e.sets || []).length}세트 · ${(e.sets || []).map(s => isBlankSet(s) ? blankText(s) : `${r1(s.weight)}${s.unit || 'kg'}×${s.reps}`).slice(0, 3).join(', ')}`}</small></div></div>`).join('')}${cardActions(d, mi, ci)}</div>`;
 }
 /* 5.13.59 F-20·T-02: 고쳐 말하면 새 카드가 와서 앞 기록과 둘 다 남았다 → 같은 날·같은 끼니(또는 90분 안)에 앞서 기록한 카드가 있으면 '앞 기록 바꾸기 / 따로 기록하기'를 고르게 */
 let curMsgs = [];
