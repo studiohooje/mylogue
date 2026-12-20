@@ -41,7 +41,7 @@ export function tabsHTML({page, tracks = [], coachTabs = null, member = null, in
   else if (member) rows = [...MEMBER, ...(member.archive ? [['arc', '보관함']] : [])].map(([k, l]) => [`data-mc-tab="${k}"`, l, member.tab === k, member.news?.[k]]);
   else if (coachTabs) rows = coachTabs.map(([p, l]) => [`data-page="${p}"`, l, page === p]);
   else rows = MY.filter(([, , t]) => !t || tracks.includes(t)).map(([p, l]) => [`data-page="${p}"`, l, page === p]);
-  if (!rows.some(r => r[2])) return '';
+  if (!dial && !rows.some(r => r[2])) return ''; // 아일로그 첫 화면은 고른 탭 없이 보여 준다
   const roomy = rows.length < 4; // 칸이 좁은데 이름이 길면(받은 운동) 그림은 뺀다
   return `<nav class="log-tabs" aria-label="안쪽 메뉴">${rows.map(([a, l, on, n]) => `<button type="button" ${a} class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${on && (roomy || l.length < 3) ? TAB_ICON[l] || '' : ''}${l}${n ? `<i class="lt-n" aria-label="새로 온 것 ${n}개">${n}</i>` : ''}</button>`).join('')}</nav>`;
 }

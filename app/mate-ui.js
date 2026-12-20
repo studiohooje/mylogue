@@ -518,7 +518,7 @@ function go(view){
     s.view = 'cam'; $f.render(); startCam(); return;
   }
   if(view === 'invite'){ s.view = 'invite'; s.invite = null; $f.render(); const r = roomById(s.roomId); createMateInvite(r).then(code => { s.invite = {code}; $f.render(); }).catch(e => { s.err = e.message || '초대 링크를 만들지 못했어요.'; s.view = 'settings'; $f.render(); }); return; }
-  if(view === 'rooms'){ try{ sessionStorage.removeItem('mylogue.mateRoom'); }catch{} if(s.view === 'join') clearPendingInvite(); s.view = 'rooms'; s.join = null; s.confirmLeave = false; $f.render(); loadRooms(true); return; }
+  if(view === 'rooms'){ try{ sessionStorage.removeItem('mylogue.mateRoom'); }catch{} if(s.view === 'join') clearPendingInvite(); s.view = 'rooms'; s.join = null; s.confirmLeave = false; stickTill = 0; $f.render(); globalThis.scrollTo?.(0, 0); loadRooms(true); return; }
   if(view === 'room'){ s.view = 'room'; s.confirmLeave = false; $f.render(); fillPhotos(); scrollFeedEnd(); return; }
   s.view = view; $f.render();
 }
@@ -647,7 +647,10 @@ export async function mateClick(t){
   if(d.matePicker !== undefined){ openMatePicker(); return true; }
   if(d.mateLogin !== undefined){ openAuth('pick', {reason: '메이트는 로그인하고 이용 승인을 받으면 쓸 수 있어요.'}); return true; }
   if(d.mateGo){ if(d.mateGo === 'create' && roomsFull()){ $f.toast(FULL_WHY); return true; } if(s.view === 'cam') stopCam(); go(d.mateGo); return true; }
-  if(d.mateTab){ const r = roomById(s.roomId), ds = dashPrefs(); if(r){ ds.tab[r.id] = d.mateTab === 'dash' ? 'dash' : 'chat'; saveDash(); if(d.mateTab !== 'dash') s.chatSeen = {...(s.chatSeen || {}), [r.id]: Date.now()}; $f.render(); if(d.mateTab === 'dash') loadDash(r); else { fillPhotos(); scrollFeedEnd(); } } return true; }
+  if(d.mateTab){ const r = roomById(s.roomId), ds = dashPrefs();
+    /* 대표님: 보고 있는 탭을 다시 누르면 맨 위로(맨 아래에 붙잡아 두던 것도 푼다) */
+    if(r && t.getAttribute?.('aria-selected') === 'true'){ stickTill = 0; const e = feedScroller(); if(e) e.scrollTop = 0; globalThis.scrollTo?.(0, 0); return true; }
+    if(r){ ds.tab[r.id] = d.mateTab === 'dash' ? 'dash' : 'chat'; saveDash(); if(d.mateTab !== 'dash') s.chatSeen = {...(s.chatSeen || {}), [r.id]: Date.now()}; $f.render(); if(d.mateTab === 'dash') loadDash(r); else { fillPhotos(); scrollFeedEnd(); } } return true; }
   if(d.mateDopen){ const r = roomById(s.roomId), ds = dashPrefs(); if(r){ ds.open[r.id] = ds.open[r.id] === d.mateDopen ? '' : d.mateDopen; saveDash(); $f.render(); } return true; }
   if(d.mateDn){ dashPrefs().n = d.mateDn === '30' ? 30 : 7; saveDash(); $f.render(); return true; }
   if(d.mateWmode){ dashPrefs().wmode = d.mateWmode === 'abs' ? 'abs' : 'change'; saveDash(); $f.render(); return true; }

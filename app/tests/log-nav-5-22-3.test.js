@@ -26,6 +26,12 @@ test('5.22.3 소개 화면: 안 열린 결제·권한은 회색 + 이유, 무료
   const d = dialIntroHTML({meals: 3});
   assert.match(d, /data-dial-try/); assert.match(d, /disabled>플러스 구독하기<small>결제는 곧 열려요/); assert.match(d, /식사 3끼/);
   assert.doesNotMatch(dialIntroHTML({login: true}), /data-dial-try|li-mine/);
+  // 아일로그 첫 화면: 무료·플러스 모두 식단·운동·수치로 갈 수 있고, 플러스에게는 가격·구독이 없다
+  const p = dialIntroHTML({plus: true});
+  for (const h of [d, p]) for (const k of ['meal', 'gym', 'body']) assert.match(h, new RegExp(`data-dial-topic="${k}"`));
+  assert.doesNotMatch(p, /원꼴|구독|data-dial-try|무료/);
+  const tabs = tabsHTML({page: 'dialog', dial: 'intro'});
+  assert.match(tabs, /식단.*운동.*수치/); assert.doesNotMatch(tabs, /class="on"/);
 });
 test('5.22.3 안 고른 사진은 5장까지, 식사와 마일로는 한 대화로', () => {
   let l = []; for (let i = 0; i < HELD_MAX; i++) l = addHeld(l, {id: i});

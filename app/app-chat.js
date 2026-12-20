@@ -161,7 +161,9 @@ export function chatClick(t) {
  const s = st(), ds = t.dataset || {};
  if (t.id === 'chat-send') { send({withPhotos: s.photos.length > 0}); return true; }
  if (ds.chatPhotoX != null) { const i = Number(ds.chatPhotoX); s.photos.splice(i, 1); s.thumbs.splice(i, 1); $f.render(); return true; }
- if (ds.dialTopic) { s.topic = ds.dialTopic; s.all = false; s.camMenu = false; s.search = null; $f.render(); scrollEnd(); return true; }
+ if (ds.dialTopic) {
+  if (onPage() && !$s.dialIntro() && s.topic === ds.dialTopic) { globalThis.scrollTo?.(0, 0); return true; } // 보고 있는 탭을 다시 누르면 맨 위로
+  $s.dialTry = true; s.topic = ds.dialTopic; s.all = false; s.camMenu = false; s.search = null; $f.render(); scrollEnd(); return true; }
  if (ds.chatMachine != null) { askMachine(); return true; }
  if (ds.chatStart != null) { startFromChat(s.msgs[Number(ds.chatStart)]?.start); return true; }
  if (ds.chatAll != null) { s.all = true; $f.render(); return true; }
