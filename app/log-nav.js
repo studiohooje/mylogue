@@ -1,4 +1,4 @@
-// 5.22.3 대표님(목업 nav5-2026-12-20 확정): 하단 메뉴 5칸 — 마이로그 · 코치로그 · 카메라 · 메이트로그 · 다이얼로그.
+// 5.22.3 대표님(목업 nav5-2026-12-20 확정): 하단 메뉴 5칸 — 마이로그 · 코치로그 · 카메라 · 메잇로그 · 아일로그.
 // 로그마다 안쪽 메뉴(탭)·색·로고가 따로 있다. 화면 상태는 모르고 그림만 그린다.
 // 이 파일은 app.js를 import하지 않는다.
 import {brandIcon} from './brand-icons.js';
@@ -14,8 +14,8 @@ const ICON = {
 export const LOGS = {
   my: {name: '마이로그', en: 'mylogue', bar: '#8ce4e0'},
   coach: {name: '코치로그', en: 'coachlogue', bar: '#ff9466'},
-  mate: {name: '메이트로그', en: 'matelogue', bar: '#b8aaf2'},
-  dial: {name: '다이얼로그', en: 'dialogue', bar: '#ffd84d'},
+  mate: {name: '메잇로그', en: 'matelogue', bar: '#b8aaf2'},
+  dial: {name: '아일로그', en: 'ailogue', bar: '#ffd84d'},
 };
 export const logOf = (page, coachOn = false) => coachOn || page === 'my-coach' ? 'coach' : page === 'mate' ? 'mate' : page === 'dialog' ? 'dial' : 'my';
 

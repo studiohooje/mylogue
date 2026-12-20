@@ -21,7 +21,7 @@ a{color:inherit}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:56px;gap:12px}
 .back{display:inline-flex;align-items:center;gap:8px;min-height:44px;text-decoration:none;font-weight:600;font-size:15px;color:var(--sub)}
 .back img{width:28px;height:28px;border-radius:8px}
-.toc{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}/* 5.13.44 전수검사(하 48): 옆으로 더 있다는 표시 */.toc::-webkit-scrollbar{display:none}
+.toc{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}@media (min-width:650px){.toc{-webkit-mask-image:none;mask-image:none}}/* 5.13.44 전수검사(하 48): 옆으로 더 있다는 표시 */.toc::-webkit-scrollbar{display:none}
 .toc a{flex:none;text-decoration:none;font-size:13px;color:var(--mute);padding:10px 10px;min-height:44px;display:inline-flex;align-items:center;border-radius:10px}
 .toc a:hover{color:var(--text);background:rgba(255,255,255,.04)}
 section{padding:88px 0;border-bottom:1px solid rgba(70,87,118,.25)}
@@ -102,7 +102,7 @@ em.k{font-style:normal;color:var(--text);font-weight:600}
 /* world */
 .world{display:grid;gap:12px;margin-top:36px}
 @media (min-width:650px){.world{grid-template-columns:repeat(2,1fr)}}
-@media (min-width:1000px){.world{grid-template-columns:repeat(3,1fr)}}
+@media (min-width:1000px){.world:not(.four){grid-template-columns:repeat(3,1fr)}}
 .w{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
 .w .en{font-size:22px;font-weight:700;letter-spacing:-.01em}
 .w .en b{background:linear-gradient(100deg,var(--mint),var(--violet2));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -141,7 +141,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 20px 48px}
 <body>
 <header class="top"><div class="wrap">
  <a class="back" href="./" aria-label="마이로그로 돌아가기"><img src="icon.svg" alt="">마이로그</a>
- <nav class="toc" aria-label="이야기 목차"><a href="#name">이름</a><a href="#dialogue">대화</a><a href="#day">하루</a><a href="#guardians">원칙</a><a href="#world">세계</a><a href="#promise">약속</a></nav>
+ <nav class="toc" aria-label="이야기 목차"><a href="#name">이름</a><a href="#dialogue">대화</a><a href="#day">하루</a><a href="#guardians">원칙</a><a href="#world">세계</a><a href="#milo">마일로</a><a href="#promise">약속</a></nav>
 </div></header>
 
 <main>
@@ -235,8 +235,25 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 20px 48px}
  </div>
 </div></section>
 
+<section id="milo"><div class="wrap">
+ <p class="eb reveal">06 · Milo</p>
+ <h2 class="reveal">네 개의 로그, 그리고 마일로</h2>
+ <p class="lead reveal">이야기는 네 곳에서 쓰입니다. 이름은 모두 네 글자, 모두 -logue로 끝납니다.</p>
+ <div class="world four">
+  <div class="w reveal"><div class="en">My<b>logue</b><span class="ko">마이로그</span></div><p>나 혼자 쓰는 자리. 몸·식사·운동이 하루의 이야기가 됩니다.</p></div>
+  <div class="w reveal"><div class="en">Coach<b>logue</b><span class="ko">코치로그</span></div><p>코치와 회원이 함께 쓰는 자리. 수업과 식단을 주고받습니다.</p></div>
+  <div class="w reveal"><div class="en">Mate<b>logue</b><span class="ko">메잇로그</span></div><p>친구·가족과 나누는 자리. 사진 한 장으로 서로의 하루를 봅니다.</p></div>
+  <div class="w reveal"><div class="en">Ai<b>logue</b><span class="ko">아일로그</span></div><p>AI와 말하는 자리. <em class="k">AI</em>이면서 <em class="k">I’ll log</em>, “내가 적어 둘게요”라는 대답입니다.</p></div>
+ </div>
+ <div class="grid g2" style="margin-top:22px">
+  <div class="card reveal"><small>마 + 아일로</small><b class="big">마일로</b><p class="sub">아일로그에서 만나는 AI 코치의 이름입니다. <em class="k">마</em>이로그의 첫 글자와 <em class="k">아일로</em>그의 앞 세 글자가 만나 마일로가 됩니다. 영어로는 Milo. 내 기록에서 태어난 코치입니다.</p></div>
+  <div class="card reveal"><small>MILO OF CROTON</small><b class="big">송아지를 든 사람</b><p class="sub">고대 그리스에 밀론이라는 장사가 있었습니다. 전설에 따르면 그는 갓 태어난 송아지를 날마다 들어 올렸고, 송아지가 자라 황소가 된 뒤에도 들 수 있었다고 합니다.</p></div>
+ </div>
+ <p class="quote reveal">어제보다 아주 조금 더, 오늘도 한 번.<span>마일로 코치가 하려는 일도 그것뿐입니다.</span></p>
+</div></section>
+
 <section id="promise"><div class="wrap">
- <p class="eb reveal">06 · Promise</p>
+ <p class="eb reveal">07 · Promise</p>
  <h2 class="reveal">이야기를 지키는 네 가지 약속</h2>
  <div class="prom">
   <div class="card reveal"><span class="n">01</span><h3>AI는 초안만, 확정은 나</h3><p>AI가 쓴 기록은 검토함에 먼저 들어옵니다. 내가 확정하기 전에는 내 기록이 되지 않습니다.</p></div>
@@ -247,7 +264,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 20px 48px}
 </div></section>
 
 <section id="mark"><div class="wrap">
- <p class="eb reveal">07 · Mark</p>
+ <p class="eb reveal">08 · Mark</p>
  <h2 class="reveal">m과 말줄임표, 오로라의 색</h2>
  <div class="mark">
   <img class="reveal" src="icon.svg" alt="마이로그 로고: 글자 m과 그 아래 말줄임표 세 점">

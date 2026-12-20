@@ -27,7 +27,7 @@ test('5.22.3 소개 화면: 안 열린 결제·권한은 회색 + 이유, 무료
   assert.match(d, /data-dial-try/); assert.match(d, /disabled>플러스 구독하기<small>결제는 곧 열려요/); assert.match(d, /식사 3끼/);
   assert.doesNotMatch(dialIntroHTML({login: true}), /data-dial-try|li-mine/);
 });
-test('5.22.3 안 고른 사진은 5장까지, 식사와 다이얼은 한 대화로', () => {
+test('5.22.3 안 고른 사진은 5장까지, 식사와 마일로는 한 대화로', () => {
   let l = []; for (let i = 0; i < HELD_MAX; i++) l = addHeld(l, {id: i});
   assert.equal(l.length, 5); assert.equal(addHeld(l, {id: 9}), null);
   assert.deepEqual(planUses(['dial', 'meal', 'mate', 'body']), ['mate', 'body', 'meal']);

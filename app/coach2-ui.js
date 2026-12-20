@@ -1,6 +1,6 @@
 // 코치로그 v2 화면(오늘·회원·일정·코치 설정). 계산은 coach2-data.js, 창은 coach2-sheets.js.
 import * as D from './coach2-data.js';
-import {weekName} from './date-bar.js';
+import {weekName, dateLabel, dateBarHTML} from './date-bar.js';
 import {sentHTML} from './member-coach.js';
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const COLORS = ['#8ce4e0', '#b8aaf2', '#f2a98a', '#8fc9f2', '#f7c270', '#a8e6a1', '#f28a9b'];
@@ -16,7 +16,10 @@ export const fmtWon = n => n ? `${Number(n).toLocaleString('ko-KR')}원` : '';
 
 // ---------- 오늘 ----------
 export function todayHTML(data, st, now = new Date()) {
-  const p = D.prefs2(data), today = D.ymd(now);
+  const p = D.prefs2(data), today = D.ymd(now), day = st.day || today;
+  /* 대표님: 마이로그와 같은 날짜 줄로 앞뒤 날을 본다. 다른 날은 그날 수업만(할 일·다음 수업은 오늘 이야기) */
+  const head = dateBarHTML(day, today, {mini: true, open: st.dbOpen, month: st.dbMonth, dot: '수업 있는 날', marked: new Set((data.schedules || []).filter(x => x.status !== 'canceled' && x.type !== 'block').map(dateOf))});
+  if (day !== today) return `<div class="c2">${head}${dayHTML(data, day, now, '수업')}</div>`;
   const justEnded = D.unprocessed(data, now).filter(x => dateOf(x) === today).slice(0, 3);
   const doneToday = (data.sessions || []).filter(s => s.v2 && !s.undone && (s.finishedAt ? D.ymd(new Date(s.finishedAt)) : '') === today).slice(-3).reverse();
   const nx = D.nextClass(data, now);
@@ -24,7 +27,6 @@ export function todayHTML(data, st, now = new Date()) {
   const shown = new Set([...justEnded, ...(nx ? [nx] : [])].flatMap(x => x.clientIds || []).concat(doneToday.flatMap(s => s.targets.map(t => t.clientId))));
   // 위 칸에 이미 나온 회원은 숫자 알림(남은·만료·생일·수업 없음)만 빼고, 처리할 일(끝내기 전·변경 요청·이의·상담)은 남긴다
   const todo = D.todos(data, now).filter(t => !(shown.has(t.clientId) && ['left', 'expire', 'bday', 'idle'].includes(t.kind)));
-  const head = `<div class="coach-head2"><div><h2>${D.md(today)} (${D.wd(today)})</h2></div></div>`;
   const ended = justEnded.length ? `<section class="section card cl-card c2-hot"><h3>방금 끝난 수업</h3>${justEnded.map(x => `<div class="cl-row"><span class="cl-time">${time(x)}</span><div class="cl-who"><b>${esc(whoLine(data, x))}</b><small>${esc([(x.clientIds || []).length > 2 ? '' : x.title, placeName(data, x.placeId)].filter(Boolean).join(' · '))}</small></div><button type="button" class="cl-go" data-c2-finish="${x.id}">끝내기</button></div>`).join('')}</section>` : '';
   const done = doneToday.length ? `<div class="c2-done">${doneToday.map(s => `<span>✓ ${String(s.time || s.finishedAt?.slice?.(11, 16) || '').slice(0, 5) ? `${esc(String(s.time || s.finishedAt.slice(11, 16)).slice(0, 5))} ` : ''}${esc(names(data, s.targets.map(t => t.clientId)).join('·'))} ${esc(s.title || '')}</span><button type="button" class="text-button" data-c2-undo="${s.id}">되돌리기</button>`).join('')}</div>` : '';
   const next = nx ? nextCardHTML(data, nx, today) : `<section class="section card cl-card"><h3>다음 수업</h3><p class="c2-empty">예정된 수업이 없어요</p><button type="button" class="cl-ghost" data-c2-book="">수업 예약</button></section>`;
@@ -67,9 +69,8 @@ export function clientsHTML(data, st, now = new Date()) {
   const row = c => { const n = nextOf(c), ps = D.activePass(c, '', today), left = ps ? D.passLeft(ps) : null;
     const sub = c.stage === 'ot' ? 'OT' : c.stage === 'consult' ? '상담 중' : n ? `다음 ${dateOf(n) === today ? '오늘' : D.md(dateOf(n))} ${time(n)}` : '예약 없음';
     return `<button type="button" class="cl-row c2-crow" data-c2-open="${c.id}">${av(c)}<div class="cl-who"><b>${esc(c.name)}${c.linked ? '<i class="c2-dot link" title="마이로그 연동"></i>' : ''}${D.hasNewLog(c, today) ? '<i class="c2-dot new" title="새 기록"></i>' : ''}</b><small>${esc(sub)}</small></div>${left !== null ? `<span class="cl-pill${left <= D.prefs2(data).watch.left ? ' warn' : ''}">${ps.kind === 'period' ? '기간권' : `남은 ${left}`}</span>` : ''}</button>`; };
-  return `<div class="c2"><div class="coach-head2"><div><h2>회원${tip('하늘색 점: 마이로그 연동 · 주황 점: 어제·오늘 새 기록')}</h2></div><button type="button" class="cl-go c2-add" data-c2-newclient>회원 등록</button></div>
-  <input class="c2-search" type="search" placeholder="이름 찾기" value="${esc(q)}" data-c2-q aria-label="회원 이름 찾기">
-  <div class="c2-filter" role="tablist">${FIL.map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-c2-filter="${k}">${l}</button>`).join('')}</div>
+  return `<div class="c2"><div class="c2-find"><input class="c2-search" type="search" placeholder="이름 찾기" value="${esc(q)}" data-c2-q aria-label="회원 이름 찾기"><button type="button" class="button wd-add" data-c2-newclient aria-label="회원 등록">＋</button></div>
+  <div class="c2-filter" role="tablist">${FIL.map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-c2-filter="${k}">${l}</button>`).join('')}${tip('하늘색 점: 마이로그 연동 · 주황 점: 어제·오늘 새 기록')}</div>
   <section class="section card cl-card c2-list">${list.length ? list.map(row).join('') : '<p class="c2-empty">해당하는 회원이 없어요</p>'}</section></div>`;
 }
 
@@ -131,26 +132,28 @@ function infoTabHTML(data, c, role) {
 }
 
 // ---------- 일정 ----------
+// 하루 수업 목록(메인의 다른 날 · 일정 주 보기)
+function dayHTML(data, day, now, title) {
+  const stChip = x => x.type === 'block' ? '<span class="c2-chip">막음</span>' : x.status === 'done' ? '<span class="c2-chip ok">끝냄</span>' : D.endOf(x) <= now ? '<span class="c2-chip warn">끝내기 전</span>' : replyChip(x);
+  const rows = D.classesOn(data, day).map(x => `<button type="button" class="cl-row c2-rowbtn${x.type === 'block' ? ' c2-block' : ''}" data-c2-slot="${x.id}"><span class="cl-time">${time(x)}</span><div class="cl-who"><b>${esc(x.type === 'block' ? x.title : whoLine(data, x))}</b><small>${esc([x.type === 'block' ? '' : x.title, x.type === 'ot' ? 'OT·체험' : '', placeName(data, x.placeId), x.repeat?.days?.length ? `매주 ${x.repeat.days.map(d => D.W[d]).join('·')}` : '', x.capacity ? `${x.clientIds.length}/${x.capacity}${x.waitlist ? ` · 대기 ${x.waitlist}` : ''}` : ''].filter(Boolean).join(' · '))}</small></div>${stChip(x)}</button>`).join('');
+  return `<section class="section card cl-card"><h3>${title}</h3>${rows || '<p class="c2-empty">수업 없음</p>'}<button type="button" class="cl-ghost c2-wide" data-c2-book="" data-c2-date="${day}">수업 예약</button></section>`;
+}
 export function scheduleHTML(data, st, now = new Date()) {
   const today = D.ymd(now), view = st.view || 'week', day = st.day || today;
-  const seg = `<div class="cl-tabs c2-seg" role="tablist"><button type="button" class="${view === 'week' ? 'on' : ''}" data-c2-view="week">주</button><button type="button" class="${view === 'month' ? 'on' : ''}" data-c2-view="month">월</button></div>`;
+  // 마이로그 일정과 같은 머리줄: ‹ 이름 › · 오늘 · 월/주
+  const bar = (name, step, unit, away) => `<section class="section sc-cal"><div class="section-title mc-head"><span class="mc-arw"><button type="button" data-c2-${step}="-1" aria-label="이전 ${unit}">‹</button><b>${name}</b><button type="button" data-c2-${step}="1" aria-label="다음 ${unit}">›</button></span>${away ? '<button type="button" class="text-button mc-today" data-db-today>오늘</button>' : ''}<span class="sc-tools"><span class="sc-seg" role="group" aria-label="보기">${[['month', '월'], ['week', '주']].map(([k, l]) => `<button type="button" class="${view === k ? 'on' : ''}" aria-pressed="${view === k}" data-c2-view="${k}">${l}</button>`).join('')}</span></span></div>`;
   if (view === 'month') {
-    const m = (st.month || today).slice(0, 7), first = D.at(`${m}-01`, '12:00'), start = D.addDays(`${m}-01`, -((first.getDay() + 6) % 7));
+    const m = (st.month || today).slice(0, 7), start = D.addDays(`${m}-01`, -D.at(`${m}-01`, '12:00').getDay());
     const cnt = D.monthCounts(data, m);
     const cells = Array.from({length: 42}, (_, i) => { const d = D.addDays(start, i), n = D.classesOn(data, d).filter(x => (x.type || 'class') !== 'block').length, blk = D.classesOn(data, d).some(x => x.type === 'block');
       return `<button type="button" class="c2-mcell${d.slice(0, 7) !== m ? ' out' : ''}${d === today ? ' today' : ''}" data-c2-day="${d}"><b>${Number(d.slice(8))}</b>${n ? `<i>${n}</i>` : ''}${blk ? '<s>막음</s>' : ''}</button>`; }).join('');
-    return `<div class="c2"><div class="coach-head2"><div><h2>${Number(m.slice(5))}월</h2></div><div class="c2-arw"><button type="button" class="cl-ib" data-c2-month="-1" aria-label="이전 달">‹</button><button type="button" class="cl-ib" data-c2-month="1" aria-label="다음 달">›</button></div></div>${seg}
+    return `<div class="c2 sc-main">${bar(`${m.slice(0, 4)}년 ${Number(m.slice(5))}월`, 'month', '달', m !== today.slice(0, 7))}
     <p class="c2-count">이번 달 끝낸 수업 ${Object.entries(cnt).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(' · ') || '<b>0</b>'}</p>
-    <div class="c2-month">${['월', '화', '수', '목', '금', '토', '일'].map(w => `<i>${w}</i>`).join('')}${cells}</div></div>`;
+    <div class="c2-month">${['일', '월', '화', '수', '목', '금', '토'].map(w => `<i>${w}</i>`).join('')}${cells}</div></section></div>`;
   }
   const ws = D.addDays(day, -((D.at(day, '12:00').getDay() + 6) % 7));
-  const strip = Array.from({length: 7}, (_, i) => { const d = D.addDays(ws, i), n = D.classesOn(data, d).length; return `<button type="button" class="c2-dbtn${d === day ? ' on' : ''}${d === today ? ' today' : ''}" data-c2-day="${d}"><small>${D.wd(d)}</small><b>${Number(d.slice(8))}</b>${n ? '<i></i>' : ''}</button>`; }).join('');
-  const list = D.classesOn(data, day);
-  const stChip = x => x.type === 'block' ? '<span class="c2-chip">막음</span>' : x.status === 'done' ? '<span class="c2-chip ok">끝냄</span>' : D.endOf(x) <= now ? '<span class="c2-chip warn">끝내기 전</span>' : replyChip(x);
-  const rows = list.map(x => `<button type="button" class="cl-row c2-rowbtn${x.type === 'block' ? ' c2-block' : ''}" data-c2-slot="${x.id}"><span class="cl-time">${time(x)}</span><div class="cl-who"><b>${esc(x.type === 'block' ? x.title : whoLine(data, x))}</b><small>${esc([x.type === 'block' ? '' : x.title, x.type === 'ot' ? 'OT·체험' : '', placeName(data, x.placeId), x.repeat?.days?.length ? `매주 ${x.repeat.days.map(d => D.W[d]).join('·')}` : '', x.capacity ? `${x.clientIds.length}/${x.capacity}${x.waitlist ? ` · 대기 ${x.waitlist}` : ''}` : ''].filter(Boolean).join(' · '))}</small></div>${stChip(x)}</button>`).join('');
-  return `<div class="c2"><div class="coach-head2"><div><h2>${weekName(ws)}</h2></div><div class="c2-arw"><button type="button" class="cl-ib" data-c2-week="-1" aria-label="이전 주">‹</button><button type="button" class="cl-ib" data-c2-week="1" aria-label="다음 주">›</button></div></div>${seg}
-  <div class="c2-strip">${strip}</div>
-  <section class="section card cl-card"><h3>${D.md(day)} (${D.wd(day)})${day === today ? ' · 오늘' : ''}</h3>${rows || '<p class="c2-empty">수업 없음</p>'}<button type="button" class="cl-ghost c2-wide" data-c2-book="" data-c2-date="${day}">수업 예약</button></section></div>`;
+  const strip = Array.from({length: 7}, (_, i) => { const d = D.addDays(ws, i), n = D.classesOn(data, d).length; return `<button type="button" class="ds-d${d === day ? ' sel' : ''}" data-c2-day="${d}" aria-label="${dateLabel(d)}${n ? ` 수업 ${n}개` : ''}">${D.wd(d)}<i class="${n ? 'ok' : 'rest'}">${Number(d.slice(8))}</i></button>`; }).join('');
+  return `<div class="c2 sc-main">${bar(weekName(ws), 'week', '주', today < ws || today > D.addDays(ws, 6))}<div class="ds-days">${strip}</div></section>${dayHTML(data, day, now, `${dateLabel(day)}${day === today ? ' · 오늘' : ''}`)}</div>`;
 }
 
 // ---------- 코치 설정(설정 페이지 위) ----------

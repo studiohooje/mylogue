@@ -1,4 +1,4 @@
-// 6.0.2 대표님(시안): 다이얼로그를 식단·운동·수치 대화로 나눈다. 대화는 한 줄로 저장하고 줄마다 topic을 붙여 골라 보여 준다.
+// 6.0.2 대표님(시안): 아일로그를 식단·운동·수치 대화로 나눈다. 대화는 한 줄로 저장하고 줄마다 topic을 붙여 골라 보여 준다.
 // 이 파일은 app.js를 import하지 않는다.
 import {lastSessions} from './quick-entry.js';
 import {isAssisted} from './domain.js';

@@ -1,4 +1,4 @@
-// 6.0.2 다이얼로그를 식단·운동·수치로 나누기 + 기구 사진 무게 추천
+// 6.0.2 아일로그를 식단·운동·수치로 나누기 + 기구 사진 무게 추천
 import test from 'node:test';import assert from 'node:assert/strict';
 import {assignTopics,cardTopic,trimChat,machineMsg} from '../dial-topic.js';
 import {nextSetGoal} from '../insight-engine.js';

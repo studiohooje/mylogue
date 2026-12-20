@@ -29,7 +29,7 @@ export async function loadChat() {
 function persist() { const s = st(); try { kvSet(KEY(), JSON.stringify(trimChat(s.msgs, CHAT_MAX))); } catch {} }
 export const chatEnd = () => scrollEnd();
 function scrollEnd() { globalThis.requestAnimationFrame?.(() => { const l = document.getElementById('chat-log'); const sheet = l?.closest('.sheet'); if (sheet) sheet.scrollTop = sheet.scrollHeight; else if (l) globalThis.scrollTo?.(0, document.documentElement.scrollHeight); }); }
-// 5.22.3 다이얼로그 화면에 있으면 그 안에서, 다른 화면이면 예전처럼 창으로
+// 5.22.3 아일로그 화면에 있으면 그 안에서, 다른 화면이면 예전처럼 창으로
 const onPage = () => $s.page === 'dialog' && !$s.modal;
 const chatOn = () => $s.modal === 'ai-chat' || onPage();
 const show = () => { $s.dialTry = true; $s.modal = $s.page === 'dialog' ? null : 'ai-chat'; };
@@ -226,6 +226,6 @@ export function chatKey(e) {
  if (!chatOn() || e.target?.id !== 'chat-text' || e.key !== 'Enter' || e.shiftKey || e.isComposing) return false;
  e.preventDefault(); send({withPhotos: st().photos.length > 0}); return true;
 }
-// 5.22.3 가운데 카메라로 찍은 사진을 다이얼로그로. 6.0.3 '식단'을 켜고 보낸 사진은 바로 읽기 시작한다(auto)
+// 5.22.3 가운데 카메라로 찍은 사진을 아일로그로. 6.0.3 '식단'을 켜고 보낸 사진은 바로 읽기 시작한다(auto)
 export async function chatWithFile(file, text = '', auto = false) { const data = await $f.aiPhotoData(file), th = await thumb(file); $s.page = 'dialog'; openChatWithPhoto(data, th, text, {auto, topic: text ? 'meal' : st().topic}); }
 Object.assign($f, {chatCard: card, persistChat: persist});

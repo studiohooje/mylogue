@@ -1,4 +1,4 @@
-// 6.0.3 찍은 사진은 메이트로그가 기본, 식단·체중은 추가
+// 6.0.3 찍은 사진은 메잇로그가 기본, 식단·체중은 추가
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {capLabel} from '../mate-ui.js';
 const r=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');

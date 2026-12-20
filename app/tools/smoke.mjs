@@ -42,14 +42,14 @@ try {
  // 둘러보기(데모) 시작 — 버튼이 있으면 누르고, 없으면 지금 화면 그대로
  await c.run(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>/둘러보기/.test(x.innerText));b?.click();return !!b})()`); await wait(2500);
  const steps = [];
- // 5.22.3 하단 5칸(마이로그·코치로그·카메라·메이트로그·다이얼로그). 식단·운동·수치·일정·분석은 마이로그 안쪽 메뉴(.log-tabs)에 있다.
+ // 5.22.3 하단 5칸(마이로그·코치로그·카메라·메잇로그·아일로그). 식단·운동·수치·일정·분석은 마이로그 안쪽 메뉴(.log-tabs)에 있다.
  for (const p of ['home', 'body', 'food', 'workout', 'analysis', 'calendar', 'mate', 'dialog', 'my-coach', 'settings', 'home']) {
   const ok = await c.run(`(()=>{if(${['body','food','workout','analysis','calendar'].includes(p)}&&!document.querySelector('.log-tabs [data-page="${p}"]'))document.querySelector('.nav [data-log="my"]')?.click();const b=document.querySelector('${p === 'my-coach' ? '.nav [data-log="coach"]' : `.log-tabs [data-page="${p}"]`}')||document.querySelector('.nav [data-page="${p}"]')||document.querySelector('[data-page="${p}"]');if(!b)return false;b.click();return true})()`); await wait(700); steps.push(`${p}:${ok ? 'ok' : '없음'}`);
  }
  // 기록 창 열고 닫기(식사·운동·수치)
  // 4.27.0 재검사 N-10: 빠른 식사(검색까지)·운동 실시간 입력·AI 입력·무엇을 기록할까 창까지
  for (const m of ['batch', 'body', 'camera', 'workout', 'ai-chat']) {
-  // 홈에서 시작한다. 카메라는 하단 가운데, AI 대화는 다이얼로그 화면
+  // 홈에서 시작한다. 카메라는 하단 가운데, AI 대화는 아일로그 화면
   await c.run(`(()=>{document.querySelector('.sheet .close')?.click();document.querySelector('[data-page="home"]')?.click();return true})()`); await wait(500);
   const opened = await c.run(`(()=>{const b=document.querySelector('${m === 'camera' ? '[data-cam-open]' : m === 'ai-chat' ? '.nav [data-log="dial"]' : `main [data-modal="${m}"]`}');b?.click();return !!b})()`); await wait(900); steps.push(`창 ${m}:${opened ? 'ok' : '없음'}`);
   // 4.29.0 AI 기록 대화창: 말 보내기 → 답(연결 전이면 안내, 둘러보기면 예시 카드)

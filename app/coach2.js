@@ -1,6 +1,7 @@
 // 코치로그 v2 컨트롤러: 화면 상태·클릭·제출. coach-controller.js가 v2를 켜면 오늘·회원·일정·코치 설정을 여기로 넘긴다.
 import * as D from './coach2-data.js';
 import {todayHTML, clientsHTML, detailHTML, scheduleHTML, settingsHTML} from './coach2-ui.js';
+import {dateBarClick} from './date-bar.js';
 import * as S from './coach2-sheets.js';
 import {demoPT, demoPilates} from './coach2-demo.js';
 import * as P from './pilates-coach.js';
@@ -237,6 +238,9 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (has('c2Mconf') || has('c2Mdisp')) { const sid = ds.c2Mconf || ds.c2Mdisp, cId = st.sheet?.clientId, key = has('c2Mconf') ? 'confirmedAt' : 'disputedAt', ts = new Date().toISOString();
       put({sessions: d.sessions.map(s => s.id !== sid ? s : {...s, targets: s.targets.map(x => x.clientId === cId ? {...x, [key]: ts} : x)}), clients: d.clients.map(c => c.id !== cId ? c : {...c, passes: D.passesOf(c).map(p => ({...p, log: (p.log || []).map(e => e.sessionId === sid ? {...e, [key]: ts} : e)}))})});
       toast(key === 'disputedAt' ? '이의가 코치 할 일에 올라가요.' : '확인했어요.'); render(); return true; }
+    // 날짜 줄(메인·일정) — 오늘로 돌아오면 비워 둬 자정이 지나도 오늘을 본다
+    const db = t.closest?.('.c2') && dateBarClick(t, {date: st.day || today(), today: today(), open: st.dbOpen, month: st.dbMonth});
+    if (db) { if (db.date) st.day = db.date === today() ? '' : db.date; if (has('dbToday')) st.month = ''; st.dbOpen = !!db.open; st.dbMonth = db.month ?? null; render(); return true; }
     // 일정
     if (has('c2View')) { st.view = ds.c2View; render(); return true; }
     if (has('c2Week')) { st.day = D.addDays(st.day || today(), 7 * +ds.c2Week); render(); return true; }

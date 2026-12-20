@@ -1,4 +1,4 @@
-// 5.22.3 대표님: 카메라는 일단 찍고 나서 어디에 쓸지 고른다(식사·메이트로그·체중·다이얼, 여러 곳 가능). 찍기 전에 미리 골라도 된다.
+// 5.22.3 대표님: 카메라는 일단 찍고 나서 어디에 쓸지 고른다(식사·메잇로그·체중·마일로, 여러 곳 가능). 찍기 전에 미리 골라도 된다.
 // '나중에 고르기'는 이 기기에만 최대 5장. 여러 곳을 고르면 한 곳을 끝낼 때마다 다음 곳이 이어서 열린다.
 // 이 파일은 app.js를 import하지 않는다($s·$f로 앱과 이어진다).
 import {$s, $f} from './app-state.js';
@@ -15,9 +15,9 @@ import {chatWithFile} from './app-chat.js';
 
 export const HELD_MAX = 5;
 export const addHeld = (list, item) => list.length >= HELD_MAX ? null : [...list, item];
-// 메이트(방 고르는 화면) → 체중 → AI 대화 순서. 식사와 다이얼은 같은 대화창이라 한 번만 연다.
+// 메이트(방 고르는 화면) → 체중 → AI 대화 순서. 식사와 마일로는 같은 대화창이라 한 번만 연다.
 export const planUses = uses => ['mate', 'body', 'meal', 'dial'].filter(k => uses.includes(k) && !(k === 'dial' && uses.includes('meal')));
-const USES = [['meal', '식사', '식사 기록'], ['body', '체중', '체중 기록'], ['mate', '메이트', '메이트로그'], ['dial', '다이얼', '다이얼에게 묻기']];
+const USES = [['meal', '식사', '식사 기록'], ['body', '체중', '체중 기록'], ['mate', '메이트', '메잇로그'], ['dial', '마일로', '마일로에게 묻기']];
 const signed = () => !!cloudState.user && cloudState.approval === 'approved';
 
 // 지금 쓸 수 없는 곳이면 그 이유
@@ -69,7 +69,7 @@ export function openLogCamera() {
     // 방이 없는 사람에게는 메이트가 기본이 아니다
     if (ok.includes('mate') && !await hasRooms().catch(() => false)) ok = ok.filter(k => k !== 'mate');
     if (ok.length) run(item, ok); else openUse(item);
-  }, {chips: shown().map(([k, short]) => { const why = whyNot(k); return [k, short, why, k === 'mate' && !why]; }), torch: true}); // 6.0.3 대표님: 메이트로그가 기본
+  }, {chips: shown().map(([k, short]) => { const why = whyNot(k); return [k, short, why, k === 'mate' && !why]; }), torch: true}); // 6.0.3 대표님: 메잇로그가 기본
 }
 
 // ── 고른 곳으로 보내기 ──
@@ -85,7 +85,7 @@ export async function photoNext() {
   stepping = true;
   const k = q.uses.shift(); if (!q.uses.length) $s.photoQ = null;
   try {
-    if (k === 'mate') { /* 6.0.3 나머지 쓸 곳은 확인 화면의 스위치로 넘긴다 */const rest = q.uses; $s.photoQ = null; if (await postFile(q.file, q.at, rest) === false) { if (await giveBack(q.item, rest)) $f.render(); $f.toast('먼저 메이트로그 방을 하나 만들어 주세요(내 방도 돼요). 사진은 남겨 뒀어요.'); } }
+    if (k === 'mate') { /* 6.0.3 나머지 쓸 곳은 확인 화면의 스위치로 넘긴다 */const rest = q.uses; $s.photoQ = null; if (await postFile(q.file, q.at, rest) === false) { if (await giveBack(q.item, rest)) $f.render(); $f.toast('먼저 메잇로그 방을 하나 만들어 주세요(내 방도 돼요). 사진은 남겨 뒀어요.'); } }
     else if (k === 'body') { Object.assign($s, {bodyKind: 'scale', bodyDate: null, inbodyPrefill: null, bodyEditId: null, bodyPreset: null, modal: 'body'}); $f.render(); await $f.scaleFromFile(q.file); }
     else if (k) await chatWithFile(q.file, k === 'meal' ? '이 사진의 음식을 기록해 줘' : '', k === 'meal');
   } catch (e) { if (await giveBack(q.item, [k, ...q.uses])) $f.render(); $f.toast(e.message || '사진을 쓰지 못했어요.'); }

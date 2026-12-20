@@ -38,7 +38,7 @@ export function installKeyboardClose(root = globalThis.document){
  root.addEventListener('click', onClick);
 }
 
-// 6.0.2 대표님: 대화 입력칸이 화면 중간에 떠 있음 → 자판이 올라오면 아래 메뉴를 치우고 입력칸을 자판 바로 위에 붙인다(다이얼로그·메이트 방)
+// 6.0.2 대표님: 대화 입력칸이 화면 중간에 떠 있음 → 자판이 올라오면 아래 메뉴를 치우고 입력칸을 자판 바로 위에 붙인다(아일로그·메이트 방)
 // 자판 높이를 빼고 알려 주는 폰과 화면 자체를 줄이는 폰이 있어, 같은 폭에서 가장 컸던 높이와 비교한다
 export function chatKeyboard(maxH, viewH, el){ return maxH - viewH > 120 && !!el?.closest?.('.dl-page .chat-input, .mate-compose'); }
 export function installChatKeyboard(win = globalThis){
