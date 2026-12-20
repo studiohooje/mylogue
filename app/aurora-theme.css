@@ -975,7 +975,6 @@ button.home-stat:focus-visible{outline:2px solid #8ce4e0;outline-offset:2px}
 .when-block{grid-column:1/-1;min-width:0}
 .when-pill input{width:100%;min-width:0;box-sizing:border-box}
 .header .account-chip.account-login{color:#edf4f8!important}
-.header .account-chip.account-login .account-text strong,.header .account-chip.account-login .account-text small{color:#edf4f8!important;-webkit-text-fill-color:#edf4f8}
 .header .account-chip.account-login .account-text small{opacity:.7}
 .header .account-chip .account-avatar{background:#ffffff14;color:#edf4f8}
 /* 4.2.1 시각 고르기 판 */
@@ -4590,18 +4589,17 @@ html:has(.log-tabs){--lt:color-mix(in srgb,var(--t-a) 30%,var(--bg));--lt-fade:l
 .log-tabs::after{content:"";position:absolute;z-index:0;top:100%;left:50%;width:100vw;height:190px;margin-left:-50vw;background:var(--lt-fade);pointer-events:none}
 .log-tabs+main{position:relative;padding-top:16px}
 .log-tabs+main:is(.mlg-in-fwd,.mlg-in-back),html:has(.log-tabs) .mlg-ghost[data-g=page]{background:var(--lt-fade),var(--bg)}
-.log-tabs button{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;flex:1 1 0;min-width:0;height:48px;padding:0;border:0;background:none;color:var(--muted);font-family:inherit;font-size:15px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;cursor:pointer}
-.log-tabs button.on{flex:0 0 auto;min-width:104px;height:58px;padding:0 18px;border-radius:20px 20px 0 0;background:var(--lt);color:#fff;font-size:19px;font-weight:800;transform-origin:50% 100%}
-.log-tabs .on .mlg-icon{width:24px;height:24px;flex:none;color:var(--t-a)}
+.log-tabs button{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;flex:1 1 0;min-width:0;height:58px;padding:0;border:0;background:none;color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;cursor:pointer}
+.log-tabs button.on{flex:0 0 auto;min-width:104px;height:58px;padding:0 18px;border-radius:20px 20px 0 0;background:var(--lt);color:#fff;font-weight:700;transform-origin:50% 100%}
+.log-tabs .on .mlg-icon{width:14px;height:14px;flex:none;color:var(--t-a)}
 .log-tabs .on::before,.log-tabs .on::after{content:"";position:absolute;bottom:0;left:-16px;width:16px;height:16px;background:radial-gradient(circle at 0 0,transparent 15.5px,var(--lt) 16px)}
 .log-tabs .on::after{left:auto;right:-16px;background:radial-gradient(circle at 100% 0,transparent 15.5px,var(--lt) 16px)}
 .log-tabs button:focus-visible{outline:2px solid var(--t-a);outline-offset:-4px;border-radius:16px}
-.lt-n{position:absolute;top:-4px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff5c6c;color:#fff;font:700 12px/18px inherit;font-family:inherit;text-align:center}.on .lt-n{top:4px;right:6px}
+.lt-n{position:absolute;top:6px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff5c6c;color:#fff;font:700 12px/18px inherit;font-family:inherit;text-align:center}.on .lt-n{right:6px}
 .shell:has(>main:is(.mlg-in-fwd,.mlg-in-back))>.log-tabs .on{animation:ltUp 360ms var(--ios)}
 @keyframes ltUp{from{transform:translateY(12px) scale(.86)}}
 @media(max-width:650px){.log-tabs .on:first-child{border-top-left-radius:0}.log-tabs .on:last-child{border-top-right-radius:0}.log-tabs .on:first-child::before,.log-tabs .on:last-child::after{display:none}}
 @media(min-width:651px){.log-tabs{margin:0}}
-@media(max-width:380px){.log-tabs button.on{min-width:98px;padding:0 14px;font-size:18px}}
 /* 이번 주 기록: 날짜가 보이는 동그라미 */
 .ds-days{gap:0;margin:14px 0 4px}
 .ds-d{position:relative;gap:8px;min-height:68px;font-size:13px;line-height:16px;cursor:pointer}
@@ -4719,8 +4717,7 @@ html:has(.log-tabs .on[data-page="home"]){--lt:#01040f;--lt-fade:linear-gradient
 .rx-host:has(>.mate-txt) .rx-bar{bottom:-21px!important}
 /* 6.0.0 대표님: 탭을 바꿔도 글자 자리가 그대로 — 칸 폭은 늘 같고 고른 칸의 모양만 바뀐다 */
 .log-tabs button,.log-tabs button.on{flex:1 1 0;min-width:0;padding:0}
-.log-tabs button.on{gap:4px;font-size:clamp(17px,4.6vw,19px)}
-@media(max-width:400px){.log-tabs .on .mlg-icon{width:20px;height:20px}.log-tabs button.on{gap:3px}}
+.log-tabs button.on{gap:3px}
 /* 6.0.0 대표님: 회색 섞인 청록·갈색 띠가 바탕과 따로 놀던 것 → 앱의 남색, 코치로그는 와인빛 */
 html:has(.log-tabs){--lt:#243463}
 html.coach-theme:has(.log-tabs){--lt:#4a2130}
@@ -4932,7 +4929,7 @@ html:not(.chat-typing) .shell:has(.dl-page,.mate-compose){padding-bottom:calc(va
 @media(max-width:999px){.md-split.t-chat .md-chat{display:flex;flex-direction:column;min-height:calc(100dvh - 162px - var(--navh))}.md-split.t-chat .md-chat>.mate-feed{flex:1 0 auto}}
 /* 6.2.0 대표님: 다이얼로그도 메이트 방처럼 로고 줄·탭을 위에 고정. 빛은 화면에 붙여 대화 뒤로 */
 html.t-dial{--hd:16px;--hh:64px}@media(min-width:651px){html.t-dial{--hd:30px;--hh:66px}}
-.shell:has(>main .dl-page)>.header{position:sticky;top:calc(var(--hd) + env(safe-area-inset-top,0px));z-index:8;background:var(--t-bg)}
+.shell:has(>main .dl-page)>.header{position:sticky;top:calc(var(--hd) + env(safe-area-inset-top,0px));z-index:8}
 .shell:has(>main .dl-page)>.log-tabs{position:sticky;top:calc(var(--hd) + var(--hh) + env(safe-area-inset-top,0px));z-index:8}
 .shell:has(>main .dl-page)>.log-tabs::after{display:none}
 .chat-send.chat-send{display:grid;place-items:center;padding:0}
@@ -4941,15 +4938,20 @@ html.t-dial{--hd:16px;--hh:64px}@media(min-width:651px){html.t-dial{--hd:30px;--
 .mate-room-ic{--c:var(--t-a)!important}
 .log-tabs+main .mate-page>.mate-room:first-of-type,.log-tabs+main .mate-page>.mate-plus-pop+.mate-room{border-top:0!important}
 html.t-mate .mate-plus-pop{background:var(--t-s2)}
-/* 6.2.0 대표님 시안 1번: 다이얼로그는 위(로고 줄·탭)가 온통 노랑, 대화는 먹색. 번지는 빛 없음 */
-html.t-dial.t-dial.t-dial:has(.log-tabs){--lt:var(--t-bg);--lt-fade:linear-gradient(transparent,transparent)}
-html.t-dial .shell>:is(.header,.log-tabs){z-index:8;background:var(--t-top);border-color:transparent}
-html.t-dial .shell>.header{position:relative}html.t-dial .shell:has(>main .dl-page)>.header{position:sticky}
-html.t-dial .shell>:is(.header,.log-tabs)::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;margin-left:-50vw;bottom:-1px;height:200px;background:var(--t-top)}
-html.t-dial .shell>.log-tabs::before{bottom:0;height:100%}
-html.t-dial .header .brand .brand-title{background:none;color:var(--t-ink);-webkit-text-fill-color:var(--t-ink)}html.t-dial .header .brand .brand-en{color:var(--t-ink)}
-html.t-dial .header :is(.account-chip,.install-chip,.admin-bell,.hd-set){background:#ffffff66;border-color:transparent;color:var(--t-ink)}html.t-dial .header .account-chip.account-chip *{color:var(--t-ink)!important;-webkit-text-fill-color:currentColor}
-html.t-dial .log-tabs button{color:var(--t-ink)}html.t-dial .log-tabs button.on{color:var(--t-a)}html.t-dial .log-tabs button:focus-visible{outline-color:var(--t-ink)}html.t-dial .log-tabs button.on:focus-visible{outline-color:var(--t-a)}
-/* 밝은 테마는 화면 전체를 뒤집으므로 노랑 대신 크림이 되게 */
-html[data-theme="light"].t-dial .shell>:is(.header,.log-tabs){--t-top:#2a2200;--t-ink:#fff}
-html[data-theme="light"].t-dial .header :is(.account-chip,.install-chip,.admin-bell,.hd-set){background:#00000059}
+/* 대표님: 네 로그 모두 위(로고 줄·탭)를 그 로그 색으로 가득, 본문은 어두운 바탕. 화면 끝까지 칠하는 건 border-image */
+html{--t-top:#8ce4e0;--t-ti:#0d1a24;--t-hb:#ffffff66}html.coach-theme{--t-top:#ff9466;--t-ti:#24100c}html.t-mate{--t-top:#b8aaf2;--t-ti:#17132a}html.t-dial{--t-top:#ffd84d;--t-ti:#17161d}
+/* 밝은 테마는 화면 전체를 뒤집으므로 어두운 색을 넣어 연한 색이 되게 */
+html[data-theme="light"]{--t-top:#062b2a;--t-ti:#fff;--t-hb:#00000059}html[data-theme="light"].coach-theme{--t-top:#3a1406}html[data-theme="light"].t-mate{--t-top:#1c1440}html[data-theme="light"].t-dial{--t-top:#2a2200}
+html:has(.log-tabs):not(:has(.log-tabs .on[data-page="home"])){--lt:var(--bg);--lt-fade:linear-gradient(transparent,transparent)}
+html:is(.t-mate,.t-dial).lg:has(.log-tabs){--lt:var(--t-bg);--lt-fade:linear-gradient(transparent,transparent)}
+.shell>:is(.header,.log-tabs){background:var(--t-top);border-color:transparent;border-image:linear-gradient(var(--t-top),var(--t-top)) 0 fill/0/0 100vw}
+.shell>.header{position:relative;border-image-outset:200px 100vw 1px}
+.shell:has(>main .dl-page)>.header{position:sticky}
+.header .brand :is(.brand-title,.brand-title *,.brand-en){background:none!important;color:var(--t-ti)!important;-webkit-text-fill-color:var(--t-ti)!important}
+.header :is(.account-chip,.install-chip,.admin-bell,.hd-set){background:var(--t-hb)!important;border-color:transparent!important;color:var(--t-ti)!important}html .header .account-chip.account-chip *{color:var(--t-ti)!important;-webkit-text-fill-color:currentColor!important}
+.log-tabs button{color:var(--t-ti)}.log-tabs button.on{color:var(--t-a,#8ce4e0)}.log-tabs button:focus-visible{outline-color:var(--t-ti)}.log-tabs button.on:focus-visible{outline-color:var(--t-a,#8ce4e0)}
+/* 메이트 방 머리줄도 같은 색(넓은 화면은 탭 없이 머리줄만) */
+html.t-mate .md-bar2:has(.md-lt){background:var(--t-top);border-bottom:0}
+html.t-mate .md-bar2:has(.md-lt)::before{top:-200px;background:var(--t-top)}
+html.t-mate .md-bar2 h2{color:var(--t-ti)}html.t-mate .md-bar2 .mate-ib{background:var(--t-hb);border-color:transparent;color:var(--t-ti)}
+@media(min-width:1000px){html.t-mate .md-bar2:has(.md-lt){position:relative;padding-bottom:14px}}

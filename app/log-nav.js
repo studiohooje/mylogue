@@ -12,9 +12,9 @@ const ICON = {
   dial: () => svg('<circle cx="12" cy="12" r="8.6"/><path d="M7 8.2l.9.8M12 5.6v1.2M9.2 14.8c1.6 1.7 4 1.7 5.6 0"/><path d="M12.2 10.6l2.6-3.3" stroke-width="2"/><circle cx="8.8" cy="12" r=".7" fill="currentColor"/><circle cx="15.2" cy="12" r=".7" fill="currentColor"/>'),
 };
 export const LOGS = {
-  my: {name: '마이로그', en: 'mylogue', bar: '#101625'},
-  coach: {name: '코치로그', en: 'coachlogue', bar: '#15111a'},
-  mate: {name: '메이트로그', en: 'matelogue', bar: '#14111f'},
+  my: {name: '마이로그', en: 'mylogue', bar: '#8ce4e0'},
+  coach: {name: '코치로그', en: 'coachlogue', bar: '#ff9466'},
+  mate: {name: '메이트로그', en: 'matelogue', bar: '#b8aaf2'},
   dial: {name: '다이얼로그', en: 'dialogue', bar: '#ffd84d'},
 };
 export const logOf = (page, coachOn = false) => coachOn || page === 'my-coach' ? 'coach' : page === 'mate' ? 'mate' : page === 'dialog' ? 'dial' : 'my';
