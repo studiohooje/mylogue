@@ -4675,12 +4675,10 @@ html.t-mate .mate-bub{background:var(--t-s2)}html.t-mate .mate-msg.me .mate-bub{
 .li-eg em{margin-top:4px;padding:11px;border-radius:12px;background:var(--t-g);color:var(--t-ink);font-style:normal;font-size:16px;font-weight:700;text-align:center}
 .li-talk{padding-top:40px}.li-talk p{max-width:86%;padding:10px 14px;border-radius:16px}
 .li-talk .me{justify-self:end;background:var(--t-a);color:var(--t-ink);font-weight:600}.li-talk .ai{background:var(--t-s2);color:#fff}
-.li-dial .li-hero{justify-items:center;text-align:center}.li-dial .li-hero img{width:168px;height:168px}
 .li .li-price{display:flex;align-items:baseline;justify-content:center;gap:10px}.li-price b{font-size:26px;line-height:32px;color:var(--t-a)}.li-price span{font-size:16px}
 .li-h{display:flex;align-items:center;justify-content:space-between;gap:12px}.li-h>div{flex:1;min-width:0}.li-h img{width:96px;height:96px;flex:none}
 .li-talk b{font-size:14px;padding:0;color:var(--muted)}.li-talk b.on{color:var(--t-a)}.li-talk .dim{color:var(--muted)}.li-talk .hit{box-shadow:inset 0 0 0 1px var(--t-a)}
 .li-dial .li-end{justify-items:center;text-align:center}
-.li-mine{display:grid;gap:4px;padding:18px 16px;border-radius:16px;background:var(--t-a);color:var(--t-ink);text-align:center}.li-mine b{font-size:21px}.li-mine span{font-size:16px}
 .li-cmp{width:100%;margin-top:6px;border-collapse:collapse;font-size:16px;table-layout:fixed}
 .li-cmp th,.li-cmp td{padding:12px 4px;border-bottom:1px solid var(--t-l);text-align:center;font-weight:500;color:var(--muted);word-break:keep-all}
 .li-cmp th:first-child{width:46%;text-align:left;color:var(--text)}.li-cmp td:last-child,.li-cmp thead th:last-child{color:var(--t-a);font-weight:700}
@@ -4959,7 +4957,9 @@ html.coach-theme .c2 .db-mini .db-arrow{background:none!important}
 /* 대표님: 로고 고리가 머리 색에 묻히던 것 → 진한 판을 깔아 바깥 외곽선이 되게(로고 크기는 그대로) */
 .brand .brand-mark::before{content:"";position:absolute;inset:-2.5px;border-radius:50%;background:var(--t-ti)}.brand>.lgm{border-radius:50%;background:var(--t-ti);box-shadow:0 0 0 2.5px var(--t-ti)}
 .c2-count{margin:10px 0 14px}.c2-month>i{padding-bottom:6px}
-/* 아일로그 첫 화면에서 식단·운동·수치로 */
 .li-eg.li-talk{padding-top:36px}.li-eg.li-talk>small{top:12px;right:0}
-.li .li-to{display:block;min-height:48px;margin:10px 0 0;padding:0;font-size:18px;font-weight:700;color:var(--t-a)}
 .li-cmp td:only-of-type{text-align:right}
+/* 아일로그 첫 화면: 맨 위는 인사 한 줄 + 할 수 있는 일 요약 */
+.li-top{display:grid;gap:12px}.li-hi{display:flex;align-items:center;gap:12px}.li-hi img{width:96px;height:96px;flex:none;margin-left:-12px}.li-hi h2{font-size:21px;line-height:28px}.li .li-mine{margin-top:4px;font-size:14px;line-height:20px;color:var(--t-a)}
+.li-sum{display:grid}.li-sum button{display:flex;align-items:center;gap:12px;min-height:64px;padding:6px 0;border:0;border-top:1px solid #ffffff14;background:none;color:var(--text);font-family:inherit;text-align:left;cursor:pointer}.li-sum button:last-child{border-bottom:1px solid #ffffff14}
+.li-sum img{width:52px;height:52px;flex:none}.li-sum span{flex:1;min-width:0}.li-sum b{display:block;font-size:16px;line-height:22px;color:#fff}.li-sum small{display:block;font-size:14px;line-height:20px;color:#b9b8c6;word-break:keep-all}.li-sum i{flex:none;font-style:normal;font-size:18px;color:var(--t-a)}
