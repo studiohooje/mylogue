@@ -226,6 +226,6 @@ export function chatKey(e) {
  if (!chatOn() || e.target?.id !== 'chat-text' || e.key !== 'Enter' || e.shiftKey || e.isComposing) return false;
  e.preventDefault(); send({withPhotos: st().photos.length > 0}); return true;
 }
-// 5.22.3 가운데 카메라로 찍은 사진을 다이얼로그 입력칸에 붙인다(보내기는 사람이)
-export async function chatWithFile(file, text = '') { const data = await $f.aiPhotoData(file), th = await thumb(file); $s.page = 'dialog'; openChatWithPhoto(data, th, text, {topic: text ? 'meal' : st().topic}); }
+// 5.22.3 가운데 카메라로 찍은 사진을 다이얼로그로. 6.0.3 '식단'을 켜고 보낸 사진은 바로 읽기 시작한다(auto)
+export async function chatWithFile(file, text = '', auto = false) { const data = await $f.aiPhotoData(file), th = await thumb(file); $s.page = 'dialog'; openChatWithPhoto(data, th, text, {auto, topic: text ? 'meal' : st().topic}); }
 Object.assign($f, {chatCard: card, persistChat: persist});

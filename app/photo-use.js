@@ -10,7 +10,7 @@ import {aiUsable} from './ai-client.js';
 import {scaleQuota} from './input-sources.js';
 import {isPlus} from './plan.js';
 import {prefsOf} from './prefs.js';
-import {postFile} from './mate-ui.js';
+import {postFile, hasRooms} from './mate-ui.js';
 import {chatWithFile} from './app-chat.js';
 
 export const HELD_MAX = 5;
@@ -64,10 +64,12 @@ function openUse(item, {kept = false, uses = []} = {}) {
 }
 export function openLogCamera() {
   held();
-  openSnapCamera((file, {uses = [], cam = true} = {}) => {
-    const item = {id: `p${Date.now().toString(36)}`, at: Date.now(), cam, blob: file}, ok = uses.filter(k => !whyNot(k, item));
-    if (ok.length && ok.length === uses.length) run(item, ok); else openUse(item, {uses: ok});
-  }, {chips: shown().map(([k, short]) => [k, short, whyNot(k)]), torch: true});
+  openSnapCamera(async (file, {uses = [], cam = true} = {}) => {
+    const item = {id: `p${Date.now().toString(36)}`, at: Date.now(), cam, blob: file}; let ok = uses.filter(k => !whyNot(k, item));
+    // 방이 없는 사람에게는 메이트가 기본이 아니다
+    if (ok.includes('mate') && !await hasRooms().catch(() => false)) ok = ok.filter(k => k !== 'mate');
+    if (ok.length) run(item, ok); else openUse(item);
+  }, {chips: shown().map(([k, short]) => { const why = whyNot(k); return [k, short, why, k === 'mate' && !why]; }), torch: true}); // 6.0.3 대표님: 메이트로그가 기본
 }
 
 // ── 고른 곳으로 보내기 ──
@@ -83,9 +85,9 @@ export async function photoNext() {
   stepping = true;
   const k = q.uses.shift(); if (!q.uses.length) $s.photoQ = null;
   try {
-    if (k === 'mate') { if (await postFile(q.file, q.at) === false) { if (await giveBack(q.item, q.uses)) $f.render(); $f.toast('먼저 메이트로그 방을 하나 만들어 주세요(내 방도 돼요). 사진은 남겨 뒀어요.'); } }
+    if (k === 'mate') { /* 6.0.3 나머지 쓸 곳은 확인 화면의 스위치로 넘긴다 */const rest = q.uses; $s.photoQ = null; if (await postFile(q.file, q.at, rest) === false) { if (await giveBack(q.item, rest)) $f.render(); $f.toast('먼저 메이트로그 방을 하나 만들어 주세요(내 방도 돼요). 사진은 남겨 뒀어요.'); } }
     else if (k === 'body') { Object.assign($s, {bodyKind: 'scale', bodyDate: null, inbodyPrefill: null, bodyEditId: null, bodyPreset: null, modal: 'body'}); $f.render(); await $f.scaleFromFile(q.file); }
-    else if (k) await chatWithFile(q.file, k === 'meal' ? '이 사진의 음식을 기록해 줘' : '');
+    else if (k) await chatWithFile(q.file, k === 'meal' ? '이 사진의 음식을 기록해 줘' : '', k === 'meal');
   } catch (e) { if (await giveBack(q.item, [k, ...q.uses])) $f.render(); $f.toast(e.message || '사진을 쓰지 못했어요.'); }
   stepping = false; if ($s.photoQ) photoNext();
 }
