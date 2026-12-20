@@ -67,7 +67,8 @@ export function extraRows(db, date, today){
 // 타임라인 머리 오른쪽: 필터 · (일정 ›) · 비우기 ›
 /* 5.13.46 대표님: 캡슐 없이 글자로, 순서는 +비우기 · 필터 · 일정 › */
 export const headerExtrasHTML = db => `<button type="button" class="tl-filter" data-xs-open="filter" aria-label="타임라인에 보일 것 고르기">${svg('filter')}필터</button>`; /* 5.13.53 대표님: 캡슐만 없애고 필터 아이콘은 남김 */
-export const headerBowelHTML = db => labOn(db, 'bowel') ? '<button type="button" class="tl-gut-link" data-xs-open="bowel" aria-label="비우기 남기기">+비우기</button>' : '';
+/* 6.0.1 대표님: 홈 위쪽 상자는 빼고, 켜 둔 음주·영양제도 비우기처럼 이 줄의 글자로 */
+export const headerAddHTML = db => inputMenuItems(db).map(([id, label]) => `<button type="button" class="tl-gut-link xa-${id}" data-xs-open="${id}" aria-label="${label} 남기기">+${label}</button>`).join('');
 
 // ── 입력 메뉴에 더할 항목 ──
 export const inputMenuItems = db => [...(extraOn(db, 'drink') ? [['drink', '음주', 'drink']] : []), ...(extraOn(db, 'meds') ? [['supps', '영양제', 'pill']] : []), ...(labOn(db, 'bowel') ? [['bowel', '비우기', 'gut']] : [])];
