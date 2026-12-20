@@ -210,9 +210,9 @@ function roomsView(){
     : `<button type="button" class="mate-room" data-mate-open="${esc(r.id)}"><span class="mate-room-ic" style="--c:${colorOf(r.id)}">${icon('mate', true)}</span><span class="mate-room-txt"><b>${esc(r.name)}${unread(r) ? ' <em class="mate-new">새 글</em>' : ''}</b>${first(i)}<span class="mate-tags">${scopeTags(r)}</span></span><span class="mate-chev">›</span></button>`).join('');
   const ordBar = list.length > 1 ? `<div class="mate-ordbar"><span class="hint">${ro ? '맨 위 방에 홈의 ‘바로 찍기’ 사진이 올라가요' : ''}</span><button type="button" class="text-button" data-mate-reorder>${ro ? '완료' : '순서 바꾸기'}</button></div>` : '';
   const dir = (s.direct || []).map(d => `<div class="mate-card mate-direct"><b>@${esc(d.fromTag || '메이트')} 님이 '${esc(d.roomName)}'에 초대했어요</b><div class="mate-row"><button type="button" class="button" data-mate-dirok="${esc(d.id)}">보고 들어가기</button><button type="button" class="button secondary" data-mate-dirno="${esc(d.id)}">거절</button></div></div>`).join('');
-  return `${head('메이트', myTagCached() ? `@${myTagCached()}` : '사진으로 함께 기록해요', {right: `<button type="button" class="mate-ib mate-add${st().plus ? ' on' : ''}" data-mate-plus aria-label="방 만들기·초대 코드" aria-expanded="${!!st().plus}">＋ 방</button>`})}${plusPopHTML()}${/* 5.0.5 대표님: 마이태그는 메이트 전용이 아니라 전체 프로필 — 메이트 첫 화면에서 크게 권하지 않고, 맨 아래 작은 한 줄만 */''}${dir}
+  return `${plusPopHTML()}${/* 5.0.5 대표님: 마이태그는 메이트 전용이 아니라 전체 프로필 — 메이트 첫 화면에서 크게 권하지 않고, 맨 아래 작은 한 줄만 */''}${dir}
   ${s.loading === 'rooms' && !s.rooms ? '<p class="hint">방을 불러오는 중…</p>' : ''}
-  ${ordBar}${rows || (s.rooms ? `<div class="mate-empty"><b>아직 방이 없어요</b><p class="hint">위 ‘＋ 방’에서 내 방(나만 보는 사진 기록)이나 친구 방을 만들고, 초대 링크로 메이트를 불러 보세요.</p></div>${/* 5.13.44 전수검사(메이트 하4): 같은 일을 하는 버튼 두 개 → 위 ＋ 방 하나 */''}` : '')}
+  ${ordBar}${rows || (s.rooms ? `<div class="mate-empty"><b>아직 방이 없어요</b><p class="hint">위 ‘방 추가’에서 내 방(나만 보는 사진 기록)이나 친구 방을 만들고, 초대 링크로 메이트를 불러 보세요.</p></div>${/* 5.13.44 전수검사(메이트 하4): 같은 일을 하는 버튼 두 개 → 위 ＋ 방 하나 */''}` : '')}
   ${/* 2026-11-28 대표님: 설명 문구 빼기 — 마이태그를 아직 안 정했을 때만 한 줄 */myTagCached() ? '' : '<p class="mate-foot">마이태그는 <button type="button" class="text-button" data-mate-tagedit>프로필</button>에서 정해요</p>'}`;
 }
 export function postHTML(p, r, cont = false){
@@ -480,11 +480,17 @@ function demoRoomHTML(){
   ${msg('19:05', '서연', '<div class="mate-bub mate-txt">오늘 하체 했어요 🦵</div>', '<span class="rx-p">🔥 2</span>', false, '#b8aaf2')}
   </section>`;
 }
+// 6.2.0 메이트 첫 화면도 다른 로그와 같은 탭 줄(로그인 전이면 방 추가 없이)
+export function mateHomeTabs(){
+  const s = st(); if($s.DEMO || s.view === 'join') return '';
+  if(!ready()) return 'guest';
+  return s.view === 'rooms' || (['room', 'cam', 'settings'].includes(s.view) && !roomById(s.roomId)) ? 'rooms' : '';
+}
 export function matePageHTML(){
   const s = st();
   if(s.view === 'join') return `<section class="mate-page">${joinView()}</section>`;
   if($s.DEMO) return demoRoomHTML();
-  if(!ready()) return `<section class="mate-page">${head('메이트', '사진으로 함께 기록해요')}<div class="mate-card"><b>${cloudState.user ? '이용 승인 후 쓸 수 있어요' : '로그인하면 쓸 수 있어요'}</b><p class="hint">메이트는 사진과 기록 요약을 서버에 올려 메이트와 나누는 기능이라 로그인과 이용 승인이 필요해요.</p>${cloudState.user ? '' : '<button type="button" class="button" data-mate-login>로그인</button>'}</div></section>`;
+  if(!ready()) return `<section class="mate-page"><div class="mate-card"><b>${cloudState.user ? '이용 승인 후 쓸 수 있어요' : '로그인하면 쓸 수 있어요'}</b><p class="hint">메이트는 사진과 기록 요약을 서버에 올려 메이트와 나누는 기능이라 로그인과 이용 승인이 필요해요.</p>${cloudState.user ? '' : '<button type="button" class="button" data-mate-login>로그인</button>'}</div></section>`;
   if(s.tagState === undefined){ s.tagState = 'loading'; loadMyTag().then(t => { s.tagState = t ? 'set' : 'none'; $f.render(); }).catch(() => { s.tagState = 'set'; $f.render(); }); listDirectInvites().then(x => { s.direct = x; $f.render(); }).catch(() => {}); }
   if(s.rooms === null && s.loading !== 'rooms') queueMicrotask(() => loadRooms());
   const v = s.view;

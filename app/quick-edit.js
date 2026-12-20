@@ -6,6 +6,7 @@ import {cleanMeal, cleanWorkout, isFuture, MASS, MEAL_UNITS, unitFactor, setWeig
 import {mealGroups} from './timeline-view.js';
 import {foodIssue} from './food-check.js';
 import {portionOf} from './portion-dict.js';
+import {rescaleEstimate} from './nutrition.js';
 
 const h = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (n, d=0) => Number(n||0).toLocaleString('ko-KR', {maximumFractionDigits:d});
@@ -93,7 +94,7 @@ export function applyQuickMeal(db, st){
  // 4.4.3 끼니 칸을 없앴다(화면은 식사N + 시각). 묶음 번호 없는 예전 기록은 고친 이 식사에만 번호를 붙여 한 식사로 유지한다.
  const gid = String(st.key||'').startsWith('legacy:') ? `g-${st.date}-${String(st.key).slice(7)}-${Date.now().toString(36)}` : '';
  /* 2026-12-18 대표님: 한 끼는 통째로 — 예정 음식이 하나라도 있으면 이 끼니 전체가 예정(먹었어요로 함께 확정) */const groupPlanned = st.rows.some(r => byId.get(r.id)?.planned === true);
- const kept = st.rows.filter(r => !r.removed).map(r => { const m = byId.get(r.id); if(!m) return null; const t = rowTotals(r); return cleanMeal({...m, ...(st.only ? {} : {planned:groupPlanned||isFuture(at), date:st.newDate, slot:m.slot||'식사', mealGroupId:m.mealGroupId||gid, loggedAt:at.toISOString()}), servingQty:r.qty, servingUnit:r.unit||m.servingUnit, ...(r.unit && !MASS.has(r.unit) && r.unit!==r.origUnit ? (a => a ? {unitGrams:a.base ? a.grams*Number(m.unitGrams||0) : a.grams} : {})((r.alt||[]).find(x => x.to && x.unit===r.unit)) : {}), ...t, updatedAt:new Date().toISOString()}); }).filter(Boolean);
+ const kept = st.rows.filter(r => !r.removed).map(r => { const m = byId.get(r.id); if(!m) return null; const t = rowTotals(r); return cleanMeal({...m, ...(st.only ? {} : {planned:groupPlanned||isFuture(at), date:st.newDate, slot:m.slot||'식사', mealGroupId:m.mealGroupId||gid, loggedAt:at.toISOString()}), servingQty:r.qty, servingUnit:r.unit||m.servingUnit, ...(r.unit && !MASS.has(r.unit) && r.unit!==r.origUnit ? (a => a ? {unitGrams:a.base ? a.grams*Number(m.unitGrams||0) : a.grams} : {})((r.alt||[]).find(x => x.to && x.unit===r.unit)) : {}), ...t, aiEstimate:rescaleEstimate(m, t), updatedAt:new Date().toISOString()}); }).filter(Boolean);
  // 단위를 바로잡았으면 같은 이름·옛 단위의 저장된 음식도 함께 바로잡는다(다음에 또 잘못 나오지 않게)
  // 4.4.1 점검 D-2: 값도 새 단위 기준(1단위당·100당)으로 바꿔 넣는다. 같은 이름·새 단위가 이미 있으면 하나로.
  const fixes = st.rows.filter(r => !r.removed && r.unit && byId.get(r.id) && (byId.get(r.id).servingUnit||'회')!==r.unit && convertQty(r, 1, r.origUnit, r.unit)==null).map(r => { const t = rowTotals(r), fac = unitFactor(r.qty, r.unit) || 1; return {name:byId.get(r.id).name, from:byId.get(r.id).servingUnit||'회', to:r.unit, replace:Number(r.qty)===Number(byId.get(r.id).servingQty||1), per:Object.fromEntries(Object.keys(t).map(k => [k, t[k]==null ? null : Math.round(t[k]/fac*10)/10]))}; }).filter(z => NUT.some(k => z.per[k]!=null)); /* 4.27.0 DAT-01: 영양값이 모두 빈 기록으로는 내 음식을 덮어쓰지 않는다(그러면 저장이 잠겼다) */

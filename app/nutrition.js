@@ -21,6 +21,11 @@ export function scaleEstimate(estimate,servingQty=1){
  }
  return out;
 }
+// 6.2.0 기록의 양·값을 고치면 추정 범위도 같은 비율로(값만 바뀌고 범위가 남던 것)
+export function rescaleEstimate(meal,total){
+ const f=Number(total?.calories)/Number(meal?.calories);
+ return Number.isFinite(f)&&f>0&&f!==1?scaleEstimate(meal.aiEstimate,f):meal?.aiEstimate;
+}
 export function toFoodPreset(meal){
  const q=number(meal?.servingQty)??1;if(q<=0)throw Error('섭취량을 확인해 주세요.');
  const factor=unitFactor(q,meal.servingUnit||'회');

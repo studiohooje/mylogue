@@ -24,6 +24,14 @@ test('식사 빠른 수정: 한 끼 전체, 양을 바꾸면 영양값도 같은
  assert.match(quickMealHTML(st), /되돌리기/);
 });
 
+test('식사 빠른 수정: AI 추정 범위도 양을 따라간다', () => {
+ const m = cleanMeal({...m1, aiEstimate:{estimated:true, caloriesMin:300, caloriesMax:360, proteinMin:5, proteinMax:7}}), db2 = {...db, meals:[m, m2]}, st = quickMealState(db2, d, 'g1');
+ assert.equal(applyQuickMeal(db2, st).meals.find(x => x.id === 'm1').aiEstimate.caloriesMin, 300);
+ st.rows[0].qty = 420;
+ const e = applyQuickMeal(db2, st).meals.find(x => x.id === 'm1').aiEstimate;
+ assert.deepEqual([e.caloriesMin, e.caloriesMax, e.proteinMin, e.proteinMax], [600, 720, 10, 14]);
+});
+
 test('운동 빠른 수정: 세트 무게·횟수·삭제, 빈 종목은 막음', () => {
  const st = quickWorkoutState(db.workouts[0]);
  st.ex[0].sets[1].weight = 62.5; st.ex[0].sets[1].reps = 6; st.ex[1].removed = true;

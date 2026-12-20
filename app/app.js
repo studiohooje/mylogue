@@ -26,7 +26,7 @@ import {exArtHTML,setMachineResolver} from './exercise-art-ui.js';
 import {coachFactsText,saveInsight,insightUnchanged} from './coach-ui.js';
 import {openAuth,authSheetHTML,authClick,authSubmit,finishKakaoFromHash} from './auth-ui.js';
 import {extrasClick,extrasChange,extrasBootHash,syncSupps} from './extras.js';
-import {matePageHTML,mateOverlayHTML,mateUnread,mateJumpHTML,mateClick,mateSubmit,mateBootHash,mateRoomHash,mateAfterLogin,openMatePicker,openMateJoin,mateShareSoon,mateLiveSoon,fillPhotos} from './mate-ui.js';
+import {matePageHTML,mateHomeTabs,mateOverlayHTML,mateUnread,mateJumpHTML,mateClick,mateSubmit,mateBootHash,mateRoomHash,mateAfterLogin,openMatePicker,openMateJoin,mateShareSoon,mateLiveSoon,fillPhotos} from './mate-ui.js';
 import {missingBases,missingBaseMessage,setBaseContext} from './exercise-base.js';
 import {knowledgeOf,firstTimes} from './exercise-knowledge.js';
 import {analyze as analyzeCoach} from './coach-engine.js';
@@ -59,7 +59,7 @@ import {periodSummary,threeLiftTotal,simpleRecommendation} from './insights.js';
 import {latestEstimate,suggestSets,plateLoadPerSide} from './training.js';
 import {EXERCISE_CATALOG,searchExercises,PROGRAM_TEMPLATES,createRoutineFromProgram,findExercise as findExerciseByName,resolveExercise} from './catalog.js';
 import {FOOD_CATALOG} from './food-catalog.js';
-import {scaleNutrition,recentFoods,upsertFoodPreset,toFoodPreset,NUTRIENT_KEYS,MICRO_KEYS} from './nutrition.js';
+import {scaleNutrition,rescaleEstimate,recentFoods,upsertFoodPreset,toFoodPreset,NUTRIENT_KEYS,MICRO_KEYS} from './nutrition.js';
 import {goalSettingsHTML,saveGoalSettings} from './nutrition-goals.js';
 import {buildReport,reportHTML,drawShareCard} from './analysis-report.js';
 import {foodSuggestHTML,exerciseSuggestHTML} from './suggest-ui.js';
@@ -446,7 +446,7 @@ $s.curLog=()=>logOf($s.page,$s.coach.active());
 /* 하단 칸·로고를 누르면 그 로그의 첫 화면으로. 안 읽은 메이트 방이 하나뿐이면 바로 그 대화창 */
 $s.logSlot=k=>{if(k==='coach')return $s.coach.visible()?'data-page="coach-dash"':$s.coach.memberOK()?'data-mc-tab="cls"':'data-page="my-coach"';if(k==='mate'){const mu=mateUnread();return mu.length===1&&$s.page!=='mate'?`data-mate-jump="${mu[0].id}"`:'data-page="mate"'}return `data-page="${k==='dial'?'dialog':'home'}"`};
 $s.header=()=>{const k=$s.curLog(),L=LOGS[k],h=haloProgress(),my=k==='my';return `<header class="header${$s.coach.headerClass()}"><div class="brand brand-home" ${$s.logSlot(k)} data-log="${k}" role="link" tabindex="0" aria-label="${L.name} 첫 화면으로${my?` · 오늘 ${h.done}/${h.total} 기록`:''}"${my?` title="오늘 ${h.done}/${h.total} 기록"`:''}>${my?brandMarkHTML(h):markHTML(k)}<div class="brand-words"><h1 class="brand-title">${L.name}</h1><div class="brand-en">${L.en}</div></div></div><div class="header-account">${noticeOn()?bellHTML(adminItems().length):''}${installChip()}${/* 4.18.0 대표님: 헤더의 '관리로그' 대신 프로필에 작은 '관리' 버튼. 관리 화면에 있을 때만 돌아가기 */$s.adminLogOK()&&$s.page==='adminlog'?`<button type="button" class="chip alog-chip active" data-page="home">마이로그로</button>`:''}${/* 6.0.1 대표님: 설정이 안 보인다 → 로그인해도 늘 머리줄에 */`<button type="button" class="hd-set" data-page="settings" aria-label="설정">${brandIcon('settings','',false)}</button>`}${accountChip()}</div></header>`};
-$s.tabs=()=>{const mc=$s.page==='my-coach',member=mc?$s.coach.memberTabs($s.aiDrafts):null;return tabsHTML({page:$s.page,tracks:prefsOf($s.db).tracks,coachTabs:$s.coach.navItems(),member,intro:mc&&!member?$s.coachIntro||'member':'',dial:$s.page==='dialog'?$s.aiChat?.topic||'meal':''})};
+$s.tabs=()=>{const mc=$s.page==='my-coach',member=mc?$s.coach.memberTabs($s.aiDrafts):null;return tabsHTML({page:$s.page,tracks:prefsOf($s.db).tracks,coachTabs:$s.coach.navItems(),member,intro:mc&&!member?$s.coachIntro||'member':'',dial:$s.page==='dialog'?$s.aiChat?.topic||'meal':'',mate:$s.page==='mate'?mateHomeTabs():''})};
 /* 5.22.3 대표님: 플러스가 아닌 사람은 다이얼로그에서 소개부터(무료로 써 보기를 누르면 이번에 켜 둔 동안 대화창) */
 $s.dialIntro=()=>!scaleIsPlus()&&!$s.dialTry;
 $s.nav=()=>{const k=$s.curLog();try{const c=document.documentElement.classList;c.toggle('coach-theme',k==='coach');c.toggle('lg',k==='mate'||k==='dial');c.toggle('t-mate',k==='mate');c.toggle('t-dial',k==='dial');/* 5.13.39 게스트: 로그인해야 쓰는 버튼은 회색 */c.toggle('is-guest',!cloudState.user&&!$s.DEMO);document.querySelector('meta[name=theme-color]')?.setAttribute('content',LOGS[k].bar)}catch{}return navHTML({cur:k,slots:Object.fromEntries(Object.keys(LOGS).map(x=>[x,$s.logSlot(x)])),mates:mateUnread().length,liveHTML:liveCardHTML(liveState(),$s.db)})};
@@ -593,7 +593,7 @@ $s.root.addEventListener('click',async event=>{
   /* 5.13.41 체중계 찍어서 넣기: 찍기 → AI가 숫자 하나 → '이 숫자 맞나요?' → 맞아요면 체중 칸에(저장은 사람이) */
   if(target.dataset.scaleCam!==undefined){if(target.getAttribute('aria-disabled')==='true'){toast(target.dataset.why||'지금은 쓸 수 없어요.');return}if(scaleQuota(scaleIsPlus()).left<=0){toast('오늘 체중계 읽기를 다 썼어요. 내일 다시 열려요.');return}openSnapCamera(scaleFromFile,{title:'체중계 숫자 화면 찍기',album:true});return}
 
-  if(target.dataset.homeMode!==undefined){$s.db=save({...$s.db,settings:{...$s.db.settings,homeMode:target.dataset.homeMode||undefined}});render();toast(target.dataset.homeMode?'심플 모드예요. 홈에 기록 버튼과 한눈에 보기만 보여요.':'기본 모드로 돌아왔어요.');return}
+  if(target.dataset.homeMode!==undefined){$s.db=save({...$s.db,settings:{...$s.db.settings,homeMode:target.dataset.homeMode||undefined}});render();toast(target.dataset.homeMode?'홈에 기록 버튼과 한눈에 보기만 보여요.':'기본 홈으로 돌아왔어요.');return}
   if(target.dataset.coachTone){const t={...($s.db.settings?.coachTone||{}),[target.dataset.coachTone]:target.dataset.v==='1'};$s.db=save({...$s.db,settings:{...$s.db.settings,coachTone:t}});render();return}
   if(target.dataset.scaleClose!==undefined){$s.scaleRead=null;document.querySelector('.sc-sheet')?.remove();document.querySelector('.sc-dim')?.remove();return}
   if(target.dataset.wstep){const i=document.querySelector('#body-form [name="weight"]');if(!i)return;const v=Math.max(20,Math.round(((Number(i.value)||$s.lastScaleW()||60)+Number(target.dataset.wstep))*10)/10);i.value=v.toFixed(1);const o=document.getElementById('w-pad-val');if(o){if(o.tagName==='INPUT')o.value=v.toFixed(1);else o.textContent=v.toFixed(1)}$s.sheetDirty=true;$s.dirtyModal=$s.modal;return}
@@ -832,7 +832,7 @@ $s.root.addEventListener('submit',async event=>{
    const prior=$s.db.meals.find(x=>x.id===$s.mealEditId);
    /* 4.27.0 DAT-11: 수량·단위·영양칸을 그대로 두고 저장하면 원래 총량을 그대로(1단위 값 반올림 왕복으로 100→99.9가 되던 것) */
    if(prior&&Number(d.servingQty)===Number(prior.servingQty)&&String(d.servingUnit||'회')===String(prior.servingUnit||'회'))for(const k of [...NUTRIENT_KEYS,...MICRO_KEYS]){const f=MASS.has(prior.servingUnit)?Number(prior.servingQty)/100:Number(prior.servingQty||1),shown=prior[k]==null?null:Math.round(prior[k]/f*10)/10,v=d[k]===''||d[k]==null?null:Number(d[k]);if(v===shown)total[k]=prior[k]}
-   const meal=(prior?x=>x:$s.planMeal)(cleanMeal({...prior,...d,...total,id:prior?.id,...(prior?{}:{mealGroupId:uid()}),updatedAt:new Date().toISOString()}));
+   const meal=(prior?x=>x:$s.planMeal)(cleanMeal({...prior,...d,...total,...(prior?{aiEstimate:rescaleEstimate(prior,total)}:{}),id:prior?.id,...(prior?{}:{mealGroupId:uid()}),updatedAt:new Date().toISOString()}));
    $s.db=save({...$s.db,meals:prior?$s.db.meals.map(x=>x.id===prior.id?meal:x):[...$s.db.meals,meal],foods:savedFoodsFromRows(prior?.once?[]:[d],!!prior&&![...NUTRIENT_KEYS,...MICRO_KEYS].some(k=>form.elements?.[k]&&form.elements[k].value!==form.elements[k].defaultValue)),dayStates:{...$s.db.dayStates,...keepDay($s.db,d.date)}});$s.selectedDate=d.date;$s.page=['home','food','calendar'].includes($s.page)?$s.page:'food';$s.mealEditId=null;
   }
   else if(form.id==='workout-form'){
@@ -929,7 +929,7 @@ try{if($s.coach.bootLoad())$s.coach.refresh().catch(console.error)}catch(error){
 
 // 4.2.0 날짜 바를 좌우로 밀면 하루 전·다음 날
 /* 6.0.0 대표님: 위 메뉴(오늘·식단·운동…)는 화면을 옆으로 밀어도 넘어간다. 안에 따로 미는 것(날짜 줄·달력·표)이 있거나 화면 맨 끝(폰의 뒤로 가기)에서 시작하면 건드리지 않는다 */
-{const step=d=>{const a=[...document.querySelectorAll('nav.log-tabs button')],i=a.findIndex(b=>b.classList.contains('on'));return i<0?null:a[i+d]||null};
+{const step=d=>{const a=[...document.querySelectorAll('nav.log-tabs button:not([data-mate-plus])')],i=a.findIndex(b=>b.classList.contains('on'));return i<0?null:a[i+d]||null};
 const sideways=t=>{for(let n=t;n&&n!==$s.root;n=n.parentElement)if(n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(getComputedStyle(n).overflowX))return true;return false};
 swipeDeck($s.root,{sel:'main,nav.log-tabs',edge:24,move:()=>document.querySelector('.shell>main'),after:()=>document.querySelector('.shell>main'),can:d=>!!step(d),go:d=>{const b=step(d);if(!b)return false;b.click()},
  ok:t=>!$s.modal&&!!document.querySelector('nav.log-tabs')&&!t.closest?.('[data-datebar],.mc,.wk2,.mr-wrap,.gc-svg,.bchart,input,textarea,select,[data-no-drag],#gym-map,.gym-map')&&!sideways(t)})}

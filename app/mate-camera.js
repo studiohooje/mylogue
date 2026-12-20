@@ -70,7 +70,7 @@ export async function stampFile(file, at){
     return {blob: await toPhoto(c), at, w: c.width, h: c.height};
   } finally { URL.revokeObjectURL(url); }
 }
-// 5.0.4 대표님: 왼쪽 위 도장을 마이로그 스타일로. 반투명 유리 알약 + 헤일로 링(마이로그 그라데이션) + 큰 시각 + 날짜 · mylogue.
+// 5.0.4 대표님: 왼쪽 위 도장을 마이로그 스타일로. 반투명 유리 알약 + 로고 + 큰 시각 + 날짜 · mylogue.
 // 미리보기(.mate-stamp)와 저장되는 사진이 같은 모양이 되도록 stampParts를 함께 쓴다.
 export const STAMP_GRAD = ['#8ce4e0', '#9fd2ee', '#b8aaf2', '#d4a6dc', '#f2a98a'];
 export const stampParts = (d = new Date()) => ({time: `${p2(d.getHours())}:${p2(d.getMinutes())}`, date: `${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${DAYS[d.getDay()]}`});
@@ -95,10 +95,12 @@ export function drawStamp(g, w, at){
   g.shadowColor = 'transparent';
   const grad = g.createLinearGradient(m, m, m + bw, m + bh); STAMP_GRAD.forEach((c, i) => grad.addColorStop(i / (STAMP_GRAD.length - 1), c));
   g.lineWidth = Math.max(1, s * 0.07); g.strokeStyle = grad; g.globalAlpha = 0.7; pill(g, m, m, bw, bh, r); g.stroke(); g.globalAlpha = 1;
-  // 헤일로 링(마이로그 표시)
-  const cx = m + pad + orb / 2, cy = m + bh / 2;
-  g.lineWidth = Math.max(2, orb * 0.14); g.strokeStyle = grad; g.beginPath(); g.arc(cx, cy, orb / 2 - g.lineWidth / 2, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(cx, cy, orb * 0.14, 0, Math.PI * 2); g.fill();
+  // 6.2.0 로고 '이어지는 m'(icon.svg의 100×100 좌표, 가운데 50·55). 미리보기는 .mate-stamp i
+  g.save(); g.translate(m + pad + orb / 2, m + bh / 2); g.scale(orb / 78, orb / 78); g.translate(-50, -55);
+  const lg = g.createLinearGradient(16, 0, 84, 0); lg.addColorStop(0, '#8ce4e0'); lg.addColorStop(1, '#b8aaf2');
+  g.lineWidth = 11.5; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = lg; g.stroke(new Path2D('M18 60V37A16 16 0 0 1 50 37V60V37A16 16 0 0 1 82 37V60'));
+  [[29, '#f2b49b'], [50, '#8ce4e0'], [71, '#b8aaf2']].forEach(([x, c]) => { g.fillStyle = c; g.beginPath(); g.arc(x, 82, 6.8, 0, Math.PI * 2); g.fill(); });
+  g.restore();
   // 글자
   const tx = m + pad + orb + gap, ty = m + bh / 2;
   g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';

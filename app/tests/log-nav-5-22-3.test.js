@@ -33,3 +33,9 @@ test('5.22.3 안 고른 사진은 5장까지, 식사와 다이얼은 한 대화�
   assert.deepEqual(planUses(['dial', 'meal', 'mate', 'body']), ['mate', 'body', 'meal']);
   assert.deepEqual(planUses(['dial']), ['dial']);
 });
+
+test('6.2.0 메이트 첫 화면 탭: 로그인 전엔 방 추가가 없다', () => {
+  assert.match(tabsHTML({page: 'mate', mate: 'rooms'}), /메이트 방[\s\S]*data-mate-plus/);
+  assert.doesNotMatch(tabsHTML({page: 'mate', mate: 'guest'}), /data-mate-plus/);
+  assert.equal(tabsHTML({page: 'mate'}), '');
+});
