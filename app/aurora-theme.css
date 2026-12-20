@@ -3048,9 +3048,8 @@ main.open-ui .home-duo>*+*{border-left:1px solid #ffffff14!important}
 main.open-ui .home-rec{background:none!important;border:0!important;box-shadow:none!important;color:#9fb8cb!important}
 main.open-ui .home-stat-grid{gap:0!important;border-top:1px solid #ffffff14;border-bottom:1px solid #ffffff14}
 main.open-ui .home-stat{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding-left:12px!important;padding-right:12px!important}
-main.open-ui .home-stat+.home-stat{border-left:1px solid #ffffff14!important}
+main.open-ui .home-stat+.home-stat,main.open-ui .hs-add+.home-stat{border-left:1px solid #ffffff14!important}
 main.open-ui .home-stat-grid>.home-stat:first-child{padding-left:0!important}
-main.open-ui .home-stat-grid>.home-stat:last-child{padding-right:0!important}
 main.open-ui .db-arrow{background:none!important}
 main.open-ui .card,main.open-ui .wd-card,main.open-ui .coach,main.open-ui .lift-tracks{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important;border-top:1px solid #ffffff14!important;border-bottom:1px solid #ffffff14!important}
 main.open-ui .card .card{border:0!important}
@@ -4404,20 +4403,22 @@ main.simple-home .home-quick .actions .rec-label{font-size:16px!important}
 .hero-bloom .hb-legend span.off{color:#7d8ca3}
 .hero-bloom .hb-legend span.off i{background:none;border:1px dashed currentColor}
 .hero-bloom .hb-garden{display:flex;justify-content:center;gap:6px;margin-top:6px}
-.hero-bloom .hb-garden span{display:flex;flex-direction:column;align-items:center;gap:1px;flex:1;max-width:44px;padding:3px 0 2px;border-radius:12px}
-.hero-bloom .hb-garden span.td{background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff26}
-.hero-bloom .hb-garden svg{width:34px;height:23px;overflow:visible}
+.hero-bloom .hb-garden button{position:relative;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;flex:1;max-width:44px;padding:3px 0 2px;border-radius:12px}
+.hero-bloom .hb-garden text{font:700 13px Pretendard,sans-serif;fill:#dbe6f2}.hero-bloom .hb-garden .td text{fill:#10131c}
+.hero-bloom .hb-garden svg{width:36px;height:36px;overflow:visible}
 .hero-bloom .hb-garden b{font-size:12px;font-weight:600;color:#a9bdd3}
-.hero-bloom .hb-garden span.td b{color:#eaf4ff}
+.hero-bloom .hb-garden button.td b{color:#fff;font-weight:800}
 .hero-bloom .hb-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(100%,440px);margin-top:6px;padding-top:4px;border-top:1px solid #d1e6ff24}
 .hero-bloom .hb-foot .hv-title{margin:0;font-size:13px;color:#c2d1e4;min-width:0}
 .hero-bloom .hb-foot .hb-tog{flex:none;margin:0!important}
 @media(prefers-reduced-motion:no-preference){
  .hero-bloom .hb-pulse{animation:hbShine 2.8s ease-in-out infinite alternate}
  .hero-bloom .hb-center.bloom .hb-flower{animation:hbBreath 3s ease-in-out infinite alternate;transform-origin:50% 60%}
+ .hero-bloom .hm-rise{animation:hmRise 1.1s cubic-bezier(.2,.8,.3,1) both}
  .hero-bloom .hb-burst{animation:hbBurst 1.6s ease-out forwards;transform-origin:0 -12px}
 }
 @media(prefers-reduced-motion:reduce){.hero-bloom .hb-burst{display:none}}
+@keyframes hmRise{from{transform:translateY(var(--up))}to{transform:none}}
 @keyframes hbShine{from{opacity:.36}to{opacity:.94}}
 @keyframes hbBreath{from{transform:scale(1)}to{transform:scale(1.06)}}
 @keyframes hbBurst{0%{opacity:0;transform:scale(.6)}25%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
@@ -4848,3 +4849,41 @@ html.lg .mate-sheet .mate-sh .mate-ib{border:0;background:none;margin-right:-10p
 .mate-use.on i{background:var(--t-a)}.mate-use.on i::after{left:22px;background:#1f1933}
 .mate-uses .mate-kgq{padding:8px 0}.mate-uses .field{margin:4px 0 8px}
 .mate-capsheet .mate-capacts{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));padding:8px 0 calc(16px + env(safe-area-inset-bottom));margin-bottom:calc(-16px - env(safe-area-inset-bottom));background:inherit;z-index:1}
+
+/* 6.0.4 대표님(목업 3번): 헤일로 그림을 빼고 세 가지 빛이 화면 아래까지 이어지게 — 빛은 main 뒤에 한 장, 끝은 서서히 사라져 잘린 선이 없다 */
+html:has(.log-tabs .on[data-page="home"]):has(.hero-bloom){--lt:#1d2746}
+main:has(>.hero-bloom){--gb:242,180,155;--gm:140,228,224;--gw:184,170,242}
+main:has(>.hero-bloom)::before{content:"";position:absolute;top:0;left:50%;width:100vw;height:1280px;margin-left:-50vw;pointer-events:none;
+ background:
+ radial-gradient(300px 330px at calc(50% - 200px) 215px,rgba(var(--gb),.27),rgba(var(--gb),.17) 32%,rgba(var(--gb),.06) 66%,transparent),
+ radial-gradient(330px 260px at 50% 70px,rgba(var(--gm),.22),rgba(var(--gm),.13) 34%,rgba(var(--gm),.045) 67%,transparent),
+ radial-gradient(330px 380px at calc(50% + 200px) 230px,rgba(var(--gw),.34),rgba(var(--gw),.21) 32%,rgba(var(--gw),.075) 66%,transparent),
+ radial-gradient(520px 420px at calc(50% + 150px) 590px,rgba(var(--gm),.075),rgba(var(--gm),.04) 45%,transparent),
+ radial-gradient(560px 460px at calc(50% - 170px) 820px,rgba(var(--gw),.085),rgba(var(--gw),.045) 45%,transparent);
+ -webkit-mask:linear-gradient(transparent,#000 110px,#000 60%,transparent);mask:linear-gradient(transparent,#000 110px,#000 60%,transparent)}
+html:has(.log-tabs .on[data-page="home"]):has(.hero-bloom){--lt-fade:linear-gradient(var(--lt),transparent)}
+main:has(>.hero-bloom)>section{position:relative}
+.timeline-hero.hero-art.hero-bloom{background:none!important;box-shadow:none!important;padding:8px 16px 0!important}
+.hero-bloom .hb-foot{width:100%;margin-top:2px;border-top:0}
+main.open-ui:has(>.hero-bloom)>.home-overview{margin-top:0}
+main.open-ui:has(>.hero-bloom)>.home-quick+.home-overview{margin-top:8px}
+main:has(>.hero-bloom)>.home-overview .db-wrap{margin:0 0 4px!important}
+/* 한눈에 보기 칸마다 ＋: 세 칸 모두 오른쪽 끝에서 12px, 이름 글자 가운데 높이 */
+.home-stat-grid>*{grid-row:1}
+.home-stat-weight,.hs-body{grid-column:1}
+.home-stat-diet,.hs-batch{grid-column:2}
+.home-stat-work,.hs-workout{grid-column:3}
+.home-stat-grid:not(:has(.home-stat-diet))>:is(.home-stat-work,.hs-workout){grid-column:2}
+.hs-add{position:relative;z-index:1;align-self:start;justify-self:end;display:grid;place-items:center;width:30px;height:30px;margin:7px 12px 0 0;padding:0;border:0;border-radius:50%;background:#f2b49b;color:#10131c;cursor:pointer}
+.hs-batch{background:#8ce4e0}.hs-workout{background:#b8aaf2}
+@media(min-width:651px){.hs-add{margin-top:11px}}
+.hs-add::after{content:"";position:absolute;inset:-7px}
+.hs-add:focus-visible,.hb-garden button:focus-visible{outline:2px solid #8ce4e0;outline-offset:2px}
+.home-stat:has(+.hs-add) .stat-head{padding-right:36px;justify-content:flex-start}
+.home-stat:has(+.hs-add) .stat-prot{white-space:normal!important;word-break:keep-all;line-height:1.15;margin-top:-6px}
+/* 6.0.4 새 로고: 상단 동그라미 안에서 m이 또렷하게(동그라미 크기는 그대로, 그림만 키움) */
+.brand .brand-mark img{transform:scale(1.3);clip-path:circle(38.4%);border-radius:0}
+.lgm svg+svg{transform:scale(1.3);clip-path:circle(38.4%);border-radius:0}
+/* 6.0.4 밝은 화면: 홈 로고는 통째로 한 번만 되돌려 제 색으로(조각마다 되돌리면 마스크가 뒤집혀 m이 사라짐), 오늘 날짜 동그라미는 글자와 같이 뒤집기 */
+html[data-theme="light"] .hero-bloom .hb-flower{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"] .hero-bloom .hb-flower :is(circle,path),html[data-theme="light"] .hero-bloom .hb-garden svg circle[fill]{filter:none!important}

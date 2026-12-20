@@ -3,12 +3,13 @@
 // - 모양은 먹은 양·세트 수가 아니라 '기록 습관'만 반영한다. 모든 선은 같은 원 위 → 뾰족해지지 않는다.
 // - 고리 양 끝 = 나의 평소 첫 기록 −1시간 ~ 마지막 기록 +1시간(지난 7일). 기록이 3일 미만이면 06~24시.
 // - 평소 리듬 = 같은 종류의 지난 7일 기록 시각 ±1.5시간. 리듬 안 = 밝은 선, 밖 = 속 빈 구슬과 옅은 선.
-// - 몸·식사·운동을 모두 기록하면 아래 세 점이 켜지며 앱 아이콘 모양이 완성된다.
+// - 몸·식사·운동을 모두 기록하면 로고 m이 가득 차며 앱 아이콘 모양이 완성된다.
 // - 글자를 침범하지 않는다: 글자 줄 영역(+12px)을 피해 그릴 칸을 찾고, 그린 뒤 겹침이 있으면 지운다.
 // 계산은 모두 기기 안에서만 한다.
 
 import {prefsOf} from './prefs.js';
 import {tracksOn} from './rest-rules.js';
+import {markSVG, dotX} from './halo-mark.js';
 
 export const HALO_COLORS = {body:'#f2b49b', meal:'#8ce4e0', workout:'#b8aaf2'};
 const KINDS = ['body','meal','workout'];
@@ -143,16 +144,9 @@ export function haloSVG({zone, recs, rh, now, tracks=KINDS}){
  }
  const [nx, ny] = P(Math.min(now, rh.end));
  g += `<circle cx="${f1(nx)}" cy="${f1(ny)}" r="8" fill="url(#halo-now)"/><circle cx="${f1(nx)}" cy="${f1(ny)}" r="2.2" fill="#fff"/>`;
- const dy = baseY + 0.36*R, gap = 0.42*R;
- want.forEach((k,i)=>{
-  const x = cx + (i-(want.length-1)/2)*gap, on = kinds.has(k);
-  if(done&&want.length===3) g += `<path d="M${f1(x)} ${f1(baseY-R*0.02)}V${f1(dy-5)}" stroke="${C[k]}" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>`;
-  g += on
-   ? `<circle cx="${f1(x)}" cy="${f1(dy)}" r="7" fill="${C[k]}" opacity=".25" filter="url(#halo-blur)"/><circle cx="${f1(x)}" cy="${f1(dy)}" r="3.6" fill="${C[k]}"/>`
-   : `<circle cx="${f1(x)}" cy="${f1(dy)}" r="3.2" fill="none" stroke="#a9bcd3" stroke-opacity=".9" stroke-width="1.5"/>`;
-  h += `<circle class="halo-hit" cx="${f1(x)}" cy="${f1(dy)}" r="10" data-tip="${LABEL[k]||''} ${on?'기록함':'아직 기록 안 함'}${want.length>1?` · ${want.map(w=>LABEL[w]).join('·')}을 모두 기록하면 오늘의 헤일로가 완성돼요`:''}"/>`;
- });
- if(done&&want.length===3){ const mid=(rh.start+rh.end)/2, q=(rh.end-rh.start)*0.125; g += `<path d="${arc(mid-q, mid+q, R*0.5)}" fill="none" stroke="#b8aaf2" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>`; }
+ /* 6.0.4 옛 로고(작은 아치+세 점) 대신 새 로고 m이 종류만큼 찬다 */const ms = 1.05*R/76, mx = cx-50*ms, dy = baseY + 0.36*R;
+ g += markSVG({id:'halo-', kinds:want, has:k=>kinds.has(k), colors:C, x0:mx, y0:dy-82*ms, s:ms});
+ want.forEach((k,i)=>{ h += `<circle class="halo-hit" cx="${f1(mx+dotX(want.length)[i]*ms)}" cy="${f1(dy)}" r="10" data-tip="${LABEL[k]||''} ${kinds.has(k)?'기록함':'아직 기록 안 함'}${want.length>1?` · ${want.map(w=>LABEL[w]).join('·')}을 모두 기록하면 오늘의 헤일로가 완성돼요`:''}"/>`; });
  const fmt = t => `${pad2(Math.floor(t))}:${pad2(Math.round((t%1)*60)%60)}`;
  const [sx,sy] = P(rh.start), [ex,ey] = P(rh.end);
  g += `<text x="${f1(sx)}" y="${f1(sy+13)}" fill="#dce6f3" font-size="9" font-weight="600" stroke="#101625" stroke-opacity=".26" stroke-width="3" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">${fmt(rh.start)}</text><text x="${f1(ex)}" y="${f1(ey+13)}" fill="#dce6f3" font-size="9" font-weight="600" stroke="#101625" stroke-opacity=".26" stroke-width="3" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">${fmt(rh.end===24?24:rh.end)}</text>`;

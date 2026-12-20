@@ -102,7 +102,7 @@ export function demoRecords(todayStr, now=new Date()){
 }
 
 // ---- 화면 ----
-const halo = `<svg class="ld-halo" viewBox="0 0 320 210" aria-hidden="true"><defs><linearGradient id="ldhg" x1="0" x2="1"><stop offset="0" stop-color="#f2b49b"/><stop offset=".5" stop-color="#8ce4e0"/><stop offset="1" stop-color="#b48cff"/></linearGradient></defs><path d="M40 150 A120 120 0 0 1 280 150" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10" stroke-linecap="round"/><path class="ld-arc" d="M40 150 A120 120 0 0 1 280 150" fill="none" stroke="url(#ldhg)" stroke-width="10" stroke-linecap="round"/><circle class="ld-dot" cx="110" cy="188" r="12" fill="#f2b49b"/><circle class="ld-dot d2" cx="160" cy="188" r="12" fill="#8ce4e0"/><circle class="ld-dot d3" cx="210" cy="188" r="12" fill="#b8aaf2"/></svg>`;
+const mark = `<svg class="ld-halo" viewBox="-13 9 126 82.7" aria-hidden="true"><defs><linearGradient id="ldhg" gradientUnits="userSpaceOnUse" x1="16" x2="84" y1="0" y2="0"><stop offset="0" stop-color="#8ce4e0"/><stop offset="1" stop-color="#b8aaf2"/></linearGradient></defs><path d="M18 60V37A16 16 0 0 1 50 37V60V37A16 16 0 0 1 82 37V60" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/><path class="ld-arc" pathLength="420" d="M18 60V37A16 16 0 0 1 50 37V60V37A16 16 0 0 1 82 37V60" fill="none" stroke="url(#ldhg)" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/><circle class="ld-dot" cx="29" cy="82" r="6.8" fill="#f2b49b"/><circle class="ld-dot d2" cx="50" cy="82" r="6.8" fill="#8ce4e0"/><circle class="ld-dot d3" cx="71" cy="82" r="6.8" fill="#b8aaf2"/></svg>`;
 // 4.29.0 줄바꿈(대표님 2026-11-25): 문장은 줄(ln) 단위로, 줄 안에서는 낱말 묶음(nb) 사이에서만 끊는다.
 // '|'는 묶음 경계, 배열 한 칸이 한 줄. 좁은 폰에서는 묶음 사이에서, 넓은 화면에서는 줄 끝에서만 바뀐다.
 const lines = (...ls) => ls.map(l => `<span class="ln">${l.split('|').map(p => `<span class="nb">${p.trim()}</span>`).join(' ')}</span>`).join('');
@@ -115,7 +115,7 @@ export function landingHTML({installHTML='', returning=false}={}){
 
  <section class="ld-hero">
   <div class="ld-sky" aria-hidden="true"></div>
-  ${halo}
+  ${mark}
   <p class="ld-word" aria-label="Mylogue">My<b>log</b>ue</p>
   <p class="ld-what">${lines('체중·식단·운동을|한 줄로 남기는|건강 기록 앱')}</p>
   <h1>기록만으로,<br>이미 절반은 해냈어요.</h1>

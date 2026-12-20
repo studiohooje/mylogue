@@ -46,11 +46,11 @@ export function tabsHTML({page, tracks = [], coachTabs = null, member = null, in
 
 // 로고: 바깥 고리 + 안쪽 심볼(마이로그는 오늘 기록 고리가 움직이는 예전 로고 그대로)
 const ART = {
-  coach: {g: ['#ffc46b', '#ff7a59', '#f0508a'], b: ['#42231f', '#1a1118'], s: '<path d="M186 322l50 52 92-104" fill="none" stroke="#fff1e8" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>'},
-  mate: {g: ['#f3c6ef', '#b8aaf2', '#8c7bf5'], b: ['#34285a', '#171327'], s: '<circle cx="214" cy="330" r="52" fill="none" stroke="#f3c6ef" stroke-width="30"/><circle cx="298" cy="330" r="52" fill="none" stroke="#b8aaf2" stroke-width="30"/>'},
-  dial: {g: ['#fff3b8', '#ffd84d', '#ffb13d'], b: ['#2f2f40', '#14141c'], s: '<path d="M256 292l62-74" stroke="#ff9d72" stroke-width="30" stroke-linecap="round"/><circle cx="256" cy="292" r="26" fill="#ff9d72"/><path d="M190 356q66 62 132 0" fill="none" stroke="#ffd84d" stroke-width="30" stroke-linecap="round"/>'},
+  coach: {g: ['#ffc46b', '#ff7a59', '#f0508a'], b: ['#42231f', '#1a1118']},
+  mate: {g: ['#f3c6ef', '#b8aaf2', '#8c7bf5'], b: ['#34285a', '#171327']},
+  dial: {g: ['#fff3b8', '#ffd84d', '#ffb13d'], b: ['#2f2f40', '#14141c']},
 };
 export function markHTML(k) {
   const l = ART[k]; if (!l) return '';
-  return `<span class="lgm" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="lg-${k}" x1="0" x2="1">${l.g.map((c, i) => `<stop offset="${i / 2}" stop-color="${c}"/>`).join('')}</linearGradient></defs><circle cx="24" cy="24" r="21" fill="none" stroke="url(#lg-${k})" stroke-width="3"/></svg><svg viewBox="0 0 512 512"><defs><radialGradient id="lb-${k}" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="${l.b[0]}"/><stop offset="1" stop-color="${l.b[1]}"/></radialGradient></defs><rect width="512" height="512" rx="112" fill="url(#lb-${k})"/><path d="M100 300A156 156 0 0 1 412 300" fill="none" stroke="url(#lg-${k})" stroke-width="34" stroke-linecap="round"/>${l.s}</svg></span>`;
+  return `<span class="lgm" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="lg-${k}" x1="0" x2="1">${l.g.map((c, i) => `<stop offset="${i / 2}" stop-color="${c}"/>`).join('')}</linearGradient></defs><circle cx="24" cy="24" r="21" fill="none" stroke="url(#lg-${k})" stroke-width="3"/></svg><svg viewBox="0 0 512 512"><defs><radialGradient id="lb-${k}" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="${l.b[0]}"/><stop offset="1" stop-color="${l.b[1]}"/></radialGradient><linearGradient id="lm-${k}" gradientUnits="userSpaceOnUse" x1="16" x2="84" y1="0" y2="0">${l.g.map((c, i) => `<stop offset="${i / 2}" stop-color="${c}"/>`).join('')}</linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#lb-${k})"/><g transform="translate(69 61.5) scale(3.74)"><path d="M18 60V37A16 16 0 0 1 50 37V60V37A16 16 0 0 1 82 37V60" fill="none" stroke="url(#lm-${k})" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>${l.g.map((c, i) => `<circle cx="${29 + 21 * i}" cy="82" r="6.8" fill="${c}"/>`).join('')}</g></svg></span>`;
 }
