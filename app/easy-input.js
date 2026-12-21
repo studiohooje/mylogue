@@ -91,8 +91,8 @@ function mealHTML(s){
   ${aiUsable()?`<div class="ez-say"><input id="ez-say" autocomplete="off" enterkeyhint="send" placeholder="말로 고치기" aria-label="말로 고치기"><button type="button" class="ez-r" data-ez-say aria-label="보내기">↑</button></div>`:''}<button type="button" class="ez-go ez-save" id="q-save-meal">기록하기</button>`)}
  if(s.ezPast){const list=pastMeals($s.db.meals||[],s.date,s.time,{limit:12});
   return sheet('지난 식사에서',`${txt('‹ 돌아가기','data-ez-past')}<div class="ez-list">${list.map(g=>`<button type="button" class="ez-row" data-ez-again="${esc(g.key)}"><span><b>${esc(g.label)}</b><small>${esc(g.items.map(x=>x.name).join(' · '))}</small></span><span class="ez-v">${n0(g.kcal)}<small>kcal</small></span></button>`).join('')||'<p class="ez-wait">최근 일주일 식사가 없어요</p>'}</div>`,{sw:false})}
- const q=photoQuota(isPlus()),why=!aiUsable()?'로그인하면 쓸 수 있어요':q.left<=0?`오늘 ${q.limit}번을 다 썼어요 · 내일 다시 열려요`:'',off=why?` aria-disabled="true" data-ez-why="${esc(why)}"`:'';
- return sheet('식사 기록',`${when}<button type="button" class="ez-cam${why?' off':''}" data-ez-cam${off}>${CAM}<b>찍어서 기록</b>${why?`<small>${why}</small>`:''}</button><div class="ez-g3">${pill('앨범에서',`data-ez-album${off}`,false,why?'off':'')}${pill('메잇로그에서','data-mate-picker')}${pill('지난 식사에서','data-ez-past')}</div>`);
+ const q=photoQuota(isPlus()),why=!(aiUsable()&&(!!cloudState.user||isDemo()))?'로그인하면 쓸 수 있어요':q.left<=0?`오늘 ${q.limit}번을 다 썼어요 · 내일 다시 열려요`:'',off=why?` aria-disabled="true" data-ez-why="${esc(why)}"`:'';
+ return sheet('식사 기록',`${when}<button type="button" class="ez-cam${why?' off':''}" data-ez-cam${off}>${CAM}<b>찍어서 기록</b>${why?`<small>${why}</small>`:''}</button><div class="ez-g3">${pill('앨범에서',`data-ez-album${off}`,false,why?'off':'')}${pill('메잇로그에서','data-mate-picker')}${pill('지난 식사에서','data-ez-past')}</div><button type="button" class="text-button" data-ez-mode="0">직접 골라 적기 ›</button>`);
 }
 const foodHitList=q=>{q=String(q||'').trim();if(!q)return [];const low=q.toLowerCase(),mine=($s.db.foods||[]).filter(f=>String(f.name).toLowerCase().includes(low)).slice(0,3),names=new Set(mine.map(f=>f.name));return [...mine,...searchFoodDB(q,{limit:8}).filter(f=>!names.has(f.name))].slice(0,8)};
 const foodHits=q=>foodHitList(q).map((f,i)=>`<button type="button" class="ez-row" data-ez-food="${i}"><b>${esc(f.name)}</b>${f.calories==null?'':`<span class="ez-v">${n0(f.calories)}<small>kcal / ${MASS.has(f.servingUnit)?`100${esc(f.servingUnit)}`:`1${esc(f.servingUnit||'회')}`}</small></span>`}</button>`).join('');
@@ -202,7 +202,7 @@ function saveAfter(s,how){
 function toDetail(s){
  s.detail=true;const ez=s.ez;if(!ez||!(ez.going||liveActive(s,$s.db)))return;
  const it=ez.items[ez.cur],last=s.sets.at(-1);s.live=true;s.queue=ez.items.filter(x=>x!==it&&!doneOf(s,x).length).map(x=>x.exerciseId);if(!it)return;
- const ps={...s,exerciseId:it.exerciseId,machineId:it.machineId||''},f=prefillFor(ps,$s.db,{warm:false,lastSession,machineUnit:findMachine($s.db,$s.sharedCatalog,it.machineId,ps)?.unit||''}),own=it.open&&it.w!=null,v={weight:own?it.w:f.weight??exOf(it.exerciseId)?.defaultWeight??0,reps:it.open&&it.r!=null?it.r:f.reps??10,unit:own?it.u:f.unit||'kg'};ez.fill={...v,id:it.exerciseId};
+ const ps={...s,exerciseId:it.exerciseId,machineId:it.machineId||''},f=prefillFor(ps,$s.db,{warm:false,lastSession,machineUnit:findMachine($s.db,$s.sharedCatalog,it.machineId,ps)?.unit||''}),own=it.open&&it.w!=null,blank=s.sets.some(x=>x.easy&&x.exerciseId===it.exerciseId),v={weight:own?it.w:blank?null:f.weight??exOf(it.exerciseId)?.defaultWeight??null,reps:it.open&&it.r!=null?it.r:f.reps??10,unit:own?it.u:f.unit||'kg'};ez.fill={...v,id:it.exerciseId};
  if(last&&s.rest){s.exerciseId=last.exerciseId;s.machineId=last.machineId||'';s.next={...defaultNext({...s,exerciseId:it.exerciseId,machineId:it.machineId||'',...v},{lastSession,db:$s.db}),...v};s.restPanel='main'}
  else{Object.assign(s,{exerciseId:it.exerciseId,machineId:it.machineId||'',...v,editing:true,editIndex:-1})}
 }

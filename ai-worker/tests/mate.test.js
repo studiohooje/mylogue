@@ -117,3 +117,33 @@ test('5.13.21 승인 확인은 10분 동안 기억(사진마다 Firebase를 읽�
   await accountOf(u, 't', {projectId: 'p', fetchImpl, now: 11 * 60_000});
   assert.equal(n, 2);
 });
+
+test('6.2.8 코치방 사진: 연동이 끊기면 코치는 못 보고 회원 본인은 본다', async () => {
+  const {isMember, clearMemberCache} = await import('../src/mate.js');
+  const room = {fields: {type: {stringValue: 'coach'}, linkId: {stringValue: 'T_M'}, memberIds: {arrayValue: {values: [{stringValue: 'T'}, {stringValue: 'M'}]}}}};
+  const mk = status => async url => ({ok: true, status: 200, json: async () => url.includes('/links/') ? {fields: {status: {stringValue: status}, memberUid: {stringValue: 'M'}}} : room});
+  clearMemberCache();
+  assert.equal(await isMember('ROOMabcdefgh12', 'T', 't', {projectId: 'p', fetchImpl: mk('active')}), true);
+  clearMemberCache();
+  assert.equal(await isMember('ROOMabcdefgh12', 'T', 't', {projectId: 'p', fetchImpl: mk('ended')}), false);
+  clearMemberCache();
+  assert.equal(await isMember('ROOMabcdefgh12', 'M', 't', {projectId: 'p', fetchImpl: mk('ended')}), true);
+  // 끊긴 코치방엔 회원도 못 올림
+  assert.equal(await isMember('ROOMabcdefgh12', 'M', 't', {projectId: 'p', fetchImpl: mk('ended'), write: true}), false);
+  // 코치방은 기억하지 않음: 방금 볼 수 있었어도 끊으면 바로 막힘
+  clearMemberCache();
+  assert.equal(await isMember('ROOMabcdefgh12', 'T', 't', {projectId: 'p', fetchImpl: mk('active')}), true);
+  assert.equal(await isMember('ROOMabcdefgh12', 'T', 't', {projectId: 'p', fetchImpl: mk('ended')}), false);
+});
+
+// 6.2.8 방장이 내보낸 사람의 사진은 방장도 지운다(방 문서 banned에 있을 때만)
+test('로그메이트 사진: 내보낸 사람 사진은 방장이 지움', async () => {
+  resetKeyCache(); clearMemberCache(); const s = mateSetup(['u1', 'u2']); const t1 = await token('u1'), t2 = await token('u2');
+  const r = await route(up(t1, 'roomAAAABBBBCCCC', 'abcdEFGH1234'), s.deps); const {key} = await r.json();
+  const base = s.deps.fetchImpl; let banned = [];
+  s.deps.fetchImpl = async url => String(url).includes('/documents/rooms/roomAAAABBBBCCCC') ? new Response(JSON.stringify({fields: {ownerUid: {stringValue: 'u2'}, memberIds: {arrayValue: {values: [{stringValue: 'u2'}]}}, banned: {arrayValue: {values: banned.map(v => ({stringValue: v}))}}}})) : base(url);
+  assert.equal((await route(await post('mate/delete', {key}, t2), s.deps)).status, 403, '내보내기 전엔 못 지움');
+  banned = ['u1'];
+  assert.equal((await route(await post('mate/delete', {key}, t2), s.deps)).status, 200);
+  assert.equal(s.store.size, 0);
+});

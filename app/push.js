@@ -36,7 +36,7 @@ export async function ensurePush({ask = false} = {}) {
 export async function pushRest(atMs, body) { try { const h = await ensurePush(); if (h) await call('push/rest', {hash: h, at: Math.round(atMs), body}); } catch (e) { console.warn('휴식 알림 예약 실패', e?.message || e); } }
 export async function cancelPushRest() { try { const h = st().hash; if (h) await call('push/rest', {hash: h, cancel: true}); } catch {} }
 // 메이트: 사진을 올렸다고 방 사람들에게(서버가 방 사람인지 확인)
-export async function pushMate(roomId, kind = 'photo', extra = {}) { try { await call('push/mate', {roomId, kind, ...extra}); } catch (e) { console.warn('메이트 알림 실패', e?.message || e); } }
+export async function pushMate(roomId, kind = 'photo', extra = {}) { try { let from = 0; for (let i = 0; i < 3; i++) { const r = await call('push/mate', {roomId, kind, ...extra, from}); if (!r?.next) break; from = r.next; } } catch (e) { console.warn('메이트 알림 실패', e?.message || e); } } // 6.2.8 큰 방은 20대씩(최대 60대)
 export const roomMuted = id => (st().mutes || []).includes(id);
 export async function setRoomMute(id, off) {
   if (!off && !(await ensurePush({ask: true}))) throw Error('알림을 허용해야 받을 수 있어요. 휴대폰 설정에서 마이로그 알림을 켜 주세요.');

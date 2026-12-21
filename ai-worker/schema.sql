@@ -35,3 +35,5 @@ CREATE TABLE IF NOT EXISTS push_subs (hash TEXT PRIMARY KEY, uid TEXT NOT NULL, 
 CREATE INDEX IF NOT EXISTS push_subs_uid ON push_subs (uid);
 CREATE TABLE IF NOT EXISTS push_mutes (uid TEXT NOT NULL, room TEXT NOT NULL, PRIMARY KEY (uid, room));
 CREATE TABLE IF NOT EXISTS push_inbox (hash TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, title TEXT, body TEXT, tag TEXT, url TEXT, PRIMARY KEY (hash, id));
+-- 6.2.8 오류 자동 수집(서버가 처음 쓸 때 스스로도 만든다)
+CREATE TABLE IF NOT EXISTS err_log (k TEXT PRIMARY KEY, day TEXT NOT NULL, v TEXT, page TEXT, msg TEXT, stack TEXT, n INTEGER NOT NULL, first INTEGER NOT NULL, last INTEGER NOT NULL);

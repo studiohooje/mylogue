@@ -31,6 +31,8 @@ export function costItems(g = costInfo(), {seen = new Set(get(SEEN) || [])} = {}
   }
   const dCap = Number(g.dailyCap) || 0, dUsed = Number(g.dayWon) || 0;
   if (dCap > 0 && dUsed >= dCap * 0.999) out.push({key: `cost:${day}:day`, kind: 'cost', id: `${day}:day`, title: '오늘 AI 사용 상한에 닿아 AI가 멈췄어요', sub: `오늘 ${won(dUsed)} / 상한 ${won(dCap)} · 내일 다시 열려요`, at: Date.now()});
+  /* 6.2.8 오류 자동 수집: 오늘 새로 생긴 오류가 있으면 종 알림 한 줄(내용은 설정의 AI 사용 줄 아래) */
+  const e = g.errors; if (e?.newToday > 0) out.push({key: `err:${e.day}:${e.newToday}`, kind: 'cost', id: `${e.day}:err`, title: `오늘 사용자 화면에서 새 오류 ${e.newToday}가지가 났어요`, sub: String(e.rows?.find(r => r.day === e.day)?.msg || '').slice(0, 60), at: Date.now()});
   return out.filter(x => !seen.has(x.key));
 }
 export function markCostSeen(key) { const s = get(SEEN) || []; if (!s.includes(key)) put(SEEN, [...s, key].slice(-24)); }
@@ -38,5 +40,12 @@ export function markCostSeen(key) { const s = get(SEEN) || []; if (!s.includes(k
 export function costLineHTML(g = costInfo(), esc = s => s) {
   if (!g) return '<p class="hint">AI 사용 금액: 아직 받은 정보가 없어요(AI 서버 연결 뒤 한 시간마다 확인).</p>';
   const alert = Number(g.alertWon) || Number(g.monthlyCap) || 0;
-  return `<p class="hint cost-line">이번 달 AI 사용(마이로그 장부) <b>${esc(won(g.monthWon))}</b>${alert ? ` / 알림 기준 ${esc(won(alert))}(${Math.round((Number(g.monthWon) || 0) / alert * 100)}%)` : ''} · 오늘 ${esc(won(g.dayWon))}${g.dailyCap ? ` / 상한 ${esc(won(g.dailyCap))}` : ''}. 실제 청구는 각 회사 콘솔 기준이에요.</p>`;
+  return `<p class="hint cost-line">이번 달 AI 사용(마이로그 장부) <b>${esc(won(g.monthWon))}</b>${alert ? ` / 알림 기준 ${esc(won(alert))}(${Math.round((Number(g.monthWon) || 0) / alert * 100)}%)` : ''} · 오늘 ${esc(won(g.dayWon))}${g.dailyCap ? ` / 상한 ${esc(won(g.dailyCap))}` : ''}. 실제 청구는 각 회사 콘솔 기준이에요.</p>${errListHTML(g.errors, esc)}`;
+}
+
+// 6.2.8 최근 7일 오류(많이 난 순) — 운영자 설정 화면
+function errListHTML(e, esc){
+  if (!e) return '';
+  if (!e.rows?.length) return '<p class="hint">최근 7일 사용자 화면 오류: 없음</p>';
+  return `<details class="hint"><summary>최근 7일 사용자 화면 오류 ${e.rows.length}가지</summary><ul>${e.rows.map(r => `<li>${esc(String(r.v || ''))} · ${esc(String(r.page || '-'))} · ${esc(String(r.msg || ''))} <b>${Number(r.n) || 1}번</b>${r.stack ? `<br><small>${esc(String(r.stack))}</small>` : ''}</li>`).join('')}</ul></details>`;
 }

@@ -5,6 +5,7 @@ import {pushRoute, pushInbox} from './push.js';
 import {HttpError, verifyIdToken, googleKeys, useQuota, readInput, buildMessages, corsHeaders, SYSTEM, LIMITS} from './handler.js';
 import {mateRoute} from './mate.js';
 import {kakaoRoute} from './kakao.js';
+import {saveError, recentErrors} from './errlog.js';
 // 5.20.0 대표님(필라이즈 비교 B4): 사용자가 고른 코치 말투(반말·길게). 기본은 존댓말·짧게라 아무것도 덧붙이지 않는다
 export const toneNote = body => { const t = body?.tone || {}; const a = []; if (t.casual === true) a.push('반말로(친구처럼 ~해, ~야). 그래도 다정하게'); if (t.long === true) a.push('조금 더 자세히(4~7문장)'); return a.length ? `\n\n사용자가 고른 말투: ${a.join(', ')}. 위 안전 규칙은 그대로 지킨다.` : ''; };
 import {REVIEW_SYSTEM, CHAT_SYSTEM, RECIPE_SYSTEM, CONVERSE_SYSTEM, INSIGHT_SYSTEM, fakeAnswer, MACHINE_SYSTEM, INBODY_SYSTEM, SCALE_SYSTEM} from './prompts.js';
@@ -104,6 +105,12 @@ export async function route(request, deps) {
   // 5.0.1 카카오 로그인(브라우저가 직접 오가는 주소라 GET)
   if (request.method === 'GET' && (path === 'kakao/start' || path === 'kakao/callback')) return kakaoRoute(path, request, {env, fetchImpl: deps.fetchImpl, now: deps.now ? deps.now() : Date.now()});
   if (request.method === 'GET' && path === 'health') return reply(200, {ok: true, fake: env.FAKE_AI === '1'});
+  // 6.2.8 오류 자동 수집: 로그인 없이(로그인 전 화면 오류도), 허용된 곳에서 온 작은 요약만
+  if (request.method === 'POST' && path === 'errlog') {
+    if (!origin || !allowed.includes(origin)) return reply(403, {ok: false});
+    try { const text = await request.text(); if (text.length > 2000) return reply(413, {ok: false}); await saveError(env.DB, JSON.parse(text), deps.now ? deps.now() : Date.now()); } catch {}
+    return reply(200, {ok: true});
+  }
   // 5.13.34 서버 알림(웹 푸시). 받은 알림함은 기기 열쇠로만(로그인 없이 서비스워커가 가져감)
   if (request.method === 'GET' && path === 'push/inbox') return reply(200, {items: await pushInbox(new URL(request.url).searchParams.get('h'), env)});
   if (request.method === 'POST' && ['push/subscribe', 'push/unsubscribe', 'push/forget', 'push/rest', 'push/mate', 'push/mute', 'push/meal', 'push/supp', 'push/test'].includes(path)) {
@@ -187,7 +194,7 @@ export async function route(request, deps) {
       if (realAdmin) {
         const g = async key => Number((await env.DB.prepare('SELECT n FROM usage_feature WHERE uid = ?1 AND day = ?2 AND feature = ?3').bind(GLOBAL_UID, key, 'cost').first())?.n || 0) / 10;
         const monthlyCap = guardValue(env, 'GLOBAL_MONTHLY_COST_WON');
-        global = {day, month, dayWon: await g(day), monthWon: await g(month), dailyCap: guardValue(env, 'GLOBAL_DAILY_COST_WON'), monthlyCap, alertWon: safeNum(env.ALERT_MONTHLY_WON, monthlyCap, {allowZero: false})};
+        global = {day, month, dayWon: await g(day), monthWon: await g(month), dailyCap: guardValue(env, 'GLOBAL_DAILY_COST_WON'), monthlyCap, alertWon: safeNum(env.ALERT_MONTHLY_WON, monthlyCap, {allowZero: false}), errors: await recentErrors(env.DB).catch(() => null)};
       }
       return reply(200, {plus: acct.plus, admin: acct.admin, fake: env.FAKE_AI === '1', limits: Object.fromEntries(Object.keys(FEATURES).map(f => [f, limitOf(env, f, acct.plus)])), month: cap > 0 && !acct.admin ? {usedPct: Math.min(100, Math.round(Number(row?.n || 0) / (cap * 10) * 100))} : null, global});
     }

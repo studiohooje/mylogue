@@ -1,6 +1,7 @@
 // 4.27.0 전수검사 AA-07(최소): 사용자가 겪은 오류를 알 방법이 메일뿐이었다.
 // ① 잡히지 않은 오류를 이 기기에만 최근 30건 쌓아 두고(기록 내용은 넣지 않음: 오류 문장 앞부분·파일 위치·화면·버전·시각),
-//    도움말에서 '문의 메일에 오류 기록 붙이기'로 사용자가 직접 보낸다. 자동으로 서버에 보내지 않는다.
+//    도움말에서 '문의 메일에 오류 기록 붙이기'로 사용자가 직접 보낸다.
+//    6.2.8: 같은 요약(기록 내용 없음)을 AI 서버에도 보내 운영자가 문의 전에 안다 — 새 오류만, 한 번 켤 때 10건까지.
 // ② 원격 공지: 배포 폴더의 notice.json 한 개를 읽어 한 줄 안내를 띄운다(서버 없이, 운영자가 파일만 바꿔 배포).
 // 이 파일은 app.js를 import하지 않는다.
 const KEY = 'mylogue.errlog', MAX = 30, SEEN = 'mylogue.notice.seen';
@@ -21,12 +22,14 @@ export function logError(err, {where = '', version = '', page = '', now = new Da
  return item;
 }
 export const clearErrors = () => ls.del(KEY);
-export function installErrorLog({version = '', page = () => ''} = {}) {
+export function installErrorLog({version = '', page = () => '', report = null} = {}) {
  const g = globalThis;
  if (!g.addEventListener || g.__mylogueErrLog) return false;
  g.__mylogueErrLog = true;
- g.addEventListener('error', e => { try { logError(e.error || e.message, {where: 'error', version, page: page()}); } catch {} });
- g.addEventListener('unhandledrejection', e => { try { logError(e.reason, {where: 'promise', version, page: page()}); } catch {} });
+ let sent = 0;
+ const send = item => { if (!report || !item || item.n !== 1 || sent >= 10) return; sent++; try { report({v: item.v, page: item.page, msg: item.msg, stack: item.stack}); } catch {} };
+ g.addEventListener('error', e => { try { send(logError(e.error || e.message, {where: 'error', version, page: page()})); } catch {} });
+ g.addEventListener('unhandledrejection', e => { try { send(logError(e.reason, {where: 'promise', version, page: page()})); } catch {} });
  return true;
 }
 // 문의 메일 본문(사용자가 보내기 전에 메일 앱에서 그대로 볼 수 있다)

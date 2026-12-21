@@ -19,21 +19,41 @@ export const clearMemberCache = () => memberCache.clear();
 export const parseKey = key => { const m = KEY.exec(String(key || '')); return m ? {roomId: m[1], uid: m[2], id: m[3], ext: m[4]} : null; };
 
 // 방 멤버인지: 사용자 토큰으로 방 문서를 읽는다(규칙상 멤버만 읽힌다).
-export async function isMember(roomId, uid, token, {projectId, fetchImpl, now = Date.now()}) {
+// write: 사진 올리기(끊긴 코치방엔 아무도 못 올림). 코치방 결과는 기억하지 않는다(연동을 끊으면 바로 막히게, 6.2.8)
+export async function isMember(roomId, uid, token, {projectId, fetchImpl, now = Date.now(), write = false}) {
   if (!ROOM.test(roomId)) return false;
-  const ck = `${uid}|${roomId}`, hit = memberCache.get(ck);
+  const ck = `${uid}|${roomId}|${write ? 'w' : 'r'}`, hit = memberCache.get(ck);
   if (hit && hit.until > now) return hit.ok;
-  const ok = await checkMember(roomId, uid, token, {projectId, fetchImpl});
-  memberCache.set(ck, {ok, until: now + (ok ? MEMBER_TTL : 60_000)});
+  const {ok, coach} = await checkMember(roomId, uid, token, {projectId, fetchImpl, write});
+  if (!coach) memberCache.set(ck, {ok, until: now + (ok ? MEMBER_TTL : 60_000)});
   if (memberCache.size > 5000) memberCache.clear();
   return ok;
 }
-async function checkMember(roomId, uid, token, {projectId, fetchImpl}) {
+async function checkMember(roomId, uid, token, {projectId, fetchImpl, write}) {
   const r = await fetchImpl(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/rooms/${roomId}`, {headers: {authorization: `Bearer ${token}`}});
-  if (r.status === 403 || r.status === 404) return false;
+  if (r.status === 403 || r.status === 404) return {ok: false};
   if (!r.ok) throw new HttpError(503, '방 확인 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.');
   const doc = await r.json();
-  return (doc?.fields?.memberIds?.arrayValue?.values || []).some(v => v.stringValue === uid);
+  if (!(doc?.fields?.memberIds?.arrayValue?.values || []).some(v => v.stringValue === uid)) return {ok: false};
+  // 6.2.8 출시 전 검사: 코치방은 게시물 규칙과 같게 — 연동이 끊기면 회원 본인만 지난 사진을 본다(코치는 못 봄)
+  if (doc?.fields?.type?.stringValue !== 'coach') return {ok: true};
+  const linkId = doc?.fields?.linkId?.stringValue || '';
+  if (!/^[A-Za-z0-9_]{1,200}$/.test(linkId)) return {ok: false, coach: true};
+  const lr = await fetchImpl(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/links/${linkId}`, {headers: {authorization: `Bearer ${token}`}});
+  if (lr.status === 403 || lr.status === 404) return {ok: false, coach: true};
+  if (!lr.ok) throw new HttpError(503, '방 확인 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.');
+  const link = await lr.json();
+  const active = link?.fields?.status?.stringValue === 'active';
+  return {ok: active || (!write && link?.fields?.memberUid?.stringValue === uid), coach: true};
+}
+
+// 6.2.8 방장이 내보낸 사람의 사진은 방장도 지운다(방 문서의 banned에 그 사람이 있을 때만)
+async function kickedPhoto(k, uid, token, {projectId, fetchImpl}) {
+  if (!ROOM.test(String(k.roomId || ''))) return false;
+  const r = await fetchImpl(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/rooms/${k.roomId}`, {headers: {authorization: `Bearer ${token}`}});
+  if (!r.ok) return false;
+  const f = (await r.json())?.fields || {};
+  return f.ownerUid?.stringValue === uid && (f.banned?.arrayValue?.values || []).some(v => v.stringValue === k.uid);
 }
 
 // 전체 저장량(바이트): uid '*all*', day 'total', feature 'mate-bytes'
@@ -59,7 +79,7 @@ export async function mateRoute(path, request, {env, user, token, fetchImpl, now
     if (!parseKey(key)) throw new HttpError(400, '사진 이름을 확인해 주세요.');
     const len = Number(request.headers.get('content-length') || 0);
     if (len > MATE_MAX_BYTES) throw new HttpError(413, '사진이 너무 커요. 다시 찍어 주세요.');
-    if (!await isMember(roomId, user.uid, token, {projectId, fetchImpl, now})) throw new HttpError(403, '이 방의 메이트만 사진을 올릴 수 있어요.');
+    if (!await isMember(roomId, user.uid, token, {projectId, fetchImpl, now, write: true})) throw new HttpError(403, '이 방의 메이트만 사진을 올릴 수 있어요.');
     if (await storedBytes(env.DB) + Math.max(len, 1) > totalCapBytes(env)) throw new HttpError(507, '사진 저장 공간이 가득 찼어요. 운영자가 정리할 때까지 사진 대신 글로 남겨 주세요.');
     const day = new Date(now + 9 * 3600_000).toISOString().slice(0, 10);
     if (await countUpload(env.DB, user.uid, day) > dailyUploads(env)) throw new HttpError(429, `사진은 하루 ${dailyUploads(env)}장까지 올릴 수 있어요. 내일 다시 해 주세요.`);
@@ -81,7 +101,7 @@ export async function mateRoute(path, request, {env, user, token, fetchImpl, now
     return new Response(obj.body, {status: 200, headers: {...reply.cors, 'content-type': obj.httpMetadata?.contentType || 'image/webp', 'cache-control': 'private, max-age=31536000, immutable'}});
   }
   if (path === 'mate/delete') {
-    if (k.uid !== user.uid) throw new HttpError(403, '내가 올린 사진만 지울 수 있어요.');
+    if (k.uid !== user.uid && !await kickedPhoto(k, user.uid, token, {projectId, fetchImpl})) throw new HttpError(403, '내가 올린 사진만 지울 수 있어요.');
     const head = bucket.head ? await bucket.head(body.key) : null;
     await bucket.delete(body.key);
     if (head?.size) await addBytes(env.DB, -head.size);

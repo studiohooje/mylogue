@@ -135,7 +135,7 @@ export function applyQuickWorkout(db, st){
  const exById = new Map(w.exercises.map(e => [e.id, e]));
  const exercises = st.ex.filter(e => !e.removed).map(e => { const orig = exById.get(e.id) || {}; if(e.kind==='cardio') return {...orig, durationMin:e.durationMin, distanceKm:e.distanceKm};
   const setById = new Map((orig.sets||[]).map(s => [s.id, s]));
-  const sets = e.sets.filter(s => !s.removed).map(s => { const o = setById.get(s.id) || {}; if((s.weight===null || s.reps===null) && !o.easy) throw Error(`${e.name}: 무게와 횟수를 모두 넣어 주세요.`); return {...o, id:o.id||s.id, weight:s.weight, originalWeight:s.weight, unit:s.unit, originalUnit:s.unit, reps:s.reps, completed:s.completed}; });
+  const easyEx = (orig.sets||[]).some(x => x.easy); const sets = e.sets.filter(s => !s.removed).map(s => { const o = setById.get(s.id) || (easyEx && (s.weight===null || s.reps===null) ? {easy:true} : {}); if((s.weight===null || s.reps===null) && !o.easy) throw Error(`${e.name}: 무게와 횟수를 모두 넣어 주세요.`); return {...o, id:o.id||s.id, weight:s.weight, originalWeight:s.weight, unit:s.unit, originalUnit:s.unit, reps:s.reps, completed:s.completed}; });
   if(!sets.length) throw Error(`${e.name}: 세트가 하나도 없으면 ‘종목 빼기’를 눌러 주세요.`);
   return {...orig, sets}; });
  if(!exercises.length) throw Error('남은 종목이 없어요. 운동을 지우려면 ‘이 운동 지우기’를 눌러 주세요.');

@@ -17,6 +17,7 @@ import {loadFoodDB, foodDBReady, foodDBFull, searchFoodDB} from './food-db.js';
 import {kvGet, kvSet} from './kv-store.js';
 import {scopedKey} from './storage-scope.js';
 import {aiModeDefault, setAiModeDefault} from './ai-mode.js';
+import {sendReport} from './mate-cloud.js';
 
 const KEY = () => scopedKey('mylogue.aichat');
 const st = () => ($s.aiChat ||= newChat());
@@ -165,6 +166,12 @@ export function chatClick(t) {
   if (onPage() && !$s.dialIntro() && s.topic === ds.dialTopic) { globalThis.scrollTo?.(0, 0); return true; } // 보고 있는 탭을 다시 누르면 맨 위로
   $s.dialTry = true; s.topic = ds.dialTopic; s.all = false; s.camMenu = false; s.search = null; $f.render(); scrollEnd(); return true; }
  if (ds.chatMachine != null) { askMachine(); return true; }
+ /* 6.2.8 AI 답 신고(스토어 정책): ⋯ → 이 답 신고 → 이유 하나 누르면 질문·답이 운영자에게 */
+ if (ds.chatMore != null) { const i = Number(ds.chatMore); s.moreAt = s.moreAt === i ? null : i; $f.render(); return true; }
+ if (ds.chatReport != null) { s.report = {mi: Number(ds.chatReport)}; s.moreAt = null; $f.render(); return true; }
+ if (ds.chatRepclose != null) { if (t.closest('.mate-sheet') && !t.classList.contains('mate-ib')) return true; s.report = null; $f.render(); return true; }
+ if (ds.chatRep) { const x = s.report; if (!x || x.busy) return true; const a = s.msgs[x.mi], q = s.msgs.slice(0, x.mi).reverse().find(m => m.role === 'user'); x.busy = true; $f.render();
+  sendReport({kind: 'ai', reason: ds.chatRep, text: `질문: ${q?.text || '(사진)'}\n답: ${a?.text || ''}`}).then(() => { s.report = null; $f.toast('신고했어요. 운영자가 확인할게요.'); $f.render(); }).catch(e => { x.busy = false; $f.toast(e.message || '신고를 보내지 못했어요.'); $f.render(); }); return true; }
  if (ds.chatStart != null) { startFromChat(s.msgs[Number(ds.chatStart)]?.start); return true; }
  if (ds.chatAll != null) { s.all = true; $f.render(); return true; }
  if (ds.chatSuggest != null) {

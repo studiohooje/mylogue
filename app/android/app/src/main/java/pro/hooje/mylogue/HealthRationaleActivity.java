@@ -10,7 +10,7 @@ public class HealthRationaleActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://studiohooje.github.io/mylogue/privacy.html#health"))); } catch (Exception ignored) {}
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://mylogue.fit/privacy.html#health"))); } catch (Exception ignored) {}
         finish();
     }
 }

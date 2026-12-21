@@ -33,7 +33,7 @@ test('새벽 운동도 전날 운동으로 저장되고 시각은 실제 새벽'
 
 test('예전 새벽 기록 옮기기: 달력 날짜로 저장된 00:44 피자는 전날로, 낮 기록·이미 옮긴 기록은 그대로, 두 번 돌려도 같음', () => {
   setResetHour(4);
-  const at = h => new Date(`2026-12-12T${h}:00`).toISOString();
+  const at = h => new Date(`2026-12-12T${h}:00+09:00`).toISOString(); // 6.2.8: 옮기기는 한국 시각 기준이라 시험도 한국 시각으로
   const db = {meals: [{id: 'a', date: '2026-12-12', loggedAt: at('00:44')}, {id: 'b', date: '2026-12-12', loggedAt: at('12:30')}, {id: 'c', date: '2026-12-11', loggedAt: at('01:10')}],
     workouts: [{id: 'w', date: '2026-12-12', loggedAt: at('02:00')}]};
   const r = moveEarlyRecords(db);
@@ -42,4 +42,21 @@ test('예전 새벽 기록 옮기기: 달력 날짜로 저장된 00:44 피자는
   assert.equal(r.db.workouts[0].date, '2026-12-11');
   assert.equal(r.db.meals[0].loggedAt, at('00:44'), '시각은 그대로');
   const again = moveEarlyRecords(r.db); assert.equal(again.n, 0); assert.equal(again.db, r.db);
+});
+
+test('6.2.8 해외에서 열어도 5.18.23 뒤 기록은 날짜가 밀리지 않음(옮기기는 그 전 기록만)', () => {
+  setResetHour(4);
+  // 한국 저녁 8시(UTC 11시) 기록 — LA에서는 같은 날 새벽 3시로 읽히지만 옮기면 안 된다
+  const db = {meals: [{id: 'k', date: '2026-12-20', loggedAt: '2026-12-20T11:00:00.000Z'}], workouts: []};
+  const r = moveEarlyRecords(db);
+  assert.equal(r.n, 0); assert.equal(r.db, db);
+});
+
+test('6.2.8 기준일 전 기록도 해외에서 열면 한국 시각으로 판정(저녁은 안 옮기고 새벽만 옮김)', () => {
+  setResetHour(4);
+  // 12월 1일 한국 20시(UTC 11시), 12월 2일 한국 01시(UTC 12-01 16시)
+  const db = {meals: [{id: 'e', date: '2026-12-01', loggedAt: '2026-12-01T11:00:00.000Z'}, {id: 'n', date: '2026-12-02', loggedAt: '2026-12-01T16:00:00.000Z'}], workouts: []};
+  const r = moveEarlyRecords(db);
+  assert.equal(r.n, 1);
+  assert.deepEqual(r.db.meals.map(m => m.date), ['2026-12-01', '2026-12-01']);
 });

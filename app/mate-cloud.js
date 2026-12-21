@@ -39,7 +39,7 @@ export async function loadDupTags(uids = []){
 export const dupUids = names => { const by = {}; for(const [u, n] of Object.entries(names || {})) (by[n] ||= []).push(u); return Object.values(by).filter(a => a.length > 1).flat(); };
 export const nameWithTag = (names, uid) => { const n = (names || {})[uid] || ''; return dupUids(names).includes(uid) && cachedTagOf(uid) ? `${n} · @${cachedTagOf(uid)}` : n; };
 const ms = t => t?.toMillis ? t.toMillis() : (typeof t === 'number' ? t : Date.parse(t || '') || 0);
-const roomOf = snap => { const d = snap.data() || {}; return {id: snap.id, name: d.name, type: d.type, ownerUid: d.ownerUid, memberIds: d.memberIds || [], memberNames: d.memberNames || {}, scope: {body: false, meal: false, work: false, ...(d.scope || {})}, appliedProposal: d.appliedProposal || '', lastPostAt: ms(d.lastPostAt) || 0, lastPost: d.lastPost || null, linkId: d.linkId || '', updatedAt: ms(d.updatedAt)}; };
+const roomOf = snap => { const d = snap.data() || {}; return {id: snap.id, name: d.name, type: d.type, ownerUid: d.ownerUid, memberIds: d.memberIds || [], memberNames: d.memberNames || {}, banned: Array.isArray(d.banned) ? d.banned : [], scope: {body: false, meal: false, work: false, ...(d.scope || {})}, appliedProposal: d.appliedProposal || '', lastPostAt: ms(d.lastPostAt) || 0, lastPost: d.lastPost || null, linkId: d.linkId || '', updatedAt: ms(d.updatedAt)}; };
 
 /* 5.21.4 마지막 글 한 줄: 사진은 '사진', 글은 앞 40자 */
 export const lastPostLine = (uid, name, kind, text) => ({uid, name: String(name || '').slice(0, 40), text: kind === 'photo' ? '사진' : String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40)});
@@ -89,7 +89,7 @@ export async function joinRoom(inv){
 export async function leaveRoom(room){
   const c = await firestoreContext(), fs = c.fs, uid = c.user.uid;
   if(room.ownerUid === uid && room.memberIds.length > 1) throw Error('방장은 먼저 다른 메이트에게 방장을 넘겨야 나갈 수 있어요.');
-  for(const k of MATE_KINDS){ try{ await fs.deleteDoc(fs.doc(c.db, 'rooms', room.id, 'shares', `${uid}_${k}`)); }catch{} }
+  for(const k of MATE_KINDS) await fs.deleteDoc(fs.doc(c.db, 'rooms', room.id, 'shares', `${uid}_${k}`)); // 6.2.8: 요약을 못 지우면 방을 나가지 않는다(없는 문서 지우기는 오류가 아님)
   if(room.memberIds.length <= 1){ await fs.deleteDoc(fs.doc(c.db, 'rooms', room.id)); return; }
   const names = {...room.memberNames}; delete names[uid];
   await fs.updateDoc(fs.doc(c.db, 'rooms', room.id), {memberIds: room.memberIds.filter(x => x !== uid), memberNames: names, updatedAt: fs.serverTimestamp()});
@@ -181,16 +181,23 @@ export async function watchPosts(roomId, sinceMs, onPosts){
 /* 5.13.8 자동 삭제를 없앤 대신: 계정을 지우면 내가 메이트 방에 올린 사진·글도 모두 지운다(사진 파일까지) */
 // 5.13.59 F-01: 계정 삭제 — 모든 방(내 방 포함)의 내 글·사진을 지우고, 요약을 지우고 방에서 나간다(방장이면 다른 사람에게 넘기고, 혼자면 방을 지움)
 export async function leaveAllMate(){
-  const c = await firestoreContext(), uid = c.user.uid; let n = 0;
+  // 6.2.8 출시 전 검사: 500개씩 끝까지 지우고, 하나라도 못 지우면 실패로 알린다(계정 삭제가 멈추고 다시 누르면 이어서)
+  const c = await firestoreContext(), uid = c.user.uid; let n = 0, failed = 0;
   for(const room of await listRooms()){
     try{
-      const snap = meterSnap(await c.fs.getDocs(c.fs.query(c.fs.collection(c.db, 'rooms', room.id, 'posts'), c.fs.where('uid', '==', uid), c.fs.limit(500))),'mate');
-      for(const d of snap.docs){ try{ await deletePost(room.id, {id: d.id, ...d.data()}); n++; }catch{} }
+      for(;;){
+        const snap = meterSnap(await c.fs.getDocs(c.fs.query(c.fs.collection(c.db, 'rooms', room.id, 'posts'), c.fs.where('uid', '==', uid), c.fs.limit(500))),'mate');
+        if(!snap.docs.length) break;
+        let gone = 0;
+        for(const d of snap.docs){ try{ await deletePost(room.id, {id: d.id, ...d.data()}, {strict: true}); n++; gone++; }catch(e){ failed++; console.warn('글 삭제 실패', d.id, e?.code || e); } }
+        if(gone < snap.docs.length) throw Error('글 삭제 실패'); // 못 지운 글이 있으면 방을 나가지 않는다(다시 눌렀을 때 그 방을 다시 찾도록)
+      }
       let r = room; const others = (room.memberIds || []).filter(x => x !== uid);
       if(room.ownerUid === uid && others.length){ await handOver(room, others[0]); r = {...room, ownerUid: others[0]}; }
       await leaveRoom(r);
-    }catch(e){ console.warn('방 정리 실패', room.id, e?.code || e); }
+    }catch(e){ failed++; console.warn('방 정리 실패', room.id, e?.code || e); }
   }
+  if(failed) throw Error(`메이트 방 정리 중 ${failed}건을 지우지 못했어요. 잠시 뒤 다시 눌러 주세요.`);
   return n;
 }
 export async function deleteMyMatePosts(){
@@ -202,10 +209,12 @@ export async function deleteMyMatePosts(){
   }
   return n;
 }
-export async function deletePost(roomId, post){
+export async function deletePost(roomId, post, {strict = false} = {}){
   const c = await firestoreContext();
+  // strict(계정 삭제): 사진 파일부터 지운다. 실패하면 글도 남겨 두어 다시 눌렀을 때 사진까지 지울 수 있게
+  if(strict && post.photoKey){ await workerCall('mate/delete', {key: post.photoKey}); forgetPhoto(post.photoKey); }
   await c.fs.deleteDoc(c.fs.doc(c.db, 'rooms', roomId, 'posts', post.id)); forgetPost(roomId, post.id);
-  if(post.photoKey){ try{ await workerCall('mate/delete', {key: post.photoKey}); }catch{} forgetPhoto(post.photoKey); }
+  if(!strict && post.photoKey){ try{ await workerCall('mate/delete', {key: post.photoKey}); }catch{} forgetPhoto(post.photoKey); }
 }
 
 // 사진: AI 서버(R2). 보기는 로그인 토큰이 필요해서 받아서 blob 주소로 만든다.
@@ -301,4 +310,39 @@ export async function vote(room, p, agree){
     await b.commit(); return 'done';
   }
   await fs.updateDoc(pref, {yes}); return 'open';
+}
+
+// 6.2.8 신고·내보내기(스토어 정책)
+// 신고: 글 하나 또는 AI 답 하나를 운영자에게(이유 코드 + 내용 앞부분). 운영자만 읽는다(규칙).
+export async function sendReport({kind, reason, roomId = '', postId = '', targetUid = '', text = '', photoKey = ''}){
+  const c = await firestoreContext();
+  await c.fs.setDoc(c.fs.doc(c.fs.collection(c.db, 'reports')), {kind, reason, reporterUid: c.user.uid, roomId: String(roomId).slice(0, 40), postId: String(postId).slice(0, 80), targetUid: String(targetUid).slice(0, 128), text: String(text || '').slice(0, 2000), photoKey: String(photoKey || '').slice(0, 200), createdAt: c.fs.serverTimestamp()});
+}
+export async function listReports(){
+  const c = await firestoreContext();
+  const snap = meterSnap(await c.fs.getDocsFromServer(c.fs.query(c.fs.collection(c.db, 'reports'), c.fs.orderBy('createdAt', 'desc'), c.fs.limit(50))), 'other');
+  return snap.docs.map(d => ({id: d.id, ...d.data()}));
+}
+export async function closeReport(id){ const c = await firestoreContext(); await c.fs.deleteDoc(c.fs.doc(c.db, 'reports', id)); }
+// 내보내기: 방에서 빼고 다시 못 들어오게(banned) → 그 사람 글·사진·요약을 지운다. 지우다 실패한 수를 돌려준다.
+export async function kickMember(room, uid){
+  const c = await firestoreContext(), fs = c.fs;
+  if(room.ownerUid !== c.user.uid || uid === c.user.uid) throw Error('방장만 다른 메이트를 내보낼 수 있어요.');
+  const names = {...room.memberNames}; delete names[uid];
+  await fs.updateDoc(fs.doc(c.db, 'rooms', room.id), {memberIds: room.memberIds.filter(x => x !== uid), memberNames: names, banned: [...new Set([...(room.banned || []), uid])], updatedAt: fs.serverTimestamp()});
+  return cleanKicked(room.id, uid);
+}
+// 내보낸 사람의 글·사진·요약 지우기(실패해도 방장이 방을 다시 열 때 이어서). 지우지 못한 수를 돌려준다.
+export async function cleanKicked(roomId, uid){
+  const c = await firestoreContext(), fs = c.fs, room = {id: roomId};
+  const failed = new Set();
+  for(let page = 0; page < 20; page++){
+    const snap = meterSnap(await fs.getDocsFromServer(fs.query(fs.collection(c.db, 'rooms', room.id, 'posts'), fs.where('uid', '==', uid), fs.limit(200))), 'mate');
+    if(!snap.docs.length) break;
+    let gone = 0;
+    for(const d of snap.docs){ try{ await deletePost(room.id, {id: d.id, ...d.data()}, {strict: true}); gone++; failed.delete(d.id); }catch{ failed.add(d.id); } }
+    if(!gone) break;
+  }
+  for(const k of MATE_KINDS){ try{ await fs.deleteDoc(fs.doc(c.db, 'rooms', room.id, 'shares', `${uid}_${k}`)); }catch{ failed.add(k); } }
+  return failed.size;
 }

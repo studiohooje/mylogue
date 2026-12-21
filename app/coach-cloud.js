@@ -51,14 +51,20 @@ export async function updateLink(id, patch){
 
 // 코치: 수업을 회원 검토함으로 보낸다. 같은 수업·같은 회원이면 한 번만(내용 지문 = 문서 ID).
 // 5.13.59 F-01: 계정 삭제 — 내가 회원인 연동은 끊고 공유 요약·이름을 비운다(이미 끊긴 것도), 내가 코치인 연동은 끊는다
-export async function forgetMyLinks(){
- const ctx = await firestoreContext(), fs = ctx.fs; let n = 0;
+// strict(계정 삭제, 6.2.8): 회원 쪽 연동 문서와 내가 보낸 수업 회신까지 지우고, 하나라도 실패하면 알린다
+export async function forgetMyLinks({strict = false} = {}){
+ const ctx = await firestoreContext(), fs = ctx.fs; let n = 0, failed = 0;
  for(const l of await listLinks()){
   try{
    const ref = fs.doc(ctx.db, 'links', l.id);
-   if(l.memberMine){ if(l.status === 'active') await updateLink(l.id, {status:'ended', shared:{}, memberName:''}); else await fs.updateDoc(ref, {shared:{}, memberName:'', updatedAt:fs.serverTimestamp()}); n++; }
+   if(l.memberMine){ if(l.status === 'active') await updateLink(l.id, {status:'ended', shared:{}, memberName:''}); else await fs.updateDoc(ref, {shared:{}, memberName:'', updatedAt:fs.serverTimestamp()}); if(strict) await fs.deleteDoc(ref); n++; }
    else if(l.trainerMine && l.status === 'active'){ await updateLink(l.id, {status:'ended'}); n++; }
-  }catch(e){ console.warn('연동 정리 실패', l.id, e?.code || e); }
+  }catch(e){ failed++; console.warn('연동 정리 실패', l.id, e?.code || e); }
+ }
+ if(strict){
+  try{ const s = await fs.getDocs(fs.query(fs.collection(ctx.db, 'sessionAcks'), fs.where('memberUid', '==', ctx.user.uid))); for(const d of s.docs) await fs.deleteDoc(d.ref); }
+  catch(e){ failed++; console.warn('수업 회신 정리 실패', e?.code || e); }
+  if(failed) throw Error(`코치 연동 정리 중 ${failed}건을 지우지 못했어요. 잠시 뒤 다시 눌러 주세요.`);
  }
  return n;
 }

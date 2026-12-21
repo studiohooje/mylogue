@@ -18,12 +18,13 @@ export async function vapidHeader(endpoint, jwkText, now = Date.now()) {
   const sig = await crypto.subtle.sign({name: 'ECDSA', hash: 'SHA-256'}, key, enc(`${head}.${body}`));
   return `vapid t=${head}.${body}.${b64u(sig)}, k=${vapidPublic(jwk)}`;
 }
+const PUSH_PAGE = 20;
 const OK_PUSH = /^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|push\.apple\.com|mozilla\.com|mozaws\.net|notify\.windows\.com)\//i;
 
 // 받은 알림함에 넣고 그 기기로 빈 푸시를 보낸다. 기기가 사라졌으면(404·410) 구독을 지운다.
-export async function deliver(env, hash, msg, {fetchImpl = fetch, now = Date.now()} = {}) {
+export async function deliver(env, hash, msg, {fetchImpl = fetch, now = Date.now(), endpoint = ''} = {}) {
   const db = env.DB; if (!db || !env.VAPID_JWK) return false;
-  const sub = await db.prepare('SELECT endpoint FROM push_subs WHERE hash = ?1').bind(hash).first();
+  const sub = endpoint ? {endpoint} : await db.prepare('SELECT endpoint FROM push_subs WHERE hash = ?1').bind(hash).first();
   if (!sub?.endpoint) return false;
   await db.prepare('INSERT OR REPLACE INTO push_inbox (hash, id, at, title, body, tag, url) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(hash, msg.id || String(now), now, String(msg.title || '마이로그').slice(0, 80), String(msg.body || '').slice(0, 240), String(msg.tag || 'mylogue-misc').slice(0, 60), String(msg.url || './').slice(0, 120)).run();
   const r = await fetchImpl(sub.endpoint, {method: 'POST', headers: {authorization: await vapidHeader(sub.endpoint, env.VAPID_JWK, now), ttl: String(msg.ttl || 600), urgency: 'high', 'content-length': '0'}});
@@ -146,10 +147,12 @@ export async function pushRoute(path, request, {env, user, token, fetchImpl = fe
     const who = room.names[user.uid] || '메이트', others = room.members.filter(u => u !== user.uid);
     if (!others.length) return {sent: 0};
     const ph = others.map((_, i) => `?${i + 2}`).join(',');
-    const subs = (await db.prepare(`SELECT hash FROM push_subs WHERE uid IN (${ph}) AND uid NOT IN (SELECT uid FROM push_mutes WHERE room = ?1)`).bind(roomId, ...others).all())?.results || [];
+    /* 6.2.8 50인 방: Workers 무료는 요청 하나에 바깥 호출·D1 쿼리 50번까지 → 20대씩 나눠 보내고 앱이 이어서 부른다(from) */
+    const all = (await db.prepare(`SELECT hash, endpoint FROM push_subs WHERE uid IN (${ph}) AND uid NOT IN (SELECT uid FROM push_mutes WHERE room = ?1) ORDER BY hash`).bind(roomId, ...others).all())?.results || [];
+    const from = Math.max(0, Math.min(Number(body.from) || 0, 200)), subs = all.slice(from, from + PUSH_PAGE);
     let sent = 0;
-    for (const s of subs) if (await deliver(env, s.hash, {id: `mate-${roomId}-${now}`, title: room.name, body: body.kind === 'live' ? `${who}님이 운동을 시작했어요${String(body.gym || '').trim() ? ` · ${String(body.gym).trim().slice(0, 30)}` : ''}` : body.kind === 'text' ? `${who}: ${String(body.text || '').slice(0, 80)}` : `${who}님이 사진을 올렸어요`, tag: `mylogue-mate-${roomId}`, url: `./#mate`}, {fetchImpl, now})) sent++;
-    return {sent};
+    for (const s of subs) if (await deliver(env, s.hash, {id: `mate-${roomId}-${now}`, title: room.name, body: body.kind === 'live' ? `${who}님이 운동을 시작했어요${String(body.gym || '').trim() ? ` · ${String(body.gym).trim().slice(0, 30)}` : ''}` : body.kind === 'text' ? `${who}: ${String(body.text || '').slice(0, 80)}` : `${who}님이 사진을 올렸어요`, tag: `mylogue-mate-${roomId}`, url: `./#mate`}, {fetchImpl, now, endpoint: s.endpoint})) sent++;
+    return {sent, next: from + PUSH_PAGE < all.length ? from + PUSH_PAGE : 0};
   }
   throw new HttpError(404, '없는 주소예요.');
 }

@@ -3,7 +3,7 @@ import {scopedKey,setStorageAccount,storageAccount} from './storage-scope.js';
 import {meter,meterSnap,meterDoc,meterDue,meterSent,meterTotal,deviceId,deviceLabel} from './read-meter.js';
 import {cloudRecords,planSync,recordsToDB,validRecordKey,isFreshDevice,quarantineKeys} from './cloud-model.js';
 import {STORAGE_KEY,RESTORE_PENDING_KEY,getLoadedRaw} from './store.js';
-import {kvSet,kvDel} from './kv-store.js';
+import {kvSet,kvDel,kvGet} from './kv-store.js';
 import {isNative,signInNativeGoogle,signOutNativeGoogle} from './native-auth.js';
 let auth, authSDK, firestore, fsSDK;
 // 5.0.6 Firestore SDK(약 175KB)는 첫 화면 뒤에 받는다. 서버를 쓰는 함수는 준비될 때까지 기다린다(실패해도 풀려서 예전처럼 오류).
@@ -13,6 +13,7 @@ export const cloudState = {configured:!!firebaseConfig,user:null,error:'',native
 const profileRef=uid=>fsSDK.doc(firestore,'users',uid);
 // 4.27.0 전수검사 E-01: 약한 신호(지하 헬스장)에서 서버 확인이 끝없이 기다려 첫 화면이 비지 않게 시간 제한.
 export const BOOT_WAIT_MS=4000;
+export const RECORD_CV=2; // 기록 형식 판. firestore.rules validRecord의 최소값과 함께 올린다
 export function withTimeout(promise,ms=BOOT_WAIT_MS){let t;return Promise.race([promise,new Promise((_,reject)=>{t=setTimeout(()=>reject(Object.assign(Error('시간 초과'),{code:'timeout'})),ms)})]).finally(()=>clearTimeout(t))}
 // 이 기기에서 로그인한 적이 있는지(계정별 저장 키가 있는지). 없으면 계정 확인이 안 돼도 손님으로 연다.
 export function hadAccountOnDevice(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||'';/* 4.27.0 재검사 N-6: 둘러보기 예시 칸은 로그인이 아니다 */if(/^mylogue\.v1\.user\./.test(k)&&!k.endsWith('.user.demo-tour'))return true}}catch{}return false}
@@ -91,9 +92,14 @@ export async function listApplicants(){await fsReady();
 export async function reviewApplicant(uid,status){await fsReady();
   if(!isAdminUser(auth?.currentUser))throw Error('관리자만 가입을 승인할 수 있어요.');
   if(!uid||!['pending','approved','rejected'].includes(status))throw Error('신청 상태를 확인해 주세요.');
-  await fsSDK.updateDoc(profileRef(uid),{status,reviewerUid:auth.currentUser.uid,reviewedAt:fsSDK.serverTimestamp(),updatedAt:fsSDK.serverTimestamp()});
+  const b=fsSDK.writeBatch(firestore);b.update(profileRef(uid),{status,reviewerUid:auth.currentUser.uid,reviewedAt:fsSDK.serverTimestamp(),updatedAt:fsSDK.serverTimestamp()});banOps(b,uid,status);await b.commit();
   return markReviewed([uid],status);
 }
+/* 6.2.8 출시 전 검사: 반려는 계정 문서 밖(bans, 관리자만 씀)에도 남긴다 — 계정 문서를 지우고 다시 가입해도, 탈퇴 뒤 같은 메일로 새로 가입해도 막히게.
+   uid와 메일 두 개로 남기고, 다시 승인하면 둘 다 지운다. 묶음 하나에 문서 3개를 쓰므로 일괄 처리는 130건씩 */
+function banOps(b,uid,status){const email=String(cloudState.applicants.find(a=>a.uid===uid)?.email||'').trim().toLowerCase();
+  const refs=[fsSDK.doc(firestore,'bans',uid),...(email?[fsSDK.doc(firestore,'bans',email)]:[])];
+  for(const r of refs){if(status==='rejected')b.set(r,{uid,by:auth.currentUser.uid,at:fsSDK.serverTimestamp()});else b.delete(r)}}
 // 4.27.0 전수검사 AA-08: 승인할 때마다 users 전체를 다시 읽지 않고 화면 목록만 고친다(새로고침 버튼은 그대로 전체 읽기).
 export function markReviewed(uids,status,list=cloudState.applicants){
   const set=new Set(uids);
@@ -105,7 +111,7 @@ export async function reviewApplicants(uids,status){await fsReady();
   if(!isAdminUser(auth?.currentUser))throw Error('관리자만 가입을 승인할 수 있어요.');
   const list=[...new Set((uids||[]).filter(u=>typeof u==='string'&&/^[A-Za-z0-9]+$/.test(u)))];
   if(!list.length||!['approved','rejected'].includes(status))throw Error('처리할 신청을 확인해 주세요.');
-  for(let i=0;i<list.length;i+=400){const b=fsSDK.writeBatch(firestore);for(const uid of list.slice(i,i+400))b.update(profileRef(uid),{status,reviewerUid:auth.currentUser.uid,reviewedAt:fsSDK.serverTimestamp(),updatedAt:fsSDK.serverTimestamp()});await b.commit();markReviewed(list.slice(i,i+400),status)}
+  for(let i=0;i<list.length;i+=130){const b=fsSDK.writeBatch(firestore);for(const uid of list.slice(i,i+130)){b.update(profileRef(uid),{status,reviewerUid:auth.currentUser.uid,reviewedAt:fsSDK.serverTimestamp(),updatedAt:fsSDK.serverTimestamp()});banOps(b,uid,status)}await b.commit();markReviewed(list.slice(i,i+130),status)}
   return cloudState.applicants;
 }
 // 4.17.0 플러스 전환(관리자 전용): 계정 문서의 plan을 바꾼다. 결제가 붙으면 같은 칸을 결제 기록이 채운다.
@@ -261,21 +267,28 @@ export async function deleteAccount({onStep=()=>{},password=''}={}){await fsRead
   if(isAdminUser(user))throw Error('관리자 계정은 앱에서 삭제할 수 없어요.');
   onStep('본인 확인');
   try{
-    if(cloudState.native){const {idToken}=await signInNativeGoogle();await authSDK.reauthenticateWithCredential(user,authSDK.GoogleAuthProvider.credential(idToken))}
-    else if(user.providerData?.some(p=>p.providerId==='password')){if(!password)throw Error('본인 확인을 위해 비밀번호를 적어 주세요.');try{await authSDK.reauthenticateWithCredential(user,authSDK.EmailAuthProvider.credential(user.email,password))}catch(e){if(/wrong-password|invalid-credential/.test(String(e?.code||'')))throw Error('비밀번호가 맞지 않아요.');throw e}}
+    /* 6.2.8 출시 전 검사: 앱에서도 가입 방식부터 본다(예전엔 앱이면 무조건 구글 확인 → 카카오·이메일 가입자는 앱에서 못 지움) */
+    if(user.providerData?.some(p=>p.providerId==='password')){if(!password)throw Error('본인 확인을 위해 비밀번호를 적어 주세요.');try{await authSDK.reauthenticateWithCredential(user,authSDK.EmailAuthProvider.credential(user.email,password))}catch(e){if(/wrong-password|invalid-credential/.test(String(e?.code||'')))throw Error('비밀번호가 맞지 않아요.');throw e}}
     else if(!user.providerData?.some(p=>p.providerId==='google.com')){/* 카카오(맞춤 토큰): 팝업 재확인이 없어 최근 로그인만 받는다 */const last=Date.parse(user.metadata?.lastSignInTime||'');if(!(Date.now()-last<5*60e3))throw Error('본인 확인을 위해 로그아웃 후 다시 로그인하고 5분 안에 지워 주세요.')}
+    else if(cloudState.native){const {idToken}=await signInNativeGoogle();await authSDK.reauthenticateWithCredential(user,authSDK.GoogleAuthProvider.credential(idToken))}
     else{const p=new authSDK.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account',login_hint:user.email||''});await authSDK.reauthenticateWithPopup(user,p)}
   }catch(e){if(String(e?.code||'').includes('user-mismatch'))throw Error('지금 로그인한 계정과 다른 Google 계정을 골랐어요. 같은 계정으로 다시 해 주세요.');if(String(e?.code||'').includes('popup-closed')||String(e?.code||'').includes('cancelled'))throw Error('본인 확인을 취소해서 삭제하지 않았어요.');throw e}
   const uid=user.uid;
+  /* 5.13.8 메이트 방에 올린 사진·글 / 5.13.59 F-01 방 요약·멤버 자리·내 방까지, 코치 연동 공유, 알림 구독 */onStep('메이트 방 정리');{const m=await import('./mate-cloud.js');await m.leaveAllMate()}
+  /* 6.2.8 출시 전 검사: 정리가 실패하면 계정을 지우지 않고 멈춘다(예전엔 경고만 남기고 끝내서 다시 지울 길이 없었음) */
+  onStep('코치 연동 정리');{const k=await import('./coach-cloud.js');await k.forgetMyLinks({strict:true})}
+  onStep('마이태그 정리');{const p=meterDoc(await fsSDK.getDocFromServer(fsSDK.doc(firestore,'profiles',uid)),'tag');const b=fsSDK.writeBatch(firestore);if(p.exists()){b.delete(p.ref);const t=p.data()?.tag;if(t)b.delete(fsSDK.doc(firestore,'tags',t))}
+    for(const field of ['toUid','fromUid']){const s=meterSnap(await fsSDK.getDocsFromServer(fsSDK.query(fsSDK.collection(firestore,'mateDirect'),fsSDK.where(field,'==',uid))),'tag');s.docs.forEach(d=>b.delete(d.ref))}
+    await b.commit()}
+  /* 6.2.8 덱스 교차 검사: 정리가 막혀 멈출 때 개인 기록부터 사라지지 않게 — 기록 삭제는 정리 뒤에 */
   onStep('등록 요청 삭제');
   {const snap=meterSnap(await fsSDK.getDocsFromServer(fsSDK.query(fsSDK.collection(firestore,'catalogRequests'),fsSDK.where('requesterUid','==',uid))),'other');for(let i=0;i<snap.docs.length;i+=400){const b=fsSDK.writeBatch(firestore);snap.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}}
   for(const sub of ['records','aiDrafts','accessLog','meta','readMeter']){
     onStep(sub==='records'?'서버 기록 삭제':'검토함 초안 삭제');
     let snap;try{snap=meterSnap(await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users',uid,sub)),'other')}catch(e){if(String(e?.code||'').includes('permission'))throw Error('서버가 아직 앱 안 삭제를 받을 준비가 안 됐어요. studiohooje@gmail.com으로 삭제를 요청해 주시면 바로 지워 드릴게요.');throw e}
-    for(let i=0;i<snap.docs.length;i+=400){const b=fsSDK.writeBatch(firestore);snap.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
+    const today=Math.floor(Date.now()/86400000),docs=snap.docs.filter(d=>!(sub==='meta'&&d.id==='requestQuota'&&d.data()?.day===today))/* 6.2.8: 오늘 요청 횟수(숫자만)는 규칙상 지울 수 없어 남긴다 */;
+    for(let i=0;i<docs.length;i+=400){const b=fsSDK.writeBatch(firestore);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
   }
-  /* 5.13.8 메이트 방에 올린 사진·글 / 5.13.59 F-01 방 요약·멤버 자리·내 방까지, 코치 연동 공유, 알림 구독 */onStep('메이트 방 정리');try{const m=await import('./mate-cloud.js');await m.leaveAllMate()}catch(e){console.warn('메이트 정리 실패',e?.code||e)}
-  onStep('코치 연동 정리');try{const k=await import('./coach-cloud.js');await k.forgetMyLinks()}catch(e){console.warn('코치 연동 정리 실패',e?.code||e)}
   onStep('알림 구독 삭제');try{const p=await import('./push.js');await p.forgetPush({all:true})}catch(e){console.warn('알림 구독 삭제 실패',e?.message||e)}
   onStep('계정 정보 삭제');
   await fsSDK.deleteDoc(profileRef(uid));
@@ -294,12 +307,22 @@ export function clearAccountLocal(uid,store=globalThis.localStorage,idb=globalTh
   /* 5.13.21 계정을 지우거나 이 기기에서 계정 기록을 지울 때 메이트 기억(요약·글·사진)도 */try{const keys=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(k&&k.startsWith('mylogue.mate.')&&k.includes(uid))keys.push(k)}for(const k of keys)store.removeItem(k)}catch{}try{globalThis.caches?.delete?.('mate-photos-v1')}catch{}
   // 4.27.0 재검사 N-3: 동기화 직전 사본(IndexedDB)도 함께 지운다
   try{Promise.resolve(kvDel(`mylogue.cloud.before-sync${tail}`)).catch(()=>{})}catch{}
+  /* 6.2.8 동기화 기준 사본(IndexedDB)도 */try{Promise.resolve(kvDel(`${BASE}${tail}`)).catch(()=>{})}catch{}if(String(baseMem.key||'').endsWith(tail))baseMem={key:null,raw:null};
   /* 5.13.59 T-12: AI 대화 기록(IndexedDB)도 */try{Promise.resolve(kvDel(`mylogue.aichat${tail}`)).catch(()=>{})}catch{}
   /* 5.22.3 아직 안 고른 사진도 */try{Promise.resolve(kvDel(`mylogue.heldPhotos${tail}`)).catch(()=>{})}catch{}
   return n;
 }
+/* 6.2.8 저장 공간: 동기화 기준 사본(기록 전체만큼 큼)을 localStorage(약 5MB)에서 IndexedDB로 옮긴다 — 많이 쓰는 사람은 1년쯤이면 한도에 닿았다.
+   기준 사본은 잃어도 다음 동기화가 '합치기'로 되살리므로 옮기다 실패해도 기록은 안전하다. 같은 창에서는 메모리 사본을 쓴다. */
+const BASE='mylogue.cloud.baseline';let baseMem={key:null,raw:null};
+const baseRaw=()=>{const k=scopedKey(BASE);return baseMem.key===k?baseMem.raw:localStorage.getItem(k)};
+export async function loadBaseline(){const k=scopedKey(BASE);if(baseMem.key===k)return;let raw=null;try{const got=await kvGet(k);raw=typeof got==='string'?got:null/* 없는 키는 true가 돌아옴(kv-store) */}catch{}
+  const old=localStorage.getItem(k);if(raw==null&&old!=null){raw=old;try{if(await kvSet(k,old))localStorage.removeItem(k)}catch{}}else if(raw!=null&&old!=null){try{localStorage.removeItem(k)}catch{}}
+  baseMem={key:k,raw:typeof raw==='string'?raw:null}}
+async function writeBaseline(json){const k=scopedKey(BASE);let ok=null;try{ok=await kvSet(k,json)}catch{}if(ok){try{localStorage.removeItem(k)}catch{}}else localStorage.setItem(k,json);baseMem={key:k,raw:json}}
+export function clearBaseline(){const k=scopedKey(BASE);try{localStorage.removeItem(k)}catch{}baseMem={key:k,raw:null};try{Promise.resolve(kvDel(k)).catch(()=>{})}catch{}}
 export function syncMetadata() {
-  const raw=localStorage.getItem(scopedKey('mylogue.cloud.baseline'));
+  const raw=baseRaw();
   if(!raw)return {};
   try{
     const value=JSON.parse(raw);
@@ -332,21 +355,21 @@ export async function synchronize(db, save, choices={}, opts={}) {
 }
 /* 5.13.40 대표님(사용량 획기적으로): pushOnly = 이 기기에서 바뀐 것만 보내고 서버에서 받지는 않는다(저장할 때마다 '최근 바뀐 것'을 다시 읽던 것 막기).
    다른 기기가 같은 기록을 바꿨으면 보내기 트랜잭션의 리비전 확인에서 걸려(e.stale) 바로 받아 오기로 다시 맞춘다. 받아 오기는 앱을 열 때·돌아올 때만 */
-async function syncOnce(db, save, choices={}, {pushOnly=false}={}) {await fsReady();
+async function syncOnce(db, save, choices={}, {pushOnly=false}={}) {await fsReady();await loadBaseline();
   const user=auth?.currentUser;
   if(!user||user.uid!==storageAccount())throw Error('먼저 로그인해 주세요.');
   if(cloudState.approval!=='approved')throw Error('계정 이용 승인 후 동기화를 사용할 수 있어요.');
   const scope=storageAccount(), current=cloudRecords(db), baseline=syncMetadata();
-  const originalRaw=localStorage.getItem(STORAGE_KEY), originalBaseline=localStorage.getItem(scopedKey('mylogue.cloud.baseline'));
+  const originalRaw=localStorage.getItem(STORAGE_KEY), originalBaseline=baseRaw();
   if(originalRaw!==getLoadedRaw())throw Error('다른 탭에서 기록이 변경됐어요. 페이지를 새로 열고 다시 동기화해 주세요.');
   const checkLocal=()=>{
-    if(localStorage.getItem(STORAGE_KEY)!==originalRaw||localStorage.getItem(scopedKey('mylogue.cloud.baseline'))!==originalBaseline||localStorage.getItem(RESTORE_PENDING_KEY))throw Error('다른 탭에서 기록이 변경됐어요. 페이지를 새로 열고 다시 동기화해 주세요.');
+    if(localStorage.getItem(STORAGE_KEY)!==originalRaw||baseRaw()!==originalBaseline||localStorage.getItem(RESTORE_PENDING_KEY))throw Error('다른 탭에서 기록이 변경됐어요. 페이지를 새로 열고 다시 동기화해 주세요.');
   };
   const collection=fsSDK.collection(firestore,'users',scope,'records');
   /* 5.13.14 대표님: 사용자 두 명인데 하루 무료 읽기(5만)를 다 씀 — 저장할 때마다 기록 전체(수백 건)를 읽었다.
      이제는 지난번 이후 바뀐 기록만 읽는다(서버 updatedAt 기준, 10분 겹쳐 읽기). 기준(baseline)이 없거나 7일이 지나면 한 번 전체. */
   const cursorKey=scopedKey('mylogue.cloud.cursor'),fullKey=scopedKey('mylogue.cloud.full-at'),cursor=Number(localStorage.getItem(cursorKey))||0,fullAt=Number(localStorage.getItem(fullKey))||0;
-  /* 5.13.38 전체 다시 읽기 7일 → 30일(바뀐 것만 읽기가 서버 시각 기준이라 놓치는 건이 없고, 전체는 775건이 넘어 비쌈) */const full=!Object.keys(baseline).length||!cursor||Date.now()-fullAt>30*864e5;
+  /* 5.13.38 전체 다시 읽기 7일 → 30일(바뀐 것만 읽기가 서버 시각 기준이라 놓치는 건이 없고, 전체는 775건이 넘어 비쌈) *//* 6.2.8 100명 대비: 같은 날 가입한 사람들이 같은 날 전체를 읽지 않게 계정마다 60~120일로 흩는다 */const fullDays=60+[...String(scope)].reduce((h,c)=>(h*31+c.charCodeAt(0))%61,0),full=!Object.keys(baseline).length||!cursor||Date.now()-fullAt>fullDays*864e5;
   const skipPull=pushOnly&&!full;/* 겹쳐 읽기 10분 → 2분(서버 시각 기준이라 늦게 보이는 건 몇 초뿐) */const snapshot=skipPull?{forEach(){}}:meterSnap(await fsSDK.getDocsFromServer(full?collection:fsSDK.query(collection,fsSDK.where('updatedAt','>',fsSDK.Timestamp.fromMillis(cursor-2*60e3)))),full?'syncFull':'sync');
   const rows=[];snapshot.forEach(doc=>{const value=doc.data();rows.push({id:doc.id,revision:value.revision,payload:value.payload,t:value.updatedAt?.toMillis?.()})});
   const {remote,maxSeen}=remoteFrom(full,baseline,rows,cursor);
@@ -377,7 +400,7 @@ async function syncOnce(db, save, choices={}, {pushOnly=false}={}) {await fsRead
     for(let i=0;i<docs.length;i++)if((docs[i].exists()?docs[i].data().revision:0)!==part[i].expectedRevision)throw Object.assign(Error('다른 기기에서 기록을 고쳤어요. 다시 동기화하고 변경 내용을 확인해 주세요.'),{stale:true});
     for(let i=0;i<refs.length;i++){
       const w=part[i];
-      tx.set(refs[i],{revision:w.expectedRevision+1,payload:w.payload,updatedAt:fsSDK.serverTimestamp()});
+      tx.set(refs[i],{revision:w.expectedRevision+1,payload:w.payload,updatedAt:fsSDK.serverTimestamp(),cv:RECORD_CV});
     }
   });
   if(auth.currentUser?.uid!==scope||storageAccount()!==scope)throw Error('계정이 변경되어 로컬 반영을 중단했어요.');
@@ -386,7 +409,7 @@ async function syncOnce(db, save, choices={}, {pushOnly=false}={}) {await fsRead
   const mergedBaseline={...remote};
   for(const w of plan.writes)mergedBaseline[w.key]={payload:w.payload,revision:w.expectedRevision+1};
   for(const k of held){if(baseline[k])mergedBaseline[k]=baseline[k];else delete mergedBaseline[k]}/* 보류한 건은 예전 기준 그대로 → 다음에도 충돌로 잡힘 */
-  localStorage.setItem(scopedKey('mylogue.cloud.baseline'),JSON.stringify(mergedBaseline));
+  await writeBaseline(JSON.stringify(mergedBaseline));
   localStorage.setItem(scopedKey('mylogue.cloud.last-sync'),new Date().toISOString());
   if(maxSeen)localStorage.setItem(cursorKey,String(maxSeen));if(full)localStorage.setItem(fullKey,String(Date.now()));
   if(held.size){cloudState.conflicts=plan.conflicts;return {db:next,conflicts:plan.conflicts}}
@@ -403,7 +426,7 @@ export function watchRecords(onChange){
   const col=fsSDK.collection(firestore,'users',user.uid,'records');
   const q=fsSDK.query(col,fsSDK.where('updatedAt','>',fsSDK.Timestamp.fromMillis(Date.now()-60e3)));
   let seen=[],t=0;
-  const check=()=>{let base={};try{base=JSON.parse(localStorage.getItem(scopedKey('mylogue.cloud.baseline'))||'{}')||{}}catch{}
+  const check=()=>{let base={};try{base=syncMetadata()}catch{}
     const other=fromOtherDevice(seen,base);seen=[];if(other)onChange()};
   return fsSDK.onSnapshot(q,snap=>{if(snap.metadata?.hasPendingWrites)return;const ch=snap.docChanges().filter(c=>c.type!=='removed');if(!ch.length)return;meter('live',ch.length);
     for(const c of ch)seen.push({id:c.doc.id,revision:Number(c.doc.data().revision)||0});clearTimeout(t);t=setTimeout(check,2000)/* 이 기기가 보낸 직후엔 기준이 조금 늦게 바뀜 */},e=>console.warn('실시간 기록 듣기 멈춤',e?.code||e));
@@ -434,7 +457,7 @@ export async function adminWriteRecord(uid,key,payload,action,reason){await fsRe
       const cur=await tx.get(ref),rev=cur.exists()?cur.data().revision:0,next=rev+1,before=cur.exists()?(cur.data().payload??null):null;
       if(action==='create'&&cur.exists()&&before!==null)throw Error('이미 있는 기록이에요. 수정으로 바꿔 주세요.');
       tx.set(fsSDK.doc(firestore,'users',uid,'accessLog',`${key}__r${next}`),{adminUid:u.uid,adminEmail:u.email||'',action,recordId:key,revision:next,reason:String(reason).slice(0,300),before,after:payload,at:fsSDK.serverTimestamp()});
-      tx.set(ref,{revision:next,payload,updatedAt:fsSDK.serverTimestamp()});
+      tx.set(ref,{revision:next,payload,updatedAt:fsSDK.serverTimestamp(),cv:RECORD_CV});
       return next;
     });
   }catch(e){

@@ -7,18 +7,20 @@ export const REQUEST_WAITING = ['pending','in_review'];
 
 const AI_LABEL = {meal:'식단', workout:'운동', body:'수치', food:'새 음식', machine:'새 머신', exercise:'새 운동'};
 const aiTitle = d => { const p = d.parsedData||{}; return d.type==='meal' ? `${p.items?.[0]?.slot||'식사'} · ${(p.items||[]).slice(0,2).map(x=>x.name).join(', ')}` : d.type==='workout' ? (p.title||'운동') : d.type==='body' ? `${p.date||''} 측정` : (p.name||'새 항목'); };
-export function pendingItems({applicants=[], requests=[], aiDrafts=[]}={}){
+const REPORT_REASON = {spam:'광고·스팸', sexual:'음란·폭력', abuse:'괴롭힘·욕설', wrong:'틀린 정보', danger:'건강에 위험한 조언', rude:'불쾌한 말', etc:'기타'};
+export function pendingItems({applicants=[], requests=[], aiDrafts=[], reports=[]}={}){
  const users = applicants.filter(a => a && a.status==='pending').map(a => ({key:`user:${a.uid}`, kind:'user', id:a.uid, title:a.email||a.uid, sub:'기록 이용 신청', at:when(a.createdAt)}));
  const reqs = requests.filter(r => r && REQUEST_WAITING.includes(r.status||'pending')).map(r => ({key:`req:${r.id}`, kind:'request', id:r.id, title:r.name||r.model||r.manufacturer||'이름 없음', sub:`${TYPE[r.type]||'등록 요청'}${r.gymName?` · ${r.gymName}`:''}${r.status==='in_review'?' · 검토 중':''}`, at:when(r.createdAt)}));
  const ai = aiDrafts.filter(d => d && d.status==='pending').map(d => ({key:`ai:${d.id}`, kind:'ai', id:d.id, title:aiTitle(d), sub:`AI 초안 · ${AI_LABEL[d.type]||'기록'}`, at:when(d.createdAt)}));
- return [...ai, ...users, ...reqs].sort((a, b) => b.at - a.at);
+ const reps = reports.filter(Boolean).map(r => ({key:`report:${r.id}`, kind:'report', id:r.id, target:r.targetUid||'', title:`${r.kind==='ai'?'AI 답':'메이트 글'} · ${REPORT_REASON[r.reason]||'기타'}`, sub:String(r.text||'(사진)').slice(0, 120), at:when(r.createdAt)}));
+ return [...reps, ...ai, ...users, ...reqs].sort((a, b) => b.at - a.at);
 }
 
 export function bellHTML(count){
  return `<button type="button" class="admin-bell" id="admin-bell" aria-label="알림 ${count}건${count?' · 눌러서 보기':''}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.4 15.4A1 1 0 0 0 5.3 17h13.4a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.4 15.5a2.5 2.5 0 0 0 4.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>${count?`<span class="admin-badge">${count>99?'99+':count}</span>`:''}</button>`;
 }
 
-const KIND = {ai:'AI 검토', user:'가입 승인', request:'등록 요청', plan:'확정 필요', remind:'리마인드', cost:'AI 비용'};
+const KIND = {ai:'AI 검토', user:'가입 승인', request:'등록 요청', plan:'확정 필요', remind:'리마인드', cost:'AI 비용', report:'신고'};
 // state: {open:boolean, snoozed:Set<key>, done:[{key,title,result}]}
 export function panelHTML(items, state){
  if(!state.open) return '';
@@ -26,7 +28,7 @@ export function panelHTML(items, state){
  const done = state.done||[];
  return `<aside class="admin-panel" role="dialog" aria-label="알림"><div class="admin-panel-head"><b>알림 <span>${items.length}건</span></b><button type="button" class="text-button" id="admin-later-all">모두 나중에 확인</button></div>${shown.filter(x => x.kind==='ai').length>1?`<div class="admin-bulk" role="group" aria-label="AI 초안 한 번에 처리"><span>AI 초안 ${shown.filter(x => x.kind==='ai').length}건</span><button type="button" class="button small" id="admin-ai-confirm-all">모두 확정</button><button type="button" class="button secondary small" id="admin-ai-reject-all">모두 버리기</button></div>`:''}
 ${done.map(d => `<div class="admin-done ${d.result}" role="status">${d.result==='approved'?(d.kind==='ai'?'✓ 확정했어요':'✓ 승인했어요'):(d.kind==='ai'?'버렸어요':'반려했어요')} · ${h(d.title)}</div>`).join('')}
-${shown.length ? `<ul class="admin-items">${shown.map(x => `<li class="admin-item k-${x.kind}"><div class="admin-item-text"><span class="admin-kind">${KIND[x.kind]||'알림'}</span><b>${h(x.title)}</b><small>${h(x.sub)}</small></div><div class="admin-item-actions"><button type="button" class="button admin-approve" data-admin-approve="${h(x.key)}">${x.kind==='cost'?'확인했어요':x.kind==='remind'?'기록하기':x.kind==='ai'||x.kind==='plan'?'확정':'승인'}</button>${x.kind==='plan'||x.kind==='remind'||x.kind==='cost'?'':`<button type="button" class="button secondary" data-admin-reject="${h(x.key)}">${x.kind==='ai'?'버리기':'반려'}</button>`}<button type="button" class="text-button" data-admin-review="${h(x.key)}">${x.kind==='cost'?'사용량 보기':x.kind==='remind'?'알림 설정':x.kind==='plan'?'기록 보기':'검토하기'}</button><button type="button" class="text-button" data-admin-later="${h(x.key)}">나중에 확인</button></div></li>`).join('')}</ul>` : `<p class="admin-empty">${items.length?'남은 요청은 ‘나중에 확인’으로 접어 뒀어요.':'지금 확인할 알림이 없어요.'}</p>`}
+${shown.length ? `<ul class="admin-items">${shown.map(x => `<li class="admin-item k-${x.kind}"><div class="admin-item-text"><span class="admin-kind">${KIND[x.kind]||'알림'}</span><b>${h(x.title)}</b><small>${h(x.sub)}</small></div><div class="admin-item-actions"><button type="button" class="button admin-approve" data-admin-approve="${h(x.key)}">${x.kind==='cost'?'확인했어요':x.kind==='report'?'처리했어요':x.kind==='remind'?'기록하기':x.kind==='ai'||x.kind==='plan'?'확정':'승인'}</button>${x.kind==='plan'||x.kind==='remind'||x.kind==='cost'||(x.kind==='report'&&!x.target)?'':`<button type="button" class="button secondary" data-admin-reject="${h(x.key)}">${x.kind==='ai'?'버리기':x.kind==='report'?'이 사람 이용 제한':'반려'}</button>`}${x.kind==='report'?'':`<button type="button" class="text-button" data-admin-review="${h(x.key)}">${x.kind==='cost'?'사용량 보기':x.kind==='remind'?'알림 설정':x.kind==='plan'?'기록 보기':'검토하기'}</button>`}<button type="button" class="text-button" data-admin-later="${h(x.key)}">나중에 확인</button></div></li>`).join('')}</ul>` : `<p class="admin-empty">${items.length?'남은 요청은 ‘나중에 확인’으로 접어 뒀어요.':'지금 확인할 알림이 없어요.'}</p>`}
 </aside>`;
 }
 

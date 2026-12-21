@@ -179,7 +179,7 @@ const POP_KINDS=['foods','exercises','machines'];
 export const popId=t=>String(t||'').toLocaleLowerCase('ko').replace(/[\s·()\-_.,]/g,'').replace(/\//g,'_').slice(0,120)||'_';
 export async function loadPopularity(){
  const out={foods:{},exercises:{},machines:{}};const ctx=await context();
- await Promise.all(POP_KINDS.map(async kind=>{const ref=ctx.db.collection(ctx.firestore,'popularity',kind,'items');const snap=meterSnap(await ctx.db.getDocsFromServer(ctx.db.query(ref,ctx.db.orderBy('count','desc'),ctx.db.limit(400))),'popularity');for(const d of snap.docs)out[kind][d.id]=Number(d.data().count)||0}));
+ await Promise.all(POP_KINDS.map(async kind=>{const ref=ctx.db.collection(ctx.firestore,'popularity',kind,'items');const snap=meterSnap(await ctx.db.getDocsFromServer(ctx.db.query(ref,ctx.db.orderBy('count','desc'),ctx.db.limit(60)/* 6.2.8 100명 대비: 종류별 위 60개만(400개×3을 매일 받으면 인기 문서가 330개만 돼도 하루 무료 읽기를 넘음) */)),'popularity');for(const d of snap.docs)out[kind][d.id]=Number(d.data().count)||0}));
  return out;
 }
 export async function bumpPopularity(entries=[]){

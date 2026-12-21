@@ -37,7 +37,7 @@ test('approval gates server health records and shared catalogs', {skip:!host}, a
     await assertSucceeds(getDoc(profile(pending,pendingUid)));
     await assertFails(getDocs(collection(pending,'users')));
     await assertFails(getDoc(record(pending,pendingUid)));
-    await assertFails(setDoc(record(pending,pendingUid),{revision:1,payload:'{}',updatedAt:serverTimestamp()}));
+    await assertFails(setDoc(record(pending,pendingUid),{revision:1,payload:'{}',updatedAt:serverTimestamp(),cv:2}));
     await assertFails(getDoc(catalog(pending)));
     await assertFails(getDocs(collection(pending,'catalogRequests')));
 
@@ -52,7 +52,7 @@ test('approval gates server health records and shared catalogs', {skip:!host}, a
     await assertSucceeds(updateDoc(profile(admin,memberUid),{
       status:'approved',reviewerUid:adminUid,reviewedAt:serverTimestamp(),updatedAt:serverTimestamp()
     }));
-    await assertSucceeds(setDoc(record(pending,pendingUid),{revision:1,payload:'{}',updatedAt:serverTimestamp()}));
+    await assertSucceeds(setDoc(record(pending,pendingUid),{revision:1,payload:'{}',updatedAt:serverTimestamp(),cv:2}));
     await assertSucceeds(getDoc(record(pending,pendingUid)));
     await assertFails(getDoc(record(member,pendingUid)));
     await assertFails(getDoc(record(admin,pendingUid))); // 5.13.59 F-08: 운영자 열람은 본인이 동의한 계정만(동의 문서가 없으면 거부, 처리방침과 같게)
@@ -86,7 +86,7 @@ test('approval gates server health records and shared catalogs', {skip:!host}, a
     await assertSucceeds(runTransaction(member,async tx=>{
       const current=await tx.get(aiRef),existing=await tx.get(mealRef);
       assert.equal(current.data().status,'pending');assert.equal(existing.exists(),false);
-      tx.set(mealRef,{revision:1,payload:'{"id":"ai-draft-transaction-0"}',updatedAt:serverTimestamp()});
+      tx.set(mealRef,{revision:1,payload:'{"id":"ai-draft-transaction-0"}',updatedAt:serverTimestamp(),cv:2});
       tx.update(aiRef,{status:'confirmed',reviewedData:{items:[]},finalRecordIds:['ai-draft-transaction-0'],reviewedAt:serverTimestamp(),updatedAt:serverTimestamp()});
     }));
     assert.equal((await getDoc(aiRef)).data().status,'confirmed');
@@ -97,7 +97,7 @@ test('approval gates server health records and shared catalogs', {skip:!host}, a
       status:'rejected',reviewerUid:adminUid,reviewedAt:serverTimestamp(),updatedAt:serverTimestamp()
     }));
     await assertFails(getDoc(record(pending,pendingUid)));
-    await assertFails(setDoc(record(pending,pendingUid),{revision:2,payload:'{}',updatedAt:serverTimestamp()}));
+    await assertFails(setDoc(record(pending,pendingUid),{revision:2,payload:'{}',updatedAt:serverTimestamp(),cv:2}));
     assert.equal((await getDoc(profile(pending,pendingUid))).data().status,'rejected');
   }finally{await env.cleanup()}
 });

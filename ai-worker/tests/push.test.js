@@ -16,7 +16,7 @@ function fakeDB() {
     if (sql.startsWith('SELECT room FROM push_mutes')) return {all: {results: [...mutes].filter(x => x.startsWith(a[0] + '|')).map(x => ({room: x.split('|')[1]}))}};
     if (sql.startsWith('INSERT OR IGNORE INTO push_mutes')) { mutes.add(`${a[0]}|${a[1]}`); return {}; }
     if (sql.startsWith('DELETE FROM push_mutes WHERE uid = ?1 AND')) { mutes.delete(`${a[0]}|${a[1]}`); return {}; }
-    if (sql.startsWith('SELECT hash FROM push_subs WHERE uid IN')) { const room = a[0], us = a.slice(1); return {all: {results: [...subs].filter(([, v]) => us.includes(v.uid) && !mutes.has(`${v.uid}|${room}`)).map(([hash]) => ({hash}))}}; }
+    if (sql.startsWith('SELECT hash, endpoint FROM push_subs WHERE uid IN')) { const room = a[0], us = a.slice(1); return {all: {results: [...subs].filter(([, v]) => us.includes(v.uid) && !mutes.has(`${v.uid}|${room}`)).sort(([x], [y]) => x < y ? -1 : 1).map(([hash, v]) => ({endpoint: v.endpoint, hash}))}}; }
     if (sql.startsWith('SELECT id, title')) return {all: {results: inbox.filter(x => x.hash === a[0])}};
     if (sql.startsWith('DELETE FROM push_inbox')) { for (let i = inbox.length - 1; i >= 0; i--) if (inbox[i].hash === a[0]) inbox.splice(i, 1); return {}; }
     if (sql.startsWith('DELETE FROM push_subs')) { subs.delete(a[0]); return {}; }
@@ -115,4 +115,15 @@ test('5.13.59 방 알림은 1분에 10번까지, 지우기는 내 구독·알림
   const r = await pushRoute('push/forget', req({}), {env, user: {uid: 'me'}, token: 't', now: 1_800_000_000_000});
   assert.equal(r.n, 1); assert.ok(!db.subs.has('h1')); assert.ok(db.subs.has('h2')); assert.deepEqual(db.inbox.map(x => x.hash), ['h2']); assert.equal(db.mutes.size, 0);
   await assert.rejects(pushRoute('push/forget', req({hash: 'h2'}), {env, user: {uid: 'me'}, token: 't', now: 1}).then(() => { if (!db.subs.has('h2')) throw Error('남의 구독을 지움'); throw Error('ok'); }), /ok/);
+});
+
+test('6.2.8 큰 방 알림은 20대씩 나눠 보내고 다음 위치를 알려 줌', async () => {
+  const k = await keys(), db = fakeDB(), sent = [], ids = Array.from({length: 45}, (_, i) => `u${i}`);
+  for (const u of ['me', ...ids]) db.subs.set(await sha256Hex(`https://fcm.googleapis.com/x/${u}`), {uid: u, endpoint: `https://fcm.googleapis.com/x/${u}`});
+  const fetchImpl = async (url) => { if (url.includes('firestore')) return {ok: true, status: 200, json: async () => ({fields: {name: {stringValue: '큰 방'}, memberIds: {arrayValue: {values: ['me', ...ids].map(stringValue => ({stringValue}))}}, memberNames: {mapValue: {fields: {}}}}})}; sent.push(url); return {ok: true, status: 201}; };
+  const env = {DB: db, VAPID_JWK: k.text, FIREBASE_PROJECT_ID: 'p'};
+  const call = from => pushRoute('push/mate', new Request('https://w/push/mate', {method: 'POST', body: JSON.stringify({roomId: 'ROOM12345678', kind: 'photo', from})}), {env, user: {uid: 'me'}, token: 't', fetchImpl, now: 5});
+  const a = await call(0), b = await call(a.next), c = await call(b.next);
+  assert.deepEqual([a.sent, a.next, b.sent, b.next, c.sent, c.next], [20, 20, 20, 40, 5, 0]);
+  assert.equal(new Set(sent).size, 45, '한 번씩만');
 });

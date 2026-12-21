@@ -22,6 +22,9 @@ service cloud.firestore {
         && (request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'password' || request.auth.token.get('email_verified', false) == true)
         // 5.0.2 대표님(2026-11-25): 이용 신청 없이 가입하면 바로 쓴다(동의하면 곧바로 approved). 반려는 관리자만.
         && request.resource.data.status in ['pending','approved']
+        // 6.2.8 출시 전 검사: 관리자가 반려한 사람은 계정 문서를 지우고 다시 만들거나 같은 메일로 새로 가입해도 막힌다
+        && !exists(/databases/$(database)/documents/bans/$(uid))
+        && (request.auth.token.get('email', '') == '' || !exists(/databases/$(database)/documents/bans/$(request.auth.token.email.lower())))
         && request.resource.data.consentAt == request.time
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
@@ -80,6 +83,32 @@ service cloud.firestore {
         && log.action in ['create','update','delete'];
     }
     // 4.17.0 동의 기록(계정 단위): 본인만 읽고 쓰며, 칸과 크기를 좁게 제한한다.
+    match /bans/{key} {
+      allow read, write: if admin();
+    }
+    // 6.2.8 신고(스토어 정책: 남의 글·AI 답을 신고). 로그인한 누구나 내 이름으로 하나씩 남기고, 운영자만 읽고 지운다.
+    match /reports/{id} {
+      allow create: if signedIn() && id.matches('^[A-Za-z0-9_-]{8,64}$')
+        && request.resource.data.keys().hasOnly(['kind','reason','reporterUid','roomId','postId','targetUid','text','photoKey','createdAt'])
+        && request.resource.data.kind in ['post','ai']
+        && request.resource.data.reason in ['spam','sexual','abuse','wrong','danger','rude','etc']
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.roomId is string && request.resource.data.roomId.size() <= 40
+        && request.resource.data.postId is string && request.resource.data.postId.size() <= 80
+        && request.resource.data.targetUid is string && request.resource.data.targetUid.size() <= 128
+        && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+        && request.resource.data.photoKey is string && request.resource.data.photoKey.size() <= 200
+        && request.resource.data.createdAt == request.time
+        // 덱스 교차 검사: 글 신고는 내가 있는 방의 실제 글·작성자·내용 그대로, AI 답 신고는 대상 없음(이용 제한 버튼도 없음)
+        && (request.resource.data.kind == 'ai'
+          ? request.resource.data.roomId == '' && request.resource.data.postId == '' && request.resource.data.targetUid == '' && request.resource.data.photoKey == ''
+          : request.auth.uid in get(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data.memberIds
+            && reportPost().uid == request.resource.data.targetUid
+            && reportPost().get('text', '') == request.resource.data.text
+            && reportPost().get('photoKey', '') == request.resource.data.photoKey);
+      function reportPost() { return get(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)/posts/$(request.resource.data.postId)).data; }
+      allow read, delete: if admin();
+    }
     match /users/{uid}/meta/{docId} {
       allow get: if owner(uid);
       allow create, update: if owner(uid) && docId == 'consent'
@@ -90,7 +119,8 @@ service cloud.firestore {
       // 4.17.0 보안 2차: 카탈로그 요청 하루 개수(요청 문서와 같은 일괄 저장에서 1씩만 늘고, 하루 20건까지)
       allow create, update: if owner(uid) && docId == 'requestQuota' && validQuota();
       allow list: if owner(uid);
-      allow delete: if owner(uid);
+      // 6.2.8 출시 전 검사: 오늘 요청 횟수는 지워서 다시 1부터 시작할 수 없다(계정 삭제 때도 남고, 숫자뿐이라 다음 날 지울 수 있음)
+      allow delete: if owner(uid) && (docId != 'requestQuota' || resource.data.day != utcDay());
     }
     function utcDay() { return math.floor(request.time.toMillis() / 86400000); }
     function validQuota() {
@@ -142,7 +172,10 @@ service cloud.firestore {
       allow list: if owner(uid) || (admin() && operatorAllowed(uid));
       allow delete: if owner(uid);
       function validRecord() {
-        return request.resource.data.keys().hasOnly(['revision','payload','updatedAt'])
+        // 6.2.8 출시 전 검사: 옛 앱(6.0.0 APK)은 새 기록 칸을 모르고 지운 채 되쓴다 → cv(기록 형식 판)가 최소값 이상인 앱만 쓴다.
+        // 다음에 기록 형식이 바뀌면 앱의 RECORD_CV와 여기 숫자를 함께 올린다(옛 앱은 읽기만 되고 쓰기는 막힘).
+        return request.resource.data.keys().hasOnly(['revision','payload','updatedAt','cv'])
+          && request.resource.data.cv is int && request.resource.data.cv >= 2
           && request.resource.data.revision is int
           && (request.resource.data.payload == null || (request.resource.data.payload is string && request.resource.data.payload.size() < 800000))
           && request.resource.data.updatedAt == request.time;
@@ -273,7 +306,8 @@ service cloud.firestore {
     match /links/{linkId} {
       function scopeOk(sc) { return sc is map && sc.keys().hasOnly(['sessions','workouts','diet','body']) && sc.sessions == true && sc.workouts is bool && sc.diet is bool && sc.body is bool; }
       allow get: if approved() && (resource == null || resource.data.trainerUid == request.auth.uid || resource.data.memberUid == request.auth.uid);
-      allow list: if approved() && (resource.data.trainerUid == request.auth.uid || resource.data.memberUid == request.auth.uid);
+      // 6.2.8: 이용이 제한된 계정도 계정 삭제 때 자기 연동·회신을 찾아 지울 수 있게(당사자만)
+      allow list: if signedIn() && (resource.data.trainerUid == request.auth.uid || resource.data.memberUid == request.auth.uid);
       // 회원이 초대 코드를 쓴 그 묶음 안에서 연동을 만든다.
       allow create: if approved()
         && request.resource.data.keys().hasOnly(['trainerUid','memberUid','trainerName','memberName','clientId','inviteCode','status','scope','shared','pt','schedule','consentAt','warnedMemberAt','warnedTrainerAt','createdAt','updatedAt'])
@@ -284,6 +318,7 @@ service cloud.firestore {
         && scopeOk(request.resource.data.scope)
         && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.trainerUid == request.resource.data.trainerUid
         && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.usedBy == request.auth.uid
+        && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.usedBy == '' // 6.2.8: 이 묶음에서 처음 쓰는 코드만(옛 코드 재사용 막기)
         && request.resource.data.consentAt == request.time
         && request.resource.data.warnedMemberAt == request.time
         && request.resource.data.createdAt == request.time
@@ -310,6 +345,14 @@ service cloud.firestore {
             && (!('mealPlans' in request.resource.data) || (request.resource.data.mealPlans is list && request.resource.data.mealPlans.size() <= 12))
             && (!('routines' in request.resource.data) || (request.resource.data.routines is list && request.resource.data.routines.size() <= 12)))
         );
+      // 6.2.8 덱스 교차 검사: 이용이 제한된 당사자도 연동을 끊을 수는 있다(끊기와 공유 비우기만)
+      allow update: if signedIn() && resource.data.status == 'active'
+        && (resource.data.memberUid == request.auth.uid || resource.data.trainerUid == request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','endedAt','endedBy','shared','memberName','updatedAt'])
+        && request.resource.data.status == 'ended' && request.resource.data.endedBy == request.auth.uid
+        && request.resource.data.endedAt == request.time && request.resource.data.updatedAt == request.time
+        && (!('shared' in request.resource.data) || request.resource.data.shared == resource.data.get('shared', {}) || request.resource.data.shared.size() == 0)
+        && (!('memberName' in request.resource.data) || request.resource.data.memberName == resource.data.get('memberName', '') || request.resource.data.memberName == '');
       // 5.13.59 F-01·F-04: 끊긴 연동이라도 회원은 공유했던 요약·이름을 비울 수 있다(계정 삭제·끊기 정리)
       allow update: if signedIn() && resource.data.status == 'ended' && resource.data.memberUid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shared','memberName','updatedAt'])
@@ -326,6 +369,7 @@ service cloud.firestore {
         && request.resource.data.inviteCode != resource.data.inviteCode
         && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.trainerUid == request.resource.data.trainerUid
         && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.usedBy == request.auth.uid
+        && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.usedBy == '' // 6.2.8: 이 묶음에서 처음 쓰는 코드만(옛 코드 재사용 막기)
         && request.resource.data.shared is map && request.resource.data.shared.size() == 0
         && request.resource.data.pt is map && request.resource.data.pt.size() == 0
         && request.resource.data.schedule is list && request.resource.data.schedule.size() == 0
@@ -333,11 +377,13 @@ service cloud.firestore {
         && request.resource.data.warnedMemberAt == request.time
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
+      // 6.2.8 출시 전 검사: 계정 삭제 때 회원은 끊긴 연동 문서를 지운다(수강권·예약·출석 응답 등이 남지 않게)
+      allow delete: if signedIn() && resource.data.status == 'ended' && resource.data.memberUid == request.auth.uid;
     }
     match /sessionAcks/{ackId} {
       allow get: if approved() && (resource == null || resource.data.trainerUid == request.auth.uid || resource.data.memberUid == request.auth.uid);
-      allow list: if approved() && (resource.data.trainerUid == request.auth.uid || resource.data.memberUid == request.auth.uid);
+      // 6.2.8: 이용이 제한된 계정도 계정 삭제 때 자기 연동·회신을 찾아 지울 수 있게(당사자만)
+      allow list: if signedIn() && (resource.data.trainerUid == request.auth.uid || resource.data.memberUid == request.auth.uid);
       allow create: if approved()
         && request.resource.data.keys().hasOnly(['trainerUid','memberUid','memberName','sessionId','draftId','result','edits','feedback','ptDeduct','createdAt'])
         && request.resource.data.memberUid == request.auth.uid
@@ -345,7 +391,9 @@ service cloud.firestore {
         && request.resource.data.result in ['confirmed','edited','rejected']
         && exists(linkPath(request.resource.data.trainerUid, request.auth.uid))
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
+      allow update: if false;
+      // 6.2.8 계정 삭제: 회원은 자기가 보낸 회신을 지운다
+      allow delete: if signedIn() && resource.data.memberUid == request.auth.uid;
     }
     match /catalog/{kind}/items/{itemId} {
       function catalogKind() {
@@ -497,7 +545,7 @@ service cloud.firestore {
     function mateInvite(code) { return get(/databases/$(database)/documents/mateInvites/$(code)).data; }
     function mateProposal(roomId, pid) { return getAfter(/databases/$(database)/documents/rooms/$(roomId)/proposals/$(pid)).data; }
     function mateJoinOk(roomId, was, now) {
-      return !(request.auth.uid in was.memberIds) && was.type == 'friends'
+      return !(request.auth.uid in was.memberIds) && was.type == 'friends' && !(request.auth.uid in was.get('banned', []))
         && now.diff(was).affectedKeys().hasOnly(['memberIds','memberNames','joinCode','updatedAt'])
         && now.memberIds == was.memberIds.concat([request.auth.uid]) && now.memberIds.size() <= mateCap(was.ownerUid)
         && now.memberNames.diff(was.memberNames).affectedKeys().hasOnly([request.auth.uid]) && mateMemberNamesOk(now.memberNames)
@@ -511,6 +559,20 @@ service cloud.firestore {
         && now.memberIds == was.memberIds.removeAll([request.auth.uid])
         && now.memberNames.diff(was.memberNames).affectedKeys().hasOnly([request.auth.uid]);
     }
+    // 6.2.8 방장이 내보내기: 한 명을 빼고 다시 못 들어오게 banned에 넣는다(방장 자신은 못 뺌)
+    function mateKickOk(was, now) {
+      return request.auth.uid == was.ownerUid && was.type == 'friends'
+        && now.diff(was).affectedKeys().hasOnly(['memberIds','memberNames','banned','updatedAt'])
+        && now.ownerUid == was.ownerUid && was.ownerUid in now.memberIds
+        && now.memberIds.size() == was.memberIds.size() - 1 && was.memberIds.toSet().hasAll(now.memberIds)
+        && now.memberIds.toSet().size() == now.memberIds.size()
+        && was.memberIds.toSet().difference(now.memberIds.toSet()).size() == 1
+        && now.banned is list && now.banned.size() <= 200
+        && now.banned.toSet().difference(was.get('banned', []).toSet()) == was.memberIds.toSet().difference(now.memberIds.toSet())
+        && now.banned.toSet().hasAll(was.get('banned', []))
+        && was.memberIds.toSet().difference(now.memberIds.toSet()).hasAll(now.memberNames.diff(was.memberNames).affectedKeys())
+        && now.memberNames.keys().toSet().intersection(was.memberIds.toSet().difference(now.memberIds.toSet())).size() == 0;
+    }
     function mateOwnerOk(was, now) {
       return request.auth.uid == was.ownerUid && (
         (now.diff(was).affectedKeys().hasOnly(['ownerUid','updatedAt']) && now.ownerUid in was.memberIds)
@@ -521,6 +583,8 @@ service cloud.firestore {
         && now.diff(was).affectedKeys().hasOnly(['memberNames','updatedAt'])
         && now.memberNames.diff(was.memberNames).affectedKeys().hasOnly([request.auth.uid]) && mateMemberNamesOk(now.memberNames);
     }
+    // 6.2.8 출시 전 검사: 이미 적용이 끝난(이 묶음 전에 done이던) 옛 동의는 다시 쓸 수 없다 — 제안을 끝내는 그 묶음에서만 적용
+    function mateProposalFresh(roomId, pid) { let path = /databases/$(database)/documents/rooms/$(roomId)/proposals/$(pid); return !exists(path) || get(path).data.status == 'open'; }
     function mateScopeChangeOk(was, now, p) {
       return request.auth.uid in was.memberIds
         && now.diff(was).affectedKeys().hasOnly(['scope','appliedProposal','updatedAt'])
@@ -548,6 +612,7 @@ service cloud.firestore {
         mateJoinOk(roomId, resource.data, request.resource.data)
         || mateLeaveOk(resource.data, request.resource.data)
         || mateOwnerOk(resource.data, request.resource.data)
+        || mateKickOk(resource.data, request.resource.data)
         || mateMyNameOk(resource.data, request.resource.data)
         // 5.13.34 새 글 표시: 방 사람이 글을 올리면 마지막 글 시각만 바꾼다
         || (request.auth.uid in resource.data.memberIds && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPostAt','updatedAt']) && request.resource.data.lastPostAt == request.time)
@@ -558,9 +623,14 @@ service cloud.firestore {
           && request.resource.data.lastPost.name is string && request.resource.data.lastPost.name.size() <= 40
           && request.resource.data.lastPost.text is string && request.resource.data.lastPost.text.size() <= 40)
         || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['scope'])
-          && mateScopeChangeOk(resource.data, request.resource.data, mateProposal(roomId, request.resource.data.appliedProposal)))
+          && mateScopeChangeOk(resource.data, request.resource.data, mateProposal(roomId, request.resource.data.appliedProposal))
+          && mateProposalFresh(roomId, request.resource.data.appliedProposal))
       );
       allow delete: if signedIn() && request.auth.uid == resource.data.ownerUid && resource.data.memberIds.size() == 1;
+      // 6.2.8 덱스 교차 검사: 이용이 제한된 계정도 계정 삭제를 끝낼 수 있게 — 방 나가기·방장 넘기기만은 승인 없이
+      allow update: if signedIn() && request.resource.data.updatedAt == request.time && (
+        mateLeaveOk(resource.data, request.resource.data)
+        || (request.auth.uid == resource.data.ownerUid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerUid','updatedAt']) && request.resource.data.ownerUid in resource.data.memberIds));
 
       function room() { return get(/databases/$(database)/documents/rooms/$(roomId)).data; }
       function inRoom() { return signedIn() && request.auth.uid in room().memberIds; }
@@ -569,7 +639,7 @@ service cloud.firestore {
       function roomWritable() { return room().type != 'coach' || roomLink().status == 'active'; }
       function roomReadable() { return room().type != 'coach' || roomLink().status == 'active' || roomLink().memberUid == request.auth.uid; }
       match /posts/{postId} {
-        allow get, list: if inRoom() && roomReadable();
+        allow get, list: if (inRoom() && roomReadable()) || (signedIn() && resource.data.uid == request.auth.uid); // 6.2.8: 끊긴 코치방의 코치도 탈퇴 때 자기 글은 찾아 지운다
         allow create: if approved() && inRoom() && roomWritable()
           && request.resource.data.keys().hasOnly(['uid','name','kind','text','photoKey','photoKind','takenAt','rec','createdAt','expireAt'])
           && request.resource.data.uid == request.auth.uid
@@ -590,13 +660,14 @@ service cloud.firestore {
         // 5.13.34 박수: 방 사람이 자기 박수만 켜고 끈다(claps.{내 uid})
         allow update: if inRoom()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claps'])
-          && request.resource.data.claps is map && request.resource.data.claps.size() <= 30
+          && request.resource.data.claps is map && request.resource.data.claps.size() <= 100 /* 6.2.8 플러스 50인 방(나간 사람 자리 포함) */
           && request.resource.data.claps.diff(resource.data.get('claps', {})).affectedKeys().hasOnly([request.auth.uid])
           /* 5.13.37 반응 6가지: 문자열(정해진 것만) 또는 예전 박수 bool */
           && (request.resource.data.claps[request.auth.uid] is bool || request.resource.data.claps[request.auth.uid] in ['clap','up','fire','yum','down','eye']);
         // 쓴 사람은 언제든, 보관 기간(expireAt)이 지난 글은 방 메이트 누구나 지운다(TTL은 결제 요금제가 필요해 앱이 정리 — 2026-11-25)
         allow delete: if signedIn() && (resource.data.uid == request.auth.uid
-          || (inRoom() && resource.data.expireAt is timestamp && resource.data.expireAt < request.time));
+          || (inRoom() && resource.data.expireAt is timestamp && resource.data.expireAt < request.time)
+          || (request.auth.uid == room().ownerUid && resource.data.uid in room().get('banned', [])));
       }
       // 메이트에게 보여 줄 요약: 문서 이름은 '{uid}_{종류}'. 방이 그 종류를 공개할 때만 남이 읽는다(비공개로 바뀌면 바로 못 읽음).
       match /shares/{shareId} {
@@ -609,7 +680,8 @@ service cloud.firestore {
           && request.resource.data.name is string && request.resource.data.name.size() <= 20
           && request.resource.data.data is map
           && request.resource.data.updatedAt == request.time;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid
+          || (request.auth.uid == room().ownerUid && resource.data.uid in room().get('banned', [])));
       }
       // 공개 범위 변경 요청: 한 종류씩. 모두 동의하면 done, 한 명이라도 거절하면 rejected
       match /proposals/{pid} {
@@ -686,7 +758,7 @@ service cloud.firestore {
           || getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.tag != key);
     }
     match /profiles/{uid} {
-      allow get: if approved();
+      allow get: if approved() || owner(uid);
       allow create, update: if approved() && owner(uid)
         && request.resource.data.keys().hasOnly(['tag','updatedAt'])
         && tagOk(request.resource.data.tag)

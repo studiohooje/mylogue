@@ -43,7 +43,7 @@ export function authSheetHTML(){
       ${msg}
       <button type="submit" class="button" ${a.busy ? 'disabled' : ''}>${a.busy ? '잠시만요…' : up ? '가입하고 인증 메일 받기' : '로그인'}</button>
     </form>
-    ${up ? '<p class="hint">가입하면 인증 메일이 가요. 메일의 링크를 누른 뒤 이용 신청을 할 수 있어요.</p>' : '<button type="button" class="auth-link" data-auth="reset">비밀번호를 잊었어요</button>'}`;
+    ${up ? '<p class="hint">가입하면 인증 메일이 가요. 메일의 링크를 누르면 바로 시작할 수 있어요.</p>' : '<button type="button" class="auth-link" data-auth="reset">비밀번호를 잊었어요</button>'}`;
   }
   if(a.mode === 'reset') body = `${head('비밀번호 찾기', 'email-in')}<form class="auth-form" data-auth-form="reset"><label class="field">가입한 이메일<input id="auth-email" type="email" inputmode="email" autocomplete="email" required value="${esc(a.email || '')}"></label>${msg}<button type="submit" class="button" ${a.busy ? 'disabled' : ''}>비밀번호 다시 정하는 메일 받기</button></form>`;
   return `<div class="mate-ov auth-ov"><div class="mate-sheet" role="dialog" aria-label="로그인 · 가입">${body}</div></div>`;
@@ -55,7 +55,7 @@ export function authInlineHTML(){
 // 이메일 가입 후 인증 안내(이용 신청 화면 위)
 export function verifyNoticeHTML(){
   const u = cloudState.user; if(!u || u.emailVerified || !(u.providerData || []).some(p => p.providerId === 'password')) return '';
-  return `<div class="alert auth-verify"><p><strong>${esc(u.email || '')}로 인증 메일을 보냈어요</strong></p><p>메일의 링크를 누른 뒤 아래 '이용 신청'을 눌러 주세요. 메일이 없으면 스팸함을 봐 주세요.</p><div class="actions"><button type="button" class="button secondary" data-auth="resend">인증 메일 다시 받기</button><button type="button" class="button secondary" data-auth="reload">인증했어요</button></div></div>`;
+  return `<div class="alert auth-verify"><p><strong>${esc(u.email || '')}로 인증 메일을 보냈어요</strong></p><p>메일의 링크를 누른 뒤 '인증했어요'를 눌러 주세요. 메일이 없으면 스팸함을 봐 주세요.</p><div class="actions"><button type="button" class="button secondary" data-auth="resend">인증 메일 다시 받기</button><button type="button" class="button secondary" data-auth="reload">인증했어요</button></div></div>`;
 }
 
 function startKakao(){

@@ -95,6 +95,18 @@ test('5.0.0 로그메이트 규칙', {skip: !host}, async () => {
   await assertFails(getDoc(doc(a, 'rooms', R, 'shares', `${B}_body`)));
   await assertSucceeds(getDoc(doc(b, 'rooms', R, 'shares', `${B}_body`)));
   await assertSucceeds(deleteDoc(doc(b, 'rooms', R, 'shares', `${B}_body`)));
+  // 6.2.8 다시 공개로 바꾼 뒤, 예전에 끝난 '비공개' 동의(P1)를 다시 꺼내 쓰면 거절 / 그 반대(옛 공개 동의 재사용)도 같은 규칙
+  const P3 = 'propBODYon0003';
+  await assertSucceeds(setDoc(doc(a, 'rooms', R, 'proposals', P3), {kind: 'body', to: true, byUid: A, byName: '문', yes: [A], no: [], status: 'open', createdAt: serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(b, 'rooms', R, 'proposals', P3), {yes: arrayUnion(B)}));
+  { const bt = writeBatch(c); bt.update(doc(c, 'rooms', R, 'proposals', P3), {yes: [A, B, C], status: 'done'}); bt.update(doc(c, 'rooms', R), {scope: {body: true, meal: true, work: false}, appliedProposal: P3, updatedAt: serverTimestamp()}); await assertSucceeds(bt.commit()); }
+  await assertFails(updateDoc(doc(a, 'rooms', R), {scope: {body: false, meal: true, work: false}, appliedProposal: P1, updatedAt: serverTimestamp()}));
+  { const bt = writeBatch(c); bt.update(doc(c, 'rooms', R), {scope: {body: false, meal: true, work: false}, appliedProposal: P1, updatedAt: serverTimestamp()}); await assertFails(bt.commit()); }
+  // 공개 범위를 처음 상태(수치 비공개)로 되돌려 아래 시험을 이어 간다
+  const P4 = 'propBODYoff004';
+  await assertSucceeds(setDoc(doc(a, 'rooms', R, 'proposals', P4), {kind: 'body', to: false, byUid: A, byName: '문', yes: [A], no: [], status: 'open', createdAt: serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(b, 'rooms', R, 'proposals', P4), {yes: arrayUnion(B)}));
+  { const bt = writeBatch(c); bt.update(doc(c, 'rooms', R, 'proposals', P4), {yes: [A, B, C], status: 'done'}); bt.update(doc(c, 'rooms', R), {scope: {body: false, meal: true, work: false}, appliedProposal: P4, updatedAt: serverTimestamp()}); await assertSucceeds(bt.commit()); }
   // 요청한 것과 다른 종류까지 바꾸면 거절
   const P2 = 'propWORKon0002';
   await assertSucceeds(setDoc(doc(a, 'rooms', R, 'proposals', P2), {kind: 'work', to: true, byUid: A, byName: '문', yes: [A], no: [], status: 'open', createdAt: serverTimestamp()}));

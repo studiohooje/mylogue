@@ -71,3 +71,17 @@ test('4.11.0 R-8 날짜·시각만 바꿔도 바뀐 것으로 본다',()=>{const
 test('4.11.0 R-11 단위 목록 하나로, mg·oz는 g으로',async()=>{const d=await import('../domain.js');const b=await import('../meal-batch.js');const q=await import('../quick-edit.js');assert.equal(b.UNIT_OPTIONS,d.MEAL_UNITS);assert.equal(q.UNITS,d.MEAL_UNITS);assert.deepEqual(d.normalizeUnit(500,'mg'),{qty:0.5,unit:'g'});assert.deepEqual(d.normalizeUnit(2,'oz'),{qty:56.7,unit:'g'})});
 
 test('4.11.0 도감 검수: 한쪽씩 종목은 per-side, 이름에 덤벨 없는 덤벨 종목은 한 손 기준',async()=>{const {EXERCISE_CATALOG}=await import('../catalog.js');const f=n=>EXERCISE_CATALOG.find(x=>x.name===n);for(const n of ['런지','덤벨 스텝업','원암 덤벨 로우','토르소 로테이션 머신'])assert.equal(f(n)?.repBasis,'per-side',n);for(const n of ['해머 컬','사이드 레터럴 레이즈'])assert.equal(f(n)?.weightBasis,'per-hand',n);assert.equal(f('오버헤드 프레스')?.equipment,'바벨')});
+
+// 6.2.8 첫 사용 점검 B2: 간편으로 남긴 종목에 세트를 더해도 저장되고, 새 세트도 간편 세트로 남는다
+test('간편 종목 세트 추가', () => {
+ const w = {id:'w9', date:'2026-12-20', title:'가슴', exercises:[{id:'e1', name:'벤치프레스', sets:[{id:'s1', weight:null, reps:null, easy:true, completed:true}, {id:'s2', weight:null, reps:null, easy:true, completed:true}]}]};
+ const d = {...db, workouts:[w]};
+ const st = quickWorkoutState(w);
+ st.ex[0].sets.push({id:'s3', weight:null, reps:null, unit:'kg', completed:true});
+ const out = applyQuickWorkout(d, st).workouts[0];
+ assert.equal(out.exercises[0].sets.length, 3);
+ assert.equal(out.exercises[0].sets[2].easy, true);
+ // 자세히 종목(빈 값 아님)은 여전히 무게·횟수를 요구
+ const st2 = quickWorkoutState(db.workouts[0]); st2.ex[0].sets.push({id:'sx', weight:null, reps:null, unit:'kg', completed:true});
+ assert.throws(() => applyQuickWorkout(db, st2), /무게와 횟수/);
+});

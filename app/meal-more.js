@@ -15,6 +15,15 @@ const nextDay = date => { const d = new Date(`${date}T12:00:00`); d.setDate(d.ge
 const groupOf = (db, date, key) => mealGroups((db.meals || []).filter(m => m.date === date)).find(g => g.key === key) || null;
 const hasMateRoom = () => ($s.mate?.rooms || []).some(r => r && r.type !== 'coach' && (r.memberIds || []).length > 1);
 
+const timeOf = m => { const t = new Date(m?.loggedAt || ''); return Number.isNaN(t.getTime()) ? '12:00' : `${pad(t.getHours())}:${pad(t.getMinutes())}`; };
+// 2026-12-21 대표님: 한 끼의 시간만 고치기(같은 날 안에서, 묶음 전체를 같은 시각으로)
+export function retimeMealGroup(db, date, key, time){
+ const g = groupOf(db, date, key);
+ if(!g) throw Error('식사를 찾지 못했어요.');
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) throw Error('시간을 골라 주세요.');
+ const at = atOf(date, time).toISOString(), ids = new Set(g.items.map(m => m.id)), now = new Date().toISOString();
+ return {...db, meals:db.meals.map(m => ids.has(m.id) ? cleanMeal({...m, loggedAt:at, updatedAt:now}) : m)};
+}
 // 한 끼를 다른 날 같은 시각으로 복사(새 끼니 묶음). 앞날이면 예정으로.
 export function copyMealGroup(db, date, key, toDate){
  const g = groupOf(db, date, key);
@@ -32,13 +41,15 @@ export function mealMenuHTML(g, date, label){
  const open = $s.mmenu === `${date}|${g.key}`, k = esc(g.key), d = esc(date);
  const btn = `<button type="button" class="tl-more" data-mmenu="${d}|${k}" aria-expanded="${open}" aria-label="${esc(label)} 메뉴">⋯</button>`;
  if(!open) return `<span class="wmenu-wrap">${btn}</span>`;
- const items = $s.mmCopy
+ const items = $s.mmTime
+  ? `<span class="mm-copy"><label for="mm-time">먹은 시간</label><input id="mm-time" type="time" value="${esc(timeOf(g.items[0]))}"><button type="button" class="mm-go" data-mm-time="go">이 시간으로</button></span>`
+  : $s.mmCopy
   ? `<span class="mm-copy"><label for="mm-date">복사할 날짜</label><input id="mm-date" type="date" value="${esc(nextDay(date))}"><button type="button" class="mm-go" data-mm-copy="go">이 날로 복사</button></span>`
-  : `<button type="button" role="menuitem" data-qm="${k}" data-qm-date="${d}">식사 고치기</button><button type="button" role="menuitem" data-mm="add">음식 추가</button><button type="button" role="menuitem" data-mm-copy="open">다른 날로 복사</button>${g.planned ? `<button type="button" role="menuitem" data-plan-alt-add="${k}">예정 식사 후보 추가</button>` : ''}${hasMateRoom() ? '<button type="button" role="menuitem" data-mm="mate">메이트에게 보내기</button>' : '<button type="button" role="menuitem" disabled>메이트에게 보내기<small>메이트 방이 없어요</small></button>'}<button type="button" role="menuitem" class="r" data-mm="delete">이 식사 통째로 지우기</button>`;
+  : `<button type="button" role="menuitem" data-qm="${k}" data-qm-date="${d}">식사 고치기</button><button type="button" role="menuitem" data-mm-time="open">시간 고치기</button><button type="button" role="menuitem" data-mm="add">음식 추가</button><button type="button" role="menuitem" data-mm-copy="open">다른 날로 복사</button>${g.planned ? `<button type="button" role="menuitem" data-plan-alt-add="${k}">예정 식사 후보 추가</button>` : ''}${hasMateRoom() ? '<button type="button" role="menuitem" data-mm="mate">메이트에게 보내기</button>' : '<button type="button" role="menuitem" disabled>메이트에게 보내기<small>메이트 방이 없어요</small></button>'}<button type="button" role="menuitem" class="r" data-mm="delete">이 식사 통째로 지우기</button>`;
  return `<span class="wmenu-wrap">${btn}<span class="wmenu" role="menu">${items}</span></span>`;
 }
 
-const close = () => { $s.mmenu = null; $s.mmCopy = false; };
+const close = () => { $s.mmenu = null; $s.mmCopy = false; $s.mmTime = false; };
 export function mealMenuClick(t){
  const d = t.dataset || {};
  if(d.mmenu !== undefined){ const same = $s.mmenu === d.mmenu; close(); if(!same) $s.mmenu = d.mmenu; $f.render(); return true; }
@@ -46,6 +57,12 @@ export function mealMenuClick(t){
  const [date, key] = $s.mmenu.split('|');
  if(!t.closest?.('.wmenu-wrap')){ close(); return false; }
  if(d.qm !== undefined || d.planAltAdd !== undefined){ close(); return false; } // 원래 처리로
+ if(d.mmTime === 'open'){ $s.mmTime = true; $f.render(); document.getElementById('mm-time')?.focus?.(); return true; }
+ if(d.mmTime === 'go'){
+  const time = document.getElementById('mm-time')?.value || '', before = $s.db;
+  $s.db = $f.save(retimeMealGroup($s.db, date, key, time));
+  close(); $f.render(); $f.toastUndo(`${time}으로 고쳤어요.`, () => { $s.db = $f.save(before); $f.render(); }); return true;
+ }
  if(d.mmCopy === 'open'){ $s.mmCopy = true; $f.render(); document.getElementById('mm-date')?.focus?.(); return true; }
  if(d.mmCopy === 'go'){
   const to = document.getElementById('mm-date')?.value || '';

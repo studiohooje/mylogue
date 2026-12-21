@@ -16,9 +16,14 @@ export const dayMin = (hm) => { const [h, m] = String(hm || '0:0').split(':').ma
 export const nowDayMin = (now = new Date()) => dayMin(`${now.getHours()}:${now.getMinutes()}`);
 /* 5.18.23 대표님 "옮겨줘": 예전에 달력 날짜로 저장된 새벽 기록(식사·운동)을 그 전날로. 리셋 시각 전이고 date가 그 달력 날짜일 때만 —
    옮긴 뒤엔 date ≠ 달력 날짜라 다시 옮겨지지 않는다. 바뀐 게 없으면 같은 db를 돌려준다 */
+/* 6.2.8 출시 전 검사: 5.18.23(12-12) 뒤 기록은 이미 논리 날짜로 저장된다. 그 뒤 기록까지 매번 다시 보면
+   다른 시간대(해외)에서 열 때 한국 저녁 기록이 그곳 새벽으로 읽혀 전날로 밀린다 → 옮기기 전 기록만 본다 */
+const MOVE_BEFORE = Date.parse('2026-12-13T00:00:00+09:00'), KST = 9 * 3600e3;
 export function moveEarlyRecords(db) {
   let n = 0;
-  const fix = r => { const d = new Date(r?.loggedAt || ''); if (Number.isNaN(d.getTime()) || d.getHours() >= RH || r.date !== ymd(d)) return r; n++; return {...r, date: dayOf(d)}; };
+  // 6.2.8 덱스 교차 검사: 그 전 기록도 한국 시각으로 판정한다(베타 기록은 모두 한국에서 남김) — 해외 기기 시간대로 보면 저녁이 새벽으로 읽힘
+  const fix = r => { const t = new Date(r?.loggedAt || '').getTime(); if (Number.isNaN(t) || t >= MOVE_BEFORE) return r; const k = new Date(t + KST); const kd = `${k.getUTCFullYear()}-${p(k.getUTCMonth() + 1)}-${p(k.getUTCDate())}`;
+    if (k.getUTCHours() >= RH || r.date !== kd) return r; n++; const prev = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() - 1)); return {...r, date: `${prev.getUTCFullYear()}-${p(prev.getUTCMonth() + 1)}-${p(prev.getUTCDate())}`}; };
   const meals = (db?.meals || []).map(fix), workouts = (db?.workouts || []).map(fix);
   return n ? {db: {...db, meals, workouts}, n} : {db, n: 0};
 }
