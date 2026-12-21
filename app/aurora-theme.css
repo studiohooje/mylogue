@@ -4980,3 +4980,12 @@ html.coach-theme .c2 .db-mini .db-arrow{background:none!important}
 .md-tbl.p-tip>.p-legend{top:auto;bottom:calc(100% + 6px)}
 
 .li .li-fair{font-size:13px;line-height:20px;color:var(--muted);margin:10px 0 0;word-break:keep-all}
+/* 6.2.11 대표님: PC(1000px 이상)는 아래 메뉴를 화면 끝까지 깔지 않고 아래 가운데 작은 바로. 폭은 타임라인·메잇로그 방도 위 카드와 같게, 아일로그 빠른 버튼은 글자만큼 */
+@media (min-width:1000px){
+ nav.nav.nav{left:50%;right:auto;width:540px;max-width:calc(100vw - 32px);transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:6px 8px;border:1px solid #ffffff1f;border-radius:999px;box-shadow:0 10px 30px #0009}
+ nav.nav.nav .nav-inner{width:100%;max-width:none;margin:0}
+ .timeline-list{max-width:none}
+ .mate-page:has(.mate-msg){max-width:none}
+ .dl-chips{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+ .dl-chips .chip{flex:0 0 auto;width:auto;padding-left:22px;padding-right:22px}
+}
