@@ -35,9 +35,9 @@ export async function checkVersion({force = false} = {}){
 }
 
 if(doc?.addEventListener && globalThis.window){
-  doc.addEventListener('visibilitychange', () => { if(doc.visibilityState === 'visible') checkVersion(); });
-  setTimeout(() => checkVersion({force: true}), 20_000); // 켠 뒤 한 번
   const net = () => band('offline', navigator.onLine === false ? '<span>오프라인이에요 · 기록은 이 기기에 저장되고 연결되면 보내요</span>' : '');
-  globalThis.addEventListener?.('offline', net); globalThis.addEventListener?.('online', net);
+  doc.addEventListener('visibilitychange', () => { if(doc.visibilityState === 'visible'){ checkVersion(); net(); } }); // 카메라 등으로 나가 있는 사이 'online'을 놓쳐도 돌아오면 다시 맞춤
+  setTimeout(() => checkVersion({force: true}), 20_000); // 켠 뒤 한 번
+  globalThis.addEventListener?.('offline', () => setTimeout(net, 3000)); globalThis.addEventListener?.('online', net); // 와이파이↔데이터 전환 같은 잠깐 끊김엔 안 띄움
   if(navigator.onLine === false) setTimeout(net, 1500);
 }
