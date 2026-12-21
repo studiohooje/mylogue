@@ -4963,3 +4963,9 @@ html.coach-theme .c2 .db-mini .db-arrow{background:none!important}
 .li-top{display:grid;gap:12px}.li-hi{display:flex;align-items:center;gap:12px}.li-hi img{width:96px;height:96px;flex:none;margin-left:-12px}.li-hi h2{font-size:21px;line-height:28px}.li .li-mine{margin-top:4px;font-size:14px;line-height:20px;color:var(--t-a)}
 .li-sum{display:grid}.li-sum button{display:flex;align-items:center;gap:12px;min-height:64px;padding:6px 0;border:0;border-top:1px solid #ffffff14;background:none;color:var(--text);font-family:inherit;text-align:left;cursor:pointer}.li-sum button:last-child{border-bottom:1px solid #ffffff14}
 .li-sum img{width:52px;height:52px;flex:none}.li-sum span{flex:1;min-width:0}.li-sum b{display:block;font-size:16px;line-height:22px;color:#fff}.li-sum small{display:block;font-size:14px;line-height:20px;color:#b9b8c6;word-break:keep-all}.li-sum i{flex:none;font-style:normal;font-size:18px;color:var(--t-a)}
+/* 2026-12-21 식사 ⋯ 메뉴 › 다른 날로 복사(메뉴 안에서 날짜 고르기) */
+.wmenu .mm-copy{display:grid;gap:8px;padding:8px}
+.wmenu .mm-copy label{font-size:13px;color:var(--muted)}
+.wmenu .mm-copy input{font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--t-l);background:var(--t-s);color:inherit}
+.wmenu .mm-copy .mm-go{background:var(--t-a);color:#101625;font-weight:700;text-align:center}
+.wmenu button:disabled{opacity:.5}

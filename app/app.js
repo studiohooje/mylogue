@@ -1,6 +1,7 @@
 import {dropFoods} from './my-book.js';
 import {planMachineAssign,applyMachineAssign,changesTable} from './record-tools.js';
 import {qmMateClick} from './mate-meal.js';
+import {mealMenuClick} from './meal-more.js';
 import {gymsWithMachines} from './gym-browse.js';
 import './intl-cache.js';
 import {nativeAuthAvailable} from './native-auth.js';
@@ -526,7 +527,8 @@ $s.root.addEventListener('click',async event=>{
  if($s.wmenu&&!event.target.closest?.('.wmenu-wrap')&&!event.target.closest?.('[data-qw]')){/* 2026-11-27 대표님: ⋯ 메뉴는 빈 곳을 눌러도 닫힘(버튼 아닌 곳을 누르면 메뉴 처리까지 안 가서 남아 있었음) */$s.wmenu=null;render()}
  if($s.dbOpen&&!event.target.closest?.('.db-wrap')){/* 날짜 달력을 연 채 다른 버튼을 누르면 달력이 새 창 위에 남던 것 */$s.dbOpen=false;render()}
  if(handleWhenClick(event.target))return;
- if(event.target.closest?.('[data-qmsend],[data-qmsend-to],[data-qmsend-close]')&&qmMateClick(event.target))return; // 5.18.25 식사 고치기 › 같은 양 보내기
+ if(event.target.closest?.('[data-qmsend],[data-qmsend-to],[data-qmsend-close]')&&qmMateClick(event.target))return;
+ {const mb=event.target.closest?.('[data-mmenu],[data-mm],[data-mm-copy]')||event.target;if(mealMenuClick(mb)){return}} // 2026-12-21 식사 ⋯ 메뉴 // 5.18.25 식사 고치기 › 같은 양 보내기
  {const tg=event.target.closest?.('.m-tag'),mm=tg?.querySelector?.('.m-more');if(mm){/* 2026-11-27 기구 전체 이름: 제조사 이름이나 '…'을 누르면 펼치고 다시 누르면 닫음. 카드는 고르지 않음. 칸이 넘침을 숨겨 안에 두면 잘려서 화면 맨 위층에 띄운다 */toggleMachinePop(mm);return}closeMachinePop()}
  {const wm=event.target.closest?.('[data-wl-more]');if(wm?.dataset?.wlMore){/* 5.4.6 홈 운동 칸 요일별 부위 '…' 펼치기(칸 전체를 눌러 이동하지 않게) */toggleWeekPart(wm.dataset.wlMore);render();return}}
  const target=event.target.closest('button,[data-page],[data-metric],[data-filter-part],[data-gm-pick],[data-macro-open],[data-sched-ev],[data-calendar],.q-pill-dim,/* 2026-12-18 쉬는 화면 방식·머신 창도 바깥 누르면 닫힘 */.sc-dim[data-scale-close]');if(!target)return
@@ -887,7 +889,7 @@ function toggleMachinePop(mm){const was=document.querySelector('.m-pop')?.datase
 globalThis.addEventListener?.('scroll',closeMachinePop,true);globalThis.addEventListener?.('resize',closeMachinePop);
 // 2026-11-27 대표님: PC에서 Esc를 누르면 맨 위 팝업이 닫히게(그 창의 닫기 버튼을 누른 것과 같음 — 작성 중 확인도 그대로)
 const ESC_CLOSE='[data-auth="close"],[data-coach-sheet-close],[data-mate-camclose],[data-mate-capcancel],[data-mate-close],[data-mate-foodclose],[data-mate-pickclose],[data-ph-done],[data-reg-close],[data-snap-close],#q-close-picker,#close';
-document.addEventListener?.('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||e.isComposing)return;if(closeMachinePop()){e.preventDefault();return}if($s.wmenu){$s.wmenu=null;render();e.preventDefault();return}const b=[...document.querySelectorAll(ESC_CLOSE)].filter(x=>x.getClientRects().length&&!x.disabled).pop();if(!b)return;e.preventDefault();b.click()});
+document.addEventListener?.('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||e.isComposing)return;if(closeMachinePop()){e.preventDefault();return}if($s.wmenu){$s.wmenu=null;render();e.preventDefault();return}if($s.mmenu){$s.mmenu=null;$s.mmCopy=false;render();e.preventDefault();return}const b=[...document.querySelectorAll(ESC_CLOSE)].filter(x=>x.getClientRects().length&&!x.disabled).pop();if(!b)return;e.preventDefault();b.click()});
 if(cloudState.user&&cloudState.approval!=='approved')maybeOnboard(false);
 render();refreshProgressPhotos().catch(console.error);if(cloudState.approval==='approved'){refreshCatalog(false).catch(console.error);queueAutoSync();clearTimeout($s.autoSyncTimer);$s.autoSyncTimer=setTimeout(runAutoSync,1500)/* 처음 열 때는 바로 받아 옴 */;mateShareSoon(3000);refreshApplicants().catch(console.error);refreshPopularity().catch(console.warn);/* 5.13.69 검사(막음2): 코치가 보낸 수업도 이 목록으로 와서 AI 연결이 없어도 불러온다 */refreshAIDrafts().catch(console.error)}/* 4.26.0 예전 휴식 알약 잔재 제거(4.24.0에서 함수는 지웠는데 호출이 남아 저장된 초안에 타이머 값이 있으면 시작 때 멈췄다) */
 globalThis.window?.addEventListener('pagehide',()=>{persistDraft();if($s.mealDraftLoaded)saveMealDraft($s.quickMeal)});/* 새로고침·탭 닫기 때도 창 닫기와 같은 조건으로 한 번 물어봄(운동은 초안이 저장되므로 제외) */globalThis.window?.addEventListener('beforeunload',e=>{if(/* 5.16.0 담아 둔 음식은 기기에 저장되므로 묻지 않음 */$s.modal&&$s.modal!=='quick-workout'&&$s.sheetDirty&&$s.dirtyModal===$s.modal&&!($s.modal==='quick-meal'&&$s.quickMeal?.rows?.length)){e.preventDefault();e.returnValue=''}});document.addEventListener?.('visibilitychange',()=>{persistDraft()});
