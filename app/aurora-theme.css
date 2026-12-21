@@ -4946,7 +4946,7 @@ html:is(.t-mate,.t-dial).lg:has(.log-tabs){--lt:var(--t-bg);--lt-fade:linear-gra
 html.t-mate.t-mate .md-bar2{background:var(--t-top);border-bottom:0}
 html.t-mate.t-mate .md-bar2::before{top:-200px;background:var(--t-top)}
 html.t-mate.t-mate .md-bar2 :is(h2,.demo-tag){color:var(--t-ti)}html.t-mate .md-bar2 .mate-ib{background:var(--t-hb);border-color:transparent;color:var(--t-ti)}
-@media(min-width:1000px){html.t-mate.t-mate .md-bar2{position:relative;padding-bottom:14px}}
+@media(min-width:1000px){html.t-mate.t-mate .md-bar2{position:sticky;top:0;padding-top:10px;padding-bottom:14px}}
 /* 대표님: 코치로그의 날짜 줄·일정·회원 머리줄을 마이로그와 같은 부품으로 */
 html.coach-theme .db-mini .db-rel,html.coach-theme .db-mini .db-arrow:is(:hover,:focus-visible){color:var(--t-a)}html.coach-theme .db-mini:not(.other) .db-rel{background:#ff94661f}
 html.coach-theme .db-today,html.coach-theme .db-day.sel,html.coach-theme .db-day.rec:not(.sel)::after{background:var(--t-a);color:var(--t-ink)}
@@ -4989,3 +4989,6 @@ html.coach-theme .c2 .db-mini .db-arrow{background:none!important}
  .dl-chips{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px}
  .dl-chips .chip{flex:0 0 auto;width:auto;padding-left:22px;padding-right:22px}
 }
+/* 6.2.12 대표님: PC(1000px 이상) 메잇로그 방 머리줄(뒤로·방 이름)이 스크롤하면 사라짐 → 폰처럼 위에 붙여 둠 */
+html.t-mate.t-mate:has(.demo-banner) .md-bar2{top:var(--dbh,56px)}
+@media(min-width:1000px){html.t-mate .md-dash{top:80px}html.t-mate:has(.demo-banner) .md-dash{top:calc(80px + var(--dbh,56px))}}
