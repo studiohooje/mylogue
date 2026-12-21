@@ -152,7 +152,7 @@ test('5.12.0 메이트 대시보드: 30일 요약·식단 5단계 색·운동 �
   assert.deepEqual([w.d30[29], w.d30[28], w.d30[27], w.d30[20], w.d30[26]], ['', 'w', 'r', 'l', '']);
   assert.equal(mealSummary(db, '2026-11-29').d30[29], 100);
   assert.equal(bodySummary(db, '2026-11-29').w30[29], 80);
-  assert.deepEqual([95, 85, 75, 65, 50, null].map(scoreTone), ['s5', 's4', 's3', 's2', 's1', '']);
+  assert.deepEqual([100, 99, 95, 80, 60, 30, 10, null].map(scoreTone), ['s-p-art', 's-p-ast', 's-p-leg', 's-p-epi', 's-p-rar', 's-p-unc', 's-p-com', '']);
   assert.deepEqual([workTone('', false), workTone('', true), workTone('r'), workTone('l')], ['', '', 'rs', 'lr']);
   const h = mateDashHTML([{uid: 'u', name: '김문현', color: '#fff', share: {body: {locked: true}, meal: mealSummary(db, '2026-11-29'), work: w}}], {today: '2026-11-29'});
   assert.match(h, /체중 비공개/); assert.match(h, /김문현/);
@@ -410,7 +410,7 @@ test('5.13.12 생활 패턴·리셋 시각, 식단 하루 상태(진행 중·확
   assert.equal(T.dayStatus(db({'2026-11-29': 'fasting'}), '2026-11-29', new Date('2026-11-30T09:00:00')).k, 'pfast', '먹은 기록이 있으면 부분 단식');
   assert.equal(T.STATUS_WORD.pfast, '부분 단식'); assert.equal(T.STATUS_WORD.fasting, '의도적 단식');
   assert.equal(T.dayStatus(db({'2026-11-29': 'complete'}), '2026-11-29', new Date('2026-11-30T09:00:00')).k, 'done');
-  assert.equal(M.scoreTone('o'), 'so'); assert.equal(M.scoreTone('f'), 'sf'); assert.equal(M.scoreTone(40), 's1');
+  assert.equal(M.scoreTone('o'), 'so'); assert.equal(M.scoreTone('f'), 'sf'); assert.equal(M.scoreTone(40), 's-p-unc');
 });
 
 test('5.13.14 바뀐 것만 읽은 서버 기록은 지난 기준 위에 덮고, 안 읽힌 건 그대로(지워진 게 아님)', async () => {

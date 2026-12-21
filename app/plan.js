@@ -23,11 +23,11 @@ export const FEATURES = [
   {id: 'micro-report', name: '영양 심화 리포트', free: 0, plus: Infinity, ai: false, note: '무료도 하루 나트륨·당류 한 줄은 봄'},
   {id: 'program-auto', name: '프로그램 자동 설계', free: 0, plus: Infinity, ai: false},
   {id: 'plus-analysis', name: '체중 반응·지난 달 비교', free: 0, plus: Infinity, ai: false}, /* 5.13.44 분석 화면 잠금 칸을 빼고 안내는 여기 한 곳 */
-  {id: 'ai-input', name: 'AI 입력(말·글)', free: 3, plus: 30, ai: true, note: '하루 횟수'}, /* 5.13.38 대표님(플러스 점검 D): 무료 30 → 3 */
-  {id: 'ai-photo', name: '음식 사진 기록', free: 3, plus: 20, ai: true, note: '하루 횟수, 인식 실패는 빼지 않음'},
-  {id: 'ai-review', name: 'AI 주간 리뷰', free: 0, plus: 1, ai: true, note: '하루 횟수'},
+  {id: 'ai-input', name: 'AI 입력(말·글)', free: 3, plus: 50, shown: '무제한', ai: true, note: '하루 횟수'}, /* 5.13.38 대표님(플러스 점검 D): 무료 30 → 3 */
+  {id: 'ai-photo', name: '음식 사진 기록', free: 3, plus: 30, shown: '무제한', ai: true, note: '하루 횟수, 인식 실패는 빼지 않음'},
+  {id: 'ai-review', name: 'AI 주간 리뷰', free: 0, plus: 1, shown: '매주 자동', ai: true, note: '하루 횟수'},
   {id: 'ai-chat', name: 'AI에게 묻기', free: 0, plus: 10, ai: true, note: '하루 횟수'},
-  {id: 'ai-recipe', name: '레시피 글 자동 분해', free: 0, plus: 10, ai: true, note: '하루 횟수'},
+  {id: 'ai-recipe', name: '레시피 글 자동 분해', free: 0, plus: 30, shown: '무제한', ai: true, note: '하루 횟수'},
 ];
 const store = k => { try { return globalThis.localStorage?.getItem(scopedKey(k)) || ''; } catch { return ''; } };
 const put = (k, v) => { try { v ? globalThis.localStorage?.setItem(scopedKey(k), v) : globalThis.localStorage?.removeItem(scopedKey(k)); } catch {} };

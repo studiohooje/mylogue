@@ -6,11 +6,20 @@ import {HttpError, verifyIdToken, googleKeys, useQuota, readInput, buildMessages
 import {mateRoute} from './mate.js';
 import {kakaoRoute} from './kakao.js';
 import {saveError, recentErrors} from './errlog.js';
+import {OVER_FEATURES, PLUS_OVER, flagOver, listOver, unlockOver} from './overuse.js';
+// 플러스가 숨은 하루 한도를 넘으면: 운영자에게 알리고(over_flag) '확인 뒤 다시 열어 드릴게요'로 안내
+async function guardOver(p, {env, user, day, feature, plus}) {
+  try { return await p; } catch (e) {
+    if (e?.status === 429 && plus && OVER_FEATURES.includes(feature)) { await flagOver(env.DB, {uid: user.uid, email: user.email || '', day, feature, n: limitOf(env, feature, true)}).catch(() => {}); throw new HttpError(429, PLUS_OVER); }
+    throw e;
+  }
+}
 // 5.20.0 대표님(필라이즈 비교 B4): 사용자가 고른 코치 말투(반말·길게). 기본은 존댓말·짧게라 아무것도 덧붙이지 않는다
 export const toneNote = body => { const t = body?.tone || {}; const a = []; if (t.casual === true) a.push('반말로(친구처럼 ~해, ~야). 그래도 다정하게'); if (t.long === true) a.push('조금 더 자세히(4~7문장)'); return a.length ? `\n\n사용자가 고른 말투: ${a.join(', ')}. 위 안전 규칙은 그대로 지킨다.` : ''; };
 import {REVIEW_SYSTEM, CHAT_SYSTEM, RECIPE_SYSTEM, CONVERSE_SYSTEM, INSIGHT_SYSTEM, fakeAnswer, MACHINE_SYSTEM, INBODY_SYSTEM, SCALE_SYSTEM} from './prompts.js';
 import {assertEnabled, assertBodySize, readJsonLimited, rateLimit, rejectDuplicate, useGlobalBudget, refundGlobal, settleCost, safeNum, guardValue, GLOBAL_UID, MAX_OUTPUT_TOKENS} from './guards.js';
 // Fable H-1: 숫자 설정은 모두 safeNum으로(글자가 섞여도 꺼지지 않게)
+const prevDay = d => new Date(Date.parse(`${d}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
 export const dailyLimit = env => safeNum(env.DAILY_LIMIT, 30);
 export const monthlyCapWon = env => safeNum(env.MONTHLY_COST_WON, 700);
 
@@ -143,7 +152,7 @@ export async function route(request, deps) {
       return reply(502, {error: '사진을 처리하지 못했어요. 잠시 뒤 다시 해 주세요.'});
     }
   }
-  if (request.method !== 'POST' || !['parse', 'review', 'chat', 'recipe', 'converse', 'me', 'insight', 'machine', 'inbody', 'scale'].includes(path)) return reply(404, {error: '없는 주소예요.'});
+  if (request.method !== 'POST' || !['parse', 'review', 'chat', 'recipe', 'converse', 'me', 'insight', 'machine', 'inbody', 'scale', 'unlock'].includes(path)) return reply(404, {error: '없는 주소예요.'});
   try {
     if (origin && !allowed.includes(origin)) throw new HttpError(403, '허용되지 않은 곳에서 온 요청이에요.');
     // 4.29.x 불필요한 호출 막기 ①② — 로그인 확인·JSON 읽기 전에 값싼 것부터
@@ -187,6 +196,14 @@ export async function route(request, deps) {
       return out;
     };
     const model = env.MODEL || 'claude-haiku-5-5';
+    // 운영자: 과다 사용으로 막힌 플러스 사용자 풀어 주기(그날 그 기능 횟수 0으로)
+    if (path === 'unlock') {
+      if (!realAdmin) throw new HttpError(403, '운영자만 할 수 있어요.');
+      const uid = String(body?.uid || ''), d = String(body?.day || ''), feature = String(body?.feature || '');
+      if (!/^[A-Za-z0-9]{1,128}$/.test(uid) || !/^\d{4}-\d{2}-\d{2}$/.test(d) || !OVER_FEATURES.includes(feature)) throw new HttpError(400, '풀어 줄 대상을 확인해 주세요.');
+      await unlockOver(env.DB, {uid, day: d, feature});
+      return reply(200, {ok: true});
+    }
     if (path === 'me') {
       const row = await env.DB.prepare('SELECT n FROM usage_feature WHERE uid = ?1 AND day = ?2 AND feature = ?3').bind(user.uid, month, 'cost').first(); const cap = Number(monthlyCapWon(env));
       // 4.29.x 운영자에게만 서비스 전체 사용 금액(장부, 원)과 알림 기준. ALERT_MONTHLY_WON이 없으면 전체 월 상한을 기준으로.
@@ -194,7 +211,7 @@ export async function route(request, deps) {
       if (realAdmin) {
         const g = async key => Number((await env.DB.prepare('SELECT n FROM usage_feature WHERE uid = ?1 AND day = ?2 AND feature = ?3').bind(GLOBAL_UID, key, 'cost').first())?.n || 0) / 10;
         const monthlyCap = guardValue(env, 'GLOBAL_MONTHLY_COST_WON');
-        global = {day, month, dayWon: await g(day), monthWon: await g(month), dailyCap: guardValue(env, 'GLOBAL_DAILY_COST_WON'), monthlyCap, alertWon: safeNum(env.ALERT_MONTHLY_WON, monthlyCap, {allowZero: false}), errors: await recentErrors(env.DB).catch(() => null)};
+        global = {day, month, dayWon: await g(day), monthWon: await g(month), dailyCap: guardValue(env, 'GLOBAL_DAILY_COST_WON'), monthlyCap, alertWon: safeNum(env.ALERT_MONTHLY_WON, monthlyCap, {allowZero: false}), errors: await recentErrors(env.DB).catch(() => null), overs: await listOver(env.DB, [day, prevDay(day)]).catch(() => [])};
       }
       return reply(200, {plus: acct.plus, admin: acct.admin, fake: env.FAKE_AI === '1', limits: Object.fromEntries(Object.keys(FEATURES).map(f => [f, limitOf(env, f, acct.plus)])), month: cap > 0 && !acct.admin ? {usedPct: Math.min(100, Math.round(Number(row?.n || 0) / (cap * 10) * 100))} : null, global});
     }
@@ -211,12 +228,12 @@ export async function route(request, deps) {
         세션은 사진 차감이 된 요청만 만들 수 있고(같은 id를 다시 쓰면 0부터), 답에 기록이 없어도 무료 1번을 쓴다. */
      const sid = /^[a-z0-9]{6,40}$/.test(String(body?.mealSession || '')) ? `ms:${body.mealSession}` : '';
      let freeLeft = null;
-     if (feature === 'photo') { quota = await useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus)); }
+     if (feature === 'photo') { quota = await guardOver(useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus)), {env, user, day, feature: 'photo', plus: acct.plus}); }
      else {
       const row = sid ? await env.DB.prepare('UPDATE usage_feature SET n = n + 1 WHERE uid = ?1 AND day = ?2 AND feature = ?3 RETURNING n').bind(user.uid, day, sid).first() : null;
       const used = Number(row?.n || 0);
       if (row && used <= MEAL_FREE_TURNS) { quota = {left: null}; freeLeft = MEAL_FREE_TURNS - used; }
-      else quota = await useQuota(env.DB, user.uid, day, limitOf(env, 'parse', acct.plus));
+      else quota = await guardOver(useQuota(env.DB, user.uid, day, limitOf(env, 'parse', acct.plus)), {env, user, day, feature: 'parse', plus: acct.plus});
      }
      const msgs = turns.slice(0, -1).map(t => ({role: t.role, content: t.text}));
      while (msgs.length && msgs[0].role !== 'user') msgs.shift();
@@ -235,8 +252,8 @@ export async function route(request, deps) {
     if (path === 'parse') {
       const input = readInput(body), feature = input.images.length ? 'photo' : 'parse';
       let quota, repeat = false;
-      if (feature === 'photo') { repeat = await photoSeen(env.DB, user.uid, day, await sha256(input.images.map(i => i.data).join('|'))); quota = repeat ? {left: null} : await useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus)); }
-      else quota = await useQuota(env.DB, user.uid, day, limitOf(env, 'parse', acct.plus));
+      if (feature === 'photo') { repeat = await photoSeen(env.DB, user.uid, day, await sha256(input.images.map(i => i.data).join('|'))); quota = repeat ? {left: null} : await guardOver(useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus)), {env, user, day, feature: 'photo', plus: acct.plus}); }
+      else quota = await guardOver(useQuota(env.DB, user.uid, day, limitOf(env, 'parse', acct.plus)), {env, user, day, feature: 'parse', plus: acct.plus});
       const out = await call(buildMessages(input), {model, system: SYSTEM, feature, input, repeat, effort: 'low', limit: feature === 'photo' ? limitOf(env, 'photo', acct.plus) : limitOf(env, 'parse', acct.plus)});
       if (out.stopReason === 'refusal') { if (feature === 'photo' && !repeat) await refundFeature(env.DB, user.uid, day, 'photo'); throw new HttpError(422, 'AI가 이 내용을 정리하지 못했어요. 표현을 바꿔 다시 해 주세요.'); }
       if (out.stopReason === 'max_tokens') throw new HttpError(422, '내용이 너무 길어요. 나눠서 보내 주세요.');
@@ -247,7 +264,7 @@ export async function route(request, deps) {
     if (path === 'inbody') {
       const input = readInput({...body, text: ''});
       if (!input.images.length) throw new HttpError(400, '결과지 사진을 찍어 주세요.');
-      const quota = await useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus));
+      const quota = await guardOver(useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus)), {env, user, day, feature: 'photo', plus: acct.plus});
       const content = [{type: 'image', source: {type: 'base64', media_type: input.images[0].media_type, data: input.images[0].data}}, {type: 'text', text: '이 인바디 결과지의 숫자를 읽어 줘.'}];
       const out = await call([{role: 'user', content}], {model, system: INBODY_SYSTEM, feature: 'photo', input: {...input, feature: 'inbody'}, effort: 'low', limit: limitOf(env, 'photo', acct.plus)});
       let p = null; try { p = JSON.parse(String(out.text).match(/\{[\s\S]*\}/)?.[0] || ''); } catch {}
@@ -275,7 +292,7 @@ export async function route(request, deps) {
     if (path === 'machine') {
       const input = readInput({...body, text: ''});
       if (!input.images.length) throw new HttpError(400, '기구 사진을 찍어 주세요.');
-      const quota = await useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus));
+      const quota = await guardOver(useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus)), {env, user, day, feature: 'photo', plus: acct.plus});
       const content = [{type: 'image', source: {type: 'base64', media_type: input.images[0].media_type, data: input.images[0].data}}, {type: 'text', text: '이 사진의 기구가 뭔지 알려 줘.'}];
       const out = await call([{role: 'user', content}], {model, system: MACHINE_SYSTEM, feature: 'photo', input: {...input, feature: 'machine'}, effort: 'low', limit: limitOf(env, 'photo', acct.plus)});
       let p = null; try { p = JSON.parse(String(out.text).match(/\{[\s\S]*\}/)?.[0] || ''); } catch {}
@@ -319,7 +336,7 @@ export async function route(request, deps) {
     const text = String(body?.text || '').trim();
     if (!text) throw new HttpError(400, '레시피 글을 붙여 넣어 주세요.');
     if (text.length > 3000) throw new HttpError(400, '레시피는 3,000자까지 보낼 수 있어요.');
-    const quota = await useFeature(env.DB, user.uid, day, 'recipe', limitOf(env, 'recipe', acct.plus));
+    const quota = await guardOver(useFeature(env.DB, user.uid, day, 'recipe', limitOf(env, 'recipe', acct.plus)), {env, user, day, feature: 'recipe', plus: acct.plus});
     const out = await call([{role: 'user', content: `<recipe>\n${text}\n</recipe>`}], {model, system: RECIPE_SYSTEM, feature: 'recipe', input: {}, effort: 'low', limit: limitOf(env, 'recipe', acct.plus)});
     let parsed = null; try { parsed = JSON.parse(String(out.text).match(/\{[\s\S]*\}/)?.[0] || ''); } catch {}
     if (!parsed || !Array.isArray(parsed.ingredients) || !parsed.ingredients.length) { await refundFeature(env.DB, user.uid, day, 'recipe'); return reply(200, {recipe: null, left: quota.left + 1, refunded: true}); }

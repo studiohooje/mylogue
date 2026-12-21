@@ -5,7 +5,7 @@ import {dayOf} from './day-reset.js';
 import {PG_ICON} from './page-more.js';
 import {scopedKey} from './storage-scope.js';
 
-export const PHOTO_PER_DAY = {free: 3, plus: 20};
+export const PHOTO_PER_DAY = {free: 3, plus: 30}; // 플러스는 화면에 '무제한'(서버 LIMIT_PHOTO와 같게)
 const KEY = () => scopedKey('mylogue.aiPhotoDay');
 const today = () => dayOf(); // 5.18.23 새벽(리셋 전)은 아직 어제
 function read(){ try{ const v = JSON.parse(globalThis.localStorage?.getItem(KEY()) || 'null'); return v && v.date === today() ? v : {date: today(), used: 0}; }catch{ return {date: today(), used: 0}; } }

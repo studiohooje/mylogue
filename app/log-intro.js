@@ -29,7 +29,7 @@ export function coachIntroHTML({tab = 'member', login = false} = {}) {
   return `<div class="li"><section class="li-hero"><h2>${m ? '코치가 짜 준 운동과 식단,<br>누르면 내 기록이 돼요' : '회원 관리,<br>이제 한 화면에서 끝나요'}</h2>${act}</section>${(m ? MEMBER : COACH).map(point).join('')}<section class="li-end">${act}</section></div>`;
 }
 
-const f = id => FEATURES.find(x => x.id === id), per = id => [f(id).free ? `하루 ${f(id).free}번` : '—', `하루 ${f(id).plus}번`];
+const f = id => FEATURES.find(x => x.id === id), per = id => [f(id).free ? `하루 ${f(id).free}번` : '—', f(id).shown || `하루 ${f(id).plus}번`];
 // 아일로그 첫 화면. 무료·플러스가 같은 페이지를 본다: 무료에게만 가격·구독·비교표, 플러스에게는 기능 설명만.
 // meals·workouts: 지금까지 남긴 기록 수(내 기록이 많을수록 마일로가 쓸모 있다는 걸 숫자로)
 // 맨 위 요약: 할 수 있는 일을 한 화면에 모으고, 누르면 바로 그 대화로(예시와 설명은 아래에)
@@ -50,7 +50,7 @@ export function dialIntroHTML({meals = 0, workouts = 0, login = false, plus = fa
   ];
   return `<div class="li li-dial"><section class="li-top"><div class="li-hi"><img src="art/milo-hi.webp" alt="마일로 코치" width="96" height="96"><div><h2>내가 먹고 운동한 걸<br>다 아는 마일로 코치</h2>${has ? `<p class="li-mine">${has}</p>` : ''}</div></div>${sumHTML()}${plus ? '' : price + go}</section>
 ${pts.map(point).join('')}
-<section class="li-pt"><h3>${plus ? '플러스로 쓰는 기능' : '무료와 플러스'}</h3><table class="li-cmp"><thead${plus ? ' class="sr-only"' : ''}><tr><th scope="col"><span class="sr-only">기능</span></th>${plus ? '' : '<th scope="col">무료</th>'}<th scope="col">플러스</th></tr></thead><tbody>${rows.map(([n, a, b]) => `<tr><th scope="row">${n}</th>${plus ? '' : `<td>${a}</td>`}<td>${b}</td></tr>`).join('')}</tbody></table></section>
+<section class="li-pt"><h3>${plus ? '플러스로 쓰는 기능' : '무료와 플러스'}</h3><table class="li-cmp"><thead${plus ? ' class="sr-only"' : ''}><tr><th scope="col"><span class="sr-only">기능</span></th>${plus ? '' : '<th scope="col">무료</th>'}<th scope="col">플러스</th></tr></thead><tbody>${rows.map(([n, a, b]) => `<tr><th scope="row">${n}</th>${plus ? '' : `<td>${a}</td>`}<td>${b}</td></tr>`).join('')}</tbody></table><p class="hint li-fair">식단·운동 기록에 쓰시기에 충분한 양을 매일 넣어 드려요. 기록이 아닌 개인적인 용도나 악용으로 보이면 이용이 제한될 수 있어요.</p></section>
 ${plus ? '<section class="li-pt"><h3>저장은 언제나 내가</h3><p>마일로 코치가 적은 것도 내가 확인해야 저장돼요.</p></section>' : `<section class="li-pt"><h3>손으로 남기는 기록은 계속 무료</h3><p>기록·그래프·검색은 구독하지 않아도 그대로예요. 마일로 코치가 적은 것도 내가 확인해야 저장돼요.</p></section>
 <section class="li-end"><img src="art/milo-yay.webp" alt="" width="120" height="120" loading="lazy"><h2>기록은 이미 하고 있잖아요.<br>이제 답을 받아 보세요</h2>${price}${go}<button type="button" class="button secondary li-go" disabled>플러스 구독하기<small>결제는 곧 열려요</small></button><button type="button" class="text-button" data-modal="ai-chat">쓰던 다른 AI로 기록하기</button></section>`}</div>`;
 }

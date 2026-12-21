@@ -10,6 +10,8 @@ import {scopedKey} from './storage-scope.js';
 const REVIEW_KEY = () => scopedKey('mylogue.aiReview');
 export function lastReview(){ try{ const v = JSON.parse(globalThis.localStorage?.getItem(REVIEW_KEY()) || 'null'); return v && typeof v.text === 'string' ? v : null; }catch{ return null; } }
 export function saveReview(text, summary){ try{ globalThis.localStorage?.setItem(REVIEW_KEY(), JSON.stringify({text: String(text || ''), summary: String(summary || ''), at: Date.now()})); }catch{} }
+// 2026-12-21 대표님: 플러스 주간 리뷰는 매주 자동 — 이번 주 월요일 0시 뒤로 만든 리뷰가 없으면 앱을 열 때 한 번 만든다
+export const reviewDue = (now = Date.now()) => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); const r = lastReview(); return !r || Number(r.at || 0) < d.getTime(); };
 export const reviewUnchanged = summary => { const r = lastReview(); return !!r && r.summary === String(summary || ''); };
 const when = ms => { const d = new Date(ms); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
@@ -69,7 +71,7 @@ export function aiCoachCardHTML(st, esc) {
   const busy = st.busy, saved = lastReview(), review = st.review || saved?.text || '';
   return `<section class="section card ai-coach"><h3>AI 코치 <span class="status-badge info plus-cap">✦ 플러스</span></h3>${note()}
   <div class="actions"><button type="button" class="button" id="ai-review-run" ${busy ? 'disabled' : ''}>${busy === 'review' ? '분석하는 중…' : review ? '다시 분석받기' : '이번 주 분석받기'}</button><button type="button" class="button secondary" id="ai-recipe-open">레시피 글로 음식 만들기</button></div>
-  ${review ? `<div class="ai-answer" role="status">${saved?.at ? `<small class="hint">${esc(when(saved.at))} 분석 · 누를 때만 새로 만들어요</small><br>` : ''}${esc(review).replace(/\n/g, '<br>')}</div>` : '<p class="hint">분석은 버튼을 누를 때만 만들어요. 저절로 바뀌지 않아요.</p>'}
+  ${review ? `<div class="ai-answer" role="status">${saved?.at ? `<small class="hint">${esc(when(saved.at))} 분석 · 매주 자동으로 새로 만들어요</small><br>` : ''}${esc(review).replace(/\n/g, '<br>')}</div>` : '<p class="hint">매주 월요일 이후 앱을 처음 열 때 자동으로 만들어요.</p>'}
   <form id="ai-chat-form" class="ai-chat"><label for="ai-chat-q">AI에게 묻기</label><textarea id="ai-chat-q" rows="2" maxlength="500" placeholder="예: 오늘 저녁 뭐 먹으면 좋을까요?">${esc(st.q || '')}</textarea><button type="submit" class="button secondary" ${busy ? 'disabled' : ''}>${busy === 'chat' ? '답 기다리는 중…' : '묻기'}</button></form>
   ${(st.chat || []).slice(-3).map(c => `<div class="ai-qa"><b>${esc(c.q)}</b><p>${esc(c.a).replace(/\n/g, '<br>')}</p></div>`).join('')}
   ${st.msg ? `<p class="hint warn">${esc(st.msg)}</p>` : ''}

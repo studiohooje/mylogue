@@ -30,7 +30,7 @@ export function demoItems(text = ''){
 
 export const aiConnected = () => !!aiWorkerUrl();
 export const aiUsable = () => aiConnected() || fakeAI() || isDemo();
-const PATHS = ['parse', 'review', 'chat', 'recipe', 'converse', 'me', 'insight', 'machine', 'inbody', 'scale'];
+const PATHS = ['parse', 'review', 'chat', 'recipe', 'converse', 'me', 'insight', 'machine', 'inbody', 'scale', 'unlock'];
 
 export function fakeReply(path, body = {}) {
   if (path === 'converse') return fakeConverse(body, demoItems);

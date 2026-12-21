@@ -16,6 +16,7 @@ import {searchFoodDB} from './food-db.js';
 import {easyClick,easyInput} from './easy-input.js';
 // 4.17.0 app.js에서 옮김(14개 함수). 화면 상태는 $s, 다른 app 함수는 $f로 부른다.
 import {markCostSeen} from './cost-alert.js';
+import {aiRequest} from './ai-client.js';
 import {$s,$f} from './app-state.js';
 import {openAuth} from './auth-ui.js';
 import {myTagCached,loadMyTag,tagAvailable,setMyTag} from './mytag.js';
@@ -329,6 +330,7 @@ export async function adminClick(t){
  // 4.29.x AI 비용 알림: '확인했어요'는 그 단계를 다시 띄우지 않고, '사용량 보기'는 설정의 플러스 미리보기 카드로
  if(item?.kind==='cost'){markCostSeen(key);$s.adminState.snoozed.add(key);if(t.dataset.adminReview){$s.adminState.open=false;$s.page='settings';$s.setSec='admin';$s.modal='settings-sec';$f.render();setTimeout(()=>document.getElementById('plus-admin')?.scrollIntoView({block:'start'}),60);return true}if(!$f.adminItems().some(x=>!$s.adminState.snoozed.has(x.key)))$s.adminState.open=false;$f.render();return true}
  /* 6.2.8 신고: 처리했어요 = 신고 지우기, 이 사람 이용 제한 = 계정 반려(재가입도 막힘) 후 지우기 */
+ if(item?.kind==='over'){if(t.dataset.adminLater){$s.adminState.snoozed.add(key);$f.render();return true}if(t.dataset.adminReject&&!await $f.ask('이 사람의 계정 이용을 제한할까요? 다시 가입해도 막혀요.'))return true;t.disabled=true;try{if(t.dataset.adminReject)await reviewApplicant(item.uid,'rejected');else await aiRequest('unlock',{uid:item.uid,day:item.day,feature:item.feature});markCostSeen(key);$s.adminState.snoozed.add(key);$f.toast(t.dataset.adminReject?'이용을 제한했어요.':'풀어 줬어요. 오늘 다시 쓸 수 있어요.')}catch(e){$f.toast(e.message||'처리하지 못했어요.')}if(!$f.adminItems().some(x=>!$s.adminState.snoozed.has(x.key)))$s.adminState.open=false;$f.render();return true}
  if(item?.kind==='report'){if(t.dataset.adminReject&&!await $f.ask('신고된 사람의 계정 이용을 제한할까요? 다시 가입해도 막혀요.'))return true;t.disabled=true;try{if(t.dataset.adminReject)await reviewApplicant(item.target,'rejected');await closeReport(item.id);$s.reports=($s.reports||[]).filter(r=>r.id!==item.id);$f.toast(t.dataset.adminReject?'이용을 제한했어요.':'처리했어요.')}catch(e){$f.toast(e.message||'처리하지 못했어요.')}if(!$f.adminItems().some(x=>!$s.adminState.snoozed.has(x.key)))$s.adminState.open=false;$f.render();return true}
  if(item?.kind==='remind'){$s.adminState.open=false;try{const s=[...$s.remindSeen(),key].slice(-20);localStorage.setItem(scopedKey('mylogue.remindSeen'),JSON.stringify(s))}catch{}if(t.dataset.adminApprove){$s.bodyEditId=null;$s.bodyPreset=item.what==='inbody'?'inbody':null;$s.modal='body';$f.render();return true}$s.page='settings';$s.setSec='bell';$s.modal='settings-sec';$f.render();setTimeout(()=>document.getElementById('reminder-settings')?.scrollIntoView({block:'start'}),60);return true}
  if(t.dataset.adminReview&&item?.kind==='plan'){$s.adminState.open=false;$s.modal=null;$s.page='home';if(item.date)$s.selectedDate=item.date;$f.render();globalThis.scrollTo?.(0,0);document.querySelector('.timeline-card.planned')?.scrollIntoView({block:'center'});return true}

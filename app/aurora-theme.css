@@ -3136,7 +3136,7 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .md-dt{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .md-dt s,.md-cells s{height:9px;border-radius:3px;background:#222c3e;text-decoration:none}
 .md-cells s{height:16px;display:grid;place-items:center;font-size:9px;color:#0d1326;font-weight:800}
-:is(.md-dt,.md-cells) s.s5{background:#22b8a8}:is(.md-dt,.md-cells) s.s4{background:#9ee6dc}:is(.md-dt,.md-cells) s.s3{background:#f5c84b}:is(.md-dt,.md-cells) s.s2{background:#ff9a3c}:is(.md-dt,.md-cells) s.s1{background:#ff5d6c}
+:is(.md-dt,.md-cells) s.s-p-art{background:#e5cc80}:is(.md-dt,.md-cells) s.s-p-ast{background:#e268a8}:is(.md-dt,.md-cells) s.s-p-leg{background:#ff8000}:is(.md-dt,.md-cells) s.s-p-epi{background:#a335ee;color:#fff}:is(.md-dt,.md-cells) s.s-p-rar{background:#0070ff;color:#fff}:is(.md-dt,.md-cells) s.s-p-unc{background:#1eff00}:is(.md-dt,.md-cells) s.s-p-com{background:#9b9a9a}
 :is(.md-dt,.md-cells) s.w{background:#b8aaf2}:is(.md-dt,.md-cells) s.rs{background:transparent;border:1px dashed #9fb0c8}:is(.md-dt,.md-cells) s.lr{background:#5d6b82}
 .md-off{margin:0;font-size:12px;color:#6f7f98}
 .md-det{display:grid;gap:12px;padding:12px}
@@ -4969,3 +4969,10 @@ html.coach-theme .c2 .db-mini .db-arrow{background:none!important}
 .wmenu .mm-copy input{font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--t-l);background:var(--t-s);color:inherit}
 .wmenu .mm-copy .mm-go{background:var(--t-a);color:#101625;font-weight:700;text-align:center}
 .wmenu button:disabled{opacity:.5}
+
+/* 2026-12-21 점수 숫자 색: Warcraft Logs 등급 색(100 금·99 분홍·95~98 주황·75~94 보라·50~74 파랑·25~49 초록·그 아래 회색) */
+.p-art{color:#e5cc80!important}.p-ast{color:#e268a8!important}.p-leg{color:#ff8000!important}.p-epi{color:#a335ee!important}.p-rar{color:#0070ff!important}.p-unc{color:#1eff00!important}.p-com{color:#9b9a9a!important}
+.df-rec.df-score>b[class^="p-"] small{color:inherit}
+.p-legend{display:flex;flex-wrap:wrap;gap:2px 10px;margin:6px 0 0;font-size:12px;line-height:16px;font-weight:700;font-variant-numeric:tabular-nums}
+
+.li .li-fair{font-size:13px;line-height:20px;color:var(--muted);margin:10px 0 0;word-break:keep-all}

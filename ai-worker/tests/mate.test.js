@@ -12,7 +12,7 @@ const {publicKey, privateKey} = await crypto.subtle.generateKey({name: 'RSASSA-P
 const jwk = {...await crypto.subtle.exportKey('jwk', publicKey), kid: 'k1'};
 const enc = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 async function token(sub = 'u1') { const head = enc({alg: 'RS256', kid: 'k1'}), body = enc({aud: PROJECT, iss: `https://securetoken.google.com/${PROJECT}`, sub, email: `${sub}@x.test`, email_verified: true, iat: NOW / 1000 - 60, exp: NOW / 1000 + 3000}); const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', privateKey, new TextEncoder().encode(`${head}.${body}`)); return `${head}.${body}.${Buffer.from(sig).toString('base64url')}`; }
-function d1() { const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8')); return {prepare: sql => ({bind: (...a) => ({first: async () => db.prepare(sql.replace(/\?\d/g, '?')).get(...a) ?? null})})}; }
+function d1() { const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8')); return {prepare: sql => ({bind: (...a) => ({first: async () => { const st = db.prepare(sql.replace(/\?\d/g, '?')); return /^\s*(CREATE|UPDATE|DELETE)/i.test(sql) ? (st.run(...a), null) : st.get(...a) ?? null; }, all: async () => ({results: db.prepare(sql.replace(/\?\d/g, '?')).all(...a)})})})}; }
 // 4.29.x 기존 시험은 기능별 한도만 보도록 속도 제한·되풀이 막기를 끈다(guards.test.js에서 따로 시험)
 function setup({plan = '', plusAll = '0', fake = '0', answer, guards = {DUP_WINDOW_SEC: '0', RATE_PER_MIN: '0', RATE_PER_HOUR: '0', ADMIN_RATE_PER_MIN: '0', ADMIN_RATE_PER_HOUR: '0'}} = {}) {
   const calls = [];
@@ -146,4 +146,22 @@ test('로그메이트 사진: 내보낸 사람 사진은 방장이 지움', asyn
   banned = ['u1'];
   assert.equal((await route(await post('mate/delete', {key}, t2), s.deps)).status, 200);
   assert.equal(s.store.size, 0);
+});
+
+// 2026-12-21 플러스 숨은 한도: 넘으면 '운영자 확인' 안내 + 운영자 알림, 운영자가 풀어 주면 다시 됨
+test('플러스 과다 사용 알림·풀어 주기', async () => {
+  resetKeyCache(); clearMemberCache();
+  const s = setup({plan: 'plus', fake: '1'}); s.deps.env.LIMIT_RECIPE = '0/2';
+  const t = await token('u1');
+  const rec = () => post('recipe', {text: '닭가슴살 200g, 현미밥 210g'}, t);
+  assert.equal((await route(await rec(), s.deps)).status, 200);
+  assert.equal((await route(await rec(), s.deps)).status, 200);
+  const r3 = await route(await rec(), s.deps); assert.equal(r3.status, 429);
+  assert.match((await r3.json()).error, /운영자가 확인한 뒤/);
+  const {listOver, unlockOver} = await import('../src/overuse.js');
+  const day = new Date(NOW + 9 * 3600_000).toISOString().slice(0, 10);
+  const flags = await listOver(s.deps.env.DB, [day]); assert.equal(flags.length, 1); assert.equal(flags[0].feature, 'recipe');
+  await unlockOver(s.deps.env.DB, {uid: 'u1', day, feature: 'recipe'});
+  assert.equal((await route(await rec(), s.deps)).status, 200);
+  assert.equal((await listOver(s.deps.env.DB, [day])).length, 0);
 });
