@@ -4920,6 +4920,7 @@ html:not(.chat-typing) .shell:has(.dl-page,.mate-compose){padding-bottom:calc(va
 @media(max-width:999px){.md-split.t-chat .md-chat{display:flex;flex-direction:column;min-height:calc(100dvh - 162px - var(--navh))}.md-split.t-chat .md-chat>.mate-feed{flex:1 0 auto}}
 /* 6.2.0 대표님: 다이얼로그도 메이트 방처럼 로고 줄·탭을 위에 고정. 빛은 화면에 붙여 대화 뒤로 */
 html.t-dial{--hd:16px;--hh:64px}@media(min-width:651px){html.t-dial{--hd:30px;--hh:66px}}
+/* 6.2.10 둘러보기 띠(위에 고정, 56px)가 있으면 로고 줄·탭을 그 아래로 — PC에서 로고·로그인 버튼이 띠에 가려지던 것 */html.t-dial:has(.demo-banner){--hd:calc(16px + var(--dbh,56px))}@media(min-width:651px){html.t-dial:has(.demo-banner){--hd:calc(30px + var(--dbh,56px))}}
 .shell:has(>main .dl-page)>.header{position:sticky;top:calc(var(--hd) + env(safe-area-inset-top,0px));z-index:8}
 .shell:has(>main .dl-page)>.log-tabs{position:sticky;top:calc(var(--hd) + var(--hh) + env(safe-area-inset-top,0px));z-index:8}
 .shell:has(>main .dl-page)>.log-tabs::after{display:none}
@@ -4973,6 +4974,9 @@ html.coach-theme .c2 .db-mini .db-arrow{background:none!important}
 /* 2026-12-21 점수 숫자 색: Warcraft Logs 등급 색(100 금·99 분홍·95~98 주황·75~94 보라·50~74 파랑·25~49 초록·그 아래 회색) */
 .p-art{color:#e5cc80!important}.p-ast{color:#e268a8!important}.p-leg{color:#ff8000!important}.p-epi{color:#a335ee!important}.p-rar{color:#0070ff!important}.p-unc{color:#1eff00!important}.p-com{color:#9b9a9a!important}
 .df-rec.df-score>b[class^="p-"] small{color:inherit}
-.p-legend{display:flex;flex-wrap:wrap;gap:2px 10px;margin:6px 0 0;font-size:12px;line-height:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.p-tip{position:relative;outline:none;cursor:help}
+.p-legend{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:30;white-space:nowrap;gap:10px;padding:6px 10px;border-radius:10px;background:#1b2740;border:1px solid #465776;box-shadow:0 6px 18px #0008;font-size:12px;line-height:16px;font-weight:700;letter-spacing:0;font-variant-numeric:tabular-nums}
+.p-tip:hover>.p-legend,.p-tip:focus>.p-legend,.p-tip:focus-within>.p-legend{display:flex}
+.md-tbl.p-tip>.p-legend{top:auto;bottom:calc(100% + 6px)}
 
 .li .li-fair{font-size:13px;line-height:20px;color:var(--muted);margin:10px 0 0;word-break:keep-all}
