@@ -12,7 +12,7 @@ let lastCheck = 0, bar = null;
 export const newerVersion = (text, mine = APP_VERSION) => { const m = /APP_VERSION\s*=\s*'([\d.]+)'/.exec(String(text || '')); return m && m[1] !== mine ? m[1] : ''; };
 
 function band(kind, html, onClick){
-  if(!doc?.body) return;
+  if(!doc?.body || (!html && !bar)) return; // 6.2.14 띄울 게 없을 땐 빈 띠를 만들지 않음(빈 띠가 휴식 끝 알림을 화면 가득 늘였음)
   if(!bar){ bar = doc.createElement('div'); bar.className = 'net-band'; bar.setAttribute('role', 'status'); doc.body.appendChild(bar); }
   if(!html){ if(bar.dataset.kind === kind){ bar.hidden = true; bar.dataset.kind = ''; } return; }
   if(bar.dataset.kind === 'update' && kind === 'offline') return; // 새 버전 안내가 먼저

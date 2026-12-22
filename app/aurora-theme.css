@@ -3852,6 +3852,7 @@ html:has(.mate-page .mate-feed),body:has(.mate-page .mate-feed){overscroll-behav
 .c2-exv .c2-num{width:4.2em;min-height:40px;padding:4px 6px;font-size:16px;text-align:center;font-variant-numeric:tabular-nums;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit}
 /* 5.13.59 F-10·F-27 새 버전·오프라인 한 줄(아래 메뉴 위) */
 .net-band{position:fixed;z-index:29;left:0;right:0;margin-inline:auto;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:max-content;max-width:min(92vw,520px);display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:14px;background:#1d2b44;border:1px solid #8ce4e055;color:#e4f3f6;font-size:14px;line-height:1.4;box-shadow:0 8px 30px #0008;word-break:keep-all}
+.net-band[hidden]{display:none} /* 6.2.14 display:flex가 hidden을 이겨서 숨긴 띠가 빈 캡슐로 남았음 */
 .net-band[data-kind="offline"]{border-color:#f2a98a66;padding-right:14px}
 .net-band .button{min-height:44px;padding:6px 14px;font-size:14px;white-space:nowrap}
 /* 5.13.59 F-25 같은 날 체중 */
@@ -3862,7 +3863,7 @@ html:has(.mate-page .mate-feed),body:has(.mate-page .mate-feed){overscroll-behav
 /* 5.13.59 F-29: 보이는 크기는 그대로, 누르는 영역만 44px(날짜 화살표·⋯·달력 화살표·리캡 점·목표 칸) */
 .db-arrow,.tl-more,button[data-month],button[data-sched-wk],button[data-recap-ym],button[data-gw-mine]{position:relative}
 .db-arrow::after,.tl-more::after,button[data-month]::after,button[data-sched-wk]::after,button[data-recap-ym]::after,button[data-gw-mine]::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
-body:has(.net-band:not([hidden])) .toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))!important}
+body:has(.net-band:not([hidden])):not(:has(.live-sheet,.ss-sheet)) .toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))!important}
 /* 5.13.62 새 회원: 초대 먼저, 직접 입력은 아래 */
 .c2-addway{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
 .c2-addway .cl-go{flex:1}
