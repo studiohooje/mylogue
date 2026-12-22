@@ -2,6 +2,7 @@
 // - 랜딩: 로그인하지 않았고, 이 기기에 기록이 없고, '로그인 없이 시작'을 고르지 않았을 때만 보인다(기존 게스트 기록은 그대로).
 // - 둘러보기: 예시 기록을 'demo-tour' 저장 칸에 따로 만들어 실제 앱 화면을 써 보게 한다. 진짜 기록과 섞이지 않고, 끝내면 지운다.
 // 문구 원칙: 기록만으로도 이미 절반을 해낸 거라고 말해 준다. 플러스는 '필요하면' 정도로만.
+import {recStore} from './rec-store.js';
 import {personaCardsHTML} from './personas.js';
 import {PRICE} from './plan.js';
 export const DEMO_ACCOUNT = 'demo-tour';
@@ -13,10 +14,10 @@ export const demoRequested = () => ss.get(DEMO_FLAG)==='1';
 export const startDemo = (persona = '') => { ss.set(DEMO_FLAG, '1'); if (persona) ss.set('mylogue.demo.persona', persona); };
 export const demoPersona = () => ss.get('mylogue.demo.persona') || '';
 // 둘러보기 중 인물 바꾸기: 예시 기록만 지우고 새 인물로(둘러보기는 유지)
-export function switchDemoPersona(persona){ ss.set('mylogue.demo.persona', persona); try{ for(const k of Object.keys(localStorage)) if(k.includes(`.user.${DEMO_ACCOUNT}`)) localStorage.removeItem(k); }catch{} }
+export function switchDemoPersona(persona){ ss.set('mylogue.demo.persona', persona); try{ for(const k of recStore.keys()) if(k.includes(`.user.${DEMO_ACCOUNT}`)) recStore.removeItem(k); }catch{} }
 export function endDemo(){
  ss.del(DEMO_FLAG); ss.del('mylogue.demo.persona');
- try{ for(const k of Object.keys(localStorage)) if(k.includes(`.user.${DEMO_ACCOUNT}`)) localStorage.removeItem(k); }catch{}
+ try{ for(const k of recStore.keys()) if(k.includes(`.user.${DEMO_ACCOUNT}`)) recStore.removeItem(k); }catch{}
 }
 export const landingSkipped = () => ls.get(SKIP_KEY)==='1';
 export const skipLanding = () => ls.set(SKIP_KEY, '1');
@@ -124,7 +125,7 @@ export function landingHTML({installHTML='', returning=false}={}){
    <button type="button" class="ld-btn primary" id="landing-signup">무료로 시작하기</button>
    <button type="button" class="ld-btn" id="landing-demo">로그인 전에 둘러보기</button>
   </div>
-  <div class="ld-price"><b>기록은 전부 무료 · 광고 없음</b><span>AI 코치·분석은 플러스 월 ${PRICE.monthly.toLocaleString('ko-KR')}원 · 결제는 곧 열려요</span><button type="button" class="ld-store" disabled>Google Play</button><small>스토어 등록 준비 중이에요. 지금은 웹에서 바로 써요.</small></div><!-- 5.20.0 대표님(필라이즈 비교 C3·C4): 가격 먼저, 스토어는 등록 전이라 회색 -->
+  <div class="ld-price"><b>기록은 전부 무료 · 광고 없음</b><span>AI 코치·분석은 플러스 월 ${PRICE.monthly.toLocaleString('ko-KR')}원 · 결제는 곧 열려요</span>${globalThis.Capacitor?.isNativePlatform?.()?'':'<button type="button" class="ld-store" disabled>Google Play</button><small>스토어 등록 준비 중이에요. 지금은 웹에서 바로 써요.</small>'}</div><!-- 5.20.0 대표님(필라이즈 비교 C3·C4): 가격 먼저, 스토어는 등록 전이라 회색. 7.0.0 준비: 앱 안에선 스토어 배지 숨김(애플 심사 2.3.10) -->
   <p class="ld-beta1">지금은 베타예요${returning ? '' : ' · <button type="button" class="ld-inline" id="landing-guest">가입 없이 이 기기에서만 써 보기</button>'}</p>
   ${returning ? '<button type="button" class="ld-link" id="landing-back">내 기록으로 돌아가기</button>' : '<button type="button" class="ld-link" id="landing-more">예시 화면과 이야기 먼저 보기 ↓</button>'}
  </section>

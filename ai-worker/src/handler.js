@@ -30,6 +30,7 @@ export async function verifyIdToken(token, {projectId, keys, now = Date.now()}){
  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64url(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
  const t = Math.floor(now/1000);
  if(!ok || payload.aud!==projectId || payload.iss!==`https://securetoken.google.com/${projectId}` || !payload.sub || payload.exp<=t || payload.iat>t+300) throw new HttpError(401, '로그인이 만료됐어요. 앱을 새로 열어 주세요.');
+ /* 7.0.0 준비: 이 PC의 AI 도구 로그인(초안 전용)은 워커 기능을 못 쓴다 */if(payload.bridge===true) throw new HttpError(403, 'AI 도구 연결로는 쓸 수 없어요.');
  return {uid:payload.sub, email:String(payload.email||'').toLowerCase(), emailVerified:payload.email_verified===true};
 }
 

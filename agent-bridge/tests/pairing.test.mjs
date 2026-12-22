@@ -25,7 +25,7 @@ test('연결 코드 방식: 상태에는 계정 정보가 없고, 도구는 코�
  try{
   assert.equal(normCode(b.code).length,10);
   const st=await call(b.port,'/status');
-  assert.equal(st.status,200);assert.equal(st.body.protocol,4);
+  assert.equal(st.status,200);assert.equal(st.body.protocol,5);
   assert.equal(st.body.uid,undefined);assert.equal(st.body.email,undefined);
   const nonce=newNonce();
   const hello=await call(b.port,'/hello',{nonce});

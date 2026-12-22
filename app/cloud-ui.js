@@ -32,7 +32,7 @@ const preview=v=>v===null?'지운 기록':v.length>900?v.slice(0,900)+'… (전�
 export function cloudSettingsHTML() {
   const s=cloudState, last=localStorage.getItem(scopedKey('mylogue.cloud.last-sync'));
   const heading=`<section class="section card"><h3>내 계정과 기록 동기화</h3>`;
-  if(s.native&&!nativeAuthAvailable())return heading+'<p>Android 로그인 모듈이 포함된 최신 앱으로 업데이트해 주세요. 현재 버전에서는 로컬 기록과 백업을 사용할 수 있어요.</p></section>';
+  if(s.native&&!nativeAuthAvailable())return heading+'<p>로그인 모듈이 포함된 최신 앱으로 업데이트해 주세요. 현재 버전에서는 로컬 기록과 백업을 사용할 수 있어요.</p></section>';
   if(!s.configured)return heading+'<p>서버 연결 준비 중이에요. 현재 기록은 이 기기에 안전하게 보관돼요.</p></section>';
   if(s.error)return heading+`<p>${esc(s.error)}</p><button class="button secondary" id="cloud-retry">연결 다시 시도</button></section>`;
   if(!s.user)return heading+`<p>로그인(카카오·Google·이메일)하고 동의하면 기록이 계정에 보관되고 다른 기기와 이어져요. 가입 전 기록은 이 기기에 남고, 로그인 뒤 계정에 합칠 수 있어요.</p><button class="button" id="cloud-login">로그인 · 가입</button><p class="hint">로그아웃할 때까지 이 기기에서 로그인이 유지돼요.</p></section>`;

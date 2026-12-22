@@ -2,9 +2,9 @@
 // 이메일은 가입 → 인증 메일 → 이용 신청. 카카오는 AI 서버가 카카오 확인 뒤 Firebase 로그인 표를 # 뒤로 돌려준다.
 // 이 파일은 app.js를 import하지 않는다.
 import {$s, $f} from './app-state.js';
-import {cloudState, cloudLogin, emailSignIn, emailSignUp, emailReset, resendVerification, signInWithKakaoToken} from './cloud-sync.js';
+import {cloudState, cloudLogin, cloudAppleLogin, emailSignIn, emailSignUp, emailReset, resendVerification, signInWithKakaoToken} from './cloud-sync.js';
 import {aiWorkerUrl} from './ai-config.js';
-import {isNative} from './native-auth.js';
+import {isNative,isIOS} from './native-auth.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const st = () => $s.auth;
@@ -19,6 +19,9 @@ export function pendingInvite(){ try { const v = JSON.parse(localStorage.getItem
 export const clearPendingInvite = () => { try { localStorage.removeItem(PENDING_INVITE); } catch {} };
 
 const KAKAO_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3.5C6.75 3.5 2.5 6.87 2.5 11.03c0 2.67 1.76 5.02 4.42 6.36l-.9 3.3c-.08.3.26.54.52.37l3.94-2.6c.5.06 1 .1 1.52.1 5.25 0 9.5-3.37 9.5-7.53S17.25 3.5 12 3.5z"/></svg>';
+const APPLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.2 1.8-3.27 1.88-3.32-1.03-1.5-2.62-1.7-3.19-1.73-1.35-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.1 8.79.73 1.06 1.6 2.25 2.74 2.2 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.7.71 2.87.69 1.18-.02 1.93-1.08 2.65-2.15.84-1.23 1.18-2.42 1.2-2.48-.03-.01-2.3-.88-2.32-3.5zM14.2 6.13c.6-.74 1.01-1.75.9-2.77-.87.04-1.93.58-2.55 1.31-.56.64-1.05 1.68-.92 2.67.97.08 1.96-.49 2.57-1.21z"/></svg>';
+// 아이폰 앱에서만 보인다(웹·안드로이드엔 애플 로그인을 열지 않음)
+const appleBtn = (busy = false) => isIOS() ? `<button type="button" class="auth-btn apple" data-auth="apple" ${busy ? 'disabled' : ''}>${APPLE_SVG}<span>Apple로 계속하기</span></button>` : '';
 const GOOGLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.72-.06-1.25-.2-1.8H12v3.4h5.5c-.11.85-.7 2.13-2 2.99l3.07 2.38c1.84-1.7 3.03-4.2 3.03-6.97z"/><path fill="#34A853" d="M12 21.75c2.7 0 4.97-.89 6.63-2.42l-3.07-2.38c-.84.57-1.96.98-3.56.98a6.18 6.18 0 0 1-5.84-4.27H2.98v2.46A10 10 0 0 0 12 21.75z"/><path fill="#FBBC05" d="M6.16 13.66a6.2 6.2 0 0 1 0-3.97V7.23H2.98a10 10 0 0 0 0 8.9z"/><path fill="#EA4335" d="M12 5.98c1.88 0 3.15.81 3.87 1.49l2.83-2.76C16.96 3.09 14.7 2.25 12 2.25a10 10 0 0 0-9.02 4.98l3.18 2.46A6.2 6.2 0 0 1 12 5.98z"/></svg>';
 
 export function authSheetHTML(){
@@ -28,6 +31,7 @@ export function authSheetHTML(){
   let body = '';
   if(a.mode === 'pick') body = `${head('로그인 · 가입')}${a.reason ? `<p class="hint">${esc(a.reason)}</p>` : ''}
     <button type="button" class="auth-btn kakao" data-auth="kakao" ${a.busy ? 'disabled' : ''}>${KAKAO_SVG}<span>카카오로 계속하기</span></button>
+    ${appleBtn(a.busy)}
     <button type="button" class="auth-btn google" data-auth="google" ${a.busy ? 'disabled' : ''}>${GOOGLE_SVG}<span>Google로 계속하기</span></button>
     <button type="button" class="auth-btn email" data-auth="email-in" ${a.busy ? 'disabled' : ''}><span aria-hidden="true">✉</span><span>이메일로 계속하기</span></button>
     ${msg}<p class="hint">처음이면 이 단계에서 바로 가입돼요. 동의하면 기록이 계정에 보관되고 다른 기기와 이어져요.</p>`;
@@ -50,7 +54,7 @@ export function authSheetHTML(){
 }
 // 다른 화면 안에 넣는 작은 로그인 묶음(메이트 초대 화면 등)
 export function authInlineHTML(){
-  return `<div class="auth-inline"><button type="button" class="auth-btn kakao" data-auth="kakao">${KAKAO_SVG}<span>카카오로 계속하기</span></button><button type="button" class="auth-btn google" data-auth="google">${GOOGLE_SVG}<span>Google로 계속하기</span></button><button type="button" class="auth-btn email" data-auth="open-email"><span aria-hidden="true">✉</span><span>이메일로 계속하기</span></button></div>`;
+  return `<div class="auth-inline"><button type="button" class="auth-btn kakao" data-auth="kakao">${KAKAO_SVG}<span>카카오로 계속하기</span></button>${appleBtn()}<button type="button" class="auth-btn google" data-auth="google">${GOOGLE_SVG}<span>Google로 계속하기</span></button><button type="button" class="auth-btn email" data-auth="open-email"><span aria-hidden="true">✉</span><span>이메일로 계속하기</span></button></div>`;
 }
 // 이메일 가입 후 인증 안내(이용 신청 화면 위)
 export function verifyNoticeHTML(){
@@ -63,7 +67,7 @@ function startKakao(){
   const a = new Uint8Array(18); crypto.getRandomValues(a);
   const state = Array.from(a, v => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[v % 64]).join('');
   try { localStorage.setItem(KAKAO_STATE, JSON.stringify({state, at: Date.now()})); } catch {}
-  const ret = isNative() ? 'https://localhost/' : `${location.origin}${location.pathname}`;
+  const ret = isIOS() ? 'capacitor://localhost/' : isNative() ? 'https://localhost/' : `${location.origin}${location.pathname}`;
   location.href = `${url}/kakao/start?state=${state}&return=${encodeURIComponent(ret)}`;
 }
 // 앱이 켜질 때: 주소 # 뒤에 카카오 결과가 있으면 로그인(state가 맞을 때만)
@@ -87,7 +91,7 @@ export async function authClick(t){
   if(k === 'close'){ closeAuth(); return true; }
   if(k === 'open-email'){ openAuth('email-in'); return true; }
   if(k === 'pick' || k === 'email-in' || k === 'email-up' || k === 'reset'){ const email = document.getElementById('auth-email')?.value || st()?.email || ''; $s.auth = {...(st() || {}), mode: k, msg: '', email}; $f.render(); return true; }
-  if(k === 'google'){ try { if(st()) st().busy = true; await cloudLogin(); } catch(e){ if(e?.silent){ if(st()){ st().busy = false; $f.render(); } return true; } if(st()){ st().busy = false; st().msg = e.message || '로그인하지 못했어요.'; $f.render(); } else $f.toast(e.message || '로그인하지 못했어요.'); } return true; }
+  if(k === 'google' || k === 'apple'){ try { if(st()) st().busy = true; await (k === 'apple' ? cloudAppleLogin : cloudLogin)(); } catch(e){ if(e?.silent){ if(st()){ st().busy = false; $f.render(); } return true; } if(st()){ st().busy = false; st().msg = e.message || '로그인하지 못했어요.'; $f.render(); } else $f.toast(e.message || '로그인하지 못했어요.'); } return true; }
   if(k === 'kakao'){ startKakao(); return true; }
   if(k === 'resend'){ try { await resendVerification(); $f.toast('인증 메일을 다시 보냈어요.'); } catch(e){ $f.toast(e.message); } return true; }
   if(k === 'reload'){ location.reload(); return true; }

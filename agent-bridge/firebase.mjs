@@ -27,6 +27,14 @@ export async function exchangeRefreshToken(refreshToken,{fetcher=fetch}={}){
  const body=await responseJSON(response);
  return {uid:body.user_id,idToken:body.id_token,refreshToken:body.refresh_token||refreshToken,expiresAt:new Date(Date.now()+Number(body.expires_in||3600)*1000).toISOString()};
 }
+// 7.0.0 준비: 앱이 워커에서 받아 온 '초안 전용(bridge)' 표로 로그인. 내 진짜 로그인 열쇠는 이 PC에 오지 않는다.
+export async function exchangeCustomToken(customToken,uid,{fetcher=fetch}={}){
+ if(typeof customToken!=='string'||customToken.split('.').length!==3)throw Error('앱을 새로 고친 뒤 다시 연결해 주세요.');
+ const body=await responseJSON(await fetcher(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${API_KEY}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:customToken,returnSecureToken:true})}));
+ let claims;try{claims=JSON.parse(Buffer.from(String(body.idToken).split('.')[1],'base64url').toString('utf8'))}catch{throw Error('로그인 토큰 형식이 올바르지 않습니다.')}
+ if(claims.user_id!==uid||claims.bridge!==true)throw Error('마이로그 로그인 계정이 일치하지 않습니다.');
+ return {uid,idToken:body.idToken,refreshToken:body.refreshToken,expiresAt:new Date(Date.now()+Number(body.expiresIn||3600)*1000).toISOString()};
+}
 export class FirestoreBridge{
  constructor({fetcher=fetch,onRefresh=null}={}){this.fetcher=fetcher;this.session=null;this.onRefresh=onRefresh}
  setSession(session){this.session=session}

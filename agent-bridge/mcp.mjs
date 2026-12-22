@@ -1,6 +1,6 @@
 import http from 'node:http';
 import {createInterface} from 'node:readline';
-import {FirestoreBridge,verifyUserToken,exchangeRefreshToken} from './firebase.mjs';
+import {FirestoreBridge,exchangeCustomToken} from './firebase.mjs';
 import {loadPairing,savePairing,clearPairing,loadOrCreateCode} from './store.mjs';
 import {deriveKey,proof,validNonce,sameHex,newCode,showCode} from './bridge-proof.mjs';
 
@@ -46,7 +46,7 @@ const httpServer=http.createServer(async(req,res)=>{
  // 브라우저의 마이로그 화면(허용된 주소)에서 온 요청만 받는다(1차 거름망). 진짜 확인은 연결 코드 증명.
  if(!origins.has(origin)){respond(res,403,{error:'마이로그 앱에서만 연결할 수 있습니다.'});return}
  try{
-  if(req.url==='/status'&&req.method==='GET'){respond(res,200,{running:true,version:VERSION,protocol:4});return}
+  if(req.url==='/status'&&req.method==='GET'){respond(res,200,{running:true,version:VERSION,protocol:5});return}
   if(req.method!=='POST'){respond(res,404,{error:'not found'});return}
   const data=await readJSON(req);
   if(req.url==='/hello'){
@@ -57,13 +57,11 @@ const httpServer=http.createServer(async(req,res)=>{
   if(req.url==='/unpair'){await checkApp(data,'unpair');bridge.clearSession();clearPairing();respond(res,200,{ok:true,...detail()});return}
   if(req.url!=='/pair'){respond(res,404,{error:'not found'});return}
   await checkApp(data,'pair');
-  const user=await verifyUserToken(data.idToken,data.uid);
-  let session={...user,idToken:data.idToken};
-  if(data.remember!==false&&typeof data.refreshToken==='string'&&data.refreshToken){
-   const next=await exchangeRefreshToken(data.refreshToken);
-   if(next.uid!==user.uid)throw Error('마이로그 로그인 계정이 일치하지 않습니다.');
-   session={...session,...next,email:user.email};savePairing({uid:session.uid,refreshToken:session.refreshToken,email:session.email});
-  }else clearPairing();
+  if(typeof data.uid!=='string'||!data.uid)throw Error('계정 연결 정보가 올바르지 않습니다.');
+  const next=await exchangeCustomToken(data.customToken,data.uid);
+  let session={...next,email:String(data.email||'')};
+  if(data.remember!==false)savePairing({uid:session.uid,refreshToken:session.refreshToken,email:session.email});
+  else{clearPairing();session={...session,refreshToken:''}}
   bridge.setSession(session);
   respond(res,200,{ok:true,uid:session.uid,expiresAt:session.refreshToken?null:session.expiresAt,persistent:!!session.refreshToken});
  }catch(error){respond(res,error.status||403,{error:error.message})}

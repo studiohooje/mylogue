@@ -1,3 +1,4 @@
+import {aiWorkerUrl} from './ai-config.js';
 import {firebaseConfig} from './firebase-config.js';
 import {cleanBody,cleanMeal,cleanWorkout,cleanFoodPreset,cleanMachine,cleanCustomExercise,isFuture} from './domain.js';
 import {stableJSON} from './cloud-model.js';
@@ -72,7 +73,7 @@ const appProof=async(key,label)=>{const nonce=newNonce();return {nonce,proof:awa
 export async function bridgeStatus(port=BRIDGE_PORT,{timeout=1500}={}){
   let st;try{st=await bridgeFetch(port,'/status',undefined,{timeout})}catch{return null}
   if(!st?.ok||!st.body?.running)return null;
-  if(Number(st.body.protocol||0)<4)return {running:true,outdated:true,version:st.body.version||''};
+  if(Number(st.body.protocol||0)<5)return {running:true,outdated:true,version:st.body.version||''};
   const key=loadBridgeKey();if(!key)return {running:true,needsCode:true,version:st.body.version};
   try{await verifyBridge(port,key);const info=await bridgeFetch(port,'/info',await appProof(key,'info'));if(info.ok&&info.body?.running)return {...info.body,verified:true}}catch{}
   return {running:true,needsCode:true,version:st.body.version};
@@ -83,10 +84,13 @@ export async function pairLocalAgent(port=BRIDGE_PORT,{code='',remember=true}={}
   if(!key)throw Error('AI 도구가 알려 준 연결 코드를 넣어 주세요.');
   const st=await bridgeFetch(port,'/status').catch(()=>null);
   if(!st?.ok)throw Error('이 PC에서 AI 도구가 켜져 있지 않아요. AI 앱(Codex·Claude 등)을 열어 마이로그 도구를 켠 뒤 다시 눌러 주세요.');
-  if(Number(st.body?.protocol||0)<4)throw Error('이 PC의 마이로그 도구가 예전 버전이에요. 보안을 위해 도구를 새 버전으로 바꾼 뒤 연결해 주세요.');
+  if(Number(st.body?.protocol||0)<5)throw Error('이 PC의 마이로그 도구가 예전 버전이에요. 보안을 위해 도구를 새 버전으로 바꾼 뒤 연결해 주세요.');
   await verifyBridge(port,key);
+  /* 7.0.0 준비(전체 검사 🟠): 내 로그인 열쇠(갱신 토큰) 대신 워커가 만든 '초안 전용' 표만 넘긴다. 서버 규칙이 기록 읽기·초안 쓰기만 허락 */
   const ctx=await context(),idToken=await ctx.auth.getIdToken(ctx.user,true);
-  const r=await bridgeFetch(port,'/pair',{...await appProof(key,'pair'),uid:ctx.user.uid,idToken,refreshToken:remember?ctx.user.refreshToken:'',remember},{timeout:15000}).catch(()=>null);
+  const t=await fetch(`${aiWorkerUrl()}/bridge/token`,{method:'POST',headers:{authorization:`Bearer ${idToken}`}}).then(x=>x.json().then(b=>({ok:x.ok,b}))).catch(()=>null);
+  if(!t?.ok||!t.b?.customToken)throw Error(t?.b?.error||'AI 도구 연결을 만들지 못했어요. 잠시 뒤 다시 해 주세요.');
+  const r=await bridgeFetch(port,'/pair',{...await appProof(key,'pair'),uid:ctx.user.uid,customToken:t.b.customToken,email:ctx.user.email||'',remember},{timeout:15000}).catch(()=>null);
   if(!r?.ok||r.body?.ok!==true)throw Error(r?.body?.error||'AI 도구 연결에 실패했어요. 도구가 켜져 있는지 확인해 주세요.');
   saveBridgeKey(key);
   return r.body;

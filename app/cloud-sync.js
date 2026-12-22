@@ -4,8 +4,9 @@ import {scopedKey,setStorageAccount,storageAccount} from './storage-scope.js';
 import {meter,meterSnap,meterDoc,meterDue,meterSent,meterTotal,deviceId,deviceLabel} from './read-meter.js';
 import {cloudRecords,planSync,recordsToDB,validRecordKey,isFreshDevice,quarantineKeys} from './cloud-model.js';
 import {STORAGE_KEY,RESTORE_PENDING_KEY,getLoadedRaw} from './store.js';
+import {recStore} from './rec-store.js';
 import {kvSet,kvDel,kvGet} from './kv-store.js';
-import {isNative,signInNativeGoogle,signOutNativeGoogle} from './native-auth.js';
+import {isNative,signInNativeGoogle,signInNativeApple,signOutNativeGoogle} from './native-auth.js';
 let auth, authSDK, firestore, fsSDK;
 // 5.0.6 Firestore SDK(약 175KB)는 첫 화면 뒤에 받는다. 서버를 쓰는 함수는 준비될 때까지 기다린다(실패해도 풀려서 예전처럼 오류).
 let fsReadyResolve; const fsReadyP = new Promise(r => { fsReadyResolve = r; }); export const fsReady = () => fsReadyP;
@@ -17,7 +18,7 @@ export const BOOT_WAIT_MS=4000;
 export const RECORD_CV=2; // 기록 형식 판. firestore.rules validRecord의 최소값과 함께 올린다
 export function withTimeout(promise,ms=BOOT_WAIT_MS){let t;return Promise.race([promise,new Promise((_,reject)=>{t=setTimeout(()=>reject(Object.assign(Error('시간 초과'),{code:'timeout'})),ms)})]).finally(()=>clearTimeout(t))}
 // 이 기기에서 로그인한 적이 있는지(계정별 저장 키가 있는지). 없으면 계정 확인이 안 돼도 손님으로 연다.
-export function hadAccountOnDevice(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||'';/* 4.27.0 재검사 N-6: 둘러보기 예시 칸은 로그인이 아니다 */if(/^mylogue\.v1\.user\./.test(k)&&!k.endsWith('.user.demo-tour'))return true}}catch{}return false}
+export function hadAccountOnDevice(){try{for(let i=0;i<recStore.length;i++){const k=recStore.key(i)||'';/* 4.27.0 재검사 N-6: 둘러보기 예시 칸은 로그인이 아니다 */if(/^mylogue\.v1\.user\./.test(k)&&!k.endsWith('.user.demo-tour'))return true}}catch{}return false}
 export async function refreshApproval(){await fsReady();
   const user=auth?.currentUser;
   if(!user){cloudState.approval='guest';return 'guest'}
@@ -148,6 +149,7 @@ export async function initializeCloud() {
     clearTimeout(timeout);
     authSDK=sdk[1];
     const app=sdk[0].initializeApp(firebaseConfig);
+    /* 7.0.0 준비: 앱 인증(App Check) — 키를 채우기 전엔 꺼짐 */try{const ac=await import('./app-check.js');await ac.startAppCheck(app)}catch(e){console.warn(e)}
     auth=authSDK.initializeAuth(app,cloudState.native
       ? {persistence:authSDK.indexedDBLocalPersistence}
       // 4.18.0 대표님: 웹에서 자꾸 로그아웃됨 → 탭 세션 저장(browserSession: 브라우저를 닫으면 로그아웃)을 기기 저장으로. 로그아웃은 직접 누를 때만.
@@ -192,6 +194,13 @@ export async function cloudLogin() {
   const provider=new authSDK.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
   /* 5.4.5 대표님 화면: 구글 창을 닫으면 영어 오류(auth/popup-closed-by-user)가 이메일 가입 창에 떴다 → 닫은 건 조용히, 나머지는 한국어로 */
   try{await authSDK.signInWithPopup(auth,provider)}catch(e){if(['auth/popup-closed-by-user','auth/cancelled-popup-request','auth/user-cancelled'].includes(e?.code)){const x=Error('');x.silent=true;throw x}throw authError(e)}
+  location.reload();
+}
+// 7.0.0 준비: 애플로 로그인(아이폰 앱만). 애플이 준 표(idToken+nonce)를 Firebase JS에 넘긴다.
+const appleCred = ({idToken,nonce}) => new authSDK.OAuthProvider('apple.com').credential({idToken,rawNonce:nonce});
+export async function cloudAppleLogin() {
+  if (!auth) throw Error('인터넷 연결을 확인해 주세요.');
+  try{await authSDK.signInWithCredential(auth,appleCred(await signInNativeApple()))}catch(e){if(/cancel|1001/i.test(String(e?.code||e?.message||''))){const x=Error('');x.silent=true;throw x}throw authError(e)}
   location.reload();
 }
 // 5.0.1 대표님(2026-11-25): 구글 말고도 가입 — 이메일(비밀번호)·카카오. 이메일은 메일 인증을 마쳐야 이용 신청이 된다.
@@ -270,6 +279,8 @@ export async function deleteAccount({onStep=()=>{},password=''}={}){await fsRead
   try{
     /* 6.2.8 출시 전 검사: 앱에서도 가입 방식부터 본다(예전엔 앱이면 무조건 구글 확인 → 카카오·이메일 가입자는 앱에서 못 지움) */
     if(user.providerData?.some(p=>p.providerId==='password')){if(!password)throw Error('본인 확인을 위해 비밀번호를 적어 주세요.');try{await authSDK.reauthenticateWithCredential(user,authSDK.EmailAuthProvider.credential(user.email,password))}catch(e){if(/wrong-password|invalid-credential/.test(String(e?.code||'')))throw Error('비밀번호가 맞지 않아요.');throw e}}
+    /* 7.0.0 준비: 애플 가입자는 애플로 다시 확인하고, 애플 심사 규칙(5.1.1)대로 애플 연결도 끊는다 */
+    else if(user.providerData?.some(p=>p.providerId==='apple.com')){if(!cloudState.native)throw Error('Apple로 가입한 계정은 아이폰 앱에서 지울 수 있어요.');const a=await signInNativeApple();await authSDK.reauthenticateWithCredential(user,appleCred(a));if(a.authorizationCode)try{await authSDK.revokeAccessToken(auth,a.authorizationCode)}catch(e){console.warn(e)}}
     else if(!user.providerData?.some(p=>p.providerId==='google.com')){/* 카카오(맞춤 토큰): 팝업 재확인이 없어 최근 로그인만 받는다 */const last=Date.parse(user.metadata?.lastSignInTime||'');if(!(Date.now()-last<5*60e3))throw Error('본인 확인을 위해 로그아웃 후 다시 로그인하고 5분 안에 지워 주세요.')}
     else if(cloudState.native){const {idToken}=await signInNativeGoogle();await authSDK.reauthenticateWithCredential(user,authSDK.GoogleAuthProvider.credential(idToken))}
     else{const p=new authSDK.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account',login_hint:user.email||''});await authSDK.reauthenticateWithPopup(user,p)}
@@ -301,7 +312,7 @@ export async function deleteAccount({onStep=()=>{},password=''}={}){await fsRead
   return true;
 }
 // 이 기기에 남은 그 계정의 기록(로컬 저장소 키·사진 DB)을 지운다. 로그인 없이 쓰던 기록은 건드리지 않는다.
-export function clearAccountLocal(uid,store=globalThis.localStorage,idb=globalThis.indexedDB){
+export function clearAccountLocal(uid,store=recStore,idb=globalThis.indexedDB){
   const tail=`.user.${encodeURIComponent(uid)}`;let n=0;
   try{const keys=[];for(let i=0;i<store.length;i++){const k=store.key(i);if(k&&k.endsWith(tail))keys.push(k)}for(const k of keys){store.removeItem(k);n++}}catch{}
   try{idb?.deleteDatabase?.(`mylogue.photos${tail}`)}catch{}
@@ -361,10 +372,10 @@ async function syncOnce(db, save, choices={}, {pushOnly=false}={}) {await fsRead
   if(!user||user.uid!==storageAccount())throw Error('먼저 로그인해 주세요.');
   if(cloudState.approval!=='approved')throw Error('계정 이용 승인 후 동기화를 사용할 수 있어요.');
   const scope=storageAccount(), current=cloudRecords(db), baseline=syncMetadata();
-  const originalRaw=localStorage.getItem(STORAGE_KEY), originalBaseline=baseRaw();
+  const originalRaw=recStore.getItem(STORAGE_KEY), originalBaseline=baseRaw();
   if(originalRaw!==getLoadedRaw())throw Error('다른 탭에서 기록이 변경됐어요. 페이지를 새로 열고 다시 동기화해 주세요.');
   const checkLocal=()=>{
-    if(localStorage.getItem(STORAGE_KEY)!==originalRaw||baseRaw()!==originalBaseline||localStorage.getItem(RESTORE_PENDING_KEY))throw Error('다른 탭에서 기록이 변경됐어요. 페이지를 새로 열고 다시 동기화해 주세요.');
+    if(recStore.getItem(STORAGE_KEY)!==originalRaw||baseRaw()!==originalBaseline||localStorage.getItem(RESTORE_PENDING_KEY))throw Error('다른 탭에서 기록이 변경됐어요. 페이지를 새로 열고 다시 동기화해 주세요.');
   };
   const collection=fsSDK.collection(firestore,'users',scope,'records');
   /* 5.13.14 대표님: 사용자 두 명인데 하루 무료 읽기(5만)를 다 씀 — 저장할 때마다 기록 전체(수백 건)를 읽었다.

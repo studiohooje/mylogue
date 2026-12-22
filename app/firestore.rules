@@ -1,7 +1,26 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    // 7.0.0 준비(전체 검사 🟠 'AI 연결이 계정 전체 권한'): 이 PC의 AI 도구는 워커가 만든 'bridge' 표시 로그인만 받는다.
+    // 그 로그인은 signedIn()·owner()·approved()·admin()이 모두 거짓 → 아래 bridgeApproved(uid)로 허락한 곳(기록 읽기·공용 도감 읽기·검토함 초안 쓰기)만 된다.
+    function bridge() { return request.auth != null && request.auth.token.get('bridge', false) == true; }
+    function signedIn() { return request.auth != null && !bridge(); }
+    // 7.0.0 준비(전체 검사 🟠 '동의 버전을 서버가 확인하지 않음'): 기록 저장은 지금 판 동의(필수 5개)를 서버에 남긴 계정만.
+    // legal.js의 CONSENT_VERSION을 바꾸면 여기 날짜도 같이 바꾼다(tests/consent-version.test.js가 둘이 같은지 본다).
+    function consented(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid)/meta/consent)
+        && get(/databases/$(database)/documents/users/$(uid)/meta/consent).data.version == '2026-12-04'
+        && get(/databases/$(database)/documents/users/$(uid)/meta/consent).data.items.get('age', false) == true
+        && get(/databases/$(database)/documents/users/$(uid)/meta/consent).data.items.get('terms', false) == true
+        && get(/databases/$(database)/documents/users/$(uid)/meta/consent).data.items.get('privacy', false) == true
+        && get(/databases/$(database)/documents/users/$(uid)/meta/consent).data.items.get('health', false) == true
+        && get(/databases/$(database)/documents/users/$(uid)/meta/consent).data.items.get('overseas', false) == true;
+    }
+    function bridgeApproved(uid) {
+      return bridge() && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && get(/databases/$(database)/documents/users/$(uid)).data.status == 'approved';
+    }
     function owner(uid) { return signedIn() && request.auth.uid == uid; }
     function admin() { return signedIn() && (request.auth.uid == 'bulbnZbmC4PgH8tUAOjfPPLE7pA3' || (request.auth.token.get('email', '') == 'mooncurvv@gmail.com' && request.auth.token.get('email_verified', false) == true)); }
     function approved() {
@@ -162,14 +181,14 @@ service cloud.firestore {
       allow delete: if owner(uid);
     }
     match /users/{uid}/records/{recordId} {
-      allow read: if (owner(uid) && approved()) || (admin() && operatorAllowed(uid));
+      allow read: if (owner(uid) && approved()) || (admin() && operatorAllowed(uid)) || bridgeApproved(uid);
       allow create: if validRecord() && request.resource.data.revision == 1
-        && ((owner(uid) && approved()) || auditedAdminWrite(uid, recordId));
+        && ((owner(uid) && approved() && consented(uid)) || auditedAdminWrite(uid, recordId));
       allow update: if validRecord() && request.resource.data.revision == resource.data.revision + 1
-        && ((owner(uid) && approved()) || auditedAdminWrite(uid, recordId));
+        && ((owner(uid) && approved() && consented(uid)) || auditedAdminWrite(uid, recordId));
       // Deletions use versioned null payloads, never remove tombstones.
       // 4.11.0 예외: 계정 삭제 때 본인은 자기 기록 문서를 실제로 지운다(승인이 취소된 뒤에도 지울 수 있게 approved는 묻지 않음).
-      allow list: if owner(uid) || (admin() && operatorAllowed(uid));
+      allow list: if owner(uid) || (admin() && operatorAllowed(uid)) || bridgeApproved(uid);
       allow delete: if owner(uid);
       function validRecord() {
         // 6.2.8 출시 전 검사: 옛 앱(6.0.0 APK)은 새 기록 칸을 모르고 지운 채 되쓴다 → cv(기록 형식 판)가 최소값 이상인 앱만 쓴다.
@@ -207,7 +226,7 @@ service cloud.firestore {
           && request.resource.data.createdAt is timestamp
           && request.resource.data.updatedAt is timestamp;
       }
-      allow get, list: if owner(uid) && approved();
+      allow get, list: if (owner(uid) && approved()) || bridgeApproved(uid);
       // 4.0.0 코치 모드(지금은 마스터 계정만): 연동된 코치는 자기가 보낸 수업 초안만 확인하고, 운동 초안만 새로 만든다. 처리는 회원만.
       allow get: if coachMaster() && !owner(uid) && (resource == null || resource.data.evidence.trainerUid == request.auth.uid);
       allow create: if coachMaster() && !owner(uid) && draftShape()
@@ -254,7 +273,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time
         && !request.resource.data.keys().hasAny(['finalRecordIds','reviewedAt','reviewedData']);
-      allow create: if owner(uid) && approved() && draftShape()
+      allow create: if ((owner(uid) && approved()) || bridgeApproved(uid)) && draftShape()
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
@@ -420,7 +439,7 @@ service cloud.firestore {
           && request.resource.data.revision is int
           && request.resource.data.updatedAt == request.time;
       }
-      allow get, list: if approved() && catalogKind()
+      allow get, list: if (approved() || (bridge() && bridgeApproved(request.auth.uid))) && catalogKind()
         && (resource.data.published == true || admin());
       allow create: if admin() && validCatalog()
         && request.resource.data.revision == 1;

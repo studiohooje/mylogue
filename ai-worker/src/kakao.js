@@ -9,7 +9,8 @@ const unjson64 = s => { try { return JSON.parse(decodeURIComponent(escape(atob(S
 // 돌아갈 주소는 허용한 곳(ALLOWED_ORIGINS)으로 시작해야 한다(다른 사이트로 표가 새지 않게).
 export function safeReturn(r, env) {
   const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
-  try { const u = new URL(String(r || '')); return allowed.includes(u.origin) ? `${u.origin}${u.pathname}` : ''; } catch { return ''; }
+  // 아이폰 앱 주소(capacitor://localhost)는 URL.origin이 'null'이라 직접 만든다
+  try { const u = new URL(String(r || '')), o = u.protocol === 'capacitor:' ? `capacitor://${u.host}` : u.origin; return allowed.includes(o) ? `${o}${u.pathname || '/'}` : ''; } catch { return ''; }
 }
 const callbackUrl = request => `${new URL(request.url).origin}/kakao/callback`;
 const back = (r, frag) => new Response(null, {status: 302, headers: {location: `${r}#${frag}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer'}});

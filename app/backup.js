@@ -1,6 +1,7 @@
 import {photoDatabaseName} from './storage-scope.js';
 import {normalizeDB,validDate} from './domain.js';
 import {STORAGE_KEY,RESTORE_PENDING_KEY,recoverValidatedDB} from './store.js';
+import {recStore} from './rec-store.js';
 
 const TYPE='mylogue.backup',LEGACY_TYPE='myweightlog.backup',VERSION=1,MAX_PHOTO=10*1024*1024;
 let restoring=false;
@@ -54,22 +55,22 @@ export async function validateBackup(raw){
  return {db,photos,legacy:false,summary:{...actual,photos:photos.length,message:'기록과 사진 전체를 백업 내용으로 교체해요.'}};
 }
 export async function recoverInterruptedRestore({photos=photoStorage}={}){
- if(!localStorage.getItem(RESTORE_PENDING_KEY))return false;
+ if(!recStore.getItem(RESTORE_PENDING_KEY))return false;
  const journal=await photos.readJournal();if(!journal)throw Error('복원 복구 자료가 없어요. 기존 원본과 백업을 보존해 주세요.');
  await photos.replaceAll(journal.photos);
- if(journal.raw===null)localStorage.removeItem(STORAGE_KEY);else localStorage.setItem(STORAGE_KEY,journal.raw);
- localStorage.removeItem(RESTORE_PENDING_KEY);await photos.clearJournal();return true;
+ if(journal.raw===null)recStore.removeItem(STORAGE_KEY);else recStore.setItem(STORAGE_KEY,journal.raw);
+ recStore.removeItem(RESTORE_PENDING_KEY);await photos.clearJournal();return true;
 }
 async function restore(raw,{photos=photoStorage}={}){
  const checked=await validateBackup(raw);
- if(localStorage.getItem(RESTORE_PENDING_KEY))throw Error('중단된 복원을 먼저 복구해 주세요.');
- const previousRaw=localStorage.getItem(STORAGE_KEY),previousPhotos=await photos.readAll();
+ if(recStore.getItem(RESTORE_PENDING_KEY))throw Error('중단된 복원을 먼저 복구해 주세요.');
+ const previousRaw=recStore.getItem(STORAGE_KEY),previousPhotos=await photos.readAll();
  await photos.writeJournal({raw:previousRaw,photos:previousPhotos});
- localStorage.setItem(RESTORE_PENDING_KEY,'1');
+ recStore.setItem(RESTORE_PENDING_KEY,'1');
  try{
   if(checked.photos!==null)await photos.replaceAll(checked.photos);
   const db=recoverValidatedDB(checked.db);
-  localStorage.removeItem(RESTORE_PENDING_KEY);
+  recStore.removeItem(RESTORE_PENDING_KEY);
   await photos.clearJournal().catch(()=>{});return db;
  }catch(error){
   try{await recoverInterruptedRestore({photos})}catch(rollback){throw Error(`복원 실패. 자동 복구도 완료되지 않아 저장을 잠갔어요: ${rollback.message}`)}

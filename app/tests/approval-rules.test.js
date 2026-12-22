@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {seedConsent} from './consent-seed.mjs';
 import {initializeTestEnvironment, assertFails, assertSucceeds} from '@firebase/rules-unit-testing';
 import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,serverTimestamp,runTransaction,writeBatch} from 'firebase/firestore';
 
@@ -14,7 +15,7 @@ const host=process.env.FIRESTORE_EMULATOR_HOST;
 test('approval gates server health records and shared catalogs', {skip:!host}, async()=>{
   const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
   const [emulatorHost,portText]=host.split(':');
-  const env=await initializeTestEnvironment({projectId,firestore:{host:emulatorHost,port:Number(portText),rules}});
+  const env=await initializeTestEnvironment({projectId,firestore:{host:emulatorHost,port:Number(portText),rules}});await seedConsent(env,adminUid,memberUid,pendingUid,otherUid,'m1','p1');
   try{
     const admin=env.authenticatedContext(adminUid,{email:'studiohooje@gmail.com'}).firestore();
     const pending=env.authenticatedContext(pendingUid,{email:'pending@example.test'}).firestore();
@@ -105,7 +106,7 @@ test('approval gates server health records and shared catalogs', {skip:!host}, a
 test('email admin (verified Google email) can list and review; unverified or other emails cannot', {skip:!host}, async()=>{
   const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
   const [emulatorHost,portText]=host.split(':');
-  const env=await initializeTestEnvironment({projectId:projectId+'-email',firestore:{host:emulatorHost,port:Number(portText),rules}});
+  const env=await initializeTestEnvironment({projectId:projectId+'-email',firestore:{host:emulatorHost,port:Number(portText),rules}});await seedConsent(env,adminUid,memberUid,pendingUid,otherUid,'m1','p1');
   try{
     const emailAdmin=env.authenticatedContext('mooncurvv-uid',{email:'mooncurvv@gmail.com',email_verified:true}).firestore();
     const unverified=env.authenticatedContext('fake-uid',{email:'mooncurvv@gmail.com',email_verified:false}).firestore();
@@ -121,7 +122,7 @@ test('email admin (verified Google email) can list and review; unverified or oth
 test('popularity counts: approved users can only add 1 at a time, no personal fields, no delete', {skip:!host}, async()=>{
   const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
   const [emulatorHost,portText]=host.split(':');
-  const env=await initializeTestEnvironment({projectId:projectId+'-pop',firestore:{host:emulatorHost,port:Number(portText),rules}});
+  const env=await initializeTestEnvironment({projectId:projectId+'-pop',firestore:{host:emulatorHost,port:Number(portText),rules}});await seedConsent(env,adminUid,memberUid,pendingUid,otherUid,'m1','p1');
   try{
     await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'users','m1'),{uid:'m1',email:'m1@x',status:'approved'});await setDoc(doc(ctx.firestore(),'users','p1'),{uid:'p1',email:'p1@x',status:'pending'})});
     const member=env.authenticatedContext('m1',{email:'m1@x'}).firestore();
@@ -142,7 +143,7 @@ test('popularity counts: approved users can only add 1 at a time, no personal fi
 test('5.13.38 도감 판 번호: 승인된 사람은 읽기만, 관리자만 시각(서버 시각)으로 쓰기', {skip:!host}, async()=>{
   const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
   const [emulatorHost,portText]=host.split(':');
-  const env=await initializeTestEnvironment({projectId:projectId+'-cmeta',firestore:{host:emulatorHost,port:Number(portText),rules}});
+  const env=await initializeTestEnvironment({projectId:projectId+'-cmeta',firestore:{host:emulatorHost,port:Number(portText),rules}});await seedConsent(env,adminUid,memberUid,pendingUid,otherUid,'m1','p1');
   try{
     await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'users','m1'),{uid:'m1',email:'m1@x',status:'approved'});await setDoc(doc(ctx.firestore(),'users','p1'),{uid:'p1',email:'p1@x',status:'pending'})});
     const member=env.authenticatedContext('m1',{email:'m1@x'}).firestore();
@@ -161,7 +162,7 @@ test('AI 입력(붙여넣기): 승인된 본인만 같은 형식으로 검토함
   const {parsePaste}=await import('../ai-paste.js');
   const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
   const [emulatorHost,portText]=host.split(':');
-  const env=await initializeTestEnvironment({projectId:projectId+'-paste',firestore:{host:emulatorHost,port:Number(portText),rules}});
+  const env=await initializeTestEnvironment({projectId:projectId+'-paste',firestore:{host:emulatorHost,port:Number(portText),rules}});await seedConsent(env,adminUid,memberUid,pendingUid,otherUid,'m1','p1');
   try{
     await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'users','m1'),{uid:'m1',email:'m1@x',status:'approved'});await setDoc(doc(ctx.firestore(),'users','p1'),{uid:'p1',email:'p1@x',status:'pending'})});
     const member=env.authenticatedContext('m1',{email:'m1@x'}).firestore();
@@ -181,7 +182,7 @@ test('AI 입력(붙여넣기): 승인된 본인만 같은 형식으로 검토함
 test('4.11.0 계정 삭제: 본인만 자기 기록·초안·계정 문서를 지울 수 있다', {skip:!host}, async()=>{
   const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
   const [emulatorHost,portText]=host.split(':');
-  const env=await initializeTestEnvironment({projectId:projectId+'-delete',firestore:{host:emulatorHost,port:Number(portText),rules}});
+  const env=await initializeTestEnvironment({projectId:projectId+'-delete',firestore:{host:emulatorHost,port:Number(portText),rules}});await seedConsent(env,adminUid,memberUid,pendingUid,otherUid,'m1','p1');
   try{
     await env.withSecurityRulesDisabled(async ctx=>{const f=ctx.firestore();await setDoc(doc(f,'users','m1'),{uid:'m1',email:'m1@x',status:'approved'});await setDoc(doc(f,'users','m1','records','meals~a'),{revision:1,payload:'{}'});await setDoc(doc(f,'users','m1','aiDrafts','p-a'),{id:'p-a',status:'pending'});await setDoc(doc(f,'users','r1'),{uid:'r1',email:'r1@x',status:'rejected'});await setDoc(doc(f,'users','r1','records','body~b'),{revision:1,payload:'{}'})});
     const member=env.authenticatedContext('m1',{email:'m1@x'}).firestore();

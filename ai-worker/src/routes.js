@@ -4,7 +4,7 @@ import {ADMIN_UIDS, ADMIN_EMAILS} from '../../app/admin.js';
 import {pushRoute, pushInbox} from './push.js';
 import {HttpError, verifyIdToken, googleKeys, useQuota, readInput, buildMessages, corsHeaders, SYSTEM, LIMITS} from './handler.js';
 import {mateRoute} from './mate.js';
-import {kakaoRoute} from './kakao.js';
+import {kakaoRoute, customToken} from './kakao.js';
 import {rcWebhook} from './billing.js';
 import {saveError, recentErrors} from './errlog.js';
 import {OVER_FEATURES, PLUS_OVER, flagOver, listOver, unlockOver} from './overuse.js';
@@ -117,6 +117,24 @@ export async function route(request, deps) {
   if (request.method === 'GET' && (path === 'kakao/start' || path === 'kakao/callback')) return kakaoRoute(path, request, {env, fetchImpl: deps.fetchImpl, now: deps.now ? deps.now() : Date.now()});
   // 7.0.0 준비: 레브뉴캣 결제 알림(서버끼리, 출처 검사 대신 Authorization 비밀값)
   if (request.method === 'POST' && path === 'rc-webhook') { const r = await rcWebhook(request, {env, fetchImpl: deps.fetchImpl, now: deps.now ? deps.now() : Date.now()}); return new Response(JSON.stringify(r.body), {status: r.status, headers: {'content-type': 'application/json'}}); }
+  // 7.0.0 준비(전체 검사 🟠): 이 PC의 AI 도구에 내 로그인 열쇠 대신 '초안 전용(bridge)' 로그인을 만들어 준다. 규칙이 기록 읽기·초안 쓰기만 허락한다
+  if (request.method === 'POST' && path === 'bridge/token') {
+    try {
+      if (!origin || !allowed.includes(origin)) throw new HttpError(403, '허용되지 않은 곳에서 온 요청이에요.');
+      const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+      const now = deps.now ? deps.now() : Date.now();
+      const user = await verifyIdToken(token, {projectId: env.FIREBASE_PROJECT_ID, keys: await googleKeys(deps.fetchImpl, now), now});
+      const acct = await accountOf(user, token, {projectId: env.FIREBASE_PROJECT_ID, fetchImpl: deps.fetchImpl, plusAll: env.PLUS_ALL === '1'});
+      if (!acct.approved) throw new HttpError(403, '이용 승인 후 쓸 수 있어요.');
+      let sa = null; try { sa = JSON.parse(env.FIREBASE_SA || ''); } catch {}
+      if (!sa?.private_key) throw new HttpError(503, 'AI 도구 연결을 아직 준비 중이에요.');
+      return reply(200, {customToken: await customToken(sa, user.uid, {bridge: true}, now)});
+    } catch (error) {
+      if (error instanceof HttpError) return reply(error.status, {error: error.message});
+      console.error(error);
+      return reply(502, {error: 'AI 도구 연결을 만들지 못했어요.'});
+    }
+  }
   if (request.method === 'GET' && path === 'health') return reply(200, {ok: true, fake: env.FAKE_AI === '1'});
   // 6.2.8 오류 자동 수집: 로그인 없이(로그인 전 화면 오류도), 허용된 곳에서 온 작은 요약만
   if (request.method === 'POST' && path === 'errlog') {

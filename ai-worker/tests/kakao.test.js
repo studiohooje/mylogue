@@ -52,3 +52,10 @@ test('카카오 키가 없으면 앱으로 돌아가 안내', async () => {
   assert.match(decodeURIComponent(r.headers.get('location')), /#kakao-error=카카오 로그인이 아직 준비되지/);
   assert.ok(typeof await customToken(SA, 'kakao:1') === 'string');
 });
+
+test('7.0.0 준비: 아이폰 앱 주소(capacitor://localhost)로도 돌아온다, 허용 안 한 곳은 막는다', () => {
+  const e = {ALLOWED_ORIGINS: 'https://localhost,capacitor://localhost'};
+  assert.equal(safeReturn('capacitor://localhost/', e), 'capacitor://localhost/');
+  assert.equal(safeReturn('capacitor://evil/', e), '');
+  assert.equal(safeReturn('https://localhost/', e), 'https://localhost/');
+});

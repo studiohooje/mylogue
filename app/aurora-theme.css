@@ -1463,7 +1463,7 @@ html[data-theme="light"] img,html[data-theme="light"] video,html[data-theme="lig
 .sheet .hint{margin-top:6px;line-height:1.55}
 .when-pill input[type=date]:not(.when-native){font-size:16px!important;padding-right:10px!important}
 /* 4.17.0 칩·탭 터치 높이 40px 이상(측정기 기준) */
-.chip,.seg button,.df-tab,.pref-seg button,.mode-chip,.db-mid{min-height:40px}.chip{min-height:44px}
+.chip,.seg button,.df-tab,.pref-seg button,.mode-chip,.db-mid{min-height:40px}.pref-seg button{min-height:44px}.chip{min-height:44px}
 .chip{display:inline-flex;align-items:center;justify-content:center}
 .seg button,.df-tab,.pref-seg button,.mode-chip,.db-mid,.body-tabs button,.bf-tabs button{min-height:40px!important;height:auto!important}/* 5.15.0 누르는 칩은 44 */.chip,.when-chip{min-height:44px!important;height:auto!important}
 .quick-again .chip,.chip{white-space:nowrap;overflow:visible;padding-left:14px;padding-right:14px}
@@ -1955,6 +1955,7 @@ html[data-theme="light"] img,html[data-theme="light"] video,html[data-theme="lig
 .auth-btn svg{width:22px;height:22px;flex:none}
 .auth-btn.kakao{background:#FEE500;color:#191919;border-color:#FEE500}
 .auth-btn.google{background:#fff;color:#1f1f1f;border-color:#dadce0}
+.auth-btn.apple{background:#000;color:#fff;border-color:#000}
 .auth-btn.email{background:#1d2a44;color:#eaf4ff}
 .auth-btn:disabled{opacity:.6;cursor:default}
 .auth-inline{display:grid;gap:8px}
@@ -3861,8 +3862,9 @@ html:has(.mate-page .mate-feed),body:has(.mate-page .mate-feed){overscroll-behav
 .body-dup .actions{display:flex;gap:8px;flex-wrap:wrap}
 .body-dup .button{flex:1 1 140px;min-height:44px}
 /* 5.13.59 F-29: 보이는 크기는 그대로, 누르는 영역만 44px(날짜 화살표·⋯·달력 화살표·리캡 점·목표 칸) */
-.db-arrow,.tl-more,button[data-month],button[data-sched-wk],button[data-recap-ym],button[data-gw-mine]{position:relative}
-.db-arrow::after,.tl-more::after,button[data-month]::after,button[data-sched-wk]::after,button[data-recap-ym]::after,button[data-gw-mine]::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+/* 7.0.0 준비 화면 점검 A(대표님 목업 확인): 기간·추세선·목표 고치기·전체 기록·🎯·바꾸기·문의·운동 날짜 줄도 */
+.db-arrow,.tl-more,button[data-month],button[data-sched-wk],button[data-recap-ym],button[data-gw-mine],.df-period button,.sw-pill,.goal-btn:not([data-goal-weight-open]),.ib-all,.ds-streak,.ez-t,.legal-foot a,.q-date-bar{position:relative}
+.db-arrow::after,.tl-more::after,button[data-month]::after,button[data-sched-wk]::after,button[data-recap-ym]::after,button[data-gw-mine]::after,.df-period button::after,.sw-pill::after,.goal-btn:not([data-goal-weight-open])::after,.ib-all::after,.ds-streak::after,.ez-t::after,.legal-foot a::after,.q-date-bar::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 body:has(.net-band:not([hidden])):not(:has(.live-sheet,.ss-sheet)) .toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))!important}
 /* 5.13.62 새 회원: 초대 먼저, 직접 입력은 아래 */
 .c2-addway{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
@@ -4674,6 +4676,7 @@ html.t-mate .mate-bub{background:var(--t-s2)}html.t-mate .mate-msg.me .mate-bub{
 .li-eg>b{font-size:18px;color:#fff;padding-right:40px}.li-eg:not(.li-talk)>small:first-child+p{padding-right:40px}
 .li-eg:not(.li-talk) p{display:flex;justify-content:space-between;gap:12px}.li-eg strong{color:#fff;font-variant-numeric:tabular-nums}
 .li-eg em{margin-top:4px;padding:11px;border-radius:12px;background:var(--t-g);color:var(--t-ink);font-style:normal;font-size:16px;font-weight:700;text-align:center}
+/* 7.0.0 준비 화면 점검: 예시 카드의 '이대로 시작'·'통째로 기록'이 진짜 버튼과 똑같아 눌러도 아무 일이 없었다 → 같은 크기, 점선 테두리 '모양 보기'로 */.li-eg em{background:none;border:1px dashed var(--t-l);color:var(--muted)}
 .li-talk{padding-top:40px}.li-talk p{max-width:86%;padding:10px 14px;border-radius:16px}
 .li-talk .me{justify-self:end;background:var(--t-a);color:var(--t-ink);font-weight:600}.li-talk .ai{background:var(--t-s2);color:#fff}
 .li .li-price{display:flex;align-items:baseline;justify-content:center;gap:10px}.li-price b{font-size:26px;line-height:32px;color:var(--t-a)}.li-price span{font-size:16px}
@@ -5001,3 +5004,12 @@ html.t-mate.t-mate:has(.demo-banner) .md-bar2{top:var(--dbh,56px)}
 .force-update .button{min-height:48px;display:grid;place-items:center;text-decoration:none}
 /* 7.0.0 준비: 플러스 안내 안 구독·구매 복원 */
 .ph-buy{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ph-buy .button{flex:1 1 160px;min-height:48px}
+/* 7.0.0 준비 화면 점검: 보이는 크기는 그대로 두고 손가락이 닿는 범위만 44px 안팎으로(지난 식사 '+' 26×24. 날짜 ‹ ›는 이미 44px로 넓혀져 있음) */
+.mv-card .mv-one{position:relative}.mv-card .mv-one::after{content:"";position:absolute;inset:-9px -9px}
+
+/* 7.0.0 준비 화면 점검 C~F(대표님 목업 확인, 2026-12-22) */
+@media(max-width:380px){.mv-card .mv-acts{grid-template-columns:1fr}}
+@media(min-width:651px){.quick-palette .q-when-bar .chip-row:has(>[data-q-when-time]){flex-wrap:wrap!important;overflow:visible!important}
+ .lift-tracks{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}.lift-tracks>.lt-row:nth-child(2){border-top:0}}
+[data-theme="light"] .wd-tm small{color:#5b7286}
+.pref-seg button{min-height:44px!important}

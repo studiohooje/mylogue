@@ -21,3 +21,11 @@ export const kvSet = (key, value) => tx('readwrite', s => s.put(value, key));
 // 없는 키는 undefined(6.2.8: 예전엔 true가 돌아와 '없으면 예전 자리에서 찾기'가 안 됐다), IndexedDB를 못 쓰면 null
 export const kvGet = key => tx('readonly', s => s.get(key)).then(v => v === true ? undefined : v);
 export const kvDel = key => tx('readwrite', s => s.delete(key));
+// 7.0.0 준비: 앞부분이 같은 키를 한꺼번에 읽기(기록 저장소가 켤 때 쓴다). IndexedDB를 못 쓰면 null
+export const kvEntries = prefix => open().then(db => db && new Promise(resolve => {
+ try {
+  const out = [], t = db.transaction(STORE, 'readonly'), r = t.objectStore(STORE).openCursor(globalThis.IDBKeyRange.bound(prefix, prefix + '\uffff'));
+  r.onsuccess = () => { const c = r.result; if (c) { out.push([c.key, c.value]); c.continue(); } };
+  t.oncomplete = () => resolve(out); t.onerror = () => resolve(null); t.onabort = () => resolve(null);
+ } catch { resolve(null); }
+}));
