@@ -577,3 +577,5 @@ body:has(.live-sheet) .toast,body:has(.ss-sheet) .toast{top:calc(env(safe-area-i
 .ss-next b{display:block;font-size:14px;color:#8ce4e0;margin-bottom:4px}
 .ss-next ul{margin:0;padding-left:18px;font-size:14px;line-height:1.5;word-break:keep-all}
 .mi-usual{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+
+/* 6.2.16 아래 자리가 모자라면 ⋯ 메뉴를 버튼 위로 */.wmenu.wmenu-up{top:auto;bottom:46px}
