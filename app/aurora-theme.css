@@ -5013,3 +5013,7 @@ html.t-mate.t-mate:has(.demo-banner) .md-bar2{top:var(--dbh,56px)}
  .lift-tracks{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}.lift-tracks>.lt-row:nth-child(2){border-top:0}}
 [data-theme="light"] .wd-tm small{color:#5b7286}
 .pref-seg button{min-height:44px!important}
+/* 6.3.1 마일로 한 줄(운동 입력 자세히·간편): 테두리 상자 없이 한 줄 */
+.q-goal{margin:8px 0 0;font-size:13px;line-height:1.5;color:#dbe5f0;font-variant-numeric:tabular-nums;word-break:keep-all}
+.q-goal b{color:#ffd84d;font-weight:700;margin-right:8px}
+.ez-lv .q-goal{margin:8px 0}

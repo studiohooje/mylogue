@@ -4,6 +4,14 @@
 
 버전 형식은 `메이저.기능.수정`이다. 배포마다 `docs/worklog/<버전>.md`(내부 작업로그)와 `docs/patch-notes/<버전>.md`(사용자용 패치노트)를 남긴다.
 
+## 6.4.0 — 2026-12-22
+- 무게 한 칸: 고정 +2.5kg 제거, 같은 종목·머신에서 쓴 무게의 최소 간격(`learnStep`·`stepFor`, 웜업 제외, 단계 1). 모르면 숫자 없이 '한 칸 올려'.
+- 운동 입력 마일로 한 줄(`goalLine`, 자세히 실시간 세트 편집기·간편 세트 칸 아래, 첫 세트 전, 플러스).
+- 그립·발 위치 찍기: 워커 machine 경로 `grip`(GRIP_SYSTEM, 주어진 방식 id 안에서만, 없으면 환불) → 같은 방식 지난 기록으로 제안, 시작 시 방식 적용.
+- 다음 식사 코칭: 장소 칩(앱 안) → 앱이 계산한 남은 양·오늘 운동을 `<facts>`로, 메뉴 카드는 '먹을 것 미리'(예정 식사)로만 저장.
+- 대화 주제 밖(`[주제밖]`) 답은 사용 횟수 환불.
+- 시작 때 `rec-orphan` 기록을 현재 기록에 합침(`mergeGuestInto`), 동의 업로드 실패 30초 뒤 재시도.
+
 ## 6.3.0 — 2026-12-22
 - 주 기록(`mylogue.v1`·계정별)을 localStorage → IndexedDB(`rec-store.js`, 처음 켤 때 옮기고 확인 뒤 지움, 다르면 `rec-orphan:`로 보관, 탭 간 BroadcastChannel). 설치 앱 기록 사본(`store-mirror.js`, @capacitor/filesystem).
 - AI 연결 초안 전용: 워커 `POST /bridge/token`(bridge 표시 커스텀 토큰), 규칙 `bridge()`·`bridgeApproved()`(기록·도감 읽기, 초안 만들기만), PC 도구 프로토콜 5(예전 전체 권한 연결 파일은 지움).

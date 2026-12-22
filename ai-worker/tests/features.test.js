@@ -337,3 +337,19 @@ test('식사 1건 = 1회: 사진을 보냈는데 기록을 못 만들면 사진 
  assert.equal((await route(await follow(), s.deps)).status, 429);
  assert.equal((await route(await post('converse', {messages: [{role: 'user', text: '다시'}], images: [img('y')], mealSession: 'meal03abc'}, tok), s.deps)).status, 200);
 });
+test('6.3.1 대화: 칸 주제 밖 질문은 짧게 거절하고 하루 횟수를 돌려준다', async () => {
+ resetKeyCache(); const s = setup({plan: 'plus', answer: () => '[주제밖] 여기서는 식단 이야기만 도와 드려요.'}); const tok = await token();
+ const r = await route(await post('converse', {messages: [{role: 'user', text: '강남 맛집 알려 줘'}], context: '지금은 식단 대화예요.'}, tok), s.deps);
+ const j = await r.json(); assert.equal(r.status, 200); assert.equal(j.offTopic, true); assert.equal(j.text, '여기서는 식단 이야기만 도와 드려요.');
+ assert.match(s.calls[0].opts.system, /\[주제밖\]/);
+ const r2 = await (await route(await post('converse', {messages: [{role: 'user', text: '날씨'}]}, tok), s.deps)).json();
+ assert.equal(r2.left, j.left, '거절은 횟수를 쓰지 않는다');
+});
+test('6.3.1 그립 사진: 앱이 준 선택지 안에서만 고르고, 못 고르면 사진 횟수를 돌려준다', async () => {
+ resetKeyCache(); const s = setup({plan: 'plus', answer: () => '{"ids":["wide","made_up"],"label":"넓게","muscles":["광배"],"cues":["가슴을 펴요"],"confidence":"high"}'}); const tok = await token();
+ const r = await route(await post('machine', {images: [img('g1')], grip: {exercise: '랫풀다운', options: [['wide', '넓게', '그립 너비'], ['close', '좁게', '그립 너비']]}}, tok), s.deps);
+ const j = await r.json(); assert.equal(r.status, 200); assert.deepEqual(j.grip.ids, ['wide']); assert.match(s.calls[0].opts.system, /선택지 id/); assert.match(JSON.stringify(s.calls[0].messages), /wide: 넓게/);
+ const s2 = setup({plan: 'plus', answer: () => '{"ids":[],"label":"","confidence":"low"}'});
+ const j2 = await (await route(await post('machine', {images: [img('g2')], grip: {exercise: '랫풀다운', options: [['wide', '넓게']]}}, tok), s2.deps)).json();
+ assert.equal(j2.refunded, true);
+});

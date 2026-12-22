@@ -10,7 +10,7 @@ import {CAM} from './log-nav.js';
 import {cameraSupported} from './snap-camera.js';
 import {parsePaste} from './ai-paste.js';
 import {MASS, isBlankSet, blankText} from './domain.js';
-import {topicOf} from './dial-topic.js';
+import {topicOf, PLACES} from './dial-topic.js';
 
 const r1 = v => Math.round(Number(v) * 10) / 10;
 const n0 = v => Math.round(Number(v) || 0).toLocaleString('ko-KR');
@@ -137,8 +137,10 @@ function mateSendHTML(d, mi, ci) {
 }
 function cardActions(d, mi, ci) {
  if (d.status === 'replaced') return '<div class="chat-done">아래 기록으로 바꿨어요</div>';
- if (d.status === 'saved') return `<div class="chat-done">✓ 기록했어요${d.sentTo?.length ? ` · ${d.sentTo.map(u => d.mate?.ppl?.find(p => p.uid === u)?.name || '메이트').join(', ').replace(/[&<>"']/g, '')}에게 보냄` : ''} <button type="button" class="text-button" data-chat-undo="${mi}|${ci}">되돌리기</button></div>`;
+ if (d.status === 'saved') return `<div class="chat-done">✓ ${d.suggest ? '먹을 것 미리에 넣었어요' : '기록했어요'}${d.sentTo?.length ? ` · ${d.sentTo.map(u => d.mate?.ppl?.find(p => p.uid === u)?.name || '메이트').join(', ').replace(/[&<>"']/g, '')}에게 보냄` : ''} <button type="button" class="text-button" data-chat-undo="${mi}|${ci}">되돌리기</button></div>`;
  if (d.status === 'later') return '<div class="chat-done">검토함에 넣었어요</div>';
+ /* 6.3.1 다음 식사 추천 카드: 먹은 게 아니라 '먹을 것 미리'(예정)로만 넣는다 */
+ if (d.suggest) return `<div class="actions chat-actions"><button type="button" class="button" data-chat-save="${mi}|${ci}">먹을 것 미리에 넣기</button></div>`;
  const prev = priorSaved(curMsgs, d, mi), keep = keepRowHTML(d, `chat:${mi}|${ci}`);
  if (prev) return `${keep}${mateSendHTML(d, mi, ci)}<div class="actions chat-actions"><button type="button" class="button" data-chat-replace="${mi}|${ci}|${prev}">앞 기록 바꾸기</button><button type="button" class="button secondary" data-chat-save="${mi}|${ci}">따로 기록하기</button></div>`;
  return `${keep}${mateSendHTML(d, mi, ci)}<div class="actions chat-actions"><button type="button" class="button" data-chat-save="${mi}|${ci}">기록하기</button><button type="button" class="button secondary" data-chat-later="${mi}|${ci}">나중에 확인</button></div>`;
@@ -155,7 +157,7 @@ function dialChipsHTML(st, plus) {
  // 무료는 질문을 받지 않는다(서버가 거절하면서 하루 횟수만 줄어듦) → 소개로
  const q = (l, v) => plus ? b(l, v) : `<button type="button" class="chip off" data-dial-intro>${l}<small>플러스</small></button>`;
  const rows = {
-  meal: [q('다음 식사 추천', '!지금까지 먹은 걸 보고 다음 식사로 뭘 먹으면 좋을지 알려 줘'), b('사진으로 기록', '#cam'), q('지난 식사 찾기', '지난 식사에서 ')],
+  meal: [(plus ? `<button type="button" class="chip" data-chat-next ${st.asking ? 'disabled' : ''}>다음 식사 추천</button>` : q('다음 식사 추천', '')), b('사진으로 기록', '#cam'), q('지난 식사 찾기', '지난 식사에서 ')],
   gym: [`<button type="button" class="chip" data-chat-machine ${st.asking ? 'disabled' : ''}>기구 찍고 무게 추천</button>`, b('말로 기록', '오늘 운동: '), q('지난 운동 찾기', '지난 운동에서 ')],
   body: [b('체중계 찍기', '#cam'), b('말로 기록', '오늘 체중 '), q('체중 흐름 보기', '!최근 체중이 어떻게 변했는지 알려 줘')],
  };
@@ -173,7 +175,7 @@ export function chatHTML(st, esc, {plus = false, left = null, connected = true, 
   return turn + (() => {
   if (m.role === 'user') return `<div class="chat-msg me">${(m.photos || []).length ? `<div class="chat-photos">${m.photos.map(p => `<img src="${esc(p)}" alt="보낸 사진">`).join('')}</div>` : ''}${m.text ? `<p>${esc(m.text).replace(/\n/g, '<br>')}</p>` : ''}</div>`;
   if (m.role === 'note') return `<div class="chat-note">${esc(m.text)}${m.action === 'meal' ? ' <button type="button" class="text-button" data-modal="meal">식사 직접 입력 ›</button>' : ''}</div>`;
-  return `<div class="chat-msg ai">${page ? '' : '<span class="who">마일로 코치</span>'}<p>${esc(m.text).replace(/\n/g, '<br>')}</p></div>${m.text && !$s.DEMO ? `<div class="mate-acts chat-acts" style="justify-content:flex-start;align-self:flex-start;margin:-4px 0 0"><button type="button" data-chat-more="${mi}" aria-label="이 답 메뉴" aria-expanded="${st.moreAt === mi}">⋯</button>${st.moreAt === mi ? `<button type="button" data-chat-report="${mi}">이 답 신고</button>` : ''}</div>` : ''}${(m.cards || []).map((d, ci) => d.type === 'meal' ? mealCardHTML(d, mi, ci, st, esc) : d.type === 'body' ? bodyCardHTML(d, mi, ci, esc) : d.type === 'workout' ? workoutCardHTML(d, mi, ci, esc) : '').join('')}${m.start ? `<button type="button" class="text-button chat-start" data-chat-start="${mi}">${esc(m.start.name)} 시작 ›</button>` : ''}`;
+  return `<div class="chat-msg ai">${page ? '' : '<span class="who">마일로 코치</span>'}<p>${esc(m.text).replace(/\n/g, '<br>')}</p></div>${m.text && !$s.DEMO ? `<div class="mate-acts chat-acts" style="justify-content:flex-start;align-self:flex-start;margin:-4px 0 0"><button type="button" data-chat-more="${mi}" aria-label="이 답 메뉴" aria-expanded="${st.moreAt === mi}">⋯</button>${st.moreAt === mi ? `<button type="button" data-chat-report="${mi}">이 답 신고</button>` : ''}</div>` : ''}${(m.cards || []).map((d, ci) => d.type === 'meal' ? mealCardHTML(d, mi, ci, st, esc) : d.type === 'body' ? bodyCardHTML(d, mi, ci, esc) : d.type === 'workout' ? workoutCardHTML(d, mi, ci, esc) : '').join('')}${m.start ? `<button type="button" class="text-button chat-start" data-chat-start="${mi}">${esc(m.start.name)} 시작 ›</button>` : ''}${m.places && !m.placeDone ? `<div class="chips chat-places">${PLACES.map(([k, l]) => `<button type="button" class="chip" data-chat-place="${mi}|${k}" ${st.asking ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : ''}${m.grip && !m.gripDone ? `<button type="button" class="text-button chat-start" data-chat-grip="${mi}" ${st.asking ? 'disabled' : ''}>${esc(m.grip.label)} ›</button>` : ''}`;
   })();
  }).join('');
  const empty = !vis.length && page ? `<div class="chat-msg ai"><p>${GREET[topic]}</p></div>` : !vis.length ? `<div class="chat-msg ai"><span class="who">마일로 코치</span><p>먹은 것, 한 운동, 체중을 말하듯 적거나 사진을 보내 주세요. 포장지나 체중계 사진도 읽어요. 확정은 언제나 직접 해요.</p></div><div class="chips chat-suggest">${SUGGEST.map(([l, v]) => `<button type="button" class="chip" data-chat-suggest="${esc(v)}">${esc(l)}</button>`).join('')}</div>` : '';

@@ -17,7 +17,7 @@ async function guardOver(p, {env, user, day, feature, plus}) {
 }
 // 5.20.0 대표님(필라이즈 비교 B4): 사용자가 고른 코치 말투(반말·길게). 기본은 존댓말·짧게라 아무것도 덧붙이지 않는다
 export const toneNote = body => { const t = body?.tone || {}; const a = []; if (t.casual === true) a.push('반말로(친구처럼 ~해, ~야). 그래도 다정하게'); if (t.long === true) a.push('조금 더 자세히(4~7문장)'); return a.length ? `\n\n사용자가 고른 말투: ${a.join(', ')}. 위 안전 규칙은 그대로 지킨다.` : ''; };
-import {REVIEW_SYSTEM, CHAT_SYSTEM, RECIPE_SYSTEM, CONVERSE_SYSTEM, INSIGHT_SYSTEM, fakeAnswer, MACHINE_SYSTEM, INBODY_SYSTEM, SCALE_SYSTEM} from './prompts.js';
+import {REVIEW_SYSTEM, CHAT_SYSTEM, RECIPE_SYSTEM, CONVERSE_SYSTEM, INSIGHT_SYSTEM, fakeAnswer, MACHINE_SYSTEM, GRIP_SYSTEM, INBODY_SYSTEM, SCALE_SYSTEM} from './prompts.js';
 import {assertEnabled, assertBodySize, readJsonLimited, rateLimit, rejectDuplicate, useGlobalBudget, refundGlobal, settleCost, safeNum, guardValue, GLOBAL_UID, MAX_OUTPUT_TOKENS} from './guards.js';
 // Fable H-1: 숫자 설정은 모두 safeNum으로(글자가 섞여도 꺼지지 않게)
 const prevDay = d => new Date(Date.parse(`${d}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
@@ -267,6 +267,12 @@ export async function route(request, deps) {
      if (out.stopReason === 'refusal') { if (feature === 'photo') await refundFeature(env.DB, user.uid, day, 'photo'); throw new HttpError(422, 'AI가 이 내용을 정리하지 못했어요. 표현을 바꿔 다시 해 주세요.'); }
      // 사진을 보냈는데 기록을 하나도 못 만들었으면 사진 1회를 돌려준다(parse와 같게)
      if (feature === 'photo' && sid && recordsIn(out.text) === 0) { await refundFeature(env.DB, user.uid, day, 'photo'); return reply(200, {text: out.text, model: out.model, left: (quota.left ?? 0) + 1, refunded: true}); }
+     /* 6.3.1 대표님 조건: 칸 주제 밖 질문은 짧게 거절하고 하루 횟수에서 빼지 않는다(시도 상한 useAttempt는 그대로 세서 무한정 부를 수는 없음) */
+     if (/^\s*\[주제밖\]/.test(out.text)) {
+      if (feature === 'photo') await refundFeature(env.DB, user.uid, day, 'photo');
+      else if (quota.left != null) await env.DB.prepare('UPDATE usage SET n = MAX(0, n - 1) WHERE uid = ?1 AND day = ?2').bind(user.uid, day).first();
+      return reply(200, {text: out.text.replace(/^\s*\[주제밖\]\s*/, ''), model: out.model, offTopic: true, left: quota.left == null ? null : quota.left + 1, refunded: true});
+     }
      /* 검토 지적: 사진값을 돌려받은 요청(기록 0개·거절·오류)은 식사를 열지 않는다 — 기록이 나온 사진만 무료 고쳐 말하기를 연다 */
      if (feature === 'photo' && sid) { await env.DB.prepare('INSERT INTO usage_feature (uid, day, feature, n) VALUES (?1, ?2, ?3, 0) ON CONFLICT(uid, day, feature) DO UPDATE SET n = 0').bind(user.uid, day, sid).first(); freeLeft = MEAL_FREE_TURNS; }
      return reply(200, {text: out.text, model: out.model, left: quota.left, ...(freeLeft != null ? {freeLeft} : {})});
@@ -315,6 +321,19 @@ export async function route(request, deps) {
       const input = readInput({...body, text: ''});
       if (!input.images.length) throw new HttpError(400, '기구 사진을 찍어 주세요.');
       const quota = await guardOver(useFeature(env.DB, user.uid, day, 'photo', limitOf(env, 'photo', acct.plus)), {env, user, day, feature: 'photo', plus: acct.plus});
+      const gq = body?.grip && typeof body.grip === 'object' ? body.grip : null;
+      if (gq) {
+        const opts = (Array.isArray(gq.options) ? gq.options : []).slice(0, 12).map(o => [String(o?.[0] || '').slice(0, 20), String(o?.[1] || '').slice(0, 30), String(o?.[2] || '').slice(0, 20)]).filter(o => /^[a-zA-Z]+$/.test(o[0]) && o[1]);
+        if (!opts.length) { await refundFeature(env.DB, user.uid, day, 'photo'); throw new HttpError(400, '이 종목은 그립을 고를 수 없어요.'); }
+        const list = opts.map(([id, l, dim]) => `${id}: ${l}${dim ? ` (${dim})` : ''}`).join('\n');
+        const gc = [{type: 'image', source: {type: 'base64', media_type: input.images[0].media_type, data: input.images[0].data}}, {type: 'text', text: `종목: ${String(gq.exercise || '').slice(0, 40)}\n선택지:\n${list}`}];
+        const go = await call([{role: 'user', content: gc}], {model, system: GRIP_SYSTEM, feature: 'photo', input: {...input, feature: 'grip'}, effort: 'low', limit: limitOf(env, 'photo', acct.plus)});
+        let g = null; try { g = JSON.parse(String(go.text).match(/\{[\s\S]*\}/)?.[0] || ''); } catch {}
+        const ok = new Set(opts.map(o => o[0])), strs = (v, k, len) => (Array.isArray(v) ? v : []).slice(0, k).map(x => String(x).slice(0, len)).filter(Boolean);
+        const grip = {ids: strs(g?.ids, 4, 20).filter(id => ok.has(id)), label: String(g?.label || '').slice(0, 20), muscles: strs(g?.muscles, 3, 20), cues: strs(g?.cues, 2, 60), confidence: ['high', 'medium', 'low'].includes(g?.confidence) ? g.confidence : 'low'};
+        if (!grip.ids.length) { await refundFeature(env.DB, user.uid, day, 'photo'); return reply(200, {grip, left: (quota.left ?? 0) + 1, refunded: true}); }
+        return reply(200, {grip, model: go.model, left: quota.left});
+      }
       const content = [{type: 'image', source: {type: 'base64', media_type: input.images[0].media_type, data: input.images[0].data}}, {type: 'text', text: '이 사진의 기구가 뭔지 알려 줘.'}];
       const out = await call([{role: 'user', content}], {model, system: MACHINE_SYSTEM, feature: 'photo', input: {...input, feature: 'machine'}, effort: 'low', limit: limitOf(env, 'photo', acct.plus)});
       let p = null; try { p = JSON.parse(String(out.text).match(/\{[\s\S]*\}/)?.[0] || ''); } catch {}

@@ -104,7 +104,7 @@ export function coachHTML({enabled = COACH_ENABLED, premium = false, db = {}, to
  const tiredTxt = f.tired.length ? f.tired.join('·') : '하체';
  const focus = f.tired.some(t => ['앞 허벅지','뒤 허벅지','둔근'].includes(t)) ? '등·이두' : f.tired.some(t => ['등'].includes(t)) ? '가슴·삼두' : '하체';
  const plan = focus==='등·이두' ? [['랫풀다운','4 × 10'],['시티드 케이블 로우','3 × 12'],['원암 덤벨 로우','3 × 10'],['바벨 컬','3 × 10']] : focus==='가슴·삼두' ? [['벤치프레스','4 × 8'],['인클라인 덤벨 프레스','3 × 10'],['펙덱 플라이','3 × 12'],['케이블 푸시다운','3 × 12']] : [['스쿼트','4 × 8'],['레그 프레스','3 × 12'],['루마니안 데드리프트','3 × 10'],['레그 컬','3 × 12']];
- const top = f.top ? `<li class="coach-pr"><b>${esc(f.top.name)}</b> 최근 ${n1(f.top.best)}${esc(f.top.unit)} · 반복을 다 채웠어요 → <em>다음엔 ${n1(f.top.best+2.5)}${esc(f.top.unit)} 도전</em></li>` : '';
+ const top = f.top ? `<li class="coach-pr"><b>${esc(f.top.name)}</b> 최근 ${n1(f.top.best)}${esc(f.top.unit)} · 반복을 다 채웠어요 → <em>다음엔 한 칸 올려 도전</em></li>` : '';
  const trendTxt = f.trend!=null ? `7일 평균 ${f.trend<0?'−':f.trend>0?'+':''}${n1(Math.abs(f.trend))}kg` : '7일 평균 −0.4kg';
  const eta = f.target && f.nowW && f.trend && f.trend<0 ? (() => { const weeks = (f.nowW-f.target)/(-f.trend); if(!(weeks>0 && weeks<104)) return ''; const d = shift(date, Math.round(weeks*7)); return `지금 속도면 <b>${Number(d.slice(5,7))}월 ${Number(d.slice(8,10))}일</b>쯤 목표 ${n1(f.target)}kg에 닿아요`; })() : '지금 속도면 <b>12월 말</b>쯤 목표 체중에 닿아요';
  const bar = ([l, v, g, u]) => { const pct = g ? Math.round(v/g*100) : 0; return `<div class="cbar"><span>${l}</span><i><b style="width:${Math.min(100, pct)}%"></b></i><em>${pct}%</em></div>`; };

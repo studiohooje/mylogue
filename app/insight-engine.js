@@ -34,12 +34,29 @@ function weekSets(db, today){
 }
 function tiredParts(db, today){ return [...new Set(Object.entries(recoveryLeft(db, today)).filter(([, v]) => v >= 0.25).sort((a, b) => b[1] - a[1]).map(([id]) => REC_PART[id]).filter(Boolean))]; }
 
-// 다음 세트 목표: 가장 무거운 세트를 모두 12회 채웠으면 한 단계 올리고, 아니면 같은 무게로 한 번 더. 어시스트는 보조 무게를 줄이는 게 올리는 것
-export function nextSetGoal(sets, {assisted = false, hold = false} = {}){
+// 한 번에 올리는 무게(대표님 2026-12-22: "기구마다 올리는 단위가 다르니 잘 해야 해"):
+// 그 종목·그 기구에서 실제로 써 본 무게들의 가장 작은 차이를 그 기구의 한 칸으로 본다(60→62.5 → 2.5).
+// 써 본 무게가 하나뿐이면 모른다(null) → 숫자를 지어내지 않고 '한 칸 올려 보세요'라고만 한다.
+export function learnStep(weights, unit = 'kg'){
+  if(unit === 'level') return 1;
+  const w = [...new Set(weights.map(Number).filter(v => v > 0).map(v => Math.round(v * 100) / 100))].sort((a, b) => a - b);
+  const min = unit === 'lb' ? 1 : 0.5;
+  let step = null; for(let i = 1; i < w.length; i++){ const g = Math.round((w[i] - w[i - 1]) * 100) / 100; if(g >= min && (step == null || g < step)) step = g; }
+  return step;
+}
+// 이 종목(같은 기구·같은 단위)에서 써 본 무게 → 한 칸
+export function stepFor(db, {exerciseId, name, machineId = null, unit = 'kg'}){
+  const same = e => (exerciseId ? e.exerciseId === exerciseId : e.name === name) && (e.machineId || null) === (machineId || null);
+  const ws = []; for(const w of db.workouts || []) if(!w.planned && !w.rest) for(const e of w.exercises || []) if(same(e)) for(const s of e.sets || []) if(s.type !== '웜업' && (s.unit || 'kg') === unit && s.completed !== false && Number(s.weight) > 0) ws.push(s.weight);
+  return learnStep(ws, unit);
+}
+// 다음 세트 목표: 가장 무거운 세트를 모두 12회 채웠으면 한 칸 올리고, 아니면 같은 무게로 한 번 더. 어시스트는 보조 무게를 줄이는 게 올리는 것
+// step을 모르면(null) weight도 null(화면은 '한 칸 올려서'). 단계(level)는 늘 1칸.
+export function nextSetGoal(sets, {assisted = false, hold = false, step = null} = {}){
   const t = assisted ? Math.min(...sets.map(s => Number(s.weight))) : Math.max(...sets.map(s => Number(s.weight))), top = sets.filter(s => Number(s.weight) === t), unit = top[0].unit || 'kg';
-  const lastReps = top.map(s => Number(s.reps) || 0), up = !hold && lastReps.every(r => r >= 12);
-  const step = unit === 'level' ? 1 : unit === 'lb' ? (t >= 90 ? 10 : 5) : t >= 40 ? 5 : 2.5;
-  return {up, unit, lastWeight: t, lastReps, sets: Math.max(3, top.length), weight: up ? (assisted ? Math.max(0, t - step) : t + step) : t, reps: up ? 10 : hold ? Math.max(...lastReps) : Math.min(12, Math.max(...lastReps) + 1)};
+  const lastReps = top.map(s => Number(s.reps) || 0), up = !hold && lastReps.every(r => r >= 12), st = unit === 'level' ? 1 : step > 0 && step <= Math.max(unit === 'lb' ? 5 : 2.5, t * 0.12) ? step : null; /* 한 번 크게 뛴 기록(40→60)을 한 칸으로 보지 않게 */
+  const upW = st == null ? null : Math.round((assisted ? Math.max(0, t - st) : t + st) * 100) / 100;
+  return {up, unit, step: st, lastWeight: t, lastReps, sets: Math.max(3, top.length), weight: up ? upW : t, reps: up ? 10 : hold ? Math.max(...lastReps) : Math.min(12, Math.max(...lastReps) + 1)};
 }
 
 // 1. 다음 운동: 운동 미리 입력의 차례(없으면 이번 주 가장 적게 한 회복된 부위) + 지난번 그 부위 종목으로 다음 세트 목표
@@ -54,8 +71,8 @@ export function nextWorkout(db, today){
   const last = new Map();
   for(const w of realWorkouts(db, add(today, -42), today)) for(const e of strength(w)) if(want.has(partOf(e)) && topW(e)) last.set(e.exerciseId || e.name, {e, date: w.date});
   const plan = [...last.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map(({e}) => {
-    const g = nextSetGoal(doneSets(e), {assisted: isAssisted(e)});
-    return {name: e.name, line: `${fx(g.weight)}${g.unit === 'level' ? '단계' : g.unit} × ${g.up ? '10~12' : g.reps} · ${g.sets}세트`, up: g.up};
+    const ds = doneSets(e), g = nextSetGoal(ds, {assisted: isAssisted(e), step: stepFor(db, {exerciseId: e.exerciseId, name: e.name, machineId: e.machineId, unit: ds[0]?.unit || 'kg'})}), u = g.unit === 'level' ? '단계' : g.unit;
+    return {name: e.name, line: `${g.weight == null ? `${fx(g.lastWeight)}${u}에서 한 칸 위` : `${fx(g.weight)}${u}`} × ${g.up ? '10~12' : g.reps} · ${g.sets}세트`, up: g.up};
   });
   const g = strengthTrend(db, today).filter(x => want.has(x.part) && x.pct <= -0.05 && x.pct > -0.5).sort((a, b) => a.pct - b.pct)[0]; /* 5.13.38 성장과 같은 계산 */
   const head = g ? `${title} — ${shortName(g.name)}${josa(shortName(g.name), '을', '를')} 다시 올릴 차례` : plan.some(x => x.up) ? `${title} — ${shortName(plan.find(x => x.up).name)} 무게 올릴 차례` : title;
@@ -198,4 +215,14 @@ export function insights(db, today){
   const A = actualDB(db), r = rotOf(A), f = r ? forecast(A, today, 14) : {}, d = Object.keys(f).sort().find(k => f[k].slot && !f[k].rest);
   const parts = d ? (f[d].slot.parts || []).flatMap(p => p === '이두' || p === '삼두' || p === '전완' ? [p, '팔'] : [p]) : [];
   return [nextWorkout(A, today), bodyComp(A, today), partBalance(A, today), exGrowth(A, today, parts), dietCause(A, today), weightReaction(A, today)].filter(Boolean);
+}
+
+// 6.3.1 대표님: 운동 입력(자세히·간편) 안 마일로 한 줄 — 그 종목 첫 세트 전에, 지난번(같은 기구·같은 방식)을 보고 오늘 목표. 숫자는 앱이 계산
+export function goalLine(db, s, last){
+  const sets = (last?.sets || []).filter(x => x.type !== '웜업' && Number(x.weight) > 0); if(!sets.length) return '';
+  const unit = sets[0].unit || 'kg', u = unit === 'level' ? '단계' : unit, f = v => String(Math.round(Number(v) * 10) / 10);
+  const pain = !!db.checkins?.[s.date]?.pain, g = nextSetGoal(sets, {assisted: isAssisted({name: s.name || '', exerciseId: s.exerciseId}), hold: pain, step: stepFor(db, {exerciseId: s.exerciseId, machineId: s.machineId || null, unit})});
+  if(pain) return '오늘은 통증이 있어 무게는 그대로 가요';
+  if(g.up) return g.weight == null ? `${f(g.lastWeight)}${u} 12회를 다 채웠어요 · 한 칸 올려 볼까요` : `오늘은 ${f(g.weight)}${u}로 10~12회 해 볼까요`;
+  return `같은 ${f(g.weight)}${u}로 ${g.reps}회 해 볼까요`;
 }

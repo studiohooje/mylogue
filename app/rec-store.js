@@ -28,8 +28,11 @@ function put(k, raw, t) {
 const write = (k, raw, t) => Promise.resolve(kvSet(P + k, {raw, t})).then(ok => { if (ok == null) console.warn('기록을 IndexedDB에 적지 못했어요', k); return ok; });
 
 // 앱이 켜질 때 한 번(첫 load() 전에). 되돌려 주는 값: 'idb' | 'ls'
-export async function bootRecStore({timeoutMs = 4000} = {}) {
+// merge(지금 raw, 옛 raw) → {raw, added}: 옛 버전 탭이 옮긴 뒤에 쓴 기록을 합칠 때(app.js가 넘김)
+export let mergedOnBoot = 0;
+export async function bootRecStore({timeoutMs = 4000, merge} = {}) {
   if (on) return 'idb';
+  let merged = 0;
   const work = (async () => {
     const rows = await kvEntries(P);
     if (!rows) return 'ls';
@@ -41,7 +44,14 @@ export async function bootRecStore({timeoutMs = 4000} = {}) {
       const have = cache.get(k);
       if (have && have.raw != null) {
         // 옮긴 뒤에 옛 버전 탭이 localStorage에 또 쓴 경우: 지우지 않고 따로 보관(되살릴 수 있게)
-        if (raw !== have.raw && !(await kvSet(`rec-orphan:${k}:${Date.now()}`, raw))) continue;
+        if (raw !== have.raw) {
+          if (!(await kvSet(`rec-orphan:${k}:${Date.now()}`, raw))) continue;
+          // 6.3.1: 보관만 하면 아무도 모른다 → 지금 기록에 없는 것만 더한다(지우거나 덮지 않음). 보관본은 그대로 둔다.
+          try {
+            const r = merge?.(have.raw, raw);
+            if (r && r.added > 0 && typeof r.raw === 'string') { const t = stamp(); if (await kvSet(P + k, {raw: r.raw, t})) { put(k, r.raw, t); merged += r.added; } }
+          } catch (e) { console.warn('옛 화면 기록 합치기 실패', e); }
+        }
         ls().removeItem(k); continue;
       }
       const t = stamp();
@@ -54,7 +64,7 @@ export async function bootRecStore({timeoutMs = 4000} = {}) {
   })();
   const mode = await Promise.race([work, new Promise(r => setTimeout(() => r('ls'), timeoutMs))]).catch(() => 'ls');
   if (mode !== 'idb') { cache.clear(); return 'ls'; }   // 반쯤 옮긴 건 그대로 localStorage에 남아 있다
-  on = true;
+  on = true; mergedOnBoot = merged;
   try {
     chan = new globalThis.BroadcastChannel('mylogue-rec');
     chan.onmessage = e => { const {k, raw, t} = e.data || {}; if (REC_KEY.test(String(k)) && put(k, raw ?? null, t)) emit(k, raw ?? null, true); };

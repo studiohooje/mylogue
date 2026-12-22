@@ -4,10 +4,12 @@ import {openSnapCamera, cameraSupported} from './snap-camera.js';
 import {$s, $f} from './app-state.js';
 import {newChat, replyToMsg, historyForServer, scaleItem, swapItem, CHAT_MAX, CHAT_PHOTO_MAX, reshare, pickOption, dropPhotoDrinks, looksLikeQuestion} from './ai-chat.js';
 import {aiRequest} from './ai-client.js';
-import {TOPICS, assignTopics, cardTopic, trimChat, machineMsg} from './dial-topic.js';
+import {TOPICS, assignTopics, cardTopic, trimChat, machineMsg, gripMsg, gripOptions, nextMealSlot, mealFacts, PLACES} from './dial-topic.js';
 import {photoQuota, usePhoto} from './input-sources.js';
 import {isPlus} from './plan.js';
 import {emptyQuickWorkout} from './quick-entry.js';
+import {variantKey} from './set-prefill.js';
+import {planReserve} from './what-to-eat.js';
 import {resolveExercise} from './catalog.js';
 import {aiContextText} from './ai-paste.js';
 import {chatContext} from './ai-coach-ui.js';
@@ -52,7 +54,7 @@ export async function fullDB() {
  if (foodDBFull() || !globalThis.addEventListener) return;
  await new Promise(ok => { const t = setTimeout(ok, 3000); globalThis.addEventListener('mylogue-fooddb-more', () => { clearTimeout(t); ok(); }, {once: true}); });
 }
-async function send({text = null, withPhotos = false} = {}) {
+async function send({text = null, withPhotos = false, facts = '', suggest = null} = {}) {
  const s = st(); if (s.asking) return;
  const say = String(text ?? s.input ?? '').trim(), photos = withPhotos ? s.photos : [];
  if (!say && !photos.length) { $f.toast('먹은 것·운동·체중을 적거나 사진을 보내 주세요.'); return; }
@@ -64,8 +66,9 @@ async function send({text = null, withPhotos = false} = {}) {
  try {
   await fullDB();
   const mealSession = images.length || topic === 'meal' ? sessionFor(s, say, images.length > 0) : '', word = TOPICS.find(t => t[0] === topic)[1];
-  const r = await aiRequest('converse', {messages: historyForServer({...s, topic}), images, ...(mealSession ? {mealSession} : {}), context: `지금은 ${word} 대화예요.\n${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), /* 5.18.23 AI에는 실제 달력 날짜·시각(새벽이면 다음 날) — 앱이 기록할 때 하루 기준으로 바꾼다 */today: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
-  const msg = replyToMsg(r.text, $s.db); if (s.mateDrinks) msg.cards = dropPhotoDrinks(msg.cards, s.mateDrinks); /* 5.18.25 메이트 사진에서 온 식사 카드: 같이 먹은 사람에게도 보낼 수 있게 출처를 붙임 */ if (s.mateFrom) for (const c of msg.cards || []) if (c.type === 'meal') c.mate = s.mateFrom;
+  const r = await aiRequest('converse', {messages: historyForServer({...s, topic}), images, ...(mealSession ? {mealSession} : {}), context: `지금은 ${word} 대화예요.\n${facts ? `<facts>\n${facts}\n</facts>\n` : ''}${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), /* 5.18.23 AI에는 실제 달력 날짜·시각(새벽이면 다음 날) — 앱이 기록할 때 하루 기준으로 바꾼다 */today: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
+  const msg = replyToMsg(r.text, $s.db);
+  if (suggest) for (const c of msg.cards || []) if (c.type === 'meal') { c.suggest = true; const at = new Date(`${suggest.date}T${suggest.time}:00`).toISOString(); c.parsedData.items = (c.parsedData.items || []).map(it => ({...it, date: suggest.date, loggedAt: at})); } if (s.mateDrinks) msg.cards = dropPhotoDrinks(msg.cards, s.mateDrinks); /* 5.18.25 메이트 사진에서 온 식사 카드: 같이 먹은 사람에게도 보낼 수 있게 출처를 붙임 */ if (s.mateFrom) for (const c of msg.cards || []) if (c.type === 'meal') c.mate = s.mateFrom;
   /* 다른 주제의 기록이면(식단 칸에서 체중을 말함) 물은 말과 답을 그 칸에 남기고 따라간다 */const to = cardTopic(msg.cards) || topic; mine.topic = msg.topic = to; if (to !== topic && s.topic === topic) { s.topic = to; s.all = false; $f.toast(`${TOPICS.find(t => t[0] === to)[1]} 대화에 남겼어요.`); }
   s.msgs.push(msg); if (r.left != null) s.left = r.left; s.freeLeft = r.freeLeft ?? (images.length ? null : s.freeLeft);
  } catch (e) { s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', topic, text: e.message || 'AI에게 보내지 못했어요.'}); }
@@ -88,6 +91,23 @@ function askMachine() {
   s.asking = false; s.msgs = trimChat(s.msgs, CHAT_MAX); persist(); $f.render(); scrollEnd();
  }, {title: '기구 전체가 보이게'});
 }
+// 6.3.1 기구 답 다음 '그립 찍기': 손(발) 위치 사진 → 이 종목 방식 중에서 AI가 고르고, 그 방식의 지난 무게로 앱이 오늘 무게를 정한다
+function askGrip(mi) {
+ const s = st(), src = s.msgs[mi], gp = src?.grip, qt = photoQuota(isPlus()); if (s.asking || !gp) return;
+ if (qt.left <= 0) { $f.toast(`오늘 사진 ${qt.limit}번을 다 썼어요.`); return; }
+ const ex = {key: gp.key, name: gp.name};
+ openSnapCamera(async file => {
+  const put = m => s.msgs.push({id: `g${Date.now().toString(36)}${s.msgs.length}`, topic: 'gym', at: Date.now(), ...m});
+  try {
+   const data = await $f.aiPhotoData(file), th = await thumb(file);
+   s.topic = 'gym'; put({role: 'user', text: '이렇게 잡으면 어때?', photos: [th]}); s.asking = true; s.askTopic = 'gym'; $f.render(); scrollEnd();
+   const r = await aiRequest('machine', {images: [{media_type: 'image/jpeg', data}], grip: {exercise: gp.name, options: gripOptions(ex)}}); if (!r?.refunded) usePhoto();
+   if (!r?.grip?.ids?.length) put({role: 'note', text: '손 위치를 알아보지 못했어요. 손잡이와 손이 함께 보이게 다시 찍어 주세요. 횟수는 줄지 않았어요.'});
+   else { src.gripDone = true; put({role: 'ai', cards: [], ...gripMsg($s.db, $f.today(), r.grip, ex)}); }
+  } catch (e) { put({role: 'note', text: e.message || '그립을 알아보지 못했어요.'}); }
+  s.asking = false; s.msgs = trimChat(s.msgs, CHAT_MAX); persist(); $f.render(); scrollEnd();
+ }, {title: gp.label === '발 위치 찍기' ? '발판 위 발이 보이게' : '손잡이를 잡은 손이 보이게'});
+}
 // 추천한 종목·무게로 운동 창을 연다. 하던 운동이 있으면 거기에 이어서
 function startFromChat(x) {
  if (!x) return;
@@ -95,6 +115,7 @@ function startFromChat(x) {
  if (!going) { q = $s.quickWorkout = emptyQuickWorkout($f.today(), $s.db.settings.gyms || [], $s.db); q.live = true; $s.selectedDate = $f.today(); }
  $s.modal = 'quick-workout';
  if (q.rest && q.next) { $f.quickClickRaw({dataset: {restEx: x.key}, id: '', closest: () => null}); q = $s.quickWorkout.next; } else { $f.quickClickRaw({dataset: {qEx: x.key}, id: '', closest: () => null}); q = $s.quickWorkout; }
+ if (q && q.exerciseId === x.key && x.variant) { const vk = variantKey(q); q.variants = {...(q.variants || {}), [vk]: x.variant}; }
  if (q && q.exerciseId === x.key && x.weight != null) { q.weight = x.weight; q.reps = x.reps; q.unit = x.unit; }
  $f.render();
 }
@@ -166,6 +187,13 @@ export function chatClick(t) {
   if (onPage() && !$s.dialIntro() && s.topic === ds.dialTopic) { globalThis.scrollTo?.(0, 0); return true; } // 보고 있는 탭을 다시 누르면 맨 위로
   $s.dialTry = true; s.topic = ds.dialTopic; s.all = false; s.camMenu = false; s.search = null; $f.render(); scrollEnd(); return true; }
  if (ds.chatMachine != null) { askMachine(); return true; }
+ if (ds.chatGrip != null) { askGrip(Number(ds.chatGrip)); return true; }
+ /* 6.3.1 다음 식사 코칭: 어디서 먹을지 먼저 묻고(앱 안에서, AI 안 부름), 고르면 앱이 계산한 남은 양·오늘 운동을 사실로 붙여 묻는다 */
+ if (ds.chatNext != null) { s.topic = 'meal'; s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'ai', topic: 'meal', at: Date.now(), cards: [], text: `${nextMealSlot().label}은 어디서 드실 거예요?`, places: true}); persist(); $f.render(); scrollEnd(); return true; }
+ if (ds.chatPlace) { const [mi, k] = ds.chatPlace.split('|'), m = s.msgs[Number(mi)], place = PLACES.find(p => p[0] === k)?.[1]; if (!m || !place || s.asking) return true; m.placeDone = true;
+  const slot = nextMealSlot(), today = $f.today(), r0 = Number($s.db.settings?.calorieGoal) > 0 ? $f.remainToday() : null, rs = r0 ? planReserve($s.db, today) : null, r = r0 ? {...r0, kcal: r0.kcal - (rs?.kcal || 0)} : null, facts = `${mealFacts($s.db, today, r, slot)}\n장소: ${place}`;
+  const jb = place.charCodeAt(place.length - 1) - 0xac00, ro = jb % 28 && jb % 28 !== 8 ? '으로' : '로'; /* ㄹ받침은 '로' */
+  send({text: `${slot.label} ${place}${ro} 뭐 먹으면 좋을까?`, facts, suggest: slot}); return true; }
  /* 6.2.8 AI 답 신고(스토어 정책): ⋯ → 이 답 신고 → 이유 하나 누르면 질문·답이 운영자에게 */
  if (ds.chatMore != null) { const i = Number(ds.chatMore); s.moreAt = s.moreAt === i ? null : i; $f.render(); return true; }
  if (ds.chatReport != null) { s.report = {mi: Number(ds.chatReport)}; s.moreAt = null; $f.render(); return true; }
