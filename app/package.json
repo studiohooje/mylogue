@@ -1,6 +1,6 @@
 {
   "name": "mylogue",
-  "version": "6.4.0",
+  "version": "6.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,8 @@
     "shots:base": "node tools/visual-diff.mjs base",
     "shots:check": "node tools/visual-diff.mjs check",
     "build:icons": "node tools/make-icons.mjs",
-    "art": "node art-sync.mjs"
+    "art": "node art-sync.mjs",
+    "light": "node tools/make-light.mjs"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "8.6.0",

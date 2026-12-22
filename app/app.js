@@ -1,4 +1,5 @@
 import {buyPlus,restorePlus} from './billing.js';
+import {lightInline} from './light-inline.js';
 import {dropFoods} from './my-book.js';
 import {adoptGuestSettings,loadGuestDB,mergeGuestInto} from './guest-merge.js';
 import {planMachineAssign,applyMachineAssign,changesTable} from './record-tools.js';
@@ -174,7 +175,7 @@ setTimeout(()=>{healthState().then(()=>{if($s.page==='settings')render()});healt
 $s.DEMO=!cloudState.user&&demoRequested();if($s.DEMO)setStorageAccount(DEMO_ACCOUNT);
 // 4.12 밝은 화면(시험): 기기 설정(계정과 무관)
 $s.themePref=()=>{try{return localStorage.getItem('mylogue.theme')==='light'?'light':'dark'}catch{return 'dark'}};
-$s.applyTheme=()=>{try{document.documentElement.dataset.theme=$s.themePref();/* 5.13.69 출시 검사: 글자 크기 설정이 없었다 — 기기 설정, 화면 전체를 한 단계씩 키움 */const f=localStorage.getItem('mylogue.fontScale')||'';document.documentElement.dataset.fs=f}catch{}};$s.applyTheme();
+$s.applyTheme=()=>{try{document.documentElement.dataset.theme=$s.themePref();/* 7.0.0 밝은 테마 새로 만듦: 화면 속 직접 색도 바꿈 */lightInline($s.themePref()==='light');/* 5.13.69 출시 검사: 글자 크기 설정이 없었다 — 기기 설정, 화면 전체를 한 단계씩 키움 */const f=localStorage.getItem('mylogue.fontScale')||'';document.documentElement.dataset.fs=f}catch{}};$s.applyTheme();
 initInstall(()=>render());
 // 4.11.0 승인되면 앱 안에서 한 번 알린다(설정을 열어 보지 않아도)
 setTimeout(()=>{try{if($s.DEMO||!cloudState.user||cloudState.approval!=='approved'||!$s.db.settings?.consent||$s.modal)return;const k=scopedKey('mylogue.approvedSeen');if(localStorage.getItem(k))return;if(localStorage.getItem(scopedKey('mylogue.cloud.last-sync'))){localStorage.setItem(k,'1');return}localStorage.setItem(k,'1');toast('계정이 준비됐어요! 이제 여러 기기에서 기록이 이어져요.',6000)}catch{}},1500);

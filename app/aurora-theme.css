@@ -1300,9 +1300,6 @@ button.sc-cell small,button.sc-cell span{display:block;max-width:100%;overflow:h
 .prog-more{margin-top:10px}.prog-more summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:#8ce4e0;font-weight:600}.prog-item{padding:8px 0;border-top:1px solid #2c3a5c}.prog-item p{margin:0 0 6px;line-height:1.5}
 .cardio-weeks{margin:4px 0;padding-left:20px;line-height:1.6;font-size:14px}.pm-tpl{margin:6px 0}.pm-tpl summary{cursor:pointer;color:#8ce4e0;font-weight:600;min-height:36px;display:flex;align-items:center}
 .prog-item .chip-row{flex-wrap:wrap;overflow:visible}
-/* 4.12 밝은 화면(시험): 어두운 테마를 반전해 밝게 보여 준다. 사진·그림·색 칩은 다시 반전해 원래 색 유지 */
-html[data-theme="light"]{filter:invert(1) hue-rotate(180deg);background:#fff}
-html[data-theme="light"] img,html[data-theme="light"] video,html[data-theme="light"] picture,html[data-theme="light"] .preview,html[data-theme="light"] .pm-spring,html[data-theme="light"] .avatar img,html[data-theme="light"] canvas,html[data-theme="light"] .exart,html[data-theme="light"] [style*="background-image"]{filter:invert(1) hue-rotate(180deg)}
 .batch-db{margin-bottom:12px}.chip-row.wrap{flex-wrap:wrap;overflow:visible}
 /* 4.14.0 백 온 트랙 */
 .bot-card{border:1px solid #8ce4e055;background:radial-gradient(90% 70% at 10% 0%,#8ce4e014,transparent 70%),var(--card,#16203a)}
@@ -2132,13 +2129,6 @@ button.chat-cam{border:0;cursor:pointer}
 .mt-help{width:32px;height:32px}
 .home-stat .stat-head{min-width:0}
 .home-stat .stat-head small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* 5.0.6 밝은 화면: 화면 전체를 뒤집는 방식이라 영양 막대·그래프 색(노랑·초록·분홍·민트)이 탁하게(흙갈색) 보였다.
-   색으로 뜻을 전하는 막대·점·선만 다시 뒤집어 원래 밝은 색으로 보이게 한다(글자·배경은 그대로 밝은 화면). */
-html[data-theme="light"] [style*="background:#"],html[data-theme="light"] [style*="background: #"],
-html[data-theme="light"] svg rect[fill^="#"],html[data-theme="light"] svg circle[fill^="#"],html[data-theme="light"] svg path[stroke^="#"],html[data-theme="light"] svg polyline[stroke^="#"],
-html[data-theme="light"] .ml-bar i,html[data-theme="light"] .meal-legend i,html[data-theme="light"] .df-parts i,html[data-theme="light"] .pa-badge,html[data-theme="light"] .mlg-avatar.av-plus{filter:invert(1) hue-rotate(180deg)}
-html[data-theme="light"] .macro-bar b,html[data-theme="light"] .macro-bar s,html[data-theme="light"] .macrobar i,html[data-theme="light"] .mini-bar b,html[data-theme="light"] .mini-bar s{filter:invert(1) hue-rotate(180deg)}
-html[data-theme="light"] .mplan-bar>*,html[data-theme="light"] .macro-label i,html[data-theme="light"] .nutrition-goal-label i{filter:invert(1) hue-rotate(180deg)}
 
 /* 5.3.0 입력 창 통일(전수검사 13·14): 모든 입력 창은 아래에서 올라오는 같은 모양 · 같은 머리글(제목 20px · 닫기 44px) */
 .modal-backdrop.quick-palette{align-items:flex-end;padding:0;background:#030713c8}
@@ -4858,9 +4848,6 @@ main:has(>.hero-bloom)>.home-overview .db-wrap{margin:0 0 4px!important}
 /* 6.0.4 새 로고: 상단 동그라미 안에서 m이 또렷하게(동그라미 크기는 그대로, 그림만 키움) */
 .brand .brand-mark img{transform:scale(1.3);clip-path:circle(38.4%);border-radius:0}
 .lgm svg+svg{transform:scale(1.3);clip-path:circle(38.4%);border-radius:0}
-/* 6.0.4 밝은 화면: 홈 로고는 통째로 한 번만 되돌려 제 색으로(조각마다 되돌리면 마스크가 뒤집혀 m이 사라짐), 오늘 날짜 동그라미는 글자와 같이 뒤집기 */
-html[data-theme="light"] .hero-bloom .hb-flower{filter:invert(1) hue-rotate(180deg)}
-html[data-theme="light"] .hero-bloom .hb-flower :is(circle,path),html[data-theme="light"] .hero-bloom .hb-garden svg circle[fill]{filter:none!important}
 /* 6.1.0 대표님: 로고가 아치 꼭대기에 붙어 보임 → 로고와 페이즈 줄을 아래로 */
 .hero-bloom .hb-center{inset:22% 0 2%;gap:0}.hero-bloom .hb-flower{margin-bottom:-8px}
 /* 6.1.0 간편 입력(easy-input.js) */
@@ -4936,8 +4923,6 @@ html.t-dial{--hd:16px;--hh:64px}@media(min-width:651px){html.t-dial{--hd:30px;--
 html.t-mate .mate-plus-pop{background:var(--t-s2)}
 /* 대표님: 네 로그 모두 위(로고 줄·탭)를 그 로그 색으로 가득, 본문은 어두운 바탕. 화면 끝까지 칠하는 건 border-image */
 html{--t-top:#8ce4e0;--t-ti:#0d1a24;--t-hb:#ffffff66}html.coach-theme{--t-top:#ff9466;--t-ti:#24100c}html.t-mate{--t-top:#b8aaf2;--t-ti:#17132a}html.t-dial{--t-top:#ffd84d;--t-ti:#17161d}
-/* 밝은 테마는 화면 전체를 뒤집으므로 어두운 색을 넣어 연한 색이 되게 */
-html[data-theme="light"]{--t-top:#062b2a;--t-ti:#fff;--t-hb:#00000059}html[data-theme="light"].coach-theme{--t-top:#3a1406}html[data-theme="light"].t-mate{--t-top:#1c1440}html[data-theme="light"].t-dial{--t-top:#2a2200}
 html:has(.log-tabs):not(:has(.log-tabs .on[data-page="home"])){--lt:var(--bg);--lt-fade:linear-gradient(transparent,transparent)}
 html:is(.t-mate,.t-dial).lg:has(.log-tabs){--lt:var(--t-bg);--lt-fade:linear-gradient(transparent,transparent)}
 .shell>:is(.header,.log-tabs){background:var(--t-top);border-color:transparent;border-image:linear-gradient(var(--t-top),var(--t-top)) 0 fill/0/0 100vw}
@@ -5011,9 +4996,12 @@ html.t-mate.t-mate:has(.demo-banner) .md-bar2{top:var(--dbh,56px)}
 @media(max-width:380px){.mv-card .mv-acts{grid-template-columns:1fr}}
 @media(min-width:651px){.quick-palette .q-when-bar .chip-row:has(>[data-q-when-time]){flex-wrap:wrap!important;overflow:visible!important}
  .lift-tracks{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}.lift-tracks>.lt-row:nth-child(2){border-top:0}}
-[data-theme="light"] .wd-tm small{color:#5b7286}
 .pref-seg button{min-height:44px!important}
 /* 6.3.1 마일로 한 줄(운동 입력 자세히·간편): 테두리 상자 없이 한 줄 */
 .q-goal{margin:8px 0 0;font-size:13px;line-height:1.5;color:#dbe5f0;font-variant-numeric:tabular-nums;word-break:keep-all}
 .q-goal b{color:#ffd84d;font-weight:700;margin-right:8px}
 .ez-lv .q-goal{margin:8px 0}
+
+/* 7.0.0 메잇로그 카드 예정 운동: 부위 3개는 글자를 줄여 한 칸에 */
+.md-up .c{container-type:inline-size}
+.md-up .u.fit{font-size:min(11px,calc((100cqw - 4px) / var(--em,6)));letter-spacing:-.04em;padding:0 1px;text-overflow:clip}

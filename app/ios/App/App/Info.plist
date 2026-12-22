@@ -5,7 +5,7 @@
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>ko</string>
 	<key>CFBundleDisplayName</key>
         <string>마이로그</string>
 	<key>CFBundleExecutable</key>
@@ -49,7 +49,7 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
@@ -64,6 +64,12 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>식사·몸 사진을 찍어 기록에 붙이는 데 써요.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>앨범의 식사·몸 사진을 골라 기록에 붙이는 데 써요.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>기록 사진·카드를 앨범에 저장하는 데 써요.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

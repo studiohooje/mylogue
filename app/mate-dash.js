@@ -35,10 +35,20 @@ const strip = (arr, f) => `<span class="md-dt">${arr.map(f).join('')}</span>`;
 
 /* 5.18.11 대표님: '내일' 한 칸 → 1일 뒤·2일 뒤·3일 뒤 세 칸, 칸마다 예정 운동 + 약속(🍺) 한 줄씩. 카드는 하루 3개까지, 펼친 창은 전부 */
 const WDS = ['일', '월', '화', '수', '목', '금', '토'];
+/* 7.0.0 대표님: 카드 칸에 부위가 1~2개면 그대로, 3개면 글자를 줄여서라도 다 넣고, 4개부터는 두 개 + '…'(펼친 창엔 전부) */
+export function partFit(t, card = true){
+  const ps = String(t || '').split('·');
+  if(!card || ps.length <= 2) return {text: t, cls: ''};
+  const text = ps.length === 3 ? t : `${ps.slice(0, 2).join('·')}…`;
+  // 글자 폭 어림(em): 한글 1, 가운뎃점 0.35, 줄임표 1 → CSS가 칸 폭에 맞춰 글자 크기를 정함
+  const em = [...text].reduce((a, c) => a + (c === '·' ? .35 : c === '…' ? 1 : /[\u3131-\uD79D]/.test(c) ? 1 : .6), 0);
+  return {text, cls: 'fit', em: +em.toFixed(2)};
+}
+const partChip = (x, card) => { const f = partFit(x.t, card); return `<span class="u ${x.k === 'r' ? 'r' : x.k === 'x' ? 'x' : ''} ${f.cls}"${f.em ? ` style="--em:${f.em}"` : ''}${f.text !== x.t ? ` title="${esc(x.t)}"` : ''}>${esc(f.text)}</span>`; };
 function upcoming(next = [], max = 99, wd = false){
   const ds = next.slice(0, 3);
   if(!ds.some(x => x.t || (x.ev || []).length)) return '';
-  return `<span class="md-up">${ds.map((x, i) => { const items = [...(x.t ? [`<span class="u ${x.k === 'r' ? 'r' : x.k === 'x' ? 'x' : ''}">${esc(x.t)}</span>`] : []), ...(x.ev || []).map(e => `<span class="u e"><span class="n">${esc(e.t)}</span>${e.a ? '<span class="b">🍺</span>' : ''}</span>`)];
+  return `<span class="md-up">${ds.map((x, i) => { const items = [...(x.t ? [partChip(x, max < 99)] : []), ...(x.ev || []).map(e => `<span class="u e"><span class="n">${esc(e.t)}</span>${e.a ? '<span class="b">🍺</span>' : ''}</span>`)];
     return `<span class="c"><span class="d">${i + 1}일 뒤${wd && x.date ? ` · ${WDS[new Date(`${x.date}T12:00:00`).getDay()]}` : ''}</span>${items.slice(0, max).join('')}</span>`; }).join('')}</span>`;
 }
 function card(p, n, today, headOnly = false){
