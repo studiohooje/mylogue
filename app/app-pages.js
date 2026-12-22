@@ -1,3 +1,4 @@
+import {canBuy,storePlatform,RC_KEYS} from './billing.js';
 import {inputModeRowHTML} from './easy-input.js';
 import {verifyNoticeHTML} from './auth-ui.js';
 import {mealHeldCardHTML} from './meal-when.js';
@@ -273,7 +274,7 @@ function plusHubSection(A,td){try{
  if(isPlus()&&!st.cur){const m=weekCard(A,td).m;if(m?.food)st.cur={wk,...m}}
  try{localStorage.setItem(key,JSON.stringify(st))}catch{}
  if($s.plusTools===undefined)try{$s.plusTools=localStorage.getItem(scopedKey('mylogue.plus.tools'))==='1'}catch{$s.plusTools=false}
- return plusHubHTML({db:A,today:td,plus:isPlus(),open:!!$s.plusTools,info:!!$s.plusInfo,prev:st.last||null,can:planCan});
+ return plusHubHTML({db:A,today:td,plus:isPlus(),open:!!$s.plusTools,info:!!$s.plusInfo,prev:st.last||null,can:planCan,store:canBuy()?'app':storePlatform()==='web'&&(RC_KEYS.android||RC_KEYS.ios)?'web':'soon'/* 스토어 키를 넣기 전(출시 전)엔 웹도 '곧 열려요' */});
 }catch(e){console.warn(e);return ''}}
 export function dietSafetyHTML(){
  const t=$f.today(),sel=$s.selectedDate||t;if(!prefsOf($s.db).tracks.includes('meal'))return '';

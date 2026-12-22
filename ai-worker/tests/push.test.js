@@ -127,3 +127,23 @@ test('6.2.8 큰 방 알림은 20대씩 나눠 보내고 다음 위치를 알려 
   assert.deepEqual([a.sent, a.next, b.sent, b.next, c.sent, c.next], [20, 20, 20, 40, 5, 0]);
   assert.equal(new Set(sent).size, 45, '한 번씩만');
 });
+
+test('7.0.0 준비: 설치 앱(fcm:표) 구독·FCM으로 보내기·사라진 기기 지우기', async () => {
+  const {generateKeyPairSync} = await import('node:crypto');
+  const {privateKey} = generateKeyPairSync('rsa', {modulusLength: 2048});
+  const db = fakeDB(), env = {DB: db, FIREBASE_PROJECT_ID: 'p', FIREBASE_SA: JSON.stringify({client_email: 'sa@x', private_key: privateKey.export({type: 'pkcs8', format: 'pem'})})};
+  const tok = 'fcm:' + 'd'.repeat(40) + ':APA91b' + 'x'.repeat(100);
+  const req = b => new Request('https://w/push/subscribe', {method: 'POST', body: JSON.stringify(b)});
+  const {hash} = await pushRoute('push/subscribe', req({endpoint: tok}), {env, user: {uid: 'u1'}});
+  await assert.rejects(pushRoute('push/subscribe', req({endpoint: 'fcm:<script>'}), {env, user: {uid: 'u1'}}));
+  const sent = []; let status = 200;
+  const f = async (url, o = {}) => { if (String(url).includes('oauth2')) return new Response(JSON.stringify({access_token: 'g'})); sent.push([String(url), JSON.parse(o.body)]); return new Response(status === 200 ? '{}' : '{"error":{"status":"NOT_FOUND"}}', {status}); };
+  assert.equal(await deliver(env, hash, {title: '휴식 끝', body: '다음 세트', tag: 'mylogue-rest', url: './#workout'}, {fetchImpl: f}), true);
+  assert.match(sent[0][0], /fcm\.googleapis\.com\/v1\/projects\/p\/messages:send/);
+  assert.equal(sent[0][1].message.token, tok.slice(4));
+  assert.equal(sent[0][1].message.notification.title, '휴식 끝');
+  assert.equal(db.inbox.length, 1); // 받은 알림함에도 그대로(웹과 같음)
+  status = 404;
+  assert.equal(await deliver(env, hash, {title: 'x'}, {fetchImpl: f}), false);
+  assert.equal(db.subs.has(hash), false);
+});

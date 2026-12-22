@@ -9,8 +9,22 @@ const KEY = 'mylogue.push';
 const st = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const save = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
 const u8 = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(s).length + 3) % 4)), c => c.charCodeAt(0));
-export const pushSupported = () => !!(VAPID_PUBLIC && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && 'PushManager' in window && globalThis.Notification);
-export const pushOn = () => pushSupported() && Notification.permission === 'granted' && !!st().hash;
+// 7.0.0 준비: 설치 앱(안드로이드·아이폰)은 웹 푸시 대신 FCM 기기 표('fcm:표')를 같은 서버 길로 등록한다.
+const capNative = () => !!globalThis.Capacitor?.isNativePlatform?.() && !!globalThis.Capacitor?.isPluginAvailable?.('FirebaseMessaging');
+let fm = null; const msg = () => (fm ||= globalThis.Capacitor.registerPlugin('FirebaseMessaging'));
+async function nativeEndpoint(ask){
+  let p = await msg().checkPermissions();
+  if(p.receive !== 'granted' && p.receive !== 'denied'){ if(!ask) return null; p = await msg().requestPermissions(); }
+  if(p.receive !== 'granted') return null;
+  const {token} = await msg().getToken();
+  return token ? 'fcm:' + token : null;
+}
+let tapHooked = false; // 알림을 눌러 들어오면 그 화면으로(웹 푸시의 url과 같음)
+function hookTap(){ if(tapHooked) return; tapHooked = true; msg().addListener('notificationActionPerformed', e => { globalThis.dispatchEvent?.(new CustomEvent('mylogue-open', {detail: tapHash(e?.notification?.data || {})})); }).catch(() => {}); }
+// sw.js notificationclick과 같은 규칙: 메이트 → 그 방, 식사 → 그 끼니 입력, 휴식 끝 → 하던 운동, 그 밖엔 url의 #화면
+export function tapHash({tag = '', url = ''} = {}){ const room = /^mylogue-mate-(.+)$/.exec(tag), meal = /^mylogue-meal-([a-z]+)$/.exec(tag); if(room) return `#mate-room-${encodeURIComponent(room[1])}`; if(meal) return `#meal-${meal[1]}`; if(tag === 'mylogue-rest') return '#live'; const h = String(url).includes('#') ? String(url).slice(String(url).indexOf('#')) : ''; return h.replace(/^#(home|body|food|workout|analysis|calendar|settings|mate)$/, '#go-$1'); }
+export const pushSupported = () => capNative() || !!(VAPID_PUBLIC && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && 'PushManager' in window && globalThis.Notification);
+export const pushOn = () => capNative() ? !!st().hash : pushSupported() && Notification.permission === 'granted' && !!st().hash;
 async function call(path, body) {
   const tok = await (await firestoreContext()).user.getIdToken();
   const r = await fetch(`${aiWorkerUrl().replace(/\/$/, '')}/${path}`, {method: 'POST', headers: {'content-type': 'application/json', authorization: `Bearer ${tok}`}, body: JSON.stringify(body)});
@@ -20,6 +34,7 @@ async function call(path, body) {
 }
 // 알림 허용 + 이 기기 구독(ask=false면 이미 허용한 경우만). 성공하면 기기 열쇠(해시)
 export async function ensurePush({ask = false} = {}) {
+  if (capNative()) { const ep = await nativeEndpoint(ask).catch(() => null); if (!ep) return null; hookTap(); const s = st(); if (s.endpoint !== ep || !s.hash || Date.now() - (s.at || 0) > 7 * 864e5) { const r = await call('push/subscribe', {endpoint: ep}); save({...s, endpoint: ep, hash: r.hash, mutes: r.mutes || [], at: Date.now()}); } return st().hash; }
   if (!pushSupported() || Notification.permission === 'denied') return null;
   if (Notification.permission === 'default') { if (!ask) return null; if (await Notification.requestPermission() !== 'granted') return null; }
   const reg = await navigator.serviceWorker.ready;
@@ -46,6 +61,7 @@ export async function setRoomMute(id, off) {
 
 // 5.13.36 알림 상태 한 줄 · 알림 시험 · 식사 기록 알림
 export function pushState(){
+  if(capNative()) return st().hash ? 'on' : 'ask';
   if(!VAPID_PUBLIC) return 'off';
   if(typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window) || !globalThis.Notification) return /iPhone|iPad/.test(globalThis.navigator?.userAgent || '') ? 'ios' : 'unsupported';
   if(Notification.permission === 'denied') return 'denied';

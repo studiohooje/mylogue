@@ -4993,3 +4993,11 @@ html.coach-theme .c2 .db-mini .db-arrow{background:none!important}
 /* 6.2.12 대표님: PC(1000px 이상) 메잇로그 방 머리줄(뒤로·방 이름)이 스크롤하면 사라짐 → 폰처럼 위에 붙여 둠 */
 html.t-mate.t-mate:has(.demo-banner) .md-bar2{top:var(--dbh,56px)}
 @media(min-width:1000px){html.t-mate .md-dash{top:80px}html.t-mate:has(.demo-banner) .md-dash{top:calc(80px + var(--dbh,56px))}}
+
+/* 6.2.15 설치 앱 강제 업데이트 화면(notice.json minApp) */
+.force-update{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:#07111ef2}
+.force-update>div{max-width:360px;width:100%;display:grid;gap:12px;text-align:center;padding:28px 22px;border-radius:22px;background:#1b2943;border:1px solid #6681a1}
+.force-update b{font-size:21px}.force-update p{margin:0;color:#c6d4e6;font-size:16px;line-height:1.5}
+.force-update .button{min-height:48px;display:grid;place-items:center;text-decoration:none}
+/* 7.0.0 준비: 플러스 안내 안 구독·구매 복원 */
+.ph-buy{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ph-buy .button{flex:1 1 160px;min-height:48px}

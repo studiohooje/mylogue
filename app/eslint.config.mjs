@@ -1,6 +1,6 @@
 // 6.0.0: 불러오지 않은 이름을 쓰면 배포 전에 잡는다(5.22.3에서 이 실수로 아일로그·코치로그가 안 열렸다). 모양 검사는 하지 않는다.
 const names = 'window document globalThis self console navigator location history localStorage sessionStorage indexedDB caches fetch URL URLSearchParams Blob File FileReader FormData Image Audio AudioContext Event CustomEvent MouseEvent KeyboardEvent MutationObserver IntersectionObserver ResizeObserver performance setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame requestIdleCallback queueMicrotask structuredClone getComputedStyle matchMedia scrollTo innerWidth innerHeight CSS crypto btoa atob TextEncoder TextDecoder AbortController DOMParser DOMException Node NodeFilter Element HTMLElement Notification Response Request Headers clients registration importScripts addEventListener removeEventListener createImageBitmap prompt alert confirm process SpeechSynthesisUtterance speechSynthesis kakao BarcodeDetector scrollX scrollY visualViewport OffscreenCanvas Path2D AbortSignal screen';
 export default [
-  {ignores: ['dist/**', 'android/**', 'node_modules/**', 'vendor/**', 'tests/**', 'tools/**', '**/*.mjs']},
+  {ignores: ['dist/**', 'android/**', 'ios/**', 'node_modules/**', 'vendor/**', 'tests/**', 'tools/**', '**/*.mjs']},
   {files: ['**/*.js'], linterOptions: {reportUnusedDisableDirectives: false}, languageOptions: {ecmaVersion: 2025, sourceType: 'module', globals: Object.fromEntries(names.split(' ').map(n => [n, 'readonly']))}, rules: {'no-undef': 'error'}},
 ];

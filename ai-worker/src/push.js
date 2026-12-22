@@ -1,3 +1,4 @@
+import {googleToken} from './billing.js';
 // 5.13.34 대표님: 서버가 보내는 알림(웹 푸시).
 // - 휴식 끝: 앱이 휴식을 시작할 때 '몇 시에 보내 줘'를 맡기면(RestTimer 알람) 폰이 꺼져 있어도 제시간에.
 // - 메이트: 방에 사진을 올리면 그 방 다른 사람들에게(방마다 끌 수 있음).
@@ -20,15 +21,33 @@ export async function vapidHeader(endpoint, jwkText, now = Date.now()) {
 }
 const PUSH_PAGE = 20;
 const OK_PUSH = /^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|push\.apple\.com|mozilla\.com|mozaws\.net|notify\.windows\.com)\//i;
+// 7.0.0 준비: 설치 앱(안드로이드·아이폰)은 FCM 기기 표를 'fcm:표'로 같은 표에 저장하고 FCM HTTP v1로 보낸다(서비스 계정 FIREBASE_SA)
+const OK_FCM = /^fcm:[A-Za-z0-9_:-]{20,800}$/;
+const okEndpoint = e => OK_PUSH.test(e) || OK_FCM.test(e);
 
 // 받은 알림함에 넣고 그 기기로 빈 푸시를 보낸다. 기기가 사라졌으면(404·410) 구독을 지운다.
 export async function deliver(env, hash, msg, {fetchImpl = fetch, now = Date.now(), endpoint = ''} = {}) {
-  const db = env.DB; if (!db || !env.VAPID_JWK) return false;
+  const db = env.DB; if (!db) return false;
   const sub = endpoint ? {endpoint} : await db.prepare('SELECT endpoint FROM push_subs WHERE hash = ?1').bind(hash).first();
   if (!sub?.endpoint) return false;
   await db.prepare('INSERT OR REPLACE INTO push_inbox (hash, id, at, title, body, tag, url) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(hash, msg.id || String(now), now, String(msg.title || '마이로그').slice(0, 80), String(msg.body || '').slice(0, 240), String(msg.tag || 'mylogue-misc').slice(0, 60), String(msg.url || './').slice(0, 120)).run();
+  if (sub.endpoint.startsWith('fcm:')) return sendFcm(env, hash, sub.endpoint.slice(4), msg, {fetchImpl, now});
+  if (!env.VAPID_JWK) return false;
   const r = await fetchImpl(sub.endpoint, {method: 'POST', headers: {authorization: await vapidHeader(sub.endpoint, env.VAPID_JWK, now), ttl: String(msg.ttl || 600), urgency: 'high', 'content-length': '0'}});
   if (r.status === 404 || r.status === 410) { await db.prepare('DELETE FROM push_subs WHERE hash = ?1').bind(hash).run(); return false; }
+  return r.ok;
+}
+let fcmTok = null; // {tok, until} — 한 시간짜리 표를 50분 동안 다시 씀
+async function sendFcm(env, hash, deviceToken, msg, {fetchImpl, now}) {
+  let sa; try { sa = JSON.parse(env.FIREBASE_SA || ''); } catch { return false; }
+  if (!sa?.client_email) return false;
+  if (!fcmTok || fcmTok.until < now) fcmTok = {tok: await googleToken(sa, fetchImpl, now, 'https://www.googleapis.com/auth/firebase.messaging'), until: now + 50 * 60_000};
+  const r = await fetchImpl(`https://fcm.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/messages:send`, {method: 'POST', headers: {authorization: `Bearer ${fcmTok.tok}`, 'content-type': 'application/json'}, body: JSON.stringify({message: {token: deviceToken,
+    notification: {title: String(msg.title || '마이로그').slice(0, 80), body: String(msg.body || '').slice(0, 240)},
+    data: {url: String(msg.url || './'), tag: String(msg.tag || '')},
+    android: {priority: 'high', ttl: `${msg.ttl || 600}s`, notification: {tag: String(msg.tag || 'mylogue')}},
+    apns: {headers: {'apns-priority': '10', 'apns-collapse-id': String(msg.tag || 'mylogue').slice(0, 64)}}}})});
+  if (r.status === 404 || (r.status === 400 && /UNREGISTERED|INVALID_ARGUMENT/.test(await r.clone().text().catch(() => '')))) { await env.DB.prepare('DELETE FROM push_subs WHERE hash = ?1').bind(hash).run(); return false; }
   return r.ok;
 }
 
@@ -79,7 +98,7 @@ export async function pushRoute(path, request, {env, user, token, fetchImpl = fe
   const body = await request.json().catch(() => ({}));
   if (path === 'push/subscribe') {
     const endpoint = String(body.endpoint || '');
-    if (!OK_PUSH.test(endpoint) || endpoint.length > 900) throw new HttpError(400, '알림 주소를 확인해 주세요.');
+    if (!okEndpoint(endpoint) || endpoint.length > 900) throw new HttpError(400, '알림 주소를 확인해 주세요.');
     const hash = await sha256Hex(endpoint);
     await db.prepare('INSERT INTO push_subs (hash, uid, endpoint, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(hash) DO UPDATE SET uid = ?2, at = ?4').bind(hash, user.uid, endpoint, now).run();
     const mutes = (await db.prepare('SELECT room FROM push_mutes WHERE uid = ?1').bind(user.uid).all())?.results?.map(r => r.room) || [];

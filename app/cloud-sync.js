@@ -1,3 +1,4 @@
+import {planFrom} from './billing.js';
 import {firebaseConfig} from './firebase-config.js';
 import {scopedKey,setStorageAccount,storageAccount} from './storage-scope.js';
 import {meter,meterSnap,meterDoc,meterDue,meterSent,meterTotal,deviceId,deviceLabel} from './read-meter.js';
@@ -24,7 +25,7 @@ export async function refreshApproval(){await fsReady();
   try{
     const snapshot=meterDoc(await withTimeout(fsSDK.getDocFromServer(profileRef(user.uid))),'account');
     cloudState.approval=snapshot.exists()?snapshot.data().status:'not_applied';
-    cloudState.plan=snapshot.exists()&&snapshot.data().plan==='plus'?'plus':'free';
+    cloudState.plan=snapshot.exists()?planFrom(snapshot.data()):'free';
     cloudState.coach=snapshot.exists()&&snapshot.data().coach===true;
     cloudState.tester=snapshot.exists()&&snapshot.data().tester===true;
     cloudState.approvalError='';

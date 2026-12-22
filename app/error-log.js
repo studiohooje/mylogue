@@ -55,13 +55,30 @@ export function cleanNotice(raw, today = new Date().toISOString().slice(0, 10)) 
  const link = /^https:\/\/[^\s"'<>]+$/.test(String(raw.link || '')) ? String(raw.link) : '';
  return {id, text, level: raw.level === 'warn' ? 'warn' : 'info', link};
 }
-export async function loadNotice(fetchImpl = globalThis.fetch, today) {
+// 6.2.15 출시 준비: 설치 앱은 파일을 품고 있어 자기 notice.json만 읽었음 → 앱이면 서버 것을 읽는다.
+// "minApp":"7.0.0" 보다 낮은 설치 앱은 닫을 수 없는 업데이트 화면("storeUrl"로 이동).
+const older = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
+export function forceUpdate(raw, version, native) {
+ if (!native || !raw || !/^\d+\.\d+\.\d+$/.test(String(raw.minApp || '')) || !older(version, raw.minApp)) return null;
+ const link = /^https:\/\/[^\s"'<>]+$/.test(String(raw.storeUrl || '')) ? String(raw.storeUrl) : 'https://mylogue.fit/';
+ return {id: 'update-' + raw.minApp, text: '새 버전으로 업데이트해야 기록이 안전하게 저장돼요.', level: 'warn', link, block: true};
+}
+export async function loadNotice(fetchImpl = globalThis.fetch, today, {native = !!globalThis.Capacitor?.isNativePlatform?.(), version = ''} = {}) {
  try {
-  const r = await fetchImpl(`notice.json?t=${Date.now()}`, {cache: 'no-store'});
+  const r = await fetchImpl(`${native ? 'https://mylogue.fit/' : ''}notice.json?t=${Date.now()}`, {cache: 'no-store'});
   if (!r?.ok) return null;
-  const n = cleanNotice(await r.json(), today);
+  const raw = await r.json(), up = forceUpdate(raw, version, native);
+  if (up) return up;
+  const n = cleanNotice(raw, today);
   return n && ls.get(SEEN) !== n.id ? n : null;
  } catch { return null; }
+}
+export function showForceUpdate(n, doc = globalThis.document) {
+ if (!n?.block || !doc?.body || doc.querySelector('.force-update')) return;
+ const el = doc.createElement('div'); el.className = 'force-update'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
+ el.innerHTML = '<div><b>업데이트가 필요해요</b><p></p><a class="button">업데이트하기</a></div>';
+ el.querySelector('p').textContent = n.text; el.querySelector('a').href = n.link;
+ doc.body.append(el);
 }
 export const dismissNotice = id => ls.set(SEEN, String(id || ''));
 export function noticeHTML(n, esc) {

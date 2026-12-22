@@ -5,6 +5,7 @@ import {pushRoute, pushInbox} from './push.js';
 import {HttpError, verifyIdToken, googleKeys, useQuota, readInput, buildMessages, corsHeaders, SYSTEM, LIMITS} from './handler.js';
 import {mateRoute} from './mate.js';
 import {kakaoRoute} from './kakao.js';
+import {rcWebhook} from './billing.js';
 import {saveError, recentErrors} from './errlog.js';
 import {OVER_FEATURES, PLUS_OVER, flagOver, listOver, unlockOver} from './overuse.js';
 // 플러스가 숨은 하루 한도를 넘으면: 운영자에게 알리고(over_flag) '확인 뒤 다시 열어 드릴게요'로 안내
@@ -41,7 +42,8 @@ async function readAccount(user, token, {projectId, fetchImpl, plusAll}) {
   if (r.status === 404 || r.status === 403) return {approved: false, plus: false, admin: false};
   if (!r.ok) throw new HttpError(503, '계정 확인 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.');
   const doc = await r.json(), approved = doc?.fields?.status?.stringValue === 'approved';
-  return {approved, plus: approved && (plusAll || doc?.fields?.plan?.stringValue === 'plus'), admin: false};
+  const until = doc?.fields?.planUntil?.timestampValue, lapsed = doc?.fields?.planBy?.stringValue === 'store' && until && Date.parse(until) + 3 * 864e5 < Date.now(); // 결제 기한 + 사흘 여유(웹훅 늦음 대비)
+  return {approved, plus: approved && (plusAll || (doc?.fields?.plan?.stringValue === 'plus' && !lapsed)), admin: false};
 }
 // 기능별 하루 한도: LIMIT_X = "무료/플러스"
 export const FEATURES = Object.freeze({parse: 'DAILY_LIMIT', photo: 'LIMIT_PHOTO', review: 'LIMIT_REVIEW', chat: 'LIMIT_CHAT', recipe: 'LIMIT_RECIPE', insight: 'LIMIT_INSIGHT', scale: 'LIMIT_SCALE', scaledetect: 'LIMIT_SCALE_DETECT'});
@@ -113,6 +115,8 @@ export async function route(request, deps) {
   const path = new URL(request.url).pathname.replace(/^\//, '');
   // 5.0.1 카카오 로그인(브라우저가 직접 오가는 주소라 GET)
   if (request.method === 'GET' && (path === 'kakao/start' || path === 'kakao/callback')) return kakaoRoute(path, request, {env, fetchImpl: deps.fetchImpl, now: deps.now ? deps.now() : Date.now()});
+  // 7.0.0 준비: 레브뉴캣 결제 알림(서버끼리, 출처 검사 대신 Authorization 비밀값)
+  if (request.method === 'POST' && path === 'rc-webhook') { const r = await rcWebhook(request, {env, fetchImpl: deps.fetchImpl, now: deps.now ? deps.now() : Date.now()}); return new Response(JSON.stringify(r.body), {status: r.status, headers: {'content-type': 'application/json'}}); }
   if (request.method === 'GET' && path === 'health') return reply(200, {ok: true, fake: env.FAKE_AI === '1'});
   // 6.2.8 오류 자동 수집: 로그인 없이(로그인 전 화면 오류도), 허용된 곳에서 온 작은 요약만
   if (request.method === 'POST' && path === 'errlog') {

@@ -2,8 +2,8 @@
 // 비밀값(KAKAO_REST_KEY·KAKAO_CLIENT_SECRET·FIREBASE_SA)은 `wrangler secret put`으로만(대표님이 직접). 코드·저장소에 두지 않는다.
 // 흐름: 앱 → /kakao/start?state&return → 카카오 로그인 → /kakao/callback?code&state → 앱 주소#kakao=표&s=state&n=이름
 const enc = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const b64url = buf => enc(String.fromCharCode(...new Uint8Array(buf)));
-const json64 = o => enc(unescape(encodeURIComponent(JSON.stringify(o))));
+export const b64url = buf => enc(String.fromCharCode(...new Uint8Array(buf)));
+export const json64 = o => enc(unescape(encodeURIComponent(JSON.stringify(o))));
 const unjson64 = s => { try { return JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g, '+').replace(/_/g, '/'))))); } catch { return null; } };
 
 // 돌아갈 주소는 허용한 곳(ALLOWED_ORIGINS)으로 시작해야 한다(다른 사이트로 표가 새지 않게).
@@ -14,7 +14,7 @@ export function safeReturn(r, env) {
 const callbackUrl = request => `${new URL(request.url).origin}/kakao/callback`;
 const back = (r, frag) => new Response(null, {status: 302, headers: {location: `${r}#${frag}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer'}});
 
-async function importKey(pem) {
+export async function importKey(pem) {
   const b = atob(String(pem).replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''));
   const buf = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) buf[i] = b.charCodeAt(i);
   return crypto.subtle.importKey('pkcs8', buf, {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['sign']);
