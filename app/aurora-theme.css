@@ -5008,6 +5008,15 @@ html.t-mate.t-mate:has(.demo-banner) .md-bar2{top:var(--dbh,56px)}
 /* 6.5.1 대표님(목업 C): 음식 수정 | 마일로 코치가 수정 — 두 칸 같은 폭, 마일로 얼굴은 대화창 그림에서 얼굴만 */
 .meal-foot .button{flex:1 1 0;min-width:0}
 .milo-fix{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding-inline:8px}
-.milo-face{width:26px;height:26px;border-radius:50%;flex:none;background:#232634 url(art/milo-hi.webp) no-repeat 44% 9%/240%}
+.milo-face{width:26px;height:26px;border-radius:50%;flex:none;background:url(art/milo-face.webp) center/contain no-repeat}
 .chat-kcal .chat-was{opacity:.5;font-weight:400;margin-right:4px}
-html[data-theme="light"] .milo-fix .milo-face{background-color:#232634} /* 밝은 화면에서도 노란 선이 보이게 얼굴 바탕은 진하게 */
+html[data-theme="light"] .milo-face,html[data-theme="light"] .q-goal b::before,html[data-theme="light"] .chat-msg.ai .who::before,html[data-theme="light"] [data-milo-fix][role=menuitem]::before,html[data-theme="light"] [data-pu="dial"] span::before,html[data-theme="light"] [data-mate-use="dial"] b::before,html[data-theme="light"] [data-snap-use="dial"]::before{background-color:#232634;border-radius:50%} /* 밝은 화면에서도 노란 선이 보이게 얼굴 바탕은 진하게 */
+/* 6.7.0 대표님: 자세히 입력창 덜어내기 — 시각·가져오기 칸의 테두리 상자 없애기, 언제/방식 전환 칸, 빈 '이번 식사' 숨김, 안 고른 방식·머신은 조용히 */
+.quick-palette .q-when-bar,.quick-palette .mi-src,.quick-palette .q-plan{border:0!important;box-shadow:none!important;background:transparent!important;padding-left:0!important;padding-right:0!important}
+.quick-picked.empty{display:none!important}
+.q-seg{display:flex;gap:4px;background:#ffffff0c;border-radius:14px;padding:4px;margin:0 0 8px}
+.q-seg button{flex:1 1 0;min-width:0;min-height:44px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:15px;font-weight:600;color:#93a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.q-seg button.on{background:#2a3550;color:#8ce4e0;box-shadow:0 2px 8px #0006}
+.q-pill.off{border-color:transparent;background:transparent;padding-inline:4px}
+/* 6.7.0 대표님: 마일로 이름 옆엔 늘 마일로 얼굴 */
+.q-goal b::before,.chat-msg.ai .who::before,[data-milo-fix][role=menuitem]::before,[data-pu="dial"] span::before,[data-mate-use="dial"] b::before,[data-snap-use="dial"]::before{content:"";display:inline-block;width:20px;height:20px;margin-right:6px;vertical-align:-5px;background:url(art/milo-face.webp) center/contain no-repeat}

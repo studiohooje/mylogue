@@ -2260,7 +2260,9 @@ html[data-theme="light"] .force-update>div{background:hsl(219.0 19.1% 89.5%);bor
 html[data-theme="light"] .force-update p{color:hsl(213.8 41.0% 32.0%);}
 html[data-theme="light"] .q-goal{color:hsl(211.4 43.2% 32.0%);}
 html[data-theme="light"] .q-goal b{color:hsl(46.9 100.0% 41.4%);}
-html[data-theme="light"] .milo-face{background:hsl(229.4 13.7% 90.6%) url(art/milo-hi.webp) no-repeat 44% 9%/240%;}
+html[data-theme="light"] .q-seg{background:hsl(0.0 0.0% 0.0% / 0.026);}
+html[data-theme="light"] .q-seg button{color:hsl(214.1 16.5% 37.1%);}
+html[data-theme="light"] .q-seg button.on{background:hsl(222.6 14.0% 87.6%);color:hsl(177.3 65.1% 35.1%);}
 /* aurora-motion.css */
 html[data-theme="light"] .mlg-ghost.mlg-sheet-out{background:hsl(225.0 32.7% 94.5% / 0.71);}
 html[data-theme="light"].mlg-lock body{background:hsl(0.0 0.0% 100.0%);}

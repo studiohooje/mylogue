@@ -54,7 +54,7 @@ test('입력 방식: 오늘은 실시간, 지난 날짜는 소급이 기본, 고
   assert.equal(isLive({date: today}), true); assert.equal(isLive({date: '2020-01-01'}), false);
   assert.equal(isLive({date: today, live: false}), false); assert.equal(isLive({date: '2020-01-01', live: true}), true);
   const h = planTopHTML({workouts: [], settings: {}}, {date: today, sets: [], targets: [], title: ''}, []);
-  assert.match(h, /실시간 입력/); assert.match(h, /입력 방식 바꾸기/);
+  assert.match(h, /data-q-live="1" aria-pressed="true">지금 하는 중/); assert.match(h, /끝난 운동/);
 });
 
 test('한쪽씩 세트 볼륨: 양쪽을 했다고 보고 2배, 이미 한쪽 기준 종목은 두 번 곱하지 않음', async () => {
