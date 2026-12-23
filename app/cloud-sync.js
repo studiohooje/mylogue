@@ -88,7 +88,10 @@ export async function applyForAccess(consent){await fsReady();
 export async function listApplicants(){await fsReady();
   if(!isAdminUser(auth?.currentUser))throw Error('관리자만 신청 목록을 볼 수 있어요.');
   const snapshot=meterSnap(await fsSDK.getDocsFromServer(fsSDK.collection(firestore,'users')),'admin');
-  cloudState.applicants=snapshot.docs.map(doc=>({uid:doc.id,...doc.data()}));
+  const list=snapshot.docs.map(doc=>({uid:doc.id,...doc.data()}));
+  // 관리자가 누군지 알아보게 마이태그를 붙인다(profiles는 한 건씩 get만 허용)
+  await Promise.all(list.map(async a=>{try{const p=meterDoc(await fsSDK.getDoc(fsSDK.doc(firestore,'profiles',a.uid)),'admin');a.tag=p.exists()?String(p.data().tag||''):''}catch{a.tag=''}}));
+  cloudState.applicants=list;
   return cloudState.applicants;
 }
 export async function reviewApplicant(uid,status){await fsReady();
