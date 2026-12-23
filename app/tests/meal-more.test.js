@@ -33,11 +33,12 @@ test('⋯ 메뉴: 닫혀 있으면 단추만, 열면 항목들(예정일 때만 
  assert.doesNotMatch(mealMenuHTML(g, T, '점심'), /role="menu"/);
  $s.mmenu = `${T}|g1`; $s.mmCopy = false; $s.mate = null;
  const h = mealMenuHTML(g, T, '점심');
- for (const w of ['식사 고치기', '음식 추가', '다른 날로 복사', '메이트에게 보내기', '이 식사 통째로 지우기']) assert.match(h, new RegExp(w));
+ for (const w of ['음식 수정', '마일로 코치가 수정', '음식 추가', '다른 날로 복사', '메이트에게 보내기', '이 식사 통째로 지우기']) assert.match(h, new RegExp(w));
  assert.match(h, /data-qm="g1" data-qm-date="2026-11-21"/);
  assert.doesNotMatch(h, /예정 식사 후보 추가/);
  assert.match(h, /disabled>메이트에게 보내기<small>메이트 방이 없어요/);
  assert.match(mealMenuHTML({key:'g1', planned:true}, T, '점심'), /data-plan-alt-add="g1"/);
+ assert.doesNotMatch(mealMenuHTML({key:'g1', planned:true}, T, '점심'), /data-milo-fix/);
  $s.mmCopy = true;
  assert.match(mealMenuHTML(g, T, '점심'), /type="date" value="2026-11-22"/);
  $s.mmenu = null; $s.mmCopy = false;

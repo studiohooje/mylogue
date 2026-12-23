@@ -5005,3 +5005,9 @@ html.t-mate.t-mate:has(.demo-banner) .md-bar2{top:var(--dbh,56px)}
 /* 7.0.0 메잇로그 카드 예정 운동: 부위 3개는 글자를 줄여 한 칸에 */
 .md-up .c{container-type:inline-size}
 .md-up .u.fit{font-size:min(11px,calc((100cqw - 4px) / var(--em,6)));letter-spacing:-.04em;padding:0 1px;text-overflow:clip}
+/* 6.5.1 대표님(목업 C): 음식 수정 | 마일로 코치가 수정 — 두 칸 같은 폭, 마일로 얼굴은 대화창 그림에서 얼굴만 */
+.meal-foot .button{flex:1 1 0;min-width:0}
+.milo-fix{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding-inline:8px}
+.milo-face{width:26px;height:26px;border-radius:50%;flex:none;background:#232634 url(art/milo-hi.webp) no-repeat 44% 9%/240%}
+.chat-kcal .chat-was{opacity:.5;font-weight:400;margin-right:4px}
+html[data-theme="light"] .milo-fix .milo-face{background-color:#232634} /* 밝은 화면에서도 노란 선이 보이게 얼굴 바탕은 진하게 */

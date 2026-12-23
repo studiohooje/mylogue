@@ -20,6 +20,8 @@ import {kvGet, kvSet} from './kv-store.js';
 import {scopedKey} from './storage-scope.js';
 import {aiModeDefault, setAiModeDefault} from './ai-mode.js';
 import {sendReport} from './mate-cloud.js';
+import {fixTarget, fixCode, fixCards, keepPlace} from './meal-fix.js';
+import {toTrash} from './trash.js';
 
 const KEY = () => scopedKey('mylogue.aichat');
 const st = () => ($s.aiChat ||= newChat());
@@ -37,12 +39,22 @@ const onPage = () => $s.page === 'dialog' && !$s.modal;
 const chatOn = () => $s.modal === 'ai-chat' || onPage();
 const show = () => { $s.dialTry = true; $s.modal = $s.page === 'dialog' ? null : 'ai-chat'; };
 // 5.0.0 로그메이트 '식단으로 가져오기': 메이트에 올린 사진(JPEG base64)과 말을 채워 대화창을 연다. 보내기는 사람이 누른다(AI는 누를 때만).
-export function openChatWithPhoto(data, thumb, text = '', {auto = false, drinks = false, mate = null, topic = 'meal'} = {}) { const s = st(); s.topic = topic; s.camMenu = false; s.choose = !auto; s.photos = [].concat(data); s.thumbs = [].concat(thumb); s.input = String(text || ''); s.mateDrinks = drinks; s.mateFrom = mate; show(); $f.render(); loadChat(); scrollEnd(); if (auto) send({withPhotos: true}); }
+export function openChatWithPhoto(data, thumb, text = '', {auto = false, drinks = false, mate = null, topic = 'meal'} = {}) { const s = st(); s.fix = null; s.topic = topic; s.camMenu = false; s.choose = !auto; s.photos = [].concat(data); s.thumbs = [].concat(thumb); s.input = String(text || ''); s.mateDrinks = drinks; s.mateFrom = mate; show(); $f.render(); loadChat(); scrollEnd(); if (auto) send({withPhotos: true}); }
 /* 5.18.21 대표님: 식사 1건 = 1회 — 사진을 보내면 새 식사(mealSession), 그 식사를 저장할 때까지 고쳐 말하기 3번은 차감 없음(서버가 셈). 질문 글은 세션에 안 넣음 */
 const newSession = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 export function sessionFor(s, say, withPhotos) { if (withPhotos) return (s.mealSession = newSession()); return s.mealSession && !looksLikeQuestion(say) ? s.mealSession : ''; }
 /* 5.18.21 대표님: 대화창을 닫았다 다시 열면 그 식사의 무료 고쳐 말하기도 끝 */
-const endMeal = s => { s.mealSession = ''; s.freeLeft = null; s.mateDrinks = false; s.mateFrom = null; };
+const endMeal = s => { s.fix = null; s.mealSession = ''; s.freeLeft = null; s.mateDrinks = false; s.mateFrom = null; };
+/* 6.6.0 대표님: 저장한 식사를 마일로 코치에게 말로 고치기 — 식사를 들고 식단 대화를 연다 */
+export async function openMealFix(date, key) {
+ $s.mmenu = null; const t = fixTarget($s.db, date, key); if (!t) { $f.toast('식사를 찾지 못했어요.'); return; }
+ const s = st(); if (s.asking) { $f.toast('마일로 코치가 답하는 중이에요. 잠시 뒤 다시 눌러 주세요.'); return; }
+ await loadChat(); /* 저장된 대화를 먼저 불러온 뒤에 더한다(덮어쓰지 않게) */
+ endMeal(s); s.topic = 'meal'; s.all = false; s.camMenu = false; s.choose = false; s.input = ''; s.photos = []; s.thumbs = []; s.search = null; s.fix = t;
+ s.msgs.push({id: `f${Date.now().toString(36)}`, role: 'ai', topic: 'meal', at: Date.now(), cards: [], fixHead: true, text: `${t.slot} ${t.time} 기록을 고치는 중 · ${t.kcal.toLocaleString('ko-KR')}kcal`, raw: fixCode($s.db, t)});
+ persist(); $s.page = 'dialog'; $s.modal = null; $s.dialTry = true; $f.render(); scrollEnd();
+ globalThis.requestAnimationFrame?.(() => document.getElementById('chat-text')?.focus());
+}
 export function openChat(text = '') { const s = st(); endMeal(s); if ($s.page !== 'dialog') s.topic = {workout: 'gym', body: 'body'}[$s.page] || 'meal'; if (text) s.input = text; show(); $f.render(); loadChat(); scrollEnd(); }
 async function thumb(file) {
  const url = URL.createObjectURL(file);
@@ -62,14 +74,15 @@ async function send({text = null, withPhotos = false, facts = '', suggest = null
  s.msgs.push(mine);
  s.input = ''; s.asking = true; const images = photos.map(data => ({media_type: 'image/jpeg', data}));
  s.photos = []; s.thumbs = []; $f.render(); scrollEnd();
- const d = new Date(), today = $f.today();
+ const d = new Date(), today = $f.today(), fix = topic === 'meal' && !suggest && !facts && !images.length ? s.fix : null;
  try {
   await fullDB();
   const mealSession = images.length || topic === 'meal' ? sessionFor(s, say, images.length > 0) : '', word = TOPICS.find(t => t[0] === topic)[1];
-  const r = await aiRequest('converse', {messages: historyForServer({...s, topic}), images, ...(mealSession ? {mealSession} : {}), context: `지금은 ${word} 대화예요.\n${facts ? `<facts>\n${facts}\n</facts>\n` : ''}${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), /* 5.18.23 AI에는 실제 달력 날짜·시각(새벽이면 다음 날) — 앱이 기록할 때 하루 기준으로 바꾼다 */today: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
+  const r = await aiRequest('converse', {messages: historyForServer({...s, topic}), images, ...(mealSession ? {mealSession} : {}), context: `지금은 ${word} 대화예요.\n${fix ? `지금 ${fix.date} ${fix.slot} ${fix.time} 식사 기록을 고치는 중이에요. 날짜·시각·끼니는 그대로 두고, 바뀐 음식만 고쳐 식사 전체를 다시 주세요. 왜 바뀌었는지 한 줄로 말해 주세요.\n` : ''}${facts ? `<facts>\n${facts}\n</facts>\n` : ''}${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), /* 5.18.23 AI에는 실제 달력 날짜·시각(새벽이면 다음 날) — 앱이 기록할 때 하루 기준으로 바꾼다 */today: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
   const msg = replyToMsg(r.text, $s.db);
   if (suggest) for (const c of msg.cards || []) if (c.type === 'meal') { c.suggest = true; const at = new Date(`${suggest.date}T${suggest.time}:00`).toISOString(); c.parsedData.items = (c.parsedData.items || []).map(it => ({...it, date: suggest.date, loggedAt: at})); } if (s.mateDrinks) msg.cards = dropPhotoDrinks(msg.cards, s.mateDrinks); /* 5.18.25 메이트 사진에서 온 식사 카드: 같이 먹은 사람에게도 보낼 수 있게 출처를 붙임 */ if (s.mateFrom) for (const c of msg.cards || []) if (c.type === 'meal') c.mate = s.mateFrom;
   /* 다른 주제의 기록이면(식단 칸에서 체중을 말함) 물은 말과 답을 그 칸에 남기고 따라간다 */const to = cardTopic(msg.cards) || topic; mine.topic = msg.topic = to; if (to !== topic && s.topic === topic) { s.topic = to; s.all = false; $f.toast(`${TOPICS.find(t => t[0] === to)[1]} 대화에 남겼어요.`); }
+  fixCards(msg.cards, $s.db, fix); /* 6.6.0 저장한 식사 고치기 */
   s.msgs.push(msg); if (r.left != null) s.left = r.left; s.freeLeft = r.freeLeft ?? (images.length ? null : s.freeLeft);
  } catch (e) { s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', topic, text: e.message || 'AI에게 보내지 못했어요.'}); }
  s.asking = false; s.msgs = trimChat(s.msgs, CHAT_MAX); persist(); $f.render(); scrollEnd();
@@ -120,7 +133,7 @@ function startFromChat(x) {
  $f.render();
 }
 const card = key => { const [mi, ci] = key.split('|').map(Number); return st().msgs[mi]?.cards?.[ci]; };
-function saveCard(key) {
+function saveCard(key, patch = null) {
  const d = card(key); if (!d || d.status !== 'open') return;
  const id = `chat${Date.now().toString(36)}${key.replace(/\|/g, 'x')}`;
  let recs;
@@ -128,21 +141,35 @@ function saveCard(key) {
  let next = $s.db;
  const mt = d.mate?.roomId ? (({ppl, ...x}) => x)(d.mate) : null;
  if (mt) recs = recs.map(r => r.kind === 'meals' ? {...r, record: {...r.record, mate: mt}} : r);
+ if (patch) recs = recs.map(r => r.kind === 'meals' ? {...r, record: patch(r.record)} : r);
  for (const {kind, record} of recs) next = {...next, [kind]: [...(next[kind] || []).filter(x => x.id !== record.id), record]};
  $s.db = $f.save(next); d.savedFoods = $f.keepFoods(d, d.parsedData) || [];
  d.status = 'saved'; d.savedIds = recs.map(r => ({kind: r.kind, id: r.record.id}));
  if (d.type === 'meal') endMeal(st());
  persist(); $f.render();
  const to = mt ? (d.sendTo || []).filter(u => d.mate.ppl?.some(p => p.uid === u)) : [];
- if (to.length) shareMeal(recs.filter(r => r.kind === 'meals').map(r => r.record), to).then(({ok, bad}) => { d.sentTo = ok; persist(); $f.render(); $f.toast(bad.length ? `${ok.length}명에게 보냈고 ${bad.length}명은 보내지 못했어요. 식사 고치기에서 다시 보낼 수 있어요.` : `${ok.map(u => d.mate.ppl.find(p => p.uid === u)?.name || '메이트').join(', ')}님 검토함에 보냈어요.`); });
+ if (to.length) shareMeal(recs.filter(r => r.kind === 'meals').map(r => r.record), to).then(({ok, bad}) => { d.sentTo = ok; persist(); $f.render(); $f.toast(bad.length ? `${ok.length}명에게 보냈고 ${bad.length}명은 보내지 못했어요. 음식 수정에서 다시 보낼 수 있어요.` : `${ok.map(u => d.mate.ppl.find(p => p.uid === u)?.name || '메이트').join(', ')}님 검토함에 보냈어요.`); });
  $f.toast(d.type === 'meal' ? `식사를 기록했어요 · ${Math.round(recs.reduce((s, r) => s + (Number(r.record.calories) || 0), 0)).toLocaleString('ko-KR')}kcal` : '기록했어요');
 }
 function undoCard(key, {quiet = false} = {}) {
  const d = card(key); if (!d || d.status !== 'saved') return;
+ if (d.fixedFrom?.length && !(d.savedIds || []).every(({kind, id}) => ($s.db[kind] || []).some(x => x.id === id))) { $f.toast('이 기록은 그 뒤에 다시 고쳐져서 여기서는 되돌릴 수 없어요.'); return; }
  let next = $s.db;
  for (const {kind, id} of d.savedIds || []) next = {...next, [kind]: (next[kind] || []).filter(x => x.id !== id)};
  if (d.savedFoods?.length) next = {...next, foods: next.foods.filter(x => !d.savedFoods.includes(x.id))};
- $s.db = $f.save(next); d.status = 'open'; delete d.savedIds; delete d.savedFoods; persist(); if (quiet) return; $f.render(); $f.toast('기록을 되돌렸어요.');
+ if (d.fixedFrom?.length) { const have = new Set(next.meals.map(x => x.id)); next = {...next, meals: [...next.meals, ...d.fixedFrom.filter(x => !have.has(x.id))]}; }
+ $s.db = $f.save(next); d.status = 'open'; delete d.savedIds; delete d.savedFoods; delete d.fixedFrom; persist(); if (quiet) return; $f.render(); $f.toast('기록을 되돌렸어요.');
+}
+// 6.6.0 고친 식사로 원래 식사를 바꾼다(원래 기록은 휴지통, 되돌리기로 복구)
+function fixCard(key) {
+ const d = card(key), t = d?.fixOf; if (!d || d.status !== 'open' || !t) return;
+ const before = ($s.db.meals || []).filter(m => t.ids.includes(m.id));
+ if (before.length !== t.ids.length) { $f.toast('원래 식사가 그사이 바뀌었어요. 식사에서 다시 눌러 주세요.'); return; }
+ saveCard(key, r => keepPlace(r, t, before)); if (d.status !== 'saved') return;
+ toTrash($s.TRASH(), 'meals', before);
+ $s.db = $f.save({...$s.db, meals: $s.db.meals.filter(m => !t.ids.includes(m.id))});
+ d.fixedFrom = before; st().fix = null; persist(); $f.render();
+ $f.toast(`${t.slot} 기록을 바꿨어요 · ${Math.round($s.db.meals.filter(m => d.savedIds.some(x => x.id === m.id)).reduce((a, m) => a + (Number(m.calories) || 0), 0)).toLocaleString('ko-KR')}kcal`);
 }
 async function laterCard(key) {
  const d = card(key); if (!d || d.status !== 'open') return;
@@ -176,6 +203,7 @@ export function chatClick(t) {
  if (d0.aiMode) { if (aiModeDefault() === d0.aiMode) openMode(d0.aiMode); else { $s.aiPick = {chosen: d0.aiMode}; $f.render(); } return true; }
  if (d0.aiAlways != null) { setAiModeDefault(d0.aiAlways); if (d0.aiAlways) { $f.toast('앞으로 이 방식으로 바로 열어요.'); openMode(d0.aiAlways); } else { $f.toast('이제 매번 방식을 골라요.'); $f.render(); } return true; }
  if (d0.aiOnce) { openMode(d0.aiOnce); return true; }
+ if (d0.miloFix != null) { openMealFix(d0.qmDate || $s.selectedDate, d0.miloFix); return true; }
  if (!chatOn()) {
   if (d0.modal === 'ai-chat') { openAIEntry(); return true; }
   return false;
@@ -219,6 +247,8 @@ export function chatClick(t) {
  if (ds.chatSave) { saveCard(ds.chatSave); return true; }
  if (ds.chatMate) { const [mi, ci, u] = ds.chatMate.split('|'), d = card(`${mi}|${ci}`); if (d?.status === 'open') { const a = new Set(d.sendTo || []); a.has(u) ? a.delete(u) : a.add(u); d.sendTo = [...a]; persist(); $f.render(); } return true; }
  if (ds.chatReplace) { const [a, b, c, e] = ds.chatReplace.split('|'), prev = `${c}|${e}`, p = card(prev); if (p?.status === 'saved') { undoCard(prev, {quiet: true}); const q = card(prev); if (q) q.status = 'replaced'; } saveCard(`${a}|${b}`); return true; } // 5.13.59 T-02
+ if (ds.chatFix) { fixCard(ds.chatFix); return true; }
+ if (ds.chatKeep) { const d = card(ds.chatKeep); if (d?.status === 'open') { d.status = 'kept'; s.fix = null; persist(); $f.render(); } return true; }
  if (ds.chatUndo) { undoCard(ds.chatUndo); return true; }
  if (ds.chatLater) { laterCard(ds.chatLater); return true; }
  if (ds.chatPhoto === 'ai') { s.choose = false; send({withPhotos: true}); return true; }

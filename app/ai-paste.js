@@ -83,7 +83,7 @@ function applyMyFood(item, idx){
  const hit = idx && (idx.get(norm(item.name)) || idx.get(baseName(item.name))); if(!hit) return item;
  const out = {...item, name:hit.name};
  const same = String(hit.unit||'').toLowerCase() === String(item.servingUnit||'').toLowerCase();
- if(same && hit.qty > 0 && hit.kcal != null){ const f = (Number(item.servingQty)||1) / hit.qty, r = v => v == null ? null : Math.round(v * f * 10) / 10; Object.assign(out, {calories:r(hit.kcal), carbs:r(hit.carbs), protein:r(hit.protein), fat:r(hit.fat), ...(hit.sodium != null ? {sodium:r(hit.sodium)} : {}), ...(Number(hit.unitGrams) > 0 && !/^(g|ml)$/i.test(hit.unit||'') ? {unitGrams:hit.unitGrams} : {})}); delete out.aiEstimate; out.fromMine = true; }
+ if(same && hit.qty > 0 && hit.kcal != null){ const f = (Number(item.servingQty)||1) / hit.qty, r = v => v == null ? null : Math.round(v * f * 10) / 10; Object.assign(out, {calories:r(hit.kcal), carbs:r(hit.carbs), protein:r(hit.protein), fat:r(hit.fat), ...(hit.sodium != null ? {sodium:r(hit.sodium)} : {}), ...(Number(hit.unitGrams) > 0 && !/^(g|ml)$/i.test(hit.unit||'') ? {unitGrams:hit.unitGrams} : {})}); delete out.aiEstimate; out.fromMine = true; if(item.calories != null) out.aiVals = {calories:item.calories, carbs:item.carbs, protein:item.protein, fat:item.fat}; } /* 6.6.0 저장한 식사 고치기에서 AI가 고친 값으로 되돌릴 수 있게 잠깐 남김 */
  return out;
 }
 function myExerciseIndex(db){ const m = new Map(); for(const w of [...(db?.workouts||[])].sort((a, b) => String(b.date).localeCompare(String(a.date)))) for(const e of w.exercises||[]) if(e.name && e.exerciseId && !m.has(norm(e.name))) m.set(norm(e.name), {name:e.name, id:e.exerciseId, part:e.part, kind:e.kind}); return m; }

@@ -74,7 +74,7 @@ function detailModalHTML(){if(!$s.modal)return '';const wrap=(title,content,kind
  if($s.modal==='onboarding')return wrap($s.onb&&$s.onb.step>=QUESTIONS.length?'나에게 맞춘 마이로그':'나에게 맞추기',onboardingHTML($s.onb||newOnboarding($s.db)));
  if($s.modal==='after-workout')return wrap('운동 후 입력',afterWorkoutHTML($s.afterWorkout||emptyAfterWorkout($f.today()),$f.allExercises().map(x=>x.name),$s.db.settings.gyms||[]));
  if($s.modal==='meal-qty'&&$s.mq){const r=$s.mq.row;return wrap('양 고치기',mealQtyHTML(r,{grams:$s.db.settings.gramOptions?.[r.name],usual:usualQty($s.db.meals,r.name,r.origUnit).map(x=>x.qty)}),'quick-palette')}
- if($s.modal==='quick-meal-edit'&&$s.qm){/* 5.18.25 메이트 사진에서 온 식사는 '같은 양 보내기' */const mm=qmMateHTML();return wrap('식사 고치기',qmHTML($s.qm).replace('<div class="actions qe-actions">',mm.box+'<div class="actions qe-actions">'))+mm.sheet}
+ if($s.modal==='quick-meal-edit'&&$s.qm){/* 5.18.25 메이트 사진에서 온 식사는 '같은 양 보내기' */const mm=qmMateHTML();return wrap('음식 수정',qmHTML($s.qm).replace('<div class="actions qe-actions">',mm.box+'<div class="actions qe-actions">'))+mm.sheet}
  if($s.modal==='quick-work-edit'&&$s.qw)return wrap('운동 고치기',qwHTML($s.qw));
  if($s.modal==='profile-edit'&&$s.pfEdit)return wrap('내 프로필',profileEditHTML($s.pfEdit,{coach:!!$s.coach?.allowed?.(),plus:isPlus(),tagReady:cloudState.approval==='approved'&&!!cloudState.user,admin:$s.adminLogOK(),prefsHTML:prefsSettingsHTML($s.db),email:cloudState.user?.email||'',statusText:cloudState.approval==='approved'?'':({pending:'승인 대기',not_applied:'신청 필요',rejected:'반려됨'}[cloudState.approval]||'')}));
  if($s.modal==='goal-wizard'&&$s.goalWiz)return wrap('식단 목표 정하기',goalWizardHTML($s.goalWiz));
