@@ -111,3 +111,13 @@ test('옛 수강권 변환: 시작·홀딩 줄은 빼고 차감만', () => {
   assert.equal(D.passLeft(p), 17);
   assert.ok(p.log.every(x => x.delta < 0));
 });
+
+test('6.7.1 그룹 PT: 사람별 무게·횟수는 그 회원 기록에만, 안 적은 사람은 공통 값', () => {
+  const data = demoPT(NOW), ids = data.clients.slice(0, 3).map(c => c.id);
+  const ex = [{name: '스쿼트', sets: [{weight: 40, reps: 10}, {weight: 40, reps: 10}]}];
+  const r = D.finishClass(data, {clientIds: ids, statuses: {}, date: '2026-11-27', format: '그룹', exercises: ex, by: {[ids[0]]: {'스쿼트': {weight: 60, reps: 8}}}}, '2026-11-27');
+  const s = r.data.sessions.find(x => x.id === r.sessionId);
+  const a = D.sessionForMember(r.data, s, s.targets.find(t => t.clientId === ids[0])), b = D.sessionForMember(r.data, s, s.targets.find(t => t.clientId === ids[1]));
+  assert.deepEqual(a.exercises[0].sets.map(x => [x.weight, x.reps]), [[60, 8], [60, 8]]);
+  assert.deepEqual(b.exercises[0].sets.map(x => [x.weight, x.reps]), [[40, 10], [40, 10]]);
+});

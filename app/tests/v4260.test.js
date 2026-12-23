@@ -94,7 +94,7 @@ test('식사 시작 선택: 방금·전에·미리, 시각 칩과 옮기기', ()
  /* 5.18.23 대표님: 하루는 새벽 4시에 바뀜 — 00:20은 D의 늦은 밤이라 −30분도 같은 D, 04:10 −30분은 전날 */assert.deepEqual(shiftWhen(D, '00:20', -30), {date: D, time: '23:50'}); assert.deepEqual(shiftWhen(D, '04:10', -30), {date: daysAgo(1), time: '03:40'});
  assert.match(mealWhenChooserHTML(), /먹을 것 미리/);
  assert.match(mealWhenBarHTML({...s, when: 'now'}, now), /정각 16:00/);
- assert.match(mealWhenBarHTML({date: D, time: '18:00', when: 'plan'}, now), /예정 포함/);
+ assert.doesNotMatch(mealWhenBarHTML({date: D, time: '18:00', when: 'plan'}, now), /예정으로 저장돼요/); /* 6.7.1 설명 두 줄은 뺌 */
  const fresh = emptyQuickMeal(todayStr(), '12:00') /* 5.18.23 앱의 오늘(새벽 4시 전은 어제) */;
  assert.equal(fresh.when, null);
  assert.match(quickMealHTML({meals: [], foods: [], settings: {}}, fresh), /먹을 것 미리/);

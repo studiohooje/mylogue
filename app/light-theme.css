@@ -2263,6 +2263,15 @@ html[data-theme="light"] .q-goal b{color:hsl(46.9 100.0% 41.4%);}
 html[data-theme="light"] .q-seg{background:hsl(0.0 0.0% 0.0% / 0.026);}
 html[data-theme="light"] .q-seg button{color:hsl(214.1 16.5% 37.1%);}
 html[data-theme="light"] .q-seg button.on{background:hsl(222.6 14.0% 87.6%);color:hsl(177.3 65.1% 35.1%);}
+html[data-theme="light"] .c2-av u{background:hsl(12.0 14.6% 89.6%);color:hsl(19.4 100.0% 32.0%);border:2px solid hsl(346.7 12.9% 94.7%);}
+html[data-theme="light"] .c2-av u.e{background:hsl(0.0 0.0% 0.0% / 0.043);color:hsl(18.0 8.2% 40.0%);}
+html[data-theme="light"] .c2-prow{border-bottom:1px solid hsl(0.0 0.0% 0.0% / 0.035);}
+html[data-theme="light"] .c2-prow small{color:hsl(18.0 8.2% 40.0%);}
+html[data-theme="light"] .c2-prow small.warn{color:hsl(18.0 100.0% 37.0%);}
+html[data-theme="light"] .c2-per{border-left:2px solid hsl(0.0 0.0% 0.0% / 0.043);}
+html[data-theme="light"] .ez-when small{color:hsl(219.4 20.7% 28.5%);}
+html[data-theme="light"] .ez-h{color:hsl(219.4 20.7% 28.5%);}
+html[data-theme="light"] .ez-gym select{color:hsl(177.3 65.1% 35.1%);}
 /* aurora-motion.css */
 html[data-theme="light"] .mlg-ghost.mlg-sheet-out{background:hsl(225.0 32.7% 94.5% / 0.71);}
 html[data-theme="light"].mlg-lock body{background:hsl(0.0 0.0% 100.0%);}

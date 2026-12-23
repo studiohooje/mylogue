@@ -38,7 +38,7 @@ test('⋯ 메뉴: 닫혀 있으면 단추만, 열면 항목들(예정일 때만 
  assert.doesNotMatch(h, /예정 식사 후보 추가/);
  assert.match(h, /disabled>메이트에게 보내기<small>메이트 방이 없어요/);
  assert.match(mealMenuHTML({key:'g1', planned:true}, T, '점심'), /data-plan-alt-add="g1"/);
- assert.doesNotMatch(mealMenuHTML({key:'g1', planned:true}, T, '점심'), /data-milo-fix/);
+ assert.match(mealMenuHTML({key:'g1', planned:true}, T, '점심'), /data-milo-fix/); /* 6.7.1 예정 식사도 마일로 코치가 수정 */
  $s.mmCopy = true;
  assert.match(mealMenuHTML(g, T, '점심'), /type="date" value="2026-11-22"/);
  $s.mmenu = null; $s.mmCopy = false;

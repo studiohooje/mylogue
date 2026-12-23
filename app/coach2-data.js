@@ -118,7 +118,7 @@ export function finishClass(data, draft, today = ymd(), now = new Date()) {
   // 2026-11-28 대표님 검수: 예약 시각보다 먼저 끝내면(수업을 당겨서 함) 예약 시각이 아니라 실제로 한 시각으로 남긴다(끝낸 시각 - 수업 길이)
   const at = actualStart(draft, sch, now);
   const session = {id: sid, date: at.date || draft.date || today, time: at.time ?? (draft.time || ''), title: draft.title || '', placeId: draft.placeId || '', format: draft.format || '1:1', scheduleId: draft.scheduleId || '', targets,
-    exercises: draft.exercises || [], moves: draft.moves || [], exceptions: Object.fromEntries(Object.entries(draft.exceptions || {}).filter(([, v]) => String(v || '').trim())), condition: draft.condition || {}, memo: draft.memo || '', type: draft.type || sch?.type || 'class', cancelReqAt: draft.cancelReqAt || '', nextFocus: draft.nextFocus || '', finishedAt: new Date().toISOString(), sentAt: new Date().toISOString(), v2: true};
+    exercises: draft.exercises || [], moves: draft.moves || [], exceptions: Object.fromEntries(Object.entries(draft.exceptions || {}).filter(([, v]) => String(v || '').trim())), condition: draft.condition || {}, memo: draft.memo || '', type: draft.type || sch?.type || 'class', cancelReqAt: draft.cancelReqAt || '', nextFocus: draft.nextFocus || '', ...(draft.by && Object.keys(draft.by).length ? {by: draft.by} : {}), finishedAt: new Date().toISOString(), sentAt: new Date().toISOString(), v2: true};
   let schedules = (data.schedules || []).map(x => x.id === draft.scheduleId ? {...x, status: 'done', sessionId: sid, ...(draft.cancelReqAt ? {cancelReqAt: draft.cancelReqAt} : {})} : x);
   if (draft.nextBook?.date) { const src = schedules.find(x => x.id === draft.scheduleId) || {}; schedules = [...schedules, {id: cid('b'), type: 'class', clientIds: draft.clientIds, startAt: `${draft.nextBook.date}T${draft.nextBook.time || draft.time || '19:00'}`, durationMin: src.durationMin || 50, title: draft.title || src.title || '', placeId: draft.placeId || src.placeId || '', format: draft.format || src.format || '1:1', status: 'planned'}]; }
   return {data: {...data, clients, schedules, sessions: [...(data.sessions || []), session]}, sessionId: sid};
@@ -297,5 +297,7 @@ export function linkPassSummary(data, c, today = ymd()) {
 export function sessionForMember(data, s, target) {
   const on = (s.moves || []).filter(m => m.on !== false);
   const exercises = s.exercises?.length ? s.exercises : on.length ? [{name: s.title || '필라테스', kind: 'cardio', part: '필라테스', durationMin: 50, moves: on.map(m => ({name: m.name, apparatus: m.apparatus || '리포머', springs: [], reps: m.reps || '', cue: ''}))}] : [];
-  return {id: s.id, date: s.date, time: s.time || '', title: s.title || '', place: placeOf(data, s.placeId)?.name || '', memberNote: target.note || '', exercises, ptOff: target.deducted ? [] : [target.clientId]};
+  /* 6.7.1 그룹 PT: 이 회원 몫 무게·횟수가 따로 있으면 그걸로 */const mine = s.by?.[target.clientId];
+  const ex2 = mine ? exercises.map(e => { const o = mine[e.name]; return o ? {...e, sets: (e.sets || []).map(x => ({...x, ...(o.weight != null ? {weight: o.weight} : {}), ...(o.reps != null ? {reps: o.reps} : {})}))} : e; }) : exercises;
+  return {id: s.id, date: s.date, time: s.time || '', title: s.title || '', place: placeOf(data, s.placeId)?.name || '', memberNote: target.note || '', exercises: ex2, ptOff: target.deducted ? [] : [target.clientId]};
 }

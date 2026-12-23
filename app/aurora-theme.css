@@ -4280,7 +4280,7 @@ button.ds-streak{border:0;font:inherit;font-size:14px;font-weight:700;cursor:poi
 .live-end-wrap{padding:24px 16px calc(16px + env(safe-area-inset-bottom))}.live-end-wrap .live-end-bar{width:100%;margin:0}
 /* 2026-12-15 기록표: 세트가 많거나 폭이 좁으면 칸이 겹치던 것 → 칸 최소 폭을 지키고 옆으로 밀기 */
 .sc2-g{grid-template-columns:40px repeat(var(--n),minmax(68px,1fr))}
-@media (max-width:380px){.sc2-g{grid-template-columns:38px repeat(var(--n),minmax(62px,1fr))}}
+@media (max-width:380px){.sc2-g{grid-template-columns:32px repeat(var(--n),minmax(59px,1fr))}}/* 6.7.1 360에서 4칸째가 잘리던 것 */
 .rt-goal-l{gap:6px}
 .rest-screen{grid-template-columns:minmax(0,1fr)}.rest-screen>*,.rt-bottom>*{min-width:0}
 .rt-sets{position:relative}
@@ -4990,7 +4990,7 @@ html.t-mate.t-mate:has(.demo-banner) .md-bar2{top:var(--dbh,56px)}
 /* 7.0.0 준비: 플러스 안내 안 구독·구매 복원 */
 .ph-buy{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ph-buy .button{flex:1 1 160px;min-height:48px}
 /* 7.0.0 준비 화면 점검: 보이는 크기는 그대로 두고 손가락이 닿는 범위만 44px 안팎으로(지난 식사 '+' 26×24. 날짜 ‹ ›는 이미 44px로 넓혀져 있음) */
-.mv-card .mv-one{position:relative}.mv-card .mv-one::after{content:"";position:absolute;inset:-9px -9px}
+/* 6.7.1 대표님: 위아래 줄의 ＋ 누르는 범위가 겹쳐 옆 줄이 눌리던 것 — 그 줄(음식 이름·양·＋) 전체가 ＋ 하나의 누르는 범위 */.mv-card li:not(.mv-more){position:relative}.mv-card .mv-one{position:static}.mv-card .mv-one::after{content:"";position:absolute;inset:0}
 
 /* 7.0.0 준비 화면 점검 C~F(대표님 목업 확인, 2026-12-22) */
 @media(max-width:380px){.mv-card .mv-acts{grid-template-columns:1fr}}
@@ -5020,3 +5020,21 @@ html[data-theme="light"] .milo-face,html[data-theme="light"] .q-goal b::before,h
 .q-pill.off{border-color:transparent;background:transparent;padding-inline:4px}
 /* 6.7.0 대표님: 마일로 이름 옆엔 늘 마일로 얼굴 */
 .q-goal b::before,.chat-msg.ai .who::before,[data-milo-fix][role=menuitem]::before,[data-pu="dial"] span::before,[data-mate-use="dial"] b::before,[data-snap-use="dial"]::before{content:"";display:inline-block;width:20px;height:20px;margin-right:6px;vertical-align:-5px;background:url(art/milo-face.webp) center/contain no-repeat}
+/* 6.7.1 예정 식사는 버튼이 셋(먹었어요·음식 수정·마일로 코치가 수정) — 폰 폭에선 마일로 버튼만 아랫줄 한 줄로(글자 넘침 방지) */
+@media (max-width:649px){.meal-foot{flex-wrap:wrap}.meal-foot .tl-confirm~.milo-fix{flex-basis:100%}}
+/* 6.7.1 대표님: 알림이 아래 버튼을 덮어 터치를 막던 것 — 알림 글자는 터치가 통과, 알림 안 버튼(되돌리기 등)만 눌림 */
+.toast{pointer-events:none}.toast button,.toast a{pointer-events:auto}
+/* 6.7.1 대표님: 지난 식사 카드의 음식 줄은 손가락 높이(44px)만큼 — 줄 전체가 ＋ 하나 */
+.mv-card ul{gap:0}.mv-card li:not(.mv-more){min-height:44px}
+/* 6.7.1 그룹 수업: 일정 줄 얼굴 동그라미 · 수업 창 참석자 · 수업 기록 사람별 무게 */
+.c2-av{display:flex;margin:4px 0 2px}.c2-av u{text-decoration:none;width:24px;height:24px;border-radius:50%;background:#3a2a26;color:#ffcfb8;font-size:12px;font-weight:800;display:grid;place-items:center;margin-right:-6px;border:2px solid #1d1416}.c2-av u.e{background:#ffffff14;color:#a89a94}
+.c2-people{margin:4px 0 12px}.c2-prow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border-bottom:1px solid #ffffff10}.c2-prow b{font-size:16px;display:block}.c2-prow small{display:block;color:#a89a94;font-size:13px}.c2-prow small.warn{color:#ff9466}
+.c2-per{display:grid;gap:4px;padding:4px 0 2px 12px;border-left:2px solid #ffffff14}.c2-perrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}.c2-perrow b{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 6.7.1 간편 식사: 때 전환 · 끼니 이름 · 최근 식사 바로 담기 */
+.ez .ez-seg{margin:0;min-width:0}.ez-when small{margin-left:6px;font-size:13px;font-weight:600;color:#aab6cd}
+.ez-h{margin:4px 0 -14px;font-size:13px;font-weight:700;color:#aab6cd}
+.ez-rec>span:first-child{flex:1}.ez-rec .ez-v{flex:none}.ez-rec .ez-goal{flex:none;min-height:40px;padding:0 12px;width:auto}
+.ez-gym select{max-width:62%;min-height:40px;border:0;background:transparent;color:#8ce4e0;font:inherit;font-size:16px;font-weight:600;text-align:right;text-align-last:right;padding:0 4px;appearance:none;-webkit-appearance:none;text-overflow:ellipsis}
+.ez{grid-template-columns:minmax(0,1fr)}
+/* 6.7.1 식사 창: 음식을 담을 때마다 창이 위로 늘어나 화면이 흔들리던 것 → 고르기 시작하면 처음부터 최대 높이(간편·자세히 같이) */
+@media (max-width:649px){.quick-palette .sheet:has(#q-food-search),.quick-palette.ez-sheet .sheet:has(.ez-seg){height:92dvh}}

@@ -7,17 +7,17 @@ const hhmm = iso => { const d = new Date(iso); return Number.isNaN(+d) ? '' : `$
 const norm = t => String(t || '').normalize('NFKC').replace(/\s*·.*$/, '').replace(/[\s()\-_/.,]/g, '').toLowerCase();
 const kcalOf = items => Math.round(items.reduce((s, m) => s + (Number(m.calories) || 0), 0));
 
-// 고칠 식사 한 끼: 식단 화면의 끼니 묶음(key)과 같은 기준
+// 고칠 식사 한 끼: 식단 화면의 끼니 묶음(key)과 같은 기준. 6.7.1 대표님: 예정 식사도 고친다(고친 뒤에도 예정 그대로)
 export function fixTarget(db, date, key) {
- const g = mealGroups((db?.meals || []).filter(m => m.date === date && !m.planned)).find(x => x.key === key);
+ const g = mealGroups((db?.meals || []).filter(m => m.date === date)).find(x => x.key === key);
  if (!g || !g.items.length) return null;
  const first = g.items[0], time = hhmm(first.loggedAt);
- return {date, key, slot: first.slot || '식사', time, kcal: kcalOf(g.items), ids: g.items.map(m => m.id), groupId: first.mealGroupId || '', loggedAt: first.loggedAt || ''};
+ return {date, key, slot: first.slot || '식사', time, kcal: kcalOf(g.items), ids: g.items.map(m => m.id), groupId: first.mealGroupId || '', loggedAt: first.loggedAt || '', ...(g.items.every(m => m.planned) ? {planned: true} : {})};
 }
 // 대화에 넣을 '지금 기록'(AI가 고친 뒤 전체를 다시 줄 수 있게)
 export function fixCode(db, t) {
  const items = (db?.meals || []).filter(m => t.ids.includes(m.id)).map(m => ({name: m.name, qty: m.servingQty, unit: m.servingUnit || '회', ...(Number(m.unitGrams) > 0 ? {grams: m.unitGrams} : {}), kcal: m.calories, carbs: m.carbs, protein: m.protein, fat: m.fat}));
- return `지금 저장된 기록이에요. 고친 뒤 이 식사 전체를 다시 줄게요.\n\`\`\`json\n${JSON.stringify({mylogue: 1, records: [{type: 'meal', date: t.date, time: t.time, slot: t.slot, items}]})}\n\`\`\``;
+ return `${t.planned ? '먹을 예정으로 적어 둔 식사예요. ' : ''}지금 저장된 기록이에요. 고친 뒤 이 식사 전체를 다시 줄게요.\n\`\`\`json\n${JSON.stringify({mylogue: 1, records: [{type: 'meal', date: t.date, time: t.time, slot: t.slot, items}]})}\n\`\`\``;
 }
 // 바뀐 음식만 옛 열량을 남겨 '800 → 460'처럼 보이게
 export function markChanges(card, db, t) {
@@ -58,5 +58,5 @@ export function keepPlace(rec, t, before = []) {
  if (first.mate && !rec.mate) carry.mate = first.mate;
  if (o) { const same = NUTS.every(k => Math.round(Number(o[k]) || 0) === Math.round(Number(rec[k]) || 0)) && Number(o.servingQty) === Number(rec.servingQty);
   for (const [k, v] of Object.entries(o)) if (v != null && v !== '' && (rec[k] == null || rec[k] === '') && !['id', 'createdAt', 'updatedAt', 'aiEstimate', 'aiEvidence', ...NUTS].includes(k) && (same || !/sodium|sugar|fiber|chol|satFat|transFat|potassium|calcium|iron/i.test(k))) carry[k] = v; }
- return {...rec, ...carry, date: t.date, slot: t.slot, mealGroupId: t.groupId, ...(t.loggedAt ? {loggedAt: t.loggedAt} : {})};
+ return {...rec, ...carry, date: t.date, slot: t.slot, mealGroupId: t.groupId, ...(t.loggedAt ? {loggedAt: t.loggedAt} : {}), ...(t.planned ? {planned: true} : {})};
 }

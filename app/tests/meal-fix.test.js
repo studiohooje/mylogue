@@ -65,3 +65,13 @@ test('AI 답 카드: 고치는 끼니 카드만 대상, 고친 값(460) 유지, 
  assert.equal(dinner.fixOf, undefined); assert.equal(dinner.parsedData.items[0].calories, 800); assert.equal(dinner.parsedData.items[0].aiVals, undefined);
  assert.equal(sug.fixOf, undefined);
 });
+
+test('6.7.1 예정 식사도 고칠 수 있고, 고친 뒤에도 예정 그대로', () => {
+ const pdb = {meals: [m('p1', '콩 현미밥', 165, {planned: true, mealGroupId: 'gp'}), m('p2', '닭다리살', 350, {planned: true, mealGroupId: 'gp'})]};
+ const t = fixTarget(pdb, D, 'gp');
+ assert.equal(t.planned, true); assert.deepEqual(t.ids, ['p1', 'p2']);
+ assert.match(fixCode(pdb, t), /먹을 예정/);
+ assert.equal(keepPlace({name: '현미밥 반 공기', calories: 90}, t, pdb.meals.filter(x => t.ids.includes(x.id))).planned, true);
+ assert.equal(fixTarget(db, D, 'g1').planned, undefined); /* 먹은 식사는 예정이 붙지 않음 */
+ assert.equal(keepPlace({name: '버섯 수프', calories: 90}, fixTarget(db, D, 'g1'), db.meals).planned, undefined);
+});

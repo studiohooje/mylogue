@@ -29,7 +29,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     const d = rawData(); if (demo()) return d;
     const ls = links(); if (!ls.length) return {...d, clients: d.clients.map(c => ({...c, linked: false}))};
     const clients = d.clients.map(c => { const l = linkOf(c); return l ? {...c, linked: true, shared: {scope: l.scope || {}, days: l.shared?.days || []}} : {...c, linked: false}; });
-    const schedules = (d.schedules || []).map(x => { if (x.reply?.state) return x; for (const id of x.clientIds || []) { const l = linkOf(clients.find(c => c.id === id)); const v = l?.attend?.[x.id]; if (ATT[v]) return {...x, reply: {state: ATT[v], at: ''}}; } return x; });
+    const schedules = (d.schedules || []).map(x => { /* 6.7.1 여러 명 수업: 회원마다 응답 */const replies = {}; for (const id of x.clientIds || []) { const v = linkOf(clients.find(c => c.id === id))?.attend?.[x.id]; if (ATT[v]) replies[id] = ATT[v]; } const y = Object.keys(replies).length ? {...x, replies} : x; if (x.reply?.state) return y; const first = Object.values(replies)[0]; return first ? {...y, reply: {state: first, at: ''}} : y; });
     return {...d, clients, schedules};
   }
   const strip = ({linked, shared, ...c}) => c;
@@ -75,6 +75,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (g('c2-memo')) st.f.memo = g('c2-memo').value;
     document.querySelectorAll('[data-c2-exc]').forEach(i => { st.f.exceptions[i.dataset.c2Exc] = i.value; });
     /* 5.13.59 F-19: 무게·횟수 직접 입력 칸 */document.querySelectorAll('[data-c2-wv],[data-c2-rv]').forEach(i => { const e = st.f.exercises?.[+(i.dataset.c2Wv ?? i.dataset.c2Rv)]; const n = Number(String(i.value).replace(',', '.')); if(!e || !Number.isFinite(n) || n < 0) return; const k = i.dataset.c2Wv !== undefined ? 'weight' : 'reps'; e.sets = (e.sets || []).map(x => ({...x, [k]: k === 'weight' ? Math.min(500, Math.round(n * 10) / 10) : Math.min(100, Math.round(n))})); });
+    /* 6.7.1 그룹 PT 사람별 무게·횟수(종목 이름으로 묶어 종목을 빼도 안 어긋나게) */document.querySelectorAll('[data-c2-mw],[data-c2-mr]').forEach(i => { const w = i.dataset.c2Mw !== undefined, [ex, id] = (w ? i.dataset.c2Mw : i.dataset.c2Mr).split('|'); const n = Number(String(i.value).replace(',', '.')); if (!ex || !id || !Number.isFinite(n) || n < 0) return; st.f.by = {...(st.f.by || {})}; st.f.by[id] = {...(st.f.by[id] || {})}; st.f.by[id][ex] = {...(st.f.by[id][ex] || {}), [w ? 'weight' : 'reps']: w ? Math.min(500, Math.round(n * 10) / 10) : Math.min(100, Math.round(n))}; });
     if (st.sheet?.kind === 'cond') for (const id of st.f.clientIds) { const v = document.querySelector(`input[name="feel-${id}"]:checked`)?.value; if (v) st.f.condition[id] = {...(st.f.condition[id] || {}), feel: v}; }
     const rn = g('c2-repnote'); if (rn) st.repNote = rn.value;
     const det = document.querySelector('.c2-more'); if (det) st.f.open = det.open;
@@ -94,7 +95,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     const s = st.sheet; if (!s) return '';
     const d = data(), n = now(), c = s.clientId ? d.clients.find(x => x.id === s.clientId) : null;
     if (s.kind === 'fin') return S.finishSheet(d, st.f, today());
-    if (s.kind === 'rec') return role() === 'pilates' ? S.recordPilates(d, st.f) : S.recordPT(st.f);
+    if (s.kind === 'rec') return role() === 'pilates' ? S.recordPilates(d, st.f) : S.recordPT(st.f, d);
     if (s.kind === 'cond') return S.condSheet(d, st.f, role());
     if (s.kind === 'pplan' && st.p) return S.planPilates(d, st.p);
     if (s.kind === 'seq' && st.sq) return S.seqSheet(d, st.sq);
