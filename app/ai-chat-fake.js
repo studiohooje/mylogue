@@ -22,8 +22,8 @@ export function fakeConverse(body = {}, demoItems = () => []) {
  if (photos) {
   if (/체중|몸무게|인바디/.test(last) || !last.trim()) return {text: `체중계 숫자를 84.0kg으로 읽었어요. 맞나요? (둘러보기 예시)\n${code(last, [{type: 'body', date: day, weight: 84.0}])}`, left: 0, fake: true};
   return {text: `포장지 두 개가 보여요. 제품 이름과 중량을 읽었어요. (둘러보기 예시)\n${code(last, [{type: 'meal', date: day, time: now, items: [
-   {name: '훈제 닭가슴살 · 포장 제품', qty: 1, unit: '팩', grams: 100, kcal: 115, carbs: 2, protein: 23, fat: 1.5},
-   {name: '샐러드 주스', qty: 1, unit: '팩', grams: 160, kcal: 60, carbs: 14, protein: 1, fat: 0, estimate: {kcal: [50, 80], basis: '포장지 일부만 보임'}},
+   {name: '훈제 닭가슴살 · 포장 제품', qty: 1, unit: '팩', grams: 100, kcal: 115, carbs: 2, protein: 23, fat: 1.5, spot: [34, 56], alts: [{name: '닭가슴살 스테이크', kcal: 135, carbs: 4, protein: 24, fat: 2.5}, {name: '훈제 오리 슬라이스', kcal: 290, carbs: 1, protein: 17, fat: 24}]},
+   {name: '샐러드 주스', qty: 1, unit: '팩', grams: 160, kcal: 60, carbs: 14, protein: 1, fat: 0, estimate: {kcal: [50, 80], basis: '포장지 일부만 보임'}, spot: [70, 48]}, /* 6.9.1 둘러보기에서도 사진 이름표가 보이게 */
   ]}])}`, left: 0, fake: true};
  }
  const items = demoItems(last);

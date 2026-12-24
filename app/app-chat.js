@@ -2,7 +2,7 @@
 // 이 파일은 app.js를 import하지 않는다($s·$f로 앱 상태와 공용 함수를 쓴다).
 import {openSnapCamera, cameraSupported} from './snap-camera.js';
 import {$s, $f} from './app-state.js';
-import {newChat, replyToMsg, historyForServer, scaleItem, swapItem, CHAT_MAX, CHAT_PHOTO_MAX, reshare, pickOption, dropPhotoDrinks, looksLikeQuestion} from './ai-chat.js';
+import {newChat, replyToMsg, historyForServer, scaleItem, swapItem, altSwap, carryChatSpots, CHAT_MAX, CHAT_PHOTO_MAX, reshare, pickOption, dropPhotoDrinks, looksLikeQuestion} from './ai-chat.js';
 import {aiRequest} from './ai-client.js';
 import {TOPICS, assignTopics, cardTopic, trimChat, machineMsg, gripMsg, gripOptions, nextMealSlot, mealFacts, PLACES} from './dial-topic.js';
 import {photoQuota, usePhoto} from './input-sources.js';
@@ -82,6 +82,7 @@ async function send({text = null, withPhotos = false, facts = '', suggest = null
   const msg = replyToMsg(r.text, $s.db);
   if (suggest) for (const c of msg.cards || []) if (c.type === 'meal') { c.suggest = true; const at = new Date(`${suggest.date}T${suggest.time}:00`).toISOString(); c.parsedData.items = (c.parsedData.items || []).map(it => ({...it, date: suggest.date, loggedAt: at})); } if (s.mateDrinks) msg.cards = dropPhotoDrinks(msg.cards, s.mateDrinks); /* 5.18.25 메이트 사진에서 온 식사 카드: 같이 먹은 사람에게도 보낼 수 있게 출처를 붙임 */ if (s.mateFrom) for (const c of msg.cards || []) if (c.type === 'meal') c.mate = s.mateFrom;
   /* 다른 주제의 기록이면(식단 칸에서 체중을 말함) 물은 말과 답을 그 칸에 남기고 따라간다 */const to = cardTopic(msg.cards) || topic; mine.topic = msg.topic = to; if (to !== topic && s.topic === topic) { s.topic = to; s.all = false; $f.toast(`${TOPICS.find(t => t[0] === to)[1]} 대화에 남겼어요.`); }
+  if (!images.length) carryChatSpots(s.msgs, msg.cards);
   fixCards(msg.cards, $s.db, fix); /* 6.6.0 저장한 식사 고치기 */
   s.msgs.push(msg); if (r.left != null) s.left = r.left; s.freeLeft = r.freeLeft ?? (images.length ? null : s.freeLeft);
  } catch (e) { s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', topic, text: e.message || 'AI에게 보내지 못했어요.'}); }
@@ -242,10 +243,11 @@ export function chatClick(t) {
  if (ds.chatOpt) { const [mi, ci, ii, ...rest] = ds.chatOpt.split('|'); const d = card(`${mi}|${ci}`); const it = d?.parsedData?.items?.[ii]; if (it) { d.parsedData.items[ii] = pickOption(it, rest.join('|')); persist(); $f.render(); } return true; }
  /* 6.9.0 사진 이름표: 누르면 '이 음식은' 창, 후보를 누르면 그 이름으로 찾기(값은 음식 DB에서), 음식 아님은 빼기, 빠진 음식은 말로 */
  if (ds.chatPin) { s.pin = s.pin === ds.chatPin ? null : ds.chatPin; s.search = null; $f.render(); return true; }
- if (ds.chatAlt) { const [mi, ci, ii, ...rest] = ds.chatAlt.split('|'), q = rest.join('|'); s.pin = null; s.search = {key: `${mi}|${ci}|${ii}`, q, results: []}; runSearch(q); $f.render(); return true; }
+ if (ds.chatAlt) { const [mi, ci, ii, j] = ds.chatAlt.split('|'), d = card(`${mi}|${ci}`), it = d?.status === 'open' && d.parsedData?.items?.[ii], a = it?.alts?.[j]; if (!a) return true; const sw = altSwap(it, a); if (sw) { d.parsedData.items[ii] = sw; s.search = null; persist(); $f.render(); $f.toast(`'${a.name}'로 바꿨어요.`); return true; } s.pin = null; s.search = {key: `${mi}|${ci}|${ii}`, q: a.name, results: []}; runSearch(a.name); $f.render(); return true; }
  if (ds.chatDrop) { const [mi, ci, ii] = ds.chatDrop.split('|'), m = s.msgs[Number(mi)], d = card(`${mi}|${ci}`); if (d?.status === 'open' && d.parsedData?.items?.[ii]) { const [gone] = d.parsedData.items.splice(Number(ii), 1); if (!d.parsedData.items.length) m.cards.splice(Number(ci), 1); s.pin = null; s.search = null; persist(); $f.render(); $f.toast(`'${String(gone.name || '').split(' · ')[0]}'를 뺐어요.`); } return true; }
  if (ds.chatMissing != null) { s.pin = null; s.input = '빠진 음식: '; $f.render(); globalThis.requestAnimationFrame?.(() => { const i = document.getElementById('chat-text'); i?.focus(); i?.setSelectionRange?.(s.input.length, s.input.length); }); return true; }
  if (ds.chatSwap) { s.pin = null; s.search = {key: ds.chatSwap, q: '', results: []}; $f.render(); globalThis.requestAnimationFrame?.(() => document.getElementById('chat-swap-q')?.focus()); return true; }
+ if (ds.chatGuess != null) { const q = String(s.search?.q || '').trim(), [mi, ci, ii] = (s.search?.key || '').split('|'), it = card(`${mi}|${ci}`)?.parsedData?.items?.[ii]; if (!q || !it) return true; s.search = null; s.pin = null; send({text: `${String(it.name || '').split(' · ')[0]} 말고 ${q}야`}); return true; } /* 6.9.1 음식 DB에 없으면 AI가 값을 추정 */
  if (ds.chatSwapClose != null) { s.search = null; $f.render(); return true; }
  if (ds.chatPick != null) { const f = s.search?.results?.[Number(ds.chatPick)]; const [mi, ci, ii] = (s.search?.key || '').split('|'); const d = card(`${mi}|${ci}`); if (f && d?.parsedData?.items?.[ii]) { d.parsedData.items[ii] = swapItem(d.parsedData.items[ii], f); s.search = null; persist(); $f.render(); $f.toast(`'${f.name}'로 바꿨어요.`); } return true; }
  if (ds.chatW) { const [mi, ci, dv] = ds.chatW.split('|'); const d = card(`${mi}|${ci}`); if (d?.parsedData?.weight != null) { d.parsedData.weight = Math.round((d.parsedData.weight + Number(dv)) * 10) / 10; persist(); $f.render(); } return true; }
