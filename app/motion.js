@@ -12,7 +12,7 @@ const calm = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 let uaDone = false;
 globalThis.addEventListener?.('popstate', e => { uaDone = !!e.hasUAVisualTransition; }, true);
 
-let pageGhost = null;
+let pageGhost = null, dragX = 0;
 // 새 화면을 그리고 스크롤 자리를 되찾은 뒤: 떠나는 화면은 새 머리줄 아래만 보이게(머리줄·그 위 띠를 덮지 않게)
 const clipUnderHeader = () => { const g = pageGhost; pageGhost = null; if (!g?.isConnected) return;
   const hb = (document.querySelector('.shell > .log-tabs') || document.querySelector('.shell > header'))?.getBoundingClientRect().bottom || 0, top = parseFloat(g.style.top) || 0;
@@ -21,6 +21,7 @@ function ghost(el, cls, kind){
   document.querySelectorAll(`.mlg-ghost[data-g="${kind}"]`).forEach(x => x.remove());
   const tf = el.style.transform; el.style.transform = ''; const r = el.getBoundingClientRect(); el.style.transform = tf;
   const vh = globalThis.innerHeight || 800, kids = kind === 'page' ? [...el.children].map(c => c.getBoundingClientRect()) : null;
+  const mf = kind === 'page' ? el.querySelector(':scope > .milo-float')?.getBoundingClientRect() : null;
   const g = el.cloneNode(true);
   // 화면 밖 자식은 버림(긴 화면 복사 비용), id는 지우되 그림(svg) 안 id는 둠(그라데이션 깨짐)
   if (kids) [...g.children].forEach((c, i) => { const k = kids[i]; if (k && (k.bottom < 0 || k.top > vh)) c.style.visibility = 'hidden'; });
@@ -28,6 +29,9 @@ function ghost(el, cls, kind){
   g.classList.remove('mlg-in-fwd', 'mlg-in-back', 'mlg-modal-enter', 'mlg-dragging');
   /* 6.8.1 손가락으로 끌던 화면이면 그 자리에서 이어 나간다(뒤로 튀어 돌아오지 않게) */
   const gx = /translate3d\((-?[\d.]+)px/.exec(g.style.transform || '')?.[1]; if (gx) { g.style.setProperty('--gx', `${gx}px`); g.style.transition = 'none'; g.classList.add('mlg-from-drag'); }
+  if (kind === 'page') dragX = gx ? Number(gx) : 0;
+  /* 6.8.2 떠 있는 마일로도 복사본 안 같은 자리에(복사본과 한 장으로 움직이게) */
+  const gm = mf && g.querySelector(':scope > .milo-float'); if (gm) Object.assign(gm.style, {position: 'absolute', top: `${Math.round(mf.top - r.top)}px`, left: `${Math.round(mf.left - r.left)}px`, right: 'auto', bottom: 'auto', width: `${Math.round(mf.width)}px`});
   g.classList.add('mlg-ghost', cls); g.dataset.g = kind; g.setAttribute('aria-hidden', 'true'); g.inert = true;
   Object.assign(g.style, {position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0'});
   document.body.append(g); if (kind === 'page') pageGhost = g;
@@ -58,7 +62,9 @@ export function motionAfter(dir, y = globalThis.scrollY || 0){
   const drop = (el, cls) => { const f = () => el.classList.remove(...cls); el.addEventListener('animationend', e => { if (e.target === el) f(); }, {once: true}); setTimeout(f, 520); };
   for (const d of dir.split(' ')) {
     if (/^(sink|sunk|rise)$/.test(d)) continue;
-    m.classList.add(`mlg-in-${d}`); drop(m, ['mlg-in-fwd', 'mlg-in-back']);
+    /* 6.8.2 대표님: 손가락으로 끌다 넘기면 새 화면은 떠나는 화면 바로 오른쪽 끝에서 출발(사이에 빈 띠가 없게) */
+    if (d === 'fwd' && dragX < 0) { m.style.setProperty('--in-from', `calc(100% + ${dragX}px)`); m.classList.add('mlg-from-drag'); dragX = 0; }
+    m.classList.add(`mlg-in-${d}`); drop(m, ['mlg-in-fwd', 'mlg-in-back', 'mlg-from-drag']);
     (globalThis.requestAnimationFrame || setTimeout)(clipUnderHeader);
   }
   if (/sink|sunk|rise/.test(dir)) {

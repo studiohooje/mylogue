@@ -50,3 +50,5 @@ html.mlg-lock .shell.mlg-sink{animation:mlgSink 460ms var(--ios) backwards}
 /* 6.8.1 대표님: 메뉴를 손가락으로 밀다 넘길 때 잔상 — 떠나는 화면은 손가락이 놓은 자리에서 계속 같은 쪽으로만 */
 .mlg-out-fwd.mlg-from-drag{animation-name:mlgOutLd}
 @keyframes mlgOutLd{to{transform:translateX(calc(var(--gx,0px) - 28%));opacity:.55}}
+main.mlg-in-fwd.mlg-from-drag{animation-name:mlgInRd}
+@keyframes mlgInRd{from{transform:translateX(var(--in-from,100%))}}
