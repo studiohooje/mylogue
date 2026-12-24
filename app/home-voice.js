@@ -55,8 +55,14 @@ export function voiceCandidates(db, today, now = new Date()) {
   return out;
 }
 // 하루 동안은 같은 한마디(새로고침마다 바뀌지 않게), 날마다 가중치 순서 안에서 돌린다.
-export function homeVoice(db, today, now = new Date()) {
-  const c = voiceCandidates(db, today, now);
+/* 6.8.0 대표님: 마일로가 떠다니며 말한다. 조언(단백질·물 무게·아침·저녁 할 일)은 마일로 말풍선으로, 홈 한 줄은 그 밖의 말 */
+export const MILO_KINDS = new Set(['protein', 'water', 'morning', 'evening']);
+export function miloNote(db, today, now = new Date()) {
+  const c = voiceCandidates(db, today, now).filter(x => MILO_KINDS.has(x.kind));
+  return c.length ? c.reduce((a, b) => b.weight > a.weight ? b : a) : null;
+}
+export function homeVoice(db, today, now = new Date(), skipKind = '') {
+  const c = voiceCandidates(db, today, now).filter(x => x.kind !== skipKind);
   const top = Math.max(...c.map(x => x.weight)), best = c.filter(x => x.weight >= top - 1);
   return pick(best.length ? best : c, seedOf(today + best.length));
 }

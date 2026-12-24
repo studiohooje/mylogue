@@ -7,6 +7,7 @@ import {myBookClick,myBookChange,myBookInput} from './my-book.js';
 import {addPlanAlt,upcomingPlanGroups,startPlanAlt} from './plan-alts.js';
 import {prefillFor,withUnitMemory,isWarm as isWarmSet,lastInUnit,variantNow,variantKey} from './set-prefill.js';
 import {variantGroups,cleanVariant} from './muscle-load.js';
+import {miloClick} from './milo-float.js';
 import {liveClick,liveInput} from './summary-actions.js';
 import {ssClick,ssAfterSave} from './superset-ui.js';
 import {ssStart,ssGroupsWith} from './superset.js';
@@ -82,7 +83,7 @@ const otherDay=d=>{const t=$f.today(),g=Math.round((new Date(`${d}T12:00:00`)-ne
 export function quickClick(t){
  /* 2026-12-15 먹은 양 ± : 칸 값을 바꾸고 원래 입력 처리(열량 줄·칩)를 그대로 태움 */if(t.dataset?.qQtyStep){const i=document.getElementById('q-qty');if(i){const st=Math.abs(Number(t.dataset.qQtyStep)),v=Math.max(st,Math.round(((Number(i.value)||0)+Number(t.dataset.qQtyStep))*100)/100);i.value=String(v);i.dispatchEvent?.(new Event('input',{bubbles:true}))}return true}
  /* 5.0.6 심플 모드 초안(숨김 스위치로만): 같은 식사·운동 창 안의 러프한 기록 */
- if(easyClick(t))return true;
+ if(easyClick(t))return true;if(miloClick(t))return true;
  /* 5.13.36 이번 주 기록 칸·적게 먹은 날 확인 */
  if(t.dataset?.wdDay){$s.selectedDate=t.dataset.wdDay;$f.render();scrollTo?.(0,0);return true}if(t.dataset?.dsDay){$s.selectedDate=t.dataset.dsDay;$s.page='food';$f.render();scrollTo?.(0,0);return true}
  /* 5.13.36 알림 켜기·시험·식사 기록 알림 */if(t.dataset?.pushOn!==undefined){ensurePush({ask:true}).then(h=>{$f.toast(h?'이 기기 알림을 켰어요.':'알림이 허용되지 않았어요. 휴대폰 설정에서 켜 주세요.');$f.render()}).catch(e=>$f.toast(e?.message||'알림을 켜지 못했어요.'));return true}

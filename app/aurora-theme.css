@@ -5038,3 +5038,46 @@ html[data-theme="light"] .milo-face,html[data-theme="light"] .q-goal b::before,h
 .ez{grid-template-columns:minmax(0,1fr)}
 /* 6.7.1 식사 창: 음식을 담을 때마다 창이 위로 늘어나 화면이 흔들리던 것 → 고르기 시작하면 처음부터 최대 높이(간편·자세히 같이) */
 @media (max-width:649px){.quick-palette .sheet:has(#q-food-search),.quick-palette.ez-sheet .sheet:has(.ez-seg){height:92dvh}}
+/* 6.8.0 대표님 "전부 다 반영"(12-23 목업): 위 색띠를 걷고 어두운 바탕 한 장. 로그 색은 고른 탭 밑줄·작은 표시로만 */
+.shell>:is(.header,.log-tabs){background:transparent!important;border-image:none!important}
+.shell>.header{border-bottom:0!important;padding-bottom:8px!important;margin-bottom:0!important}
+.header .brand :is(.brand-title,.brand-title *){color:var(--text)!important;-webkit-text-fill-color:var(--text)!important}
+.header .brand .brand-en{display:none!important}
+.header :is(.account-chip,.admin-bell,.hd-set){background:transparent!important;color:var(--text)!important}html .header .account-chip.account-chip *{color:var(--text)!important}
+.header .account-chip .account-avatar{background:#ffffff14!important}
+.header .admin-badge{background:#ff5c6c;color:#fff}
+.brand .brand-mark::before{background:transparent!important}.brand>.lgm{background:transparent!important;box-shadow:none!important}
+.log-tabs{height:48px!important;align-items:stretch!important;border-bottom:1px solid #ffffff14}
+.log-tabs::after{display:none!important}
+.log-tabs button,.log-tabs button.on{flex:1 1 0!important;min-width:0!important;height:48px!important;padding:0!important;border-radius:0!important;background:none!important;color:var(--muted)!important;transform:none!important}
+.log-tabs button.on{color:var(--text)!important;box-shadow:inset 0 -2px 0 var(--t-a,#8ce4e0)}
+.log-tabs .on::before,.log-tabs .on::after,.log-tabs .on .mlg-icon{display:none!important}
+.shell:has(>main:is(.mlg-in-fwd,.mlg-in-back))>.log-tabs .on{animation:none}
+html.t-mate.t-mate .md-bar2{background:var(--t-bg,var(--bg))}html.t-mate.t-mate .md-bar2::before{background:var(--t-bg,var(--bg))}
+html.t-mate.t-mate .md-bar2 :is(h2,.demo-tag){color:var(--text)}html.t-mate .md-bar2 .mate-ib{background:#ffffff0f;color:var(--text)}
+/* 홈 세 칸: 가는 선 대신 조금 밝은 바탕 덩어리 */
+main.open-ui .home-stat-grid{gap:8px!important;border:0!important}
+main.open-ui .home-stat{background:#ffffff0b!important;border-radius:18px!important;padding:14px 12px!important}
+main.open-ui .home-stat+.home-stat,main.open-ui .hs-add+.home-stat{border-left:0!important}
+main.open-ui .home-stat-grid>.home-stat:first-child{padding-left:12px!important}
+main.open-ui .mr-wrap{background:#ffffff0b;border-radius:18px;padding:12px;border:0!important;margin-top:8px}
+/* 알림 종 안 메잇로그 새 글 */
+.mate-notes{list-style:none;margin:0;padding:4px 0}
+.mate-note{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 4px;border:0;background:none;color:var(--text);text-align:left;font:inherit;cursor:pointer;border-radius:12px}
+.mate-note:hover{background:#ffffff0a}.mate-note .mate-av{width:40px;height:40px;flex:none;font-size:16px}
+.mate-note-t{display:flex;flex-direction:column;min-width:0}.mate-note-t b{font-size:15px;word-break:keep-all}.mate-note-t small{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 떠다니는 마일로 */
+.milo-float{position:fixed;z-index:30;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(var(--nav-h,96px) + 14px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:8px;pointer-events:none}
+.milo-float>*{pointer-events:auto}
+.milo-face-btn{position:relative;width:56px;height:56px;flex:none;border-radius:50%;border:2px solid var(--t-a,#8ce4e0);background:#14202e url(art/milo-face.webp) center/86% no-repeat;box-shadow:0 8px 24px -8px #000c;cursor:pointer}
+.milo-dot{position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:#ff5c6c;box-shadow:0 0 0 2px #14202e}
+.milo-bub{position:relative;display:flex;align-items:flex-start;gap:6px;max-width:min(300px,calc(100vw - 104px));padding:12px 8px 12px 14px;border-radius:18px 18px 6px 18px;background:#1c2a3b;border:1px solid var(--t-a,#8ce4e0);box-shadow:0 10px 30px -10px #000d;animation:miloIn .28s var(--ios,ease-out)}
+.milo-bub p{margin:0;font-size:15px;line-height:1.45;color:var(--text);word-break:keep-all}
+.milo-go{display:inline;padding:0;border:0;background:none;color:var(--t-a,#8ce4e0);font:inherit;font-weight:700;cursor:pointer;min-height:0}
+.milo-x{flex:none;width:28px;height:28px;margin:-4px 0 0;border:0;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+@keyframes miloIn{from{opacity:0;transform:translateY(8px) scale(.96)}}
+html:has(.modal-backdrop,.sheet,.admin-panel) .milo-float{display:none}
+/* 6.8.0 간편 운동: 이름을 누르면 사용법 접이칸 */
+.ez-ex1>.ez-name{flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:16px;font-weight:600;color:#c8d3e2;line-height:1.3;text-align:left;word-break:keep-all;cursor:pointer}
+.ez-ex1>.ez-name[aria-expanded=true]{color:var(--t-a,#8ce4e0)}
+.ez-ex .ex-know{margin:6px 0 0}

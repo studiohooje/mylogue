@@ -2272,6 +2272,19 @@ html[data-theme="light"] .c2-per{border-left:2px solid hsl(0.0 0.0% 0.0% / 0.043
 html[data-theme="light"] .ez-when small{color:hsl(219.4 20.7% 28.5%);}
 html[data-theme="light"] .ez-h{color:hsl(219.4 20.7% 28.5%);}
 html[data-theme="light"] .ez-gym select{color:hsl(177.3 65.1% 35.1%);}
+html[data-theme="light"] .header .account-chip .account-avatar{background:hsl(0.0 0.0% 0.0% / 0.043) !important;}
+html[data-theme="light"] .header .admin-badge{color:hsl(0.0 0.0% 10.0%);}
+html[data-theme="light"] .log-tabs{border-bottom:1px solid hsl(0.0 0.0% 0.0% / 0.043);}
+html[data-theme="light"].t-mate .md-bar2 .mate-ib{background:hsl(0.0 0.0% 0.0% / 0.032);}
+html[data-theme="light"] main.open-ui .home-stat{background:hsl(0.0 0.0% 0.0% / 0.024) !important;}
+html[data-theme="light"] main.open-ui .mr-wrap{background:hsl(0.0 0.0% 0.0% / 0.024);}
+html[data-theme="light"] .mate-note:hover{background:hsl(0.0 0.0% 0.0% / 0.022);}
+html[data-theme="light"] .milo-face-btn{background:hsl(212.3 27.6% 92.9%) url(art/milo-face.webp) center/86% no-repeat;}
+html[data-theme="light"] .milo-dot{box-shadow:0 0 0 2px hsl(212.3 27.6% 92.9%);}
+html[data-theme="light"] .milo-bub{background:hsl(212.9 16.0% 90.0%);}
+html[data-theme="light"] .milo-go{color:color-mix(in oklab, var(--t-a,#8ce4e0) 58%, #000);}
+html[data-theme="light"] .ez-ex1>.ez-name{color:hsl(214.6 32.5% 32.0%);}
+html[data-theme="light"] .ez-ex1>.ez-name[aria-expanded=true]{color:color-mix(in oklab, var(--t-a,#8ce4e0) 58%, #000);}
 /* aurora-motion.css */
 html[data-theme="light"] .mlg-ghost.mlg-sheet-out{background:hsl(225.0 32.7% 94.5% / 0.71);}
 html[data-theme="light"].mlg-lock body{background:hsl(0.0 0.0% 100.0%);}

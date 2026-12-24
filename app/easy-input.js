@@ -11,6 +11,7 @@ import {scaleEstimate} from './nutrition.js';
 import {prefillFor} from './set-prefill.js';
 import {planGroups} from './day-plan.js';
 import {partOf} from './body-part.js';
+import {knowHTML} from './exercise-knowledge.js';
 import {exArtHTML} from './exercise-art-ui.js';
 import {defaultNext,restMode,restTimerHTML,askRestNoticePermission} from './rest-screen.js';
 import {liveActive,liveHeadHTML} from './live-session.js';
@@ -157,7 +158,7 @@ function workoutHTML(s){
  const past=s.date!==$f.today(),tab=past?'after':ez.tab,after=tab==='after',ps=picks(s);
  return sheet(past?`${Number(s.date.slice(5,7))}/${Number(s.date.slice(8))} 운동 기록`:'운동 기록',`${/* 6.7.1 대표님 목업: 자세히처럼 날짜·헬스장 줄(헬스장은 바로 바꾸기) */(()=>{const gyms=$s.db.settings?.gyms||[],dt=`<span>${past?'':'오늘 '}${Number(s.date.slice(5,7))}/${Number(s.date.slice(8))}</span>`;if(s.gymAdding)return `<div class="ez-when">${dt}</div>${gymAddHTML(s)}`;return gyms.length?`<label class="ez-when ez-gym">${dt}<select data-q-work="gymName" aria-label="헬스장"><option value="">헬스장 미지정</option>${gyms.map(g=>`<option ${g===s.gymName?'selected':''}>${esc(g)}</option>`).join('')}<option value="__new__">＋ 새 헬스장 추가</option></select></label>`:`<div class="ez-when">${dt}<button type="button" class="ez-t" id="q-gym-add-open">＋ 헬스장 추가</button></div>`})()}${past?'':`<div class="ez-g2">${pill('지금 하는 중','data-ez-tab="live"',!after)}${pill('끝난 운동','data-ez-tab="after"',after)}</div>`}
  ${ps.length?`<section><h3>지난번처럼</h3><div class="ez-g3">${ps.map(p=>pill(esc(p.label),`data-ez-from="${esc(p.key)}"`,ez.from===p.key)).join('')}</div></section>`:''}
- <section><h3>${after?'종목':'오늘 할 종목'}</h3><div class="ez-list">${ez.items.map((it,i)=>`<div class="ez-ex"><div class="ez-ex1">${exArtHTML(exOf(it.exerciseId)||it,'ex-art-md',{fallback:true})}<b>${esc(it.name)}</b>${it.cardio?stepper(it.min,'분',`min="${i}`,'시간'):stepper(it.sets,'세트',`sets="${i}`,'세트')}</div>${after&&!it.cardio?`${it.open?weightRow(it,i):''}<div class="${it.open?'ez-g3':'ez-g4'}">${feels(`data-ez-feel="${i}|`,it.feel)}${it.open?'':pill('＋ 중량',`data-ez-open="${i}"`)}</div>`:''}</div>`).join('')}<button type="button" class="ez-row ez-plus" data-ez-add><i aria-hidden="true">＋</i><b>종목 추가</b></button></div></section>
+ <section><h3>${after?'종목':'오늘 할 종목'}</h3><div class="ez-list">${ez.items.map((it,i)=>`<div class="ez-ex"><div class="ez-ex1">${exArtHTML(exOf(it.exerciseId)||it,'ex-art-md',{fallback:true})}<button type="button" class="ez-name" data-ez-know="${i}" aria-expanded="${!!it.know}">${esc(it.name)}</button>${it.cardio?stepper(it.min,'분',`min="${i}`,'시간'):stepper(it.sets,'세트',`sets="${i}`,'세트')}</div>${/* 6.8.0 대표님: 간편에서도 이름을 누르면 사용법·영상·바꿔 할 운동 */it.know?knowHTML(exOf(it.exerciseId)||it.exerciseId,esc).replace('<details class="ex-know">','<details class="ex-know" open>').replace(/data-q-ex="/g,`data-ez-swap="${i}|`):''}${after&&!it.cardio?`${it.open?weightRow(it,i):''}<div class="${it.open?'ez-g3':'ez-g4'}">${feels(`data-ez-feel="${i}|`,it.feel)}${it.open?'':pill('＋ 중량',`data-ez-open="${i}"`)}</div>`:''}</div>`).join('')}<button type="button" class="ez-row ez-plus" data-ez-add><i aria-hidden="true">＋</i><b>종목 추가</b></button></div></section>
  ${ez.dup?`<p class="ez-ask" role="alert">오늘 ${esc(ez.dup.name)} 기록이 이미 있어요</p><div class="ez-g2"><button type="button" class="ez-go" data-ez-save="join">이어서 더하기</button>${pill('따로 남기기','data-ez-save="new"')}</div>`:`<button type="button" class="ez-go ez-save" ${after?'data-ez-save=""':'data-ez-start'}${ez.items.length?'':' disabled'}>${after?'저장':'운동 시작'}</button>`}
  <button type="button" class="ez-t ez-mid" id="q-rest">오늘은 의도적 휴식</button>`);
 }
@@ -254,7 +255,7 @@ function workoutClick(t,d,s){
  if(d.ezSets){const [i,v]=ix(d.ezSets),x=ez.items[i];clear();if(x.sets+v<1)ez.items.splice(i,1);else x.sets=Math.min(20,x.sets+v);return again()}
  if(d.ezMin){const [i,v]=ix(d.ezMin),x=ez.items[i];if(x.min+v*5<5){if(!ez.going&&!s.sets.length)ez.items.splice(i,1)}else x.min=Math.min(600,x.min+v*5);return again()}
  if(d.ezFeel){const [i,v]=ix(d.ezFeel);ez.items[i].feel=v;return again()}
- if(d.ezOpen!==undefined){const x=ez.items[Number(d.ezOpen)];x.open=!x.open;if(x.open)fillWeight(s,x);return again()}
+ if(d.ezKnow!==undefined){const x=ez.items[Number(d.ezKnow)];if(x)x.know=!x.know;return again()}if(d.ezSwap){const [i,id]=d.ezSwap.split('|'),n=itemOf(id);if(n&&ez.items[i])ez.items[i]={...n,know:true};return again()}if(d.ezOpen!==undefined){const x=ez.items[Number(d.ezOpen)];x.open=!x.open;if(x.open)fillWeight(s,x);return again()}
  if(d.ezW){const [i,v]=ix(d.ezW),x=ez.items[i];x.w=x.w==null?20:Math.max(0,Math.round((x.w+v*step(x.u))*100)/100);return again()}
  if(d.ezReps){const [i,v]=ix(d.ezReps),x=ez.items[i];x.r=x.r==null?10:Math.max(1,Math.min(999,x.r+v));return again()}
  if(d.ezAdd!==undefined){ez.add={part:'자주',q:'',pick:[]};$f.render();document.querySelector('.sheet')?.scrollTo?.({top:0});return true}

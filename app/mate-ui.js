@@ -261,10 +261,12 @@ export function mateUnread(){
   const list = s.rooms || s.peek; if($s.page !== 'mate') queueMicrotask(() => peekRooms(120_000));
   return (list || []).filter(unread).sort((a, b) => b.lastPostAt - a.lastPostAt);
 }
-export function mateJumpHTML(){
-  /* 6.0.2 대표님: 확인 = 닫기(다른 방 글이 남았어도 새 글이 올 때까지 안 뜸, 숫자는 남음), 바로가기 = 그 방 */ const r = mateUnread().find(x => x.lastPostAt > (st().ackAt || 0)); if(!r) return '';
-  const lp = r.lastPost || {}, who = lp.name || '', c = colorOf(lp.uid || r.id);
-  return `<div class="mate-jump" role="status"><button type="button" class="mate-jump-go" data-mate-jump="${esc(r.id)}"><span class="mate-av" style="--c:${c}">${esc((who || r.name || '메')[0])}</span><span class="mate-jump-t"><b>${esc(r.name)}</b><small>${lp.text ? `${who ? `${esc(who)}: ` : ''}${esc(lp.text)}` : '새 글'}</small></span></button><button type="button" class="mate-jump-ok no" data-mate-ack="${esc(r.id)}">확인</button><button type="button" class="mate-jump-ok" data-mate-jump="${esc(r.id)}">바로가기</button></div>`;
+/* 6.8.0 대표님: 새 글·사진은 하단 띠 대신 머리줄 종 안에서(마일로와 겹치지 않게). 누르면 그 방 */
+const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
+export function mateNoticeHTML(){
+  const list = mateUnread(); if(!list.length) return '';
+  return `<ul class="mate-notes">${list.map(r => { const lp = r.lastPost || {}, who = lp.name || '', c = colorOf(lp.uid || r.id);
+    return `<li><button type="button" class="mate-note" data-mate-jump="${esc(r.id)}"><span class="mate-av" style="--c:${c}">${esc((who || r.name || '메')[0])}</span><span class="mate-note-t"><b>${who ? `${esc(who)}님이 ${lp.text === '사진' ? '사진을 올렸어요' : '글을 남겼어요'}` : '새 글이 올라왔어요'}</b><small>${esc(r.name)} · ${ago(r.lastPostAt)}${lp.text && lp.text !== '사진' ? ` · ${esc(lp.text)}` : ''}</small></span></button></li>`; }).join('')}</ul>`;
 }
 function proposalHTML(p, r){
   const label = MATE_KIND_LABEL[p.kind], my = me(), voted = p.yes.includes(my) || p.no.includes(my);
@@ -666,7 +668,7 @@ export async function mateClick(t){
   if(d.mateWmode){ dashPrefs().wmode = d.mateWmode === 'abs' ? 'abs' : 'change'; saveDash(); $f.render(); return true; }
   if(d.mateDtab){ dashPrefs().cmp = d.mateDtab; saveDash(); $f.render(); return true; }
   if(d.mateAck){ markSeen(d.mateAck); s.ackAt = Date.now(); $f.render(); return true; }
-  if(d.mateJump){ const id = d.mateJump; if(!s.rooms && s.peek){ s.rooms = s.peek; loadRooms(true); } try{ sessionStorage.setItem('mylogue.mateRoom', id); }catch{} $s.page = 'mate'; $s.modal = null; s.view = 'room'; s.roomId = id; s.mate = null; $f.render(); globalThis.scrollTo?.({top: 0}); loadRoom(id); return true; }
+  if(d.mateJump){ const id = d.mateJump; if($s.adminState) $s.adminState.open = false; if(!s.rooms && s.peek){ s.rooms = s.peek; loadRooms(true); } try{ sessionStorage.setItem('mylogue.mateRoom', id); }catch{} $s.page = 'mate'; $s.modal = null; s.view = 'room'; s.roomId = id; s.mate = null; $f.render(); globalThis.scrollTo?.({top: 0}); loadRoom(id); return true; }
   if(d.mateOpen){ try{ sessionStorage.setItem('mylogue.mateRoom', d.mateOpen); }catch{} s.roomId = d.mateOpen; s.view = 'room'; s.mate = null; $f.render(); loadRoom(d.mateOpen); return true; }
   if(d.mateCamclose !== undefined) s.capUse = null;
   if(d.mateCamclose !== undefined && s.quick){ stopCam(); s.quick = false; s.camErr = ''; s.view = 'room'; $s.page = 'home'; $f.render(); return true; }
