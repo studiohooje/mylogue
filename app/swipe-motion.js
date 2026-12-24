@@ -13,7 +13,7 @@ export const rubber = (dx, can) => can ? dx : dx / 3;
 
 /* root: 이벤트를 걸 곳, sel: 손가락을 대는 곳(closest), move: 그 안에서 실제로 움직일 요소(없으면 sel 그 자체),
    go(dir, el): 넘기기(dir 1=다음·왼쪽으로 밂, -1=이전). 넘길 수 없으면 false. after: 다시 그린 뒤 새로 들어올 요소 찾기 */
-export function swipeDeck(root, {sel, move = el => el, go, can = () => true, after = () => document.querySelector(sel), ok = () => true, edge = 0}){
+export function swipeDeck(root, {sel, move = el => el, go, can = () => true, after = () => document.querySelector(sel), ok = () => true, edge = 0, handoff = false}){
   if(!root?.addEventListener) return;
   let st = null;
   root.addEventListener('touchstart', e => {
@@ -32,6 +32,9 @@ export function swipeDeck(root, {sel, move = el => el, go, can = () => true, aft
     const dir = s.dx < 0 ? 1 : -1;
     if(!swipeCommit(s.dx, s.w, Date.now() - s.at) || !can(dir)){ set(s.el, 0, 1, 260); setTimeout(() => clear(s.el), 280); return; }
     if(reduce()){ clear(s.el); go(dir, s.el); return; }
+    /* 6.8.1 대표님: 메뉴 밀기에서 잔상 — 여기서 한 번 빼고, 다시 그릴 때 화면 전환(motion.js)이 떠나는 화면을 복사해 또 밀어내서 두 번 움직였다.
+       handoff면 손가락이 놓인 자리 그대로 바로 넘긴다: 복사본이 그 자리에서 이어 나가고 새 화면 하나만 들어온다 */
+    if(handoff){ s.el.style.transition = 'none'; if(go(dir, s.el) === false){ set(s.el, 0, 1, 220); setTimeout(() => clear(s.el), 240); return; } requestAnimationFrame(() => requestAnimationFrame(() => clear(s.el))); return; }
     set(s.el, -dir * s.w * 0.6, 0, 140);
     setTimeout(() => {
       if(go(dir, s.el) === false){ set(s.el, 0, 1, 220); return; }

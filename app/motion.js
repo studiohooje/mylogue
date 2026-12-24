@@ -26,6 +26,8 @@ function ghost(el, cls, kind){
   if (kids) [...g.children].forEach((c, i) => { const k = kids[i]; if (k && (k.bottom < 0 || k.top > vh)) c.style.visibility = 'hidden'; });
   g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(x => { if (!x.closest('svg')) x.removeAttribute('id'); });
   g.classList.remove('mlg-in-fwd', 'mlg-in-back', 'mlg-modal-enter', 'mlg-dragging');
+  /* 6.8.1 손가락으로 끌던 화면이면 그 자리에서 이어 나간다(뒤로 튀어 돌아오지 않게) */
+  const gx = /translate3d\((-?[\d.]+)px/.exec(g.style.transform || '')?.[1]; if (gx) { g.style.setProperty('--gx', `${gx}px`); g.style.transition = 'none'; g.classList.add('mlg-from-drag'); }
   g.classList.add('mlg-ghost', cls); g.dataset.g = kind; g.setAttribute('aria-hidden', 'true'); g.inert = true;
   Object.assign(g.style, {position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0'});
   document.body.append(g); if (kind === 'page') pageGhost = g;

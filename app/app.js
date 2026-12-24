@@ -948,6 +948,6 @@ try{if($s.coach.bootLoad())$s.coach.refresh().catch(console.error)}catch(error){
 /* 6.0.0 대표님: 위 메뉴(오늘·식단·운동…)는 화면을 옆으로 밀어도 넘어간다. 안에 따로 미는 것(날짜 줄·달력·표)이 있거나 화면 맨 끝(폰의 뒤로 가기)에서 시작하면 건드리지 않는다 */
 {const step=d=>{const a=[...document.querySelectorAll('nav.log-tabs button:not([data-mate-plus])')],i=a.findIndex(b=>b.classList.contains('on'));return i<0?null:a[i+d]||null};
 const sideways=t=>{for(let n=t;n&&n!==$s.root;n=n.parentElement)if(n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(getComputedStyle(n).overflowX))return true;return false};
-swipeDeck($s.root,{sel:'main,nav.log-tabs',edge:24,move:()=>document.querySelector('.shell>main'),after:()=>document.querySelector('.shell>main'),can:d=>!!step(d),go:d=>{const b=step(d);if(!b)return false;b.click()},
+swipeDeck($s.root,{sel:'main,nav.log-tabs',edge:24,handoff:true,move:()=>document.querySelector('.shell>main'),after:()=>document.querySelector('.shell>main'),can:d=>!!step(d),go:d=>{const b=step(d);if(!b)return false;b.click()},
  ok:t=>!$s.modal&&!!document.querySelector('nav.log-tabs')&&!t.closest?.('[data-datebar],.mc,.wk2,.mr-wrap,.gc-svg,.bchart,input,textarea,select,[data-no-drag],#gym-map,.gym-map')&&!sideways(t)})}
 swipeDeck($s.root,{sel:'[data-datebar]',go:dir=>{/* 코치로그 날짜 줄은 코치 쪽 날짜를 옮긴다 */const cb=$s.root.querySelector(`.shell>main .c2 [data-db-step="${dir}"]`);if(cb&&!$s.modal){cb.click();return}$s.selectedDate=shiftDate($s.selectedDate,dir);$s.dbOpen=false;render()}});
