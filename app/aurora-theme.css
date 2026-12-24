@@ -5083,3 +5083,31 @@ html:has(.modal-backdrop,.sheet,.admin-panel) .milo-float{display:none}
 .ez-ex .ex-know{margin:6px 0 0}
 /* 6.8.2 마일로는 화면(main) 안 아래쪽에 붙어(sticky) 밀 때 화면과 한 장으로 움직인다. 높이 0, 말풍선은 위로 넘쳐 보임 */
 .milo-float{position:sticky;right:auto;bottom:calc(var(--nav-h,96px) + 14px + env(safe-area-inset-bottom,0px));height:0;justify-content:flex-end;margin-right:-2px}
+/* 6.9.0 사진 이름표: 분석 중엔 보낸 사진을 크게 펴서 스캔, 답이 오면 음식 자리에 번호 이름표(대표님 목업 2026-12-24) */
+.chat-msg.me:has(.chat-photos.tagged){max-width:none}
+.chat-photos.tagged{display:grid;gap:8px;justify-items:end}
+.chat-photos.tagged .chat-pthumb{width:96px;height:96px;object-fit:cover;border-radius:12px}
+.chat-ptag{position:relative;margin:0;width:min(300px,72vw);border-radius:14px;overflow:hidden;isolation:isolate}
+.chat-ptag>img{display:block;width:100%;height:auto;border-radius:0}
+.chat-ptag.scan-frame>img{width:100%;height:auto}
+.chat-pin{position:absolute;z-index:3;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;max-width:70%;min-height:32px;padding:4px 10px 4px 4px;border:0;border-radius:999px;background:#111827d9;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font:inherit;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 0 0 1.5px var(--c),0 4px 16px #0009;transition:opacity .2s,box-shadow .2s}
+.chat-ptag.fresh .chat-pin{animation:pinPop .35s cubic-bezier(.2,1.4,.4,1) backwards}
+.chat-pin span{overflow:hidden;text-overflow:ellipsis}
+.chat-pin b,.chat-pinpop h4 b,.chat-pinno{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--c);color:#111;font-size:13px;font-weight:800;font-style:normal}
+.chat-ptag.fresh .chat-pin:nth-of-type(2){animation-delay:.08s}.chat-ptag.fresh .chat-pin:nth-of-type(3){animation-delay:.16s}.chat-ptag.fresh .chat-pin:nth-of-type(4){animation-delay:.24s}.chat-ptag.fresh .chat-pin:nth-of-type(n+5){animation-delay:.32s}
+.chat-pin.on{box-shadow:0 0 0 2.5px var(--c),0 0 0 7px color-mix(in srgb,var(--c) 30%,transparent),0 4px 16px #0009}
+.chat-ptag.picking .chat-pin:not(.on){opacity:.45}
+.chat-padd{position:absolute;z-index:3;right:10px;bottom:10px;min-height:32px;padding:4px 12px;border-radius:999px;background:#111827d9;color:#fff;font:inherit;font-size:13px;font-weight:700;border:1px solid #ffffff44}
+.chat-pinpop{margin-top:8px;width:min(300px,72vw);box-sizing:border-box;padding:12px;border-radius:14px;background:#151c2bf2;box-shadow:0 0 0 1px #ffffff22,0 10px 30px #000a;color:#fff;text-align:left}
+.chat-pinpop h4{margin:0 0 10px;font-size:16px;display:flex;align-items:center;gap:8px}
+.chat-pinpop .chips{display:flex;gap:6px;flex-wrap:nowrap;margin:0}
+.chat-pinpop .chips+.chips{margin-top:6px}
+.chat-pinpop .chip{flex:1 1 0;min-width:0;min-height:44px;justify-content:center;padding:0 6px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-pinpop .chat-pindrop{color:#ff8a8a}
+.chat-pinno{width:20px;height:20px;font-size:12px;margin-right:6px;vertical-align:2px}
+@keyframes pinPop{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media (prefers-reduced-motion:reduce){.chat-pin{animation:none}}
+/* 6.9.0 간편 식사 창: 사진 칸 높이는 그대로, 이름표는 잘린 사진 기준 자리 */
+.ez-ptag{width:100%;height:168px;border-radius:16px;container-type:inline-size}
+.ez-ptag .ez-ph{height:100%;border-radius:0}
+.ez-alts{margin-bottom:8px}

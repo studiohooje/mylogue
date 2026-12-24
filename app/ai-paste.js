@@ -104,6 +104,11 @@ function mealDraft(r, said, ctx = {}){
   const share = Math.round(num(it.share) ?? 0); if(share >= 2 && share <= 20){ fixed.share = share; fixed.note = `${share}명이서 나눔`; }
   if(it.mine === true) fixed.mine = true;
   const opts = (Array.isArray(it.options) ? it.options : []).slice(0, 4).map(o => ({label:String(o?.label||'').trim().slice(0, 12), calories:num(o?.kcal ?? o?.calories), carbs:num(o?.carbs), protein:num(o?.protein), fat:num(o?.fat)})).filter(o => o.label && o.calories != null && o.calories >= 0);
+  /* 6.9.0 사진 이름표: 음식 위치(spot [x,y,사진 번호], 0~100%)와 헷갈릴 만한 다른 이름(alts). 저장 기록에는 안 들어감(cleanMeal이 거름) */
+  const sp = Array.isArray(it.spot) ? it.spot.map(Number) : [];
+  if(sp.length >= 2 && sp.slice(0, 2).every(v => Number.isFinite(v) && v >= 0 && v <= 100)) fixed.spot = [Math.round(sp[0]), Math.round(sp[1]), Math.max(1, Math.min(8, Math.round(Number(it.photo) || sp[2] || 1)))];
+  const alts = (Array.isArray(it.alts) ? it.alts : []).map(a => String(a ?? '').trim().slice(0, 16)).filter(a => a && a !== fixed.name).slice(0, 2);
+  if(alts.length) fixed.alts = alts;
   if(opts.length >= 2){ fixed.options = opts; const pk = String(it.pick||'').trim(); fixed.pick = opts.some(o => o.label === pk) ? pk : ''; }
   return fixed;
  });

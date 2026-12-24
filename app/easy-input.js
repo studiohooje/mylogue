@@ -23,7 +23,8 @@ import {openSnapCamera} from './snap-camera.js';
 import {aiRequest,aiUsable} from './ai-client.js';
 import {photoQuota,usePhoto} from './input-sources.js';
 import {isPlus,isDemo} from './plan.js';
-import {replyToMsg,swapItem} from './ai-chat.js';
+import {replyToMsg,swapItem,PIN_COLORS} from './ai-chat.js';
+import {scanLayerHTML,FOOD_STEPS} from './scan-fx.js';
 import {aiContextText} from './ai-paste.js';
 import {chatContext} from './ai-coach-ui.js';
 import {fullDB} from './app-chat.js';
@@ -84,14 +85,22 @@ const PORTION=[[0.7,'적게'],[1,'보통'],[1.3,'많이']];
 const sized=(r,k)=>{const q=r.ezBase*k;return MASS.has(r.servingUnit)?Math.max(1,Math.round(q)):Math.round(q*100)/100};
 const rowOf=x=>{const f=MASS.has(x.servingUnit)?Number(x.servingQty)/100:Number(x.servingQty)||1;return {...mealToRow(x),...(x.aiEstimate?{aiEstimate:scaleEstimate(x.aiEstimate,1/f)}:{}),...(x.foodId?{foodId:x.foodId}:{}),ez:true,ezBase:Number(x.servingQty)||1,ezK:1}};
 const pic=()=>$s.ezPic?.s===$s.quickMeal?$s.ezPic:null;
+/* 6.9.0 자세히와 같은 사진 스캔·이름표. 간편은 사진 칸 높이(168px, 잘라 채움)를 그대로 두고, 잘린 사진 기준으로 자리를 맞춘다(--ar=세로/가로).
+   이름표를 누르면 그 음식의 '다른 음식' 찾기가 열린다(헷갈릴 만한 이름은 찾기 칸 위에). 빠진 음식은 아래 '말로 고치기'로(좁은 사진 칸에 버튼이 겹쳐서 뺌) */
+const ezPhoto=(s,scan)=>{const p=pic();if(!p?.url)return '';const ar=Number(p.ar)||1;
+ if(scan)return `<figure class="scan-frame ez-ptag"><img class="ez-ph" src="${p.url}" alt="AI가 보는 사진">${scanLayerHTML(FOOD_STEPS)}</figure>`;
+ const pins=s.rows.map((r,i)=>({r,i})).filter(x=>Array.isArray(x.r.spot));
+ if(!pins.length)return `<img class="ez-ph" src="${p.url}" alt="찍은 사진">`;
+ return `<figure class="chat-ptag ez-ptag${s.ezSwap!=null?' picking':''}" style="--ar:${ar}"><img class="ez-ph" src="${p.url}" alt="찍은 사진">${pins.map((x,n)=>`<button type="button" class="chat-pin${s.ezSwap===x.i?' on':''}" style="left:${Math.min(92,Math.max(8,x.r.spot[0]))}%;top:clamp(18px,calc(50% + ${x.r.spot[1]-50} * 1cqw * var(--ar)),calc(100% - 18px));--c:${PIN_COLORS[n%PIN_COLORS.length]}" data-ez-swap="${x.i}" aria-label="${n+1}번 ${esc(x.r.name)} 고치기"><b>${n+1}</b><span>${esc(String(x.r.name).split(' · ')[0])}</span></button>`).join('')}</figure>`};
+const ezPinNo=(s,i)=>{const k=s.rows.slice(0,i+1).filter(r=>Array.isArray(r.spot)).length;return Array.isArray(s.rows[i]?.spot)&&pic()?.url?`<i class="chat-pinno" style="--c:${PIN_COLORS[(k-1)%PIN_COLORS.length]}">${k}</i>`:''};
 const recentHTML=(s,go)=>{/* 이미 담은 식사는 빼고 */const list=pastMeals($s.db.meals||[],s.date,s.time,{limit:3+(s.ezAdded||[]).length}).filter(g=>!(s.ezAdded||[]).includes(g.key)).slice(0,3);return list.length?`<h3 class="ez-h">최근 식사</h3><div class="ez-list">${list.map(g=>`<div class="ez-row ez-rec"><span><b>${esc(g.label)}</b><small>${esc(g.items.map(x=>x.name).join(' · '))}</small></span><span class="ez-v">${n0(g.kcal)}<small>kcal</small></span><button type="button" class="ez-p ez-goal" data-ez-again="${esc(g.key)}">${go}</button></div>`).join('')}</div>${txt('지난 식사 더 보기','data-ez-past')}`:''};
 function mealHTML(s){
  s.ezSeen=true;const now=s.when!=='past'&&s.when!=='plan'&&s.date===$f.today(),day=s.date===$f.today()?'':`${Number(s.date.slice(5,7))}/${Number(s.date.slice(8))} `;
  /* 6.7.1 대표님 목업: 자세히와 같은 방금·전에·미리 전환(누르면 자세히와 같은 처리) */const slot=s.slot||guessSlot(Number(String(s.time||'12').slice(0,2))),seg=`<div class="q-seg ez-seg" role="group" aria-label="언제 먹은 것">${[['now','방금 먹은 것'],['past','전에 먹은 것'],['plan','먹을 것 미리']].map(([k,l])=>`<button type="button" class="${(s.when||'now')===k?'on':''}" data-q-when="${k}" aria-pressed="${(s.when||'now')===k}">${l}</button>`).join('')}</div>`;
  const when=`${seg}<div class="ez-when"><span>${now&&!s.ezTouched?'지금 ':''}${day}${esc(clock(s.time))}<small>${esc(slot)}</small></span>${txt(s.ezWhen?'닫기':'바꾸기','data-ez-when')}</div>${s.ezWhen?`<div class="ez-g2 ez-dt"><input type="date" data-ez-date value="${esc(s.date)}" aria-label="날짜"><input type="time" data-ez-time value="${esc(s.time)}" aria-label="시각"></div>`:''}`;
- if($s.ezBusy===s)return sheet('식사 기록',`${pic()?.url?`<img class="ez-ph" src="${pic().url}" alt="찍은 사진">`:''}<p class="ez-wait" role="status">음식을 읽는 중…</p>`,{sw:false});
+ if($s.ezBusy===s)return sheet('식사 기록',pic()?.url?ezPhoto(s,true):'<p class="ez-wait" role="status">음식을 읽는 중…</p>',{sw:false});
  if(s.rows.length){const total=s.rows.reduce((a,r)=>a+(Number(foodValues(r).calories)||0),0);
-  return sheet('식사 기록',`${when}${pic()?.url?`<img class="ez-ph" src="${pic().url}" alt="찍은 사진">`:''}<div class="ez-list">${s.rows.map((r,i)=>{if(r.ezBase==null){r.ezBase=Number(r.servingQty)||1;r.ezK=1}const v=foodValues(r).calories;return `<div class="ez-it"><div class="ez-l1"><b>${esc(r.name)}</b><span class="ez-v">${v==null?'–':n0(v)}<small>kcal</small></span></div><div class="ez-g4">${PORTION.map(([k,l])=>pill(l,`data-ez-por="${i}|${k}"`,r.ezK===k)).join('')}${pill('다른 음식',`data-ez-swap="${i}" aria-expanded="${s.ezSwap===i}"`,s.ezSwap===i)}</div>${s.ezSwap===i?`<div class="ez-find"><input type="search" id="ez-food-q" autocomplete="off" placeholder="음식 이름" aria-label="음식 이름" value="${esc(s.ezQ||'')}"><div id="ez-hits">${foodHits(s.ezQ)}</div>${txt('이 음식 빼기',`data-ez-drop="${i}"`)}</div>`:''}</div>`}).join('')}</div>
+  return sheet('식사 기록',`${when}${ezPhoto(s,false)}<div class="ez-list">${s.rows.map((r,i)=>{if(r.ezBase==null){r.ezBase=Number(r.servingQty)||1;r.ezK=1}const v=foodValues(r).calories;return `<div class="ez-it"><div class="ez-l1"><b>${ezPinNo(s,i)}${esc(r.name)}</b><span class="ez-v">${v==null?'–':n0(v)}<small>kcal</small></span></div><div class="ez-g4">${PORTION.map(([k,l])=>pill(l,`data-ez-por="${i}|${k}"`,r.ezK===k)).join('')}${pill('다른 음식',`data-ez-swap="${i}" aria-expanded="${s.ezSwap===i}"`,s.ezSwap===i)}</div>${s.ezSwap===i?`<div class="ez-find">${(r.alts||[]).length?`<div class="ez-g3 ez-alts">${r.alts.map(a=>pill(a,`data-ez-alt="${esc(a)}"`)).join('')}</div>`:''}<input type="search" id="ez-food-q" autocomplete="off" placeholder="음식 이름" aria-label="음식 이름" value="${esc(s.ezQ||'')}"><div id="ez-hits">${foodHits(s.ezQ)}</div>${txt('이 음식 빼기',`data-ez-drop="${i}"`)}</div>`:''}</div>`}).join('')}</div>
   ${aiUsable()?`<div class="ez-say"><input id="ez-say" autocomplete="off" enterkeyhint="send" placeholder="말로 고치기" aria-label="말로 고치기"><button type="button" class="ez-r" data-ez-say aria-label="보내기">↑</button></div>`:''}${recentHTML(s,'더하기')}<button type="button" class="ez-go ez-save" id="q-save-meal">${esc(slot)} ${s.when==='plan'?'미리 저장':'저장'} · 약 ${n0(total)}kcal</button>`)}
  if(s.ezPast){const list=pastMeals($s.db.meals||[],s.date,s.time,{limit:12});
   return sheet('지난 식사에서',`${txt('‹ 돌아가기','data-ez-past')}<div class="ez-list">${list.map(g=>`<button type="button" class="ez-row" data-ez-again="${esc(g.key)}"><span><b>${esc(g.label)}</b><small>${esc(g.items.map(x=>x.name).join(' · '))}</small></span><span class="ez-v">${n0(g.kcal)}<small>kcal</small></span></button>`).join('')||'<p class="ez-wait">최근 일주일 식사가 없어요</p>'}</div>`,{sw:false})}
@@ -102,7 +111,7 @@ const foodHitList=q=>{q=String(q||'').trim();if(!q)return [];const low=q.toLower
 const foodHits=q=>foodHitList(q).map((f,i)=>`<button type="button" class="ez-row" data-ez-food="${i}"><b>${esc(f.name)}</b>${f.calories==null?'':`<span class="ez-v">${n0(f.calories)}<small>kcal / ${MASS.has(f.servingUnit)?`100${esc(f.servingUnit)}`:`1${esc(f.servingUnit||'회')}`}</small></span>`}</button>`).join('');
 async function askMeal(s,{data=null,say=''}={}){
  if(!s||$s.quickMeal!==s||$s.ezBusy===s)return;
- if(data)$s.ezPic={s,url:`data:image/jpeg;base64,${data}`,msgs:[],id:`ez${uid()}`};
+ if(data){$s.ezPic={s,url:`data:image/jpeg;base64,${data}`,msgs:[],id:`ez${uid()}`};const im=new Image(),ep=$s.ezPic;im.onload=()=>{ep.ar=im.naturalHeight/im.naturalWidth||1};im.src=ep.url}
  const p=pic()||($s.ezPic={s,url:'',msgs:[],id:''}),list=s.rows.map(r=>`${r.name} ${r.servingQty}${r.servingUnit||''}`).join(', ');
  const text=data?'(사진)':`지금 목록: ${list}\n고칠 것: ${say}\n목록 전체를 다시 정리해 줘.`;
  $s.ezBusy=s;s.ezSwap=null;$f.render();
@@ -113,7 +122,7 @@ async function askMeal(s,{data=null,say=''}={}){
   const msg=replyToMsg(r.text,$s.db),items=(msg.cards||[]).filter(c=>c.type==='meal').flatMap(c=>c.parsedData?.items||[]).filter(x=>x.name);
   if($s.quickMeal!==s)return;
   if(!items.length)$f.toast(msg.text);
-  else{s.rows=items.map(x=>({...rowOf(x),source:x.source||'ai-reviewed'}));p.msgs=[...p.msgs,{role:'user',text},{role:'assistant',text:r.text}].slice(-6)}
+  else{s.rows=items.map(x=>({...rowOf(x),source:x.source||'ai-reviewed',...(x.spot?{spot:x.spot}:{}),...(x.alts?{alts:x.alts}:{})}));p.msgs=[...p.msgs,{role:'user',text},{role:'assistant',text:r.text}].slice(-6)}
  }catch(e){if($s.quickMeal===s)$f.toast(e.message||'AI에게 보내지 못했어요.')}
  finally{if($s.ezBusy===s)$s.ezBusy=null;if($s.quickMeal===s)$f.render()}
 }
@@ -244,7 +253,8 @@ function mealClick(t,d,s){
  if(d.ezPor){const [i,k]=d.ezPor.split('|').map(Number),r=s.rows[i];if(r){r.ezK=k;r.servingQty=sized(r,k)}return again()}
  if(d.ezSwap!==undefined){const i=Number(d.ezSwap);s.ezSwap=s.ezSwap===i?null:i;s.ezQ='';$f.render();document.getElementById('ez-food-q')?.focus();return true}
  if(d.ezDrop!==undefined){s.rows.splice(Number(d.ezDrop),1);s.ezSwap=null;return again()}
- if(d.ezFood!==undefined){const f=foodHitList(s.ezQ)[Number(d.ezFood)],i=s.ezSwap,r=s.rows[i];if(f&&r){const x=swapItem({...r,...foodValues(r)},f);s.rows[i]={...rowOf(x),source:f.source||'food-db'}}s.ezSwap=null;s.ezQ='';return again()}
+ if(d.ezFood!==undefined){const f=foodHitList(s.ezQ)[Number(d.ezFood)],i=s.ezSwap,r=s.rows[i];if(f&&r){const x=swapItem({...r,...foodValues(r)},f);s.rows[i]={...rowOf(x),source:f.source||'food-db',...(r.spot?{spot:r.spot}:{})}}s.ezSwap=null;s.ezQ='';return again()}
+ if(d.ezAlt!==undefined){s.ezQ=d.ezAlt;$f.render();const q=document.getElementById('ez-food-q');if(q){q.value=d.ezAlt;q.dispatchEvent(new Event('input',{bubbles:true}))}return true}
  if(d.ezSay!==undefined){const v=document.getElementById('ez-say')?.value.trim();if(v)askMeal(s,{say:v});return true}
  return false;
 }

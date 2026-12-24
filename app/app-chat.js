@@ -58,7 +58,7 @@ export async function openMealFix(date, key) {
 export function openChat(text = '') { const s = st(); endMeal(s); if ($s.page !== 'dialog') s.topic = {workout: 'gym', body: 'body'}[$s.page] || 'meal'; if (text) s.input = text; show(); $f.render(); loadChat(); scrollEnd(); }
 async function thumb(file) {
  const url = URL.createObjectURL(file);
- try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error('사진을 읽지 못했어요.')); i.src = url; }); const k = Math.min(1, 320 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6); } finally { URL.revokeObjectURL(url); }
+ try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error('사진을 읽지 못했어요.')); i.src = url; }); const k = Math.min(1, 560 / Math.max(img.width, img.height)) /* 6.9.0 사진 위 이름표를 크게 보여 주려고 320→560 */, c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6); } finally { URL.revokeObjectURL(url); }
 }
 // 브랜드 음료·제품(콜라·제로 음료 등)은 음식 DB 두 번째 묶음에 있어, 예시 답이 그걸 쓰도록 잠깐(최대 3초) 기다린다
 export async function fullDB() {
@@ -72,7 +72,7 @@ async function send({text = null, withPhotos = false, facts = '', suggest = null
  if (!say && !photos.length) { $f.toast('먹은 것·운동·체중을 적거나 사진을 보내 주세요.'); return; }
  const topic = s.askTopic = s.topic || 'meal', mine = {id: `u${Date.now().toString(36)}`, role: 'user', topic, text: say, photos: withPhotos ? s.thumbs : [], at: Date.now()};
  s.msgs.push(mine);
- s.input = ''; s.asking = true; const images = photos.map(data => ({media_type: 'image/jpeg', data}));
+ s.input = ''; s.pin = null; s.asking = true; const images = photos.map(data => ({media_type: 'image/jpeg', data}));
  s.photos = []; s.thumbs = []; $f.render(); scrollEnd();
  const d = new Date(), today = $f.today(), fix = topic === 'meal' && !suggest && !facts && !images.length ? s.fix : null;
  try {
@@ -240,7 +240,12 @@ export function chatClick(t) {
  if (ds.chatQty) { const [mi, ci, ii, q] = ds.chatQty.split('|'); const d = card(`${mi}|${ci}`); const it = d?.parsedData?.items?.[ii]; if (it) { d.parsedData.items[ii] = scaleItem(it, Number(q)); persist(); $f.render(); } return true; }
  if (ds.chatShare) { const [mi, ci, n] = ds.chatShare.split('|'); const d = card(`${mi}|${ci}`); if (d?.parsedData?.items) { d.parsedData.items = d.parsedData.items.map(it => reshare(it, Number(n))); persist(); $f.render(); } return true; }
  if (ds.chatOpt) { const [mi, ci, ii, ...rest] = ds.chatOpt.split('|'); const d = card(`${mi}|${ci}`); const it = d?.parsedData?.items?.[ii]; if (it) { d.parsedData.items[ii] = pickOption(it, rest.join('|')); persist(); $f.render(); } return true; }
- if (ds.chatSwap) { s.search = {key: ds.chatSwap, q: '', results: []}; $f.render(); globalThis.requestAnimationFrame?.(() => document.getElementById('chat-swap-q')?.focus()); return true; }
+ /* 6.9.0 사진 이름표: 누르면 '이 음식은' 창, 후보를 누르면 그 이름으로 찾기(값은 음식 DB에서), 음식 아님은 빼기, 빠진 음식은 말로 */
+ if (ds.chatPin) { s.pin = s.pin === ds.chatPin ? null : ds.chatPin; s.search = null; $f.render(); return true; }
+ if (ds.chatAlt) { const [mi, ci, ii, ...rest] = ds.chatAlt.split('|'), q = rest.join('|'); s.pin = null; s.search = {key: `${mi}|${ci}|${ii}`, q, results: []}; runSearch(q); $f.render(); return true; }
+ if (ds.chatDrop) { const [mi, ci, ii] = ds.chatDrop.split('|'), m = s.msgs[Number(mi)], d = card(`${mi}|${ci}`); if (d?.status === 'open' && d.parsedData?.items?.[ii]) { const [gone] = d.parsedData.items.splice(Number(ii), 1); if (!d.parsedData.items.length) m.cards.splice(Number(ci), 1); s.pin = null; s.search = null; persist(); $f.render(); $f.toast(`'${String(gone.name || '').split(' · ')[0]}'를 뺐어요.`); } return true; }
+ if (ds.chatMissing != null) { s.pin = null; s.input = '빠진 음식: '; $f.render(); globalThis.requestAnimationFrame?.(() => { const i = document.getElementById('chat-text'); i?.focus(); i?.setSelectionRange?.(s.input.length, s.input.length); }); return true; }
+ if (ds.chatSwap) { s.pin = null; s.search = {key: ds.chatSwap, q: '', results: []}; $f.render(); globalThis.requestAnimationFrame?.(() => document.getElementById('chat-swap-q')?.focus()); return true; }
  if (ds.chatSwapClose != null) { s.search = null; $f.render(); return true; }
  if (ds.chatPick != null) { const f = s.search?.results?.[Number(ds.chatPick)]; const [mi, ci, ii] = (s.search?.key || '').split('|'); const d = card(`${mi}|${ci}`); if (f && d?.parsedData?.items?.[ii]) { d.parsedData.items[ii] = swapItem(d.parsedData.items[ii], f); s.search = null; persist(); $f.render(); $f.toast(`'${f.name}'로 바꿨어요.`); } return true; }
  if (ds.chatW) { const [mi, ci, dv] = ds.chatW.split('|'); const d = card(`${mi}|${ci}`); if (d?.parsedData?.weight != null) { d.parsedData.weight = Math.round((d.parsedData.weight + Number(dv)) * 10) / 10; persist(); $f.render(); } return true; }
