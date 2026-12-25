@@ -2289,6 +2289,15 @@ html[data-theme="light"] .chat-pin{background:hsl(220.9 27.5% 94.0% / 0.851);col
 html[data-theme="light"] .chat-padd{background:hsl(220.9 27.5% 94.0% / 0.851);color:hsl(0.0 0.0% 10.0%);border:1px solid hsl(0.0 0.0% 0.0% / 0.147);}
 html[data-theme="light"] .chat-pinpop{background:hsl(220.9 24.1% 93.1% / 0.949);color:hsl(0.0 0.0% 10.0%);}
 html[data-theme="light"] .chat-pinpop .chat-pindrop{color:hsl(0.0 100.0% 32.0%);}
+html[data-theme="light"] .tg{color:color-mix(in oklab, var(--c) 58%, #000);}
+html[data-theme="light"] .tg[data-k="단종?"]{--c:hsl(231.4 7.2% 26.7%);}
+html[data-theme="light"] .set-cmp .sc2-g>*{border-bottom:1px solid hsl(0.0 0.0% 0.0% / 0.035);}
+html[data-theme="light"] .set-cmp .sc2-g>.sc2-n{border-bottom:1px solid hsl(0.0 0.0% 0.0% / 0.056);}
+html[data-theme="light"] .set-cmp .sc2-c{color:hsl(213.0 47.7% 32.0%);}
+html[data-theme="light"] .set-cmp .sc2-c.now{color:hsl(172.9 63.0% 34.7%);}
+html[data-theme="light"] .set-cmp .sc2-c.e{color:hsl(0.0 0.0% 10.0% / 0.188);}
+html[data-theme="light"] .set-cmp .sc2-g>.sc2-d{color:hsl(213.1 38.5% 32.0%);}
+html[data-theme="light"] .set-cmp .sc2-g>.sc2-d.t{color:hsl(0.0 0.0% 10.0%);}
 /* aurora-motion.css */
 html[data-theme="light"] .mlg-ghost.mlg-sheet-out{background:hsl(225.0 32.7% 94.5% / 0.71);}
 html[data-theme="light"].mlg-lock body{background:hsl(0.0 0.0% 100.0%);}

@@ -23,3 +23,13 @@ test('치킨·분식', () => {
   assert.deepEqual(servingChips(f('구운란', '', '개')), []);
   assert.equal(chipLabel({label: '1마리', qty: 900, est: true}, 'g'), '1마리 약 900g');
 });
+
+test('2026-12-25 치킨: 순살·윙봉 칩, 반마리 메뉴는 반 마리부터', () => {
+  const f = (name, brand) => ({name, brand, servingUnit: 'g'});
+  const c = servingChips(f('BBQ 황금올리브 치킨', 'BBQ'));
+  assert.deepEqual(c.map(x => x.label), ['1마리', '반 마리', '순살 1마리', '윙봉 1마리', '1조각']);
+  assert.equal(c.find(x => x.label === '순살 1마리').qty, 847);
+  assert.equal(servingChips(f('BBQ 쏘이뿜', 'BBQ'))[0].label, '1마리', '간장 → 치킨');
+  assert.deepEqual(servingChips(f('BBQ 스모크 치킨 반마리', 'BBQ'))[0], {label: '반 마리', qty: 435, est: false});
+  assert.equal(servingChips(f('교촌치킨 허니순살', '교촌치킨'))[0].label, '1마리', '순살 메뉴는 그대로');
+});

@@ -31,10 +31,18 @@ export const makerKo = (maker, m = null) => m?.makerKo || String(maker || '').re
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 // m: 머신(브랜드면 manufacturer·makerLabel·modelLabel·lineLabel, 일반 종류면 name), spec: '원판식 · kg' 같은 한 줄
+const fullOf = (m, maker, spec) => [m.makerLabel || maker, m.modelLabel || m.model || '', [...new Set([m.lineLabel, ...String(spec).split(' · ')].filter(Boolean))].join(' · ')].filter(Boolean);
+const moreHTML = (full, col) => `<span class="m-more" role="button" tabindex="0" aria-label="${esc(full.join(', '))}" title="${esc(full.join('\n'))}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.01" stroke-linecap="round"/></svg><span class="m-tip" role="tooltip"><b${col ? ` style="color:${col}"` : ''}>${esc(full[0])}</b>${full.slice(1).map(x => `<span>${esc(x)}</span>`).join('')}</span></span>`;
 export function machineTagHTML(m, spec = ''){
  if(!m) return '';
  const maker = m.manufacturer || '', short = maker ? makerKo(maker, m) : (m.name || m.model || '');
  if(!maker) return `<span class="m-tag"><b class="m-mk">${esc(short)}</b></span>`;
- const col = makerColor(maker), full = [m.makerLabel || maker, m.modelLabel || m.model || '', [...new Set([m.lineLabel, ...String(spec).split(' · ')].filter(Boolean))].join(' · ')].filter(Boolean);
- return `<span class="m-tag has-more"><b class="m-mk"${col ? ` style="color:${col}"` : ''}>${esc(short)}</b><span class="m-more" role="button" tabindex="0" aria-label="${esc(full.join(', '))}" title="${esc(full.join('\n'))}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.8v.01" stroke-linecap="round"/></svg><span class="m-tip" role="tooltip"><b${col ? ` style="color:${col}"` : ''}>${esc(full[0])}</b>${full.slice(1).map(x => `<span>${esc(x)}</span>`).join('')}</span></span></span>`;
+ const col = makerColor(maker);
+ return `<span class="m-tag has-more"><b class="m-mk"${col ? ` style="color:${col}"` : ''}>${esc(short)}</b>${moreHTML(fullOf(m, maker, spec), col)}</span>`;
+}
+// 6.9.4 목록 태그 줄: 다른 태그와 같은 알약 모양, 색만 회사 색. 누르면 위와 같이 전체 이름(ⓘ는 숨김)
+export function machinePillHTML(m, spec = ''){
+ const maker = m?.manufacturer || ''; if(!maker) return '';
+ const col = makerColor(maker);
+ return `<em class="tg m-tag has-more" data-k="제조사"${col ? ` style="--c:${col}"` : ''}>${esc(makerKo(maker, m))}${moreHTML(fullOf(m, maker, spec), col)}</em>`;
 }

@@ -56,13 +56,18 @@ export function servingChips(f){
   return cafe.big ? [...list, mk(cafe.big[0], cafe.big[1], cafe.big[2])] : list;
  }
  if(unit === 'g'){
-  if(CHICKEN.has(brand) && /(치킨|마리|콤보|순살|구이|통닭|후라이드|양념|간장|뼈|크런치|로스트|윙|스틱|봉|다리)/.test(name)){
+  const menu = name.startsWith(brand + ' ') ? name.slice(brand.length + 1) : name; /* '교촌치킨 볶음밥'의 가게 이름 '치킨'은 빼고 본다 */
+  if(CHICKEN.has(brand) && /(치킨|마리|콤보|순살|구이|통닭|후라이드|양념|간장|뼈|크런치|로스트|윙|스틱|봉|다리|뿜)/.test(menu) && !/(콘립|\(\d+개\))/.test(menu)){ /* 2026-12-25 BBQ 쏘이뿜·뿜치킹도 치킨, 콘립·'(4개)'는 아님 */
    const W = WHOLE_BY[brand] || WHOLE, B = BONELESS_BY[brand] || BONELESS, ew = !WHOLE_BY[brand], eb = !BONELESS_BY[brand];
    if(/두\s?마리/.test(name)) return [{label: '2마리', qty: W*2, est: ew}, {label: '1마리', qty: W, est: ew}];
    if(/\[S\]/.test(name)) return [{label: '1마리(S)', qty: Math.round((/순살/.test(name) ? B : W)/2), est: true}, {label: '1조각', qty: PIECE, est: true}];
    if(/순살/.test(name)) return [{label: '1마리', qty: B, est: eb}, {label: '반 마리', qty: Math.round(B/2), est: eb}, {label: '1조각', qty: 30, est: true}];
+   if(brand !== 'KFC' && /윙\s?(&\s?)?봉/.test(name) && !/(한\s?마리|콤보)/.test(name)) return [{label: '윙봉 1마리', qty: Math.round(W*0.9), est: true}, {label: '1조각', qty: 40, est: true}];
    if(brand === 'KFC' || /(윙|스틱|봉|다리)/.test(name) && !/(한\s?마리|콤보)/.test(name)) return [{label: '1조각', qty: PIECE, est: true}, {label: '5조각', qty: PIECE*5, est: true}];
-   return [{label: '1마리', qty: W, est: ew}, {label: '반 마리', qty: Math.round(W/2), est: ew}, {label: '1조각', qty: PIECE, est: true}];
+   /* 2026-12-25 대표님: 뼈 메뉴도 순살·윙봉으로 바꿔 시키니 고를 수 있게(100g 값은 같은 양념이라 그대로, 윙봉 무게는 조리 전 굽네 850/955 비율로 추정) */
+   const parts = [...(/콤보/.test(name) ? [] : [{label: '순살 1마리', qty: B, est: eb}, {label: '윙봉 1마리', qty: Math.round(W*0.9), est: true}]), {label: '1조각', qty: PIECE, est: true}];
+   if(/반\s?마리/.test(name)) return [{label: '반 마리', qty: Math.round(W/2), est: ew}, {label: '1마리', qty: W, est: ew}, ...parts];
+   return [{label: '1마리', qty: W, est: ew}, {label: '반 마리', qty: Math.round(W/2), est: ew}, ...parts];
   }
   const p = PORTION.find(([b, re]) => (!b || b === brand) && re.test(name));
   if(p) return [{label: p[2], qty: p[3], est: !!p[4]}];

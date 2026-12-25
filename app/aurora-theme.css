@@ -5111,3 +5111,40 @@ html:has(.modal-backdrop,.sheet,.admin-panel) .milo-float{display:none}
 .ez-ptag{width:100%;height:168px;border-radius:16px;container-type:inline-size}
 .ez-ptag .ez-ph{height:100%;border-radius:0}
 .ez-alts{margin-bottom:8px}
+
+/* 6.9.4 대표님(2026-12-25): 음식·운동 목록 태그 — 모두 같은 알약 모양, 색은 종류마다(--c 하나로 글자·바탕). 제조사는 회사 색 */
+.tg-row{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;max-width:100%}.tg-row>.tg{min-width:0;flex:0 1 auto}.quick-choice.tg2 small{min-width:0;max-width:100%}
+.tg{--c:#a9bdd6;display:inline-block;max-width:100%;height:20px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:700;font-style:normal;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c);background:color-mix(in srgb,var(--c) 17%,transparent);vertical-align:middle}
+.tg[data-k="요리"]{--c:#8ce4e0}.tg[data-k="브랜드"]{--c:#f3a8d8}.tg[data-k="마트"]{--c:#b9b2ff}.tg[data-k="재료"]{--c:#a3e295}
+.tg[data-k="공식"]{--c:#a9bdd6}.tg[data-k="추정"]{--c:#ff9d92}.tg[data-k="확인 필요"]{--c:#ffc46b}.tg[data-k="단종?"]{--c:#b4b6c2}
+.tg[data-k="내 음식"]{--c:#f7d27a}.tg[data-k="자주"]{--c:#d2ec72}.tg[data-k="부위"]{--c:#9fb8d4}
+.tg[data-k="바벨"],.tg[data-k="EZ바"],.tg[data-k="원판"],.tg[data-k="프리웨이트"]{--c:#ffab70}.tg[data-k="덤벨"],.tg[data-k="케틀벨"]{--c:#f3a8d8}
+.tg[data-k="머신"],.tg[data-k="스미스"]{--c:#b9b2ff}.tg[data-k="케이블"]{--c:#7fd8e6}.tg[data-k="맨몸"]{--c:#a3e295}.tg[data-k="유산소"]{--c:#ff9d92}.tg[data-k="필라테스"],.tg[data-k="요가"]{--c:#d3b4ff}
+.tg.m-tag{display:inline-block;position:relative;cursor:pointer}.tg .m-more{display:none!important}
+/* 자세히 목록: 이름 한 줄, 그 아래 태그 + 열량(모든 줄 같은 두 줄 모양) */
+.quick-palette .quick-choice-list .quick-choice.tg2:not(.has-art){grid-template-columns:minmax(0,1fr)!important;align-items:center;row-gap:4px!important}
+.quick-palette .quick-choice-list .quick-choice.tg2:not(.has-art) small,.quick-palette .quick-choice.has-art.tg2 small{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 6px;text-align:left!important;white-space:normal!important;-webkit-line-clamp:unset;overflow:visible}
+.quick-choice.tg2 small>span{white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 간편 목록: 이름 아래 태그 */
+.ez .ez-row>.ez-nm{display:grid;justify-items:start;gap:4px;flex:1;min-width:0}.ez-nm>b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ez-g5{display:grid;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr));margin:10px 0 4px}.ez-g5 .ez-p{padding-left:0;padding-right:0}
+html[data-theme="light"] .tg{color:color-mix(in oklab,var(--c) 52%,#000);background:color-mix(in srgb,var(--c) 24%,#fff)}
+/* 6.9.4 대표님(목업 확정): 방식 태그(한쪽씩·내로우 등) */
+.tg[data-k="방식"]{--c:#8fc7ff}
+/* 6.9.4 대표님(목업 확정): 지난번·이번 표 — 칸 상자 대신 줄 단위, 기구가 섞이면 날짜 밑 제조사 태그 */
+.set-cmp .sc2-g{grid-template-columns:52px repeat(var(--n),minmax(56px,1fr));gap:0;padding:0}
+.set-cmp .sc2-g.mk{grid-template-columns:84px repeat(var(--n),minmax(56px,1fr))}
+.set-cmp .sc2-g>*{height:40px;border-radius:0;border-bottom:1px solid #ffffff10;font-size:14px;font-variant-numeric:tabular-nums}
+.set-cmp .sc2-g.mk>*{height:48px}
+.set-cmp .sc2-g>.sc2-n{height:30px;border-bottom:1px solid #ffffff1a;font-size:12px}
+.set-cmp .sc2-g>:nth-last-child(-n+4){border-bottom:0}
+.set-cmp .sc2-c{background:none;color:#dfe8f3}.set-cmp .sc2-c i{opacity:.6;margin-left:1px}
+.set-cmp .sc2-c.cur{box-shadow:none;background:#8fe3d912}
+.set-cmp .sc2-n.cur{background:#8fe3d912;border-radius:10px 10px 0 0}
+.set-cmp .sc2-c.now{outline:0;background:#8fe3d926;color:#8fe3d9;font-weight:700}
+.set-cmp .sc2-c.e{color:#ffffff30}
+.set-cmp .sc2-g>.sc2-d{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding-left:4px;font-size:13px;font-weight:600;color:#c9d6e6}
+.set-cmp .sc2-g>.sc2-d.t{color:#fff}
+.sc2-d .tg{height:18px;line-height:18px;padding:0 7px;font-size:11px;max-width:76px}
+@media (max-width:380px){.set-cmp .sc2-g{grid-template-columns:44px repeat(var(--n),minmax(52px,1fr))}.set-cmp .sc2-g.mk{grid-template-columns:76px repeat(var(--n),minmax(52px,1fr))}.sc2-d .tg{max-width:70px}}
+html[data-theme="light"] .set-cmp .sc2-c{color:#1d2635}html[data-theme="light"] .set-cmp .sc2-g>*{border-bottom-color:#0000000f}html[data-theme="light"] .set-cmp .sc2-g>.sc2-d{color:#4a5568}html[data-theme="light"] .set-cmp .sc2-g>.sc2-d.t{color:#111}html[data-theme="light"] .set-cmp .sc2-c.e{color:#00000030}
