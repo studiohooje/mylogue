@@ -5148,3 +5148,12 @@ html[data-theme="light"] .tg{color:color-mix(in oklab,var(--c) 52%,#000);backgro
 .sc2-d .tg{height:18px;line-height:18px;padding:0 7px;font-size:11px;max-width:76px}
 @media (max-width:380px){.set-cmp .sc2-g{grid-template-columns:44px repeat(var(--n),minmax(52px,1fr))}.set-cmp .sc2-g.mk{grid-template-columns:76px repeat(var(--n),minmax(52px,1fr))}.sc2-d .tg{max-width:70px}}
 html[data-theme="light"] .set-cmp .sc2-c{color:#1d2635}html[data-theme="light"] .set-cmp .sc2-g>*{border-bottom-color:#0000000f}html[data-theme="light"] .set-cmp .sc2-g>.sc2-d{color:#4a5568}html[data-theme="light"] .set-cmp .sc2-g>.sc2-d.t{color:#111}html[data-theme="light"] .set-cmp .sc2-c.e{color:#00000030}
+/* 6.10.0 홈트 덤벨 창·무게 눈금 */
+.rt-exopt.db-row b.db-nm{display:flex;align-items:center;gap:8px;min-width:0;flex:1;font-size:15px}.db-nm>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.db-nm small{margin-left:auto;font-weight:500;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}.db-nm .tg{flex:none}
+.db-mine{display:flex;align-items:center;gap:6px}.db-mine .db-row{flex:1;min-width:0}.db-tk{flex:none;min-height:44px;padding:0 6px}
+.db-ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;margin:4px 0 12px}
+.db-ticks button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;border-radius:12px;border:1px solid #8fc7ff40;background:transparent;color:var(--muted);font-variant-numeric:tabular-nums;cursor:pointer}
+.db-ticks button b{font-size:16px}.db-ticks button small{font-size:12px;color:var(--muted)}.db-ticks button.on{background:#5eead424;border-color:#5eead4;color:var(--text)}.db-ticks button:not(.on) b{opacity:.55}
+.db-tkadd{display:flex;gap:8px;margin-bottom:8px}.db-tkadd input{flex:1;min-width:0;font-size:16px}
+.db-add{display:grid;gap:10px}.db-add input{font-size:16px}.db-add3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.db-unit{justify-self:start}
+html[data-theme="light"] .db-ticks button.on{background:#0f766e1a;border-color:#0f766e}

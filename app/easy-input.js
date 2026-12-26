@@ -5,6 +5,7 @@
 import {$s,$f} from './app-state.js';
 import {prefsOf,withPrefs,guessSlot} from './prefs.js';
 import {uid,MASS,FEEL,feelText,isBlankSet,cleanWorkout,isFuture} from './domain.js';
+import {HOME,isDumbbellEx,defaultDumbbell,tickMove} from './dumbbells.js';
 import {useCombos,quickTime,quickWorkoutRecord,lastMachineId,lastSession,lastSessions,findMachine,foodValues,mealToRow,gymAddHTML} from './quick-entry.js';
 import {goalLine} from './insight-engine.js';
 import {scaleEstimate} from './nutrition.js';
@@ -138,7 +139,8 @@ const exOf=id=>$f.allExercises().find(x=>(x.id||x.name)===id);
 const same=(x,it)=>x.exerciseId===it.exerciseId&&(x.machineId||'')===(it.machineId||'');
 const doneOf=(s,it)=>(s.sets||[]).filter(x=>same(x,it));
 const DAY='일월화수목금토';
-const itemOf=(id,{machineId=null,sets=3,min=null}={})=>{const x=exOf(id);if(!x)return null;return {exerciseId:id,machineId:machineId??(x.kind==='cardio'?'':lastMachineId($s.db.workouts,id,$s.quickWorkout?.gymName)||''),name:x.name,cardio:x.kind==='cardio',sets:x.kind==='cardio'?1:Math.max(1,Math.min(20,sets)),min:min||30,feel:7,open:false,w:null,r:null,u:'kg'}};
+const homeDb=x=>$s.quickWorkout?.gymName===HOME&&isDumbbellEx(x)?defaultDumbbell($s.db)?.id||'':''/* 6.10.0 홈트 덤벨 종목은 내 덤벨로 */;
+const itemOf=(id,{machineId=null,sets=3,min=null}={})=>{const x=exOf(id);if(!x)return null;return {exerciseId:id,machineId:machineId||(x.kind==='cardio'?'':lastMachineId($s.db.workouts,id,$s.quickWorkout?.gymName)||homeDb(x)||''),name:x.name,cardio:x.kind==='cardio',sets:x.kind==='cardio'?1:Math.max(1,Math.min(20,sets)),min:min||30,feel:7,open:false,w:null,r:null,u:'kg'}};
 // 지난번처럼: 최근 한 달, 부위 구성이 다른 운동 3개(오래 쉰 것부터). 그날 계획이 있으면 맨 앞
 export function recentSets(db,date,limit=3){
  const from=new Date(new Date(`${date}T12:00:00`)-30*864e5).toISOString().slice(0,10),seen=new Set(),out=[];
@@ -196,7 +198,7 @@ function addList(s){
 }
 const addRows=s=>{const use=new Map();for(const w of $s.db.workouts||[])if(!w.planned)for(const e of w.exercises||[])if(e.exerciseId)use.set(e.exerciseId,(use.get(e.exerciseId)||0)+1);
  /* 6.9.4 대표님: 이 헬스장에서 같은 운동을 여러 기구로 했으면 기구별로 따로 줄(간편엔 방식 칸이 없어 기구만) */const cb=useCombos($s.db,s.gymName,$s.sharedCatalog?.machineAlias||{});
- return addList(s).flatMap(x=>{const id=x.id||x.name,ms=x.kind==='cardio'?[]:[...new Set([...(cb.get(id)?.values()||[])].map(c=>c.mid))].slice(0,3);return ms.length>1?ms.map(mid=>({x,id,mid,key:`${id}\u0001${mid}`,split:true})):[{x,id,mid:x.kind==='cardio'?'':lastMachineId($s.db.workouts,id,s.gymName),key:id}]}).map(({x,id,mid,key,split})=>{const on=s.ez.add.pick.includes(key),m=mid?findMachine($s.db,$s.sharedCatalog,mid,{...s,exerciseId:id,machineId:mid}):null;return `<button type="button" class="ez-row ez-pick${on?' on':''}" data-ez-pick="${esc(key)}" aria-pressed="${on}">${exArtHTML(x,'ex-art-md',{fallback:true})}<span class="ez-nm"><b>${esc(x.name)}</b>${/* 6.9.4 자세히와 같은 태그(머신은 쓰던 기구의 제조사) */tagsHTML(exerciseTags(x,{machine:m,often:(use.get(id)||0)>=3,split}))}</span><i aria-hidden="true">${on?'✓':''}</i></button>`}).join('')||'<p class="ez-wait">찾는 종목이 없어요</p>'};
+ return addList(s).flatMap(x=>{const id=x.id||x.name,ms=x.kind==='cardio'?[]:[...new Set([...(cb.get(id)?.values()||[])].map(c=>c.mid))].slice(0,3);return ms.length>1?ms.map(mid=>({x,id,mid,key:`${id}\u0001${mid}`,split:true})):[{x,id,mid:x.kind==='cardio'?'':lastMachineId($s.db.workouts,id,s.gymName)||homeDb(x),key:id}]}).map(({x,id,mid,key,split})=>{const on=s.ez.add.pick.includes(key),m=mid?findMachine($s.db,$s.sharedCatalog,mid,{...s,exerciseId:id,machineId:mid}):null;return `<button type="button" class="ez-row ez-pick${on?' on':''}" data-ez-pick="${esc(key)}" aria-pressed="${on}">${exArtHTML(x,'ex-art-md',{fallback:true})}<span class="ez-nm"><b>${esc(x.name)}</b>${/* 6.9.4 자세히와 같은 태그(머신은 쓰던 기구의 제조사) */tagsHTML(exerciseTags(x,{machine:m,often:(use.get(id)||0)>=3,split}))}</span><i aria-hidden="true">${on?'✓':''}</i></button>`}).join('')||'<p class="ez-wait">찾는 종목이 없어요</p>'};
 const addHTML=(s,ez)=>sheet('종목 추가',`${txt('‹ 돌아가기','data-ez-addx')}<input type="search" id="ez-ex-q" autocomplete="off" placeholder="종목 검색" aria-label="종목 검색" value="${esc(ez.add.q||'')}"><div class="ez-g4">${PARTS.map(p=>pill(p,`data-ez-part="${p}"`,!ez.add.q&&ez.add.part===p)).join('')}</div><div class="ez-list" id="ez-ex-hits">${addRows(s)}</div><button type="button" class="ez-go ez-save" data-ez-addok${ez.add.pick.length?'':' disabled'}>${ez.add.pick.length?`${ez.add.pick.length}개 추가`:'종목을 골라 주세요'}</button>`,{sw:false});
 
 function setRow(s,it,feel=it.feel){
@@ -274,7 +276,7 @@ function workoutClick(t,d,s){
  if(d.ezMin){const [i,v]=ix(d.ezMin),x=ez.items[i];if(x.min+v*5<5){if(!ez.going&&!s.sets.length)ez.items.splice(i,1)}else x.min=Math.min(600,x.min+v*5);return again()}
  if(d.ezFeel){const [i,v]=ix(d.ezFeel);ez.items[i].feel=v;return again()}
  if(d.ezKnow!==undefined){const x=ez.items[Number(d.ezKnow)];if(x)x.know=!x.know;return again()}if(d.ezSwap){const [i,id]=d.ezSwap.split('|'),n=itemOf(id);if(n&&ez.items[i])ez.items[i]={...n,know:true};return again()}if(d.ezOpen!==undefined){const x=ez.items[Number(d.ezOpen)];x.open=!x.open;if(x.open)fillWeight(s,x);return again()}
- if(d.ezW){const [i,v]=ix(d.ezW),x=ez.items[i];x.w=x.w==null?20:Math.max(0,Math.round((x.w+v*step(x.u))*100)/100);return again()}
+ if(d.ezW){const [i,v]=ix(d.ezW),x=ez.items[i],dm=x.machineId&&$s.db.machines.find(m=>m.id===x.machineId&&m.ticks?.length&&m.unit===x.u)/* 6.10.0 덤벨 눈금 */;x.w=dm?tickMove(dm,x.w??0,Math.sign(v)):x.w==null?20:Math.max(0,Math.round((x.w+v*step(x.u))*100)/100);return again()}
  if(d.ezReps){const [i,v]=ix(d.ezReps),x=ez.items[i];x.r=x.r==null?10:Math.max(1,Math.min(999,x.r+v));return again()}
  if(d.ezAdd!==undefined){ez.add={part:'자주',q:'',pick:[]};$f.render();document.querySelector('.sheet')?.scrollTo?.({top:0});return true}
  if(d.ezAddx!==undefined){ez.add=null;return again()}

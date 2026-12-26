@@ -9,6 +9,7 @@ const CI = {
  'Hammer Strength': '#FF5A60', 'Life Fitness': '#FF9C9C', 'Matrix': '#F0559E', 'Panatta': '#FFA6D6', 'Cybex': '#F07A2E', 'gym80': '#FFBE8A',
  'Prime Fitness': '#DDE23A', 'Watson': '#47EB47', 'Atlantis': '#3FBF6E', 'DHZ': '#CAEA9A', 'Impulse': '#99DB57', 'BH Fitness': '#2EC4C4',
  '뉴텍(Newtech Wellness)': '#5C8DF6', 'DRAX(드랙스)': '#9EDCFF', 'Precor': '#A47CFF', 'Hoist': '#D6C2FF', 'Technogym': '#E4E7EC', 'Nautilus': '#EB47EB',
+ '파워블럭': '#FFD166', '누오벨': '#FF9F6B', '보우플렉스': '#FF7A7A', /* 6.10.0 홈트 덤벨 */
 };
 const BG = [27, 42, 68]; // 카드 바탕(#1b2a44) 근처
 const lum = ([r, g, b]) => { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
