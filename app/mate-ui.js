@@ -342,16 +342,18 @@ function roomView(){
 const mfWho = r => { const hid = new Set([...hiddenUids(), ...(r.banned || [])]); const ids = r.memberIds.filter(u => !hid.has(u)); return [...ids.filter(u => u === me()), ...ids.filter(u => u !== me())]; };
 const mfName = r => u => u === me() ? '나' : nameWithTag(r.memberNames, u) || '메이트';
 const kindName = k => (MF_KINDS.find(x => x[0] === k) || [, k])[1];
+/* 6.10.3 대표님: 모아보기 안에서도 필터 — 사진엔 '대화'가 없어 기록 목록에서 뺀다 */
+const mfKinds = () => st().album ? MF_KINDS.filter(x => x[0] !== 'talk') : MF_KINDS;
 function mfRowHTML(r, tab){
   const f = (st().mf || {})[r.id] || {}, pill = (k, l, sel, nm) => `<button type="button" class="q-pill mf-${k}${sel ? ' on' : ''}" data-mate-mf-open="${k}">${l} <b>${esc(selLabel(sel, nm))}</b> ▾</button>`;
-  return `<div class="mf-row t-${tab}">${pill('who', '누구', f.who, mfName(r))}${pill('kind', '기록', f.kind, kindName)}${f.who || f.kind ? `<button type="button" class="mf-reset${f.who ? '' : ' mf-konly'}" data-mate-mf-reset>전체 보기</button>` : ''}<button type="button" class="mate-ib mf-album" data-mate-album aria-label="사진 모아보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div>`;
+  return `<div class="mf-row t-${tab}">${pill('who', '누구', f.who, mfName(r))}${pill('kind', '기록', f.kind, kindName)}${f.who || f.kind ? `<button type="button" class="mf-reset${f.who ? '' : ' mf-konly'}" data-mate-mf-reset>전체 보기</button>` : ''}${tab === 'album' ? '' : `<button type="button" class="mate-ib mf-album" data-mate-album aria-label="사진 모아보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>`}</div>`;
 }
 function mfSheetHTML(){
   const s = st(), r = roomById(s.roomId); if(!r) return '';
   const k = s.mfSheet, sel = ((s.mf || {})[r.id] || {})[k] || null;
   const row = (key, lead, label, on, cls = '') => `<button type="button" class="rt-exopt ${cls}${on ? ' on' : ''}" data-mate-mf-pick="${esc(key)}" aria-pressed="${on}">${lead}<b>${esc(label)}</b><span class="mf-ck" aria-hidden="true">✓</span></button>`;
   const items = k === 'who' ? mfWho(r).map(u => row(u, `<span class="mf-av" style="--c:${u === me() ? '#8ce4e0' : colorOf(u)}">${esc(mfName(r)(u).slice(0, 1))}</span>`, mfName(r)(u), !sel || sel.includes(u)))
-    : MF_KINDS.map(([key, l]) => row(key, '', l, !sel || sel.includes(key)));
+    : mfKinds().map(([key, l]) => row(key, '', l, !sel || sel.includes(key)));
   const title = k === 'who' ? '누구' : '기록';
   return `<div class="q-pill-dim" data-mate-mf-close></div><div class="q-pill-sheet" role="dialog" aria-label="${title}"><h4>${title}</h4><div class="mf-list">${row('*', '', '전체', !sel, 'mf-all')}${items.join('')}</div><button type="button" class="button q-pill-done" data-mate-mf-close>완료</button></div>`;
 }
@@ -360,7 +362,7 @@ function albumHTML(){
   const s = st(), r = roomById(s.roomId); if(!r) return '';
   const hid = new Set([...hiddenUids(), ...(r.banned || [])]), f = (s.mf || {})[r.id];
   const ps = (s.posts[r.id] || []).filter(p => p.kind === 'photo' && p.photoKey && !hid.has(p.uid) && passFilter(f, p)).reverse();
-  return `<div class="mate-ov" data-mate-ovclose><div class="mate-sheet mf-albumsheet" role="dialog" aria-label="사진 모아보기"><div class="mate-sh"><b>사진 <small>${ps.length}</small></b><button type="button" class="mate-ib" data-mate-albumclose aria-label="닫기">✕</button></div>
+  return `<div class="mate-ov" data-mate-ovclose><div class="mate-sheet mf-albumsheet" role="dialog" aria-label="사진 모아보기"><div class="mate-sh"><b>사진 <small>${ps.length}</small></b><button type="button" class="mate-ib" data-mate-albumclose aria-label="닫기">✕</button></div>${mfRowHTML(r, 'album')}
   ${ps.length ? `<div class="mf-grid">${ps.map(p => `<button type="button" class="mate-photo mf-tile" data-mate-view aria-label="${esc(mfName(r)(p.uid))} ${esc(dayOf(p.takenAt || p.createdAt))} ${esc(hmOf(p.takenAt || p.createdAt))} 사진 크게 보기"><img alt="" data-mate-key="${esc(p.photoKey)}"></button>`).join('')}</div>` : '<p class="hint mf-none">사진이 없어요</p>'}</div></div>`;
 }
 function chatHTML(r, props, posts, feed, seenN = 0){
@@ -540,7 +542,7 @@ export function matePageHTML(){
   if(s.rooms === null && s.loading !== 'rooms') queueMicrotask(() => loadRooms());
   const v = s.view;
   const main = v === 'room' || v === 'cam' ? roomView() : v === 'detail' ? detailView() : v === 'settings' ? settingsView() : v === 'invite' ? inviteView() : v === 'create' ? createView() : roomsView();
-  return `<section class="mate-page">${s.err ? `<p class="hint warn" role="alert">${esc(s.err)}</p>` : ''}${main}${v === 'cam' ? camView() : ''}${s.cap ? postSheet() : ''}${s.mate && s.view === 'room' ? mateSheet() : ''}${s.mfSheet && s.view === 'room' ? mfSheetHTML() : ''}${s.album && s.view === 'room' ? albumHTML() : ''}${s.food ? foodSheet() : ''}${s.report ? reportSheet() : ''}${s.picker ? pickerSheet() : ''}</section>`;
+  return `<section class="mate-page">${s.err ? `<p class="hint warn" role="alert">${esc(s.err)}</p>` : ''}${main}${v === 'cam' ? camView() : ''}${s.cap ? postSheet() : ''}${s.mate && s.view === 'room' ? mateSheet() : ''}${s.album && s.view === 'room' ? albumHTML() : ''}${s.mfSheet && s.view === 'room' ? mfSheetHTML() : ''}${s.food ? foodSheet() : ''}${s.report ? reportSheet() : ''}${s.picker ? pickerSheet() : ''}</section>`;
 }
 // 다른 화면(식사 기록 등)에서도 '메잇로그에서 가져오기' 창을 띄울 수 있게
 export function mateOverlayHTML(){ const s = st(); return $s.page === 'mate' ? '' : `${s.food ? foodSheet() : ''}${s.picker ? pickerSheet() : ''}`; }
@@ -699,7 +701,7 @@ export async function mateClick(t){
   if(d.mateMfOpen){ s.mfSheet = d.mateMfOpen === 'kind' ? 'kind' : 'who'; $f.render(); return true; }
   if(d.mateMfClose !== undefined){ s.mfSheet = null; $f.render(); fillPhotos(); return true; }
   if(d.mateMfReset !== undefined){ s.mf = {...(s.mf || {}), [s.roomId]: null}; $f.render(); fillPhotos(); return true; }
-  if(d.mateMfPick && s.mfSheet){ const r = roomById(s.roomId); if(r){ const f = (s.mf || {})[r.id] || {}, all = s.mfSheet === 'who' ? mfWho(r) : MF_KINDS.map(x => x[0]), next = {...f, [s.mfSheet]: toggleSel(f[s.mfSheet] || null, d.mateMfPick, all)}; s.mf = {...(s.mf || {}), [r.id]: next.who || next.kind ? next : null}; $f.render(); fillPhotos(); } return true; }
+  if(d.mateMfPick && s.mfSheet){ const r = roomById(s.roomId); if(r){ const f = (s.mf || {})[r.id] || {}, all = s.mfSheet === 'who' ? mfWho(r) : mfKinds().map(x => x[0]), next = {...f, [s.mfSheet]: toggleSel(f[s.mfSheet] || null, d.mateMfPick, all)}; s.mf = {...(s.mf || {}), [r.id]: next.who || next.kind ? next : null}; $f.render(); fillPhotos(); } return true; }
   if(d.mateTab){ const r = roomById(s.roomId), ds = dashPrefs();
     /* 대표님: 보고 있는 탭을 다시 누르면 맨 위로(맨 아래에 붙잡아 두던 것도 푼다) */
     if(r && t.getAttribute?.('aria-selected') === 'true'){ stickTill = 0; const e = feedScroller(); if(e) e.scrollTop = 0; globalThis.scrollTo?.(0, 0); return true; }
