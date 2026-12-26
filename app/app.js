@@ -161,6 +161,7 @@ import {syncWidget} from './widget-sync.js';
 import {healthCandidates,healthRecords,healthPlugin} from './health-import.js';
 import {workoutPage,bodyPage,analysisPageInner,settingsPage,calendarPage,foodPage,home,aiSettingsHTML,catalogSettingsHTML,catalogRequestHTML,catalogAdminFoodHTML,prHTML,requestRowHTML,checkinHTML,backupNudgeHTML,reviewHTML,recommendationHTML,loadAtlasHTML,profilesHTML,wteHTML,dietControls,sessionControls,coachNote,accountChip,brandMarkHTML,chart} from './app-pages.js';
 import {modalHTML} from './app-modals.js';
+import './praise.js';/* 6.10.7 칭찬 스티커 */
 import {saveLive,readLive,clearLive,liveActive,liveCardHTML} from './live-session.js';
 import {saveMealDraft,readMealDraft,onMealScopeChange} from './meal-when.js';
 import {importChange} from './import-actions.js';

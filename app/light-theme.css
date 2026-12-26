@@ -2302,6 +2302,14 @@ html[data-theme="light"] .mf-reset{color:hsl(215.1 21.7% 31.6%);}
 html[data-theme="light"] .mf-ck{border:1.5px solid hsl(220.4 14.8% 75.1%);}
 html[data-theme="light"] .mf-tile{background:hsl(218.5 18.1% 89.3%);}
 html[data-theme="light"] .mate-seenjump{background:hsl(220.0 18.1% 89.3% / 0.949);color:hsl(177.3 65.1% 35.1%);}
+html[data-theme="light"] .empty-milo{filter:drop-shadow(0 8px 18px hsl(224.0 27.0% 94.3% / 0.502));}
+html[data-theme="light"] .praise{background:hsl(228.0 35.0% 97.8% / 0.4);}
+html[data-theme="light"] .praise-card{background:hsl(247.2 22.7% 91.7% / 0.949);border:1px solid hsl(0.0 0.0% 0.0% / 0.067);}
+html[data-theme="light"] .praise-card b{color:hsl(0.0 0.0% 10.0%);}
+html[data-theme="light"] .mate-thumb{background:hsl(247.2 22.7% 91.7%);}
+html[data-theme="light"] .mate-cv{border:1px solid hsl(0.0 0.0% 0.0% / 0.067);background:hsl(0.0 0.0% 0.0% / 0.022);}
+html[data-theme="light"] .li-photo{background:hsl(24.0 16.7% 95.5%);}
+html[data-theme="light"] .li-photo::after{background:linear-gradient(180deg,#ff6a3d22,transparent 40%,hsl(252.9 20.4% 94.8% / 0.8));}
 /* aurora-motion.css */
 html[data-theme="light"] .mlg-ghost.mlg-sheet-out{background:hsl(225.0 32.7% 94.5% / 0.71);}
 html[data-theme="light"].mlg-lock body{background:hsl(0.0 0.0% 100.0%);}

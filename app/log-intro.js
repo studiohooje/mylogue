@@ -26,7 +26,8 @@ export function coachIntroHTML({tab = 'member', login = false} = {}) {
   const m = tab !== 'coach';
   const act = m ? `<button type="button" class="button li-go" ${login ? 'id="cloud-login"' : 'data-set-sec="coach"'}>${login ? '로그인하고 코치와 연결하기' : '코치와 연결하기'}</button>`
     : '<button type="button" class="button secondary li-go" disabled>코치로 시작하기</button><p class="li-why">코치 권한을 받은 계정만 쓸 수 있어요.</p>';
-  return `<div class="li"><section class="li-hero"><h2>${m ? '코치가 짜 준 운동과 식단,<br>누르면 내 기록이 돼요' : '회원 관리,<br>이제 한 화면에서 끝나요'}</h2>${act}</section>${(m ? MEMBER : COACH).map(point).join('')}<section class="li-end">${act}</section></div>`;
+  /* 6.10.7 대표님(코치로그 소개 목업 '다 적용'): 맨 위에 트레이너·회원이 폰을 같이 보는 연출 사진 */
+  return `<div class="li"><section class="li-hero"><figure class="li-photo"><img src="art/coach-hero.webp" alt="" width="800" height="600" decoding="async"></figure><h2>${m ? '코치가 짜 준 운동과 식단,<br>누르면 내 기록이 돼요' : '회원 관리,<br>이제 한 화면에서 끝나요'}</h2>${act}</section>${(m ? MEMBER : COACH).map(point).join('')}<section class="li-end">${act}</section></div>`;
 }
 
 const f = id => FEATURES.find(x => x.id === id), per = id => [f(id).free ? `하루 ${f(id).free}번` : '—', f(id).shown || `하루 ${f(id).plus}번`];

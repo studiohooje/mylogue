@@ -22,6 +22,7 @@ export function load(){
   status={blocked:false,reason:''};return db;
  }catch(error){status={blocked:true,reason:error.message||'저장소를 읽을 수 없어요.'};return emptyDB()}
 }
+export const saveHooks=[];
 export function save(db){ /* db를 바꿔 쓰므로 let처럼 다룸 */
  if(status.blocked||recStore.getItem(RESTORE_PENDING_KEY))throw Error('기존 기록 보호를 위해 저장을 잠갔어요. 원본을 내려받고 백업을 복원해 주세요.');
  const raw=recStore.getItem(STORAGE_KEY);
@@ -30,7 +31,7 @@ export function save(db){ /* db를 바꿔 쓰므로 let처럼 다룸 */
  // 따로 보관한 기록은 다른 화면이 db를 새로 만들어도 잃지 않게 이어 붙인다
  if(old?.quarantine?.length&&!db.quarantine?.length)db={...db,quarantine:old.quarantine};
  db=lockPastScores(db,old||db);/* 5.11.0 지난 날 식단 점수는 바뀌기 전 목표·방식으로 굳힌다 */
- const encoded=JSON.stringify(db);try{recStore.setItem(STORAGE_KEY,encoded)}catch(error){/* 4.27.0 전수검사 DAT-03: 용량 초과가 영어 오류로만 보였다 */if(/quota|exceed/i.test(String(error?.name||'')+String(error?.message||'')))throw Error('이 기기의 저장 공간이 가득 찼어요. 지금 기록은 그대로 있어요. 설정에서 백업 파일을 저장한 뒤 다시 시도해 주세요.');throw error}loadedRaw=encoded;return db;
+ const encoded=JSON.stringify(db);try{recStore.setItem(STORAGE_KEY,encoded)}catch(error){/* 4.27.0 전수검사 DAT-03: 용량 초과가 영어 오류로만 보였다 */if(/quota|exceed/i.test(String(error?.name||'')+String(error?.message||'')))throw Error('이 기기의 저장 공간이 가득 찼어요. 지금 기록은 그대로 있어요. 설정에서 백업 파일을 저장한 뒤 다시 시도해 주세요.');throw error}loadedRaw=encoded;/* 6.10.7 저장 뒤 알림(칭찬 스티커) — 실패해도 저장에는 영향 없음 */for(const f of saveHooks)try{f(old,db)}catch{}return db;
 }
 export function recoverValidatedDB(db){
  const valid=normalizeDB(db),encoded=JSON.stringify(valid);recStore.setItem(STORAGE_KEY,encoded);loadedRaw=encoded;

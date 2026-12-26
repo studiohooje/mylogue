@@ -55,7 +55,7 @@ export function summary(points, goal, today){
 
 const BODY = '#f2b49b', DOWN = '#6fd6a3', UP = '#ff7b93';
 function mainChart(rows, view, goal, dayAvg, trend = true){
- if(!rows.length) return '<p class="hint bf-empty">체중을 기록하면 여기에 흐름이 그려져요.</p>';
+ if(!rows.length) return '<img class="empty-milo" src="art/milo-scale.webp" alt="" width="104" height="104" loading="lazy" decoding="async"><p class="hint bf-empty">체중을 기록하면 여기에 흐름이 그려져요.</p>';
  const vals = rows.map(r => r.w);
  const tips = rows.map((r, i) => `<span class="d">${esc(view==='day'?md(r.key):r.label)}</span><b>${f1(r.w)}kg</b>${view==='day'&&dayAvg[i]!=null?`<span class="d">7일 평균 ${f1(dayAvg[i])}kg</span>`:''}${view!=='day'?`<span class="d">${r.n}번 잰 평균</span>`:''}${goal?`<span class="s">${Math.abs(r.w-goal)<=1?'목표 범위 안':`목표까지 ${f1(Math.abs(r.w-goal))}kg`}</span>`:''}`);
  // 5.0.4 대표님: 시안 A — 점은 옅게, 7일 평균 흐름을 굵은 그라데이션 선 + 띠로, 목표 체중은 점선, 옅은 격자 칸

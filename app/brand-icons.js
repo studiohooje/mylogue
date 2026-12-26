@@ -42,6 +42,8 @@ export function heroSlot(hour=new Date().getHours()){
  if(hour>=17&&hour<21)return 'evening';
  return 'night';
 }
+// 6.10.7 대표님(빈 화면 목업 '다 적용'): 빈 화면 그림을 마일로로 통일. 표에 없는 kind는 예전 오브제 그림
+const EMPTY_MILO={food:'empty',workout:'lift',body:'scale',timeline:'hi',ai:'think',list:'photo',room:'tell'};
 export function emptyArt(kind,text,extraClass='',action=''){
- return `<div class="empty empty-art ${extraClass}"><img src="art/object-${kind}.webp" alt="" width="104" height="104" loading="lazy" decoding="async"><p>${text}</p>${action}</div>`;
+ return `<div class="empty empty-art ${extraClass}"><img src="art/${EMPTY_MILO[kind]?'milo-'+EMPTY_MILO[kind]:'object-'+kind}.webp" alt="" width="104" height="104" loading="lazy" decoding="async"><p>${text}</p>${action}</div>`;
 }

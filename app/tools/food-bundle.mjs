@@ -269,6 +269,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   { const {ITV} = await import('./intheviet-menu.mjs'); let i = rows.findIndex(r => r[0] === '쌀국수' && r[8] === 'k'); for (const e of ITV) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) rows.splice(++i, 0, e); }
   /* 2026-12-26 대표님: 긴자료코 메뉴 45줄(추정, tools/ginzaryoko-menu.mjs) — 돈가스 바로 뒤에 */
   { const {GZR} = await import('./ginzaryoko-menu.mjs'); let i = rows.findIndex(r => r[0] === '돈가스' && r[8] === 'k'); for (const e of GZR) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) rows.splice(++i, 0, e); }
+  /* 2026-12-26 대표님: 꾸브라꼬 메뉴 40줄(치킨 12종 공식 100g표 + 순살 한 마리 추정 + 사이드 추정, tools/kkubeurakko-menu.mjs) */
+  { const {KKB} = await import('./kkubeurakko-menu.mjs'); for (const e of KKB) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) rows.push(e); }
   const cnt = {}; for (const r of rows) cnt[r[10] || 0] = (cnt[r[10] || 0] || 0) + 1; console.log('표시별 행 수', cnt);
   const out = {v: 1, builtAt: new Date().toISOString().slice(0, 10), source: '식품의약품안전처 식품영양성분 데이터베이스(공공데이터포털)·농촌진흥청 국가표준식품성분표·제조사 라벨', rows};
   const json = JSON.stringify(out);
