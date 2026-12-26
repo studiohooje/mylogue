@@ -4,6 +4,12 @@
 
 버전 형식은 `메이저.기능.수정`이다. 배포마다 `docs/worklog/<버전>.md`(내부 작업로그)와 `docs/patch-notes/<버전>.md`(사용자용 패치노트)를 남긴다.
 
+## 6.10.8 — 2026-12-26
+- 음식 DB 도미노 라구 스테이크 69줄(tools/domino-ragu-menu.mjs): 공식 영양표 1판 무게·열량·단백질·포화지방·나트륨·당류(f), 탄·지는 같은 도우·크기 LA 치즈폴레 비율로 추정(cf).
+- food-db.js 도우 묶기(DOUGH 가게별 목록·doughOf·doughIds/menuName), 검색은 대표 도우·대표 크기 한 줄(내부 검색 4배로 찾고 자름), findFoodByName.
+- serving-size.js pizzaSlices·pizzaChips(L8·M/R6·F10·S4 추정)·chickenPiece(조각 | g 전환). 꾸브라꼬를 치킨 목록에(순살 560g 추정).
+- 자세히: 크기·도우 줄(data-q-size 재사용), 판 피자 조각 칩·조각 칸(data-slices, 저장은 판 0.001 단위), 피자는 '같이 먹었어요' 숨김. 간편: 줄 안 크기·도우(data-ez-var)·조각 칩.
+
 ## 6.10.7 — 2026-12-26
 - 칭찬 스티커(praise.js): store.save 뒤 saveHooks로 이전·새 기록 비교 → 첫 기록·다 채움·운동 끝·휴식·체중, 종류마다 하루 한 번, 실시간 운동은 세션이 끝난 뒤에만. 메잇 운동 끝 글에 마일로 엄지 딱지.
 - 빈 화면 그림을 마일로로 통일(emptyArt 표) + 글만 있던 운동·체중 흐름·메잇 방 목록·빈 방에도 마일로.

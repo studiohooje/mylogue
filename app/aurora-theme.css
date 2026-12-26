@@ -5217,3 +5217,10 @@ html[data-theme="light"] .mate-seenjump{background:#fffffff2;color:#0f766e;borde
 .li-photo img{display:block;width:100%;height:100%;object-fit:cover}
 .li-photo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#ff6a3d22,transparent 40%,#14111fcc)}
 @media (min-width:650px){.li-photo{aspect-ratio:16/9}}
+/* 6.10.8 피자 크기·도우 고르기: 작은 이름표 + 도우는 옆으로 밀기(간편도 같은 줄) */
+.q-var-lab{display:block;margin:12px 0 6px;font-size:13px;font-weight:700;color:var(--muted)}
+.q-var-scroll,.ez-var{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.q-var-scroll::-webkit-scrollbar,.ez-var::-webkit-scrollbar{display:none}
+.q-var-scroll>.chip,.ez-var>.ez-p{flex:none;white-space:nowrap}
+.ez-var{margin-top:8px}
+.ez-var>.ez-p{min-width:44px}

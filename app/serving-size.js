@@ -10,10 +10,10 @@ const CAFE = {
  '폴바셋': {hot: [['스탠다드', 360], ['그랑데', 460]], ice: [['스탠다드', 360], ['그랑데', 460]], fixed: [[/플랫\s?화이트/, 230], [/에스프레소 마키아토|마키아토/, 70], [/리스트레토/, 26], [/에스프레소/, 60]]},
  '이디야': {hot: [['레귤러', 520], ['엑스트라', 650]], ice: [['레귤러', 520], ['엑스트라', 670]]},
 };
-const CHICKEN = new Set(['또래오래','bhc','교촌치킨','BBQ','맘스터치','호식이두마리치킨','바른치킨','굽네','멕시카나','페리카나','처갓집양념치킨','푸라닭','KFC','가마치통닭','쌀통닭','오꾸닭']);
+const CHICKEN = new Set(['또래오래','bhc','교촌치킨','BBQ','맘스터치','호식이두마리치킨','바른치킨','굽네','멕시카나','페리카나','처갓집양념치킨','푸라닭','KFC','가마치통닭','쌀통닭','오꾸닭','꾸브라꼬']);
 // 조리 후 실측(2026 소비자단체협의회·2022 한국소비자원). 없는 브랜드는 평균(한 마리 800g·순살 650g)으로 '약'
 const WHOLE_BY = {'교촌치킨': 695, 'bhc': 914, 'BBQ': 869, '굽네': 735, '처갓집양념치킨': 783, '호식이두마리치킨': 679};
-const BONELESS_BY = {'교촌치킨': 462, 'bhc': 529, 'BBQ': 847, '굽네': 559, '처갓집양념치킨': 821};
+const BONELESS_BY = {'꾸브라꼬': 560, '교촌치킨': 462, 'bhc': 529, 'BBQ': 847, '굽네': 559, '처갓집양념치킨': 821};
 const WHOLE = 800, BONELESS = 650, PIECE = 100;
 const PORTION = [ // [브랜드 또는 '', 이름 정규식, 이름, g, 추정]
  ['', /소스|드레싱|잼/, '1개', 30, 1],
@@ -57,8 +57,8 @@ export function servingChips(f){
  }
  if(unit === 'g'){
   const menu = name.startsWith(brand + ' ') ? name.slice(brand.length + 1) : name; /* '교촌치킨 볶음밥'의 가게 이름 '치킨'은 빼고 본다 */
-  if(CHICKEN.has(brand) && /(치킨|마리|콤보|순살|구이|통닭|후라이드|양념|간장|뼈|크런치|로스트|윙|스틱|봉|다리|뿜)/.test(menu) && !/(콘립|\(\d+개\))/.test(menu)){ /* 2026-12-25 BBQ 쏘이뿜·뿜치킹도 치킨, 콘립·'(4개)'는 아님 */
-   const W = WHOLE_BY[brand] || WHOLE, B = BONELESS_BY[brand] || BONELESS, ew = !WHOLE_BY[brand], eb = !BONELESS_BY[brand];
+  if(CHICKEN.has(brand) && /(치킨|마리|콤보|순살|구이|통닭|후라이드|양념|간장|뼈|크런치|로스트|윙|스틱|봉|다리|뿜|꾸브)/.test(menu) && !/(콘립|\(\d+개\))/.test(menu)){ /* 2026-12-25 BBQ 쏘이뿜·뿜치킹도 치킨, 콘립·'(4개)'는 아님 */
+   const W = WHOLE_BY[brand] || WHOLE, B = BONELESS_BY[brand] || BONELESS, ew = !WHOLE_BY[brand], eb = !BONELESS_BY[brand] || brand === '꾸브라꼬';
    if(/두\s?마리/.test(name)) return [{label: '2마리', qty: W*2, est: ew}, {label: '1마리', qty: W, est: ew}];
    if(/\[S\]/.test(name)) return [{label: '1마리(S)', qty: Math.round((/순살/.test(name) ? B : W)/2), est: true}, {label: '1조각', qty: PIECE, est: true}];
    if(/순살/.test(name)) return [{label: '1마리', qty: B, est: eb}, {label: '반 마리', qty: Math.round(B/2), est: eb}, {label: '1조각', qty: 30, est: true}];
@@ -76,3 +76,31 @@ export function servingChips(f){
 }
 // 칩 이름(예: '1잔 레귤러 591ml', '1마리 약 900g')
 export const chipLabel = (c, unit) => `${c.label} ${c.est ? '약 ' : ''}${c.qty}${unit}`;
+
+/* 6.10.8 대표님: 피자는 판으로도 조각으로도(몇 조각 먹었는지로 영양 계산), 치킨도 조각으로.
+   pizzaSlices(food) → 1판 조각 수(판 단위 피자만, 아니면 0). L 8·M/R 6·F 10·S 4, 크기를 모르면 8 — 업체가 조각 수를 안 줘서 흔한 기준(추정) */
+const PIZZA_SHOPS = new Set(['도미노피자','피자헛','파파존스','미스터피자','피자마루','피자알볼로','7번가피자','지정환피자','임실N치즈피자','피자스쿨','피자나라치킨공주','반올림피자','청년피자','피자에땅','피자파는집','맘스피자','킹스타피자','피자는치즈빨','서오릉피자']);
+const NOT_PIZZA = /(치킨|윙|봉|파스타|스파게티|샐러드|사이드|세트|리조또|브레드|빵|소스|피클|음료|1인|바이트|subzza)/i;
+const SLICES = {L: 8, F: 10, P: 12, M: 6, R: 6, S: 4};
+const sizeIn = f => f.size || (String(f.name).match(/(?:^|\s|\()([LMRFPS])(?=\)|\s|$)/) || [])[1];
+const isPizza = f => (PIZZA_SHOPS.has(f.brand) || /피자/.test(f.name)) && !NOT_PIZZA.test(f.name);
+export function pizzaSlices(f){
+ if(!f || !isPizza(f)) return 0;
+ const u = f.servingUnit;
+ if(u !== '판' && !((u === '회' || u === '인분') && Number(f.unitGrams) >= 400)) return 0;
+ return SLICES[sizeIn(f)] || 8;
+}
+// 양 칩 [{label, qty}] — qty는 음식 단위 기준(판 피자면 판의 몇 분의 몇, 조각 피자면 조각 수). 해당 없으면 []
+export function pizzaChips(f){
+ const sl = pizzaSlices(f);
+ if(sl) return [...[1, 2, 3].filter(n => n < sl / 2).map(n => ({label: `${n}조각`, qty: n / sl})), {label: '반 판', qty: 0.5}, {label: '1판', qty: 1}];
+ if(f && f.servingUnit === '조각' && isPizza(f)){ const n = SLICES[sizeIn(f)] || 8; return [1, 2, 3, 4].map(k => ({label: `${k}조각`, qty: k})).concat([{label: '1판', qty: n}]); }
+ return [];
+}
+// 치킨(g 단위)을 조각으로 세기 — 양 단위에 '조각 | g' 전환이 생긴다(뼈 1조각 약 100g, 순살 약 30g · 추정)
+export function chickenPiece(f){
+ if(!f || !(f.servingUnit === 'g' || !f.servingUnit) || !CHICKEN.has(f.brand)) return null;
+ if(!servingChips(f).some(c => c.label === '1조각')) return null;
+ const g = /순살/.test(f.name) ? 30 : PIECE;
+ return {unit: '조각', grams: g, steps: [1, 2, 3, 4, 6, 8]};
+}
