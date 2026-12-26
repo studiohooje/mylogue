@@ -5157,3 +5157,15 @@ html[data-theme="light"] .set-cmp .sc2-c{color:#1d2635}html[data-theme="light"] 
 .db-tkadd{display:flex;gap:8px;margin-bottom:8px}.db-tkadd input{flex:1;min-width:0;font-size:16px}
 .db-add{display:grid;gap:10px}.db-add input{font-size:16px}.db-add3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.db-unit{justify-self:start}
 html[data-theme="light"] .db-ticks button.on{background:#0f766e1a;border-color:#0f766e}
+/* 6.10.1 메잇로그 대화 필터(누구·기록) */
+.mf-row{order:9;flex-basis:100%;display:flex;align-items:center;gap:8px;padding:10px 0;overflow-x:auto;scrollbar-width:none}.mf-row::-webkit-scrollbar{display:none}
+.mf-row.t-dash{display:none}@media(min-width:1000px){.mf-row.t-dash{display:flex}}
+.mf-row .q-pill{flex:none}.mf-row .q-pill.on{border-color:#5eead4;background:#5eead41a}
+.mf-reset{flex:none;margin-left:auto;background:none;border:0;color:#9fb0c8;font:inherit;font-size:13px;padding:6px 2px;min-height:34px;cursor:pointer}
+.mf-list{display:grid;gap:8px;margin-bottom:12px}.mf-list .rt-exopt{min-height:52px}
+.mf-av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#1b1430;background:var(--c);flex:none}
+.mf-ck{margin-left:auto;width:22px;height:22px;border-radius:7px;border:1.5px solid #5b6b8c;display:grid;place-items:center;color:transparent;font-size:14px;font-weight:800}
+.mf-list .rt-exopt.on .mf-ck{background:#8ce4e0;border-color:#8ce4e0;color:#10202a}.mf-list .mf-all{border-style:dashed}
+.mf-none{text-align:center;padding:32px 0}
+html[data-theme="light"] .mf-row .q-pill.on{border-color:#0f766e;background:#0f766e14}html[data-theme="light"] .mf-list .rt-exopt.on .mf-ck{background:#0f766e;border-color:#0f766e;color:#fff}
+@media(min-width:1000px){.mf-reset{margin-left:4px}}

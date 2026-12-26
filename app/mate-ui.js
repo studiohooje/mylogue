@@ -32,6 +32,7 @@ import {APP_VERSION} from './install.js';
 import {MATE_MAX, MATE_MAX_PLUS, MATE_ROOMS_FREE, mateRoomsFull, mateRoomCap, MATE_KEEP_DAYS, sweepExpired, listRooms, getRoom, createRoom, createMateInvite, inviteLink, readMateInvite, joinRoom, leaveRoom, handOver, listPosts, watchPosts, addPost, deletePost, uploadPhoto, photoURL, photoBlob, syncMyShares, readShares, listProposals, propose, vote} from './mate-cloud.js';
 import {openChatWithPhoto} from './app-chat.js';
 import {colorOf} from './mate-meal.js';
+import {MF_KINDS, passFilter, toggleSel, selLabel} from './mate-filter.js';
 import {TAG_RE, tagProblem, loadMyTag, myTagCached, tagAvailable, setMyTag, inviteByTag, listDirectInvites, dropDirectInvite} from './mytag.js';
 import {newProfileEdit} from './profile.js';
 import {openAuth, authInlineHTML, rememberInvite, pendingInvite, clearPendingInvite} from './auth-ui.js';
@@ -322,7 +323,8 @@ function roomView(){
   let lastDay = '', feed = '', seenShown = false; const seenAt = (s.seenMark || {})[r.id] || 0;
   const hid = new Set([...hiddenUids(), ...(r.banned || [])]); let prev = null;
   /* 내보낸 사람 글이 남아 있으면(정리 중 실패) 방장이 열 때 이어서 지운다 — 방마다 한 번 */
-  if(r.ownerUid === me() && !kickSweep.has(r.id)){ const left = [...new Set(posts.filter(p => (r.banned || []).includes(p.uid)).map(p => p.uid))]; if(left.length){ kickSweep.add(r.id); Promise.all(left.map(u => cleanKicked(r.id, u).catch(() => 1))).then(() => { s.posts[r.id] = (s.posts[r.id] || []).filter(p => !(r.banned || []).includes(p.uid)); }); } } for(const p of posts.filter(x => !hid.has(x.uid))){ const at = p.takenAt || p.createdAt, d = dayOf(at); let cont = !!prev && prev.uid === p.uid && at - (prev.takenAt || prev.createdAt) < 10 * 60_000; if(seenAt && !seenShown && prev && (p.createdAt || 0) > seenAt && p.uid !== me()){ feed += '<div class="mate-seen"><span>여기까지 봤어요</span></div>'; seenShown = true; } if(d !== lastDay){ feed += `<div class="mate-day"><span>${esc(d)}</span></div>`; lastDay = d; cont = false; } feed += postHTML(p, r, cont); prev = p; }
+  if(r.ownerUid === me() && !kickSweep.has(r.id)){ const left = [...new Set(posts.filter(p => (r.banned || []).includes(p.uid)).map(p => p.uid))]; if(left.length){ kickSweep.add(r.id); Promise.all(left.map(u => cleanKicked(r.id, u).catch(() => 1))).then(() => { s.posts[r.id] = (s.posts[r.id] || []).filter(p => !(r.banned || []).includes(p.uid)); }); } } const mf = (s.mf || {})[r.id]; for(const p of posts.filter(x => !hid.has(x.uid) && passFilter(mf, x))){ const at = p.takenAt || p.createdAt, d = dayOf(at); let cont = !!prev && prev.uid === p.uid && at - (prev.takenAt || prev.createdAt) < 10 * 60_000; if(seenAt && !seenShown && prev && (p.createdAt || 0) > seenAt && p.uid !== me()){ feed += '<div class="mate-seen"><span>여기까지 봤어요</span></div>'; seenShown = true; } if(d !== lastDay){ feed += `<div class="mate-day"><span>${esc(d)}</span></div>`; lastDay = d; cont = false; } feed += postHTML(p, r, cont); prev = p; }
+  if(mf && !feed && posts.length) feed = '<p class="hint mf-none">맞는 글이 없어요</p>';
   const sub = r.type === 'coach' ? coachScopeSub(r) : r.type === 'mine' ? '내 방 · 나만 봐요' : `${r.memberIds.length}명 · ${MATE_KINDS.filter(k => r.scope[k]).map(k => MATE_KIND_LABEL[k]).join('·') || '기록 비공개'}${MATE_KINDS.some(k => r.scope[k]) ? ' 공개' : ''}`;
   const top = head(r.name, sub, {back: 'rooms', right: `<button type="button" class="mate-ib" data-mate-go="settings" aria-label="방 설정">${IB.more}</button>`});
   const chat = chatHTML(r, props, posts, feed);
@@ -330,8 +332,25 @@ function roomView(){
   /* 2026-11-29 대표님: 방 안을 대화|대시보드로. 넓은 화면(1000px 이상)은 좌우 나란히, 좁으면 탭(마지막에 보던 것) */
   const ds = dashPrefs(), tab = ds.tab[r.id] || 'chat';
   /* 2026-11-29 대표님(시안 ④): 방 제목·전환·설정을 위에 붙은 막대 하나로(내려도 어색하지 않게). 공개 범위 설명은 방 설정에서 */
-  return `<div class="md-bar2"><button type="button" class="mate-ib" data-mate-go="rooms" aria-label="뒤로">${IB.back}</button><h2>${esc(r.name)}</h2><button type="button" class="mate-ib" data-mate-go="settings" aria-label="방 설정">${IB.more}</button>${/* 5.13.21 대표님(시안 A): 제목 줄 아래 반씩 나눈 밑줄 탭 */''}<span class="log-tabs md-lt" role="tablist" aria-label="방 화면">${[['chat', '대화'], ['dash', '대시보드']].map(([k, l]) => { /* 5.13.53 대표님: 대시보드를 보는 동안 온 새 글·사진 수를 '대화'에 */ const n = k === 'chat' && tab === 'dash' ? posts.filter(p => p.uid !== me() && (p.createdAt || 0) > ((st().chatSeen || {})[r.id] || 0)).length : 0; return `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-tab="${k}">${tab === k ? TAB_IC[k] : ''}${l}${n ? `<b class="md-unread" aria-label="안 읽은 ${n}개">${n > 99 ? '99+' : n}</b>` : ''}</button>`; }).join('')}</span></div>
+  return `<div class="md-bar2"><button type="button" class="mate-ib" data-mate-go="rooms" aria-label="뒤로">${IB.back}</button><h2>${esc(r.name)}</h2><button type="button" class="mate-ib" data-mate-go="settings" aria-label="방 설정">${IB.more}</button>${/* 5.13.21 대표님(시안 A): 제목 줄 아래 반씩 나눈 밑줄 탭 */''}<span class="log-tabs md-lt" role="tablist" aria-label="방 화면">${[['chat', '대화'], ['dash', '대시보드']].map(([k, l]) => { /* 5.13.53 대표님: 대시보드를 보는 동안 온 새 글·사진 수를 '대화'에 */ const n = k === 'chat' && tab === 'dash' ? posts.filter(p => p.uid !== me() && (p.createdAt || 0) > ((st().chatSeen || {})[r.id] || 0)).length : 0; return `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-tab="${k}">${tab === k ? TAB_IC[k] : ''}${l}${n ? `<b class="md-unread" aria-label="안 읽은 ${n}개">${n > 99 ? '99+' : n}</b>` : ''}</button>`; }).join('')}</span>${mfRowHTML(r, tab)}</div>
   <div class="md-split t-${tab}"><div class="md-chat">${chat}</div><div class="md-dash">${mateDashHTML(dashMembers(r), {today: $f.today(), n: ds.n, tab: ds.cmp, open: ds.open[r.id] || '', wmode: ds.wmode})}</div></div>`;
+}
+/* 6.10.1 대표님(목업 확정): 대화 필터 — 누구·기록, 여러 개 고르기, 기본은 둘 다 전체 */
+const mfWho = r => { const hid = new Set([...hiddenUids(), ...(r.banned || [])]); const ids = r.memberIds.filter(u => !hid.has(u)); return [...ids.filter(u => u === me()), ...ids.filter(u => u !== me())]; };
+const mfName = r => u => u === me() ? '나' : nameWithTag(r.memberNames, u) || '메이트';
+const kindName = k => (MF_KINDS.find(x => x[0] === k) || [, k])[1];
+function mfRowHTML(r, tab){
+  const f = (st().mf || {})[r.id] || {}, pill = (k, l, sel, nm) => `<button type="button" class="q-pill${sel ? ' on' : ''}" data-mate-mf-open="${k}">${l} <b>${esc(selLabel(sel, nm))}</b> ▾</button>`;
+  return `<div class="mf-row t-${tab}">${pill('who', '누구', f.who, mfName(r))}${pill('kind', '기록', f.kind, kindName)}${f.who || f.kind ? '<button type="button" class="mf-reset" data-mate-mf-reset>전체 보기</button>' : ''}</div>`;
+}
+function mfSheetHTML(){
+  const s = st(), r = roomById(s.roomId); if(!r) return '';
+  const k = s.mfSheet, sel = ((s.mf || {})[r.id] || {})[k] || null;
+  const row = (key, lead, label, on, cls = '') => `<button type="button" class="rt-exopt ${cls}${on ? ' on' : ''}" data-mate-mf-pick="${esc(key)}" aria-pressed="${on}">${lead}<b>${esc(label)}</b><span class="mf-ck" aria-hidden="true">✓</span></button>`;
+  const items = k === 'who' ? mfWho(r).map(u => row(u, `<span class="mf-av" style="--c:${u === me() ? '#8ce4e0' : colorOf(u)}">${esc(mfName(r)(u).slice(0, 1))}</span>`, mfName(r)(u), !sel || sel.includes(u)))
+    : MF_KINDS.map(([key, l]) => row(key, '', l, !sel || sel.includes(key)));
+  const title = k === 'who' ? '누구' : '기록';
+  return `<div class="q-pill-dim" data-mate-mf-close></div><div class="q-pill-sheet" role="dialog" aria-label="${title}"><h4>${title}</h4><div class="mf-list">${row('*', '', '전체', !sel, 'mf-all')}${items.join('')}</div><button type="button" class="button q-pill-done" data-mate-mf-close>완료</button></div>`;
 }
 function chatHTML(r, props, posts, feed){
   const s = st();
@@ -507,7 +526,7 @@ export function matePageHTML(){
   if(s.rooms === null && s.loading !== 'rooms') queueMicrotask(() => loadRooms());
   const v = s.view;
   const main = v === 'room' || v === 'cam' ? roomView() : v === 'detail' ? detailView() : v === 'settings' ? settingsView() : v === 'invite' ? inviteView() : v === 'create' ? createView() : roomsView();
-  return `<section class="mate-page">${s.err ? `<p class="hint warn" role="alert">${esc(s.err)}</p>` : ''}${main}${v === 'cam' ? camView() : ''}${s.cap ? postSheet() : ''}${s.mate && s.view === 'room' ? mateSheet() : ''}${s.food ? foodSheet() : ''}${s.report ? reportSheet() : ''}${s.picker ? pickerSheet() : ''}</section>`;
+  return `<section class="mate-page">${s.err ? `<p class="hint warn" role="alert">${esc(s.err)}</p>` : ''}${main}${v === 'cam' ? camView() : ''}${s.cap ? postSheet() : ''}${s.mate && s.view === 'room' ? mateSheet() : ''}${s.mfSheet && s.view === 'room' ? mfSheetHTML() : ''}${s.food ? foodSheet() : ''}${s.report ? reportSheet() : ''}${s.picker ? pickerSheet() : ''}</section>`;
 }
 // 다른 화면(식사 기록 등)에서도 '메잇로그에서 가져오기' 창을 띄울 수 있게
 export function mateOverlayHTML(){ const s = st(); return $s.page === 'mate' ? '' : `${s.food ? foodSheet() : ''}${s.picker ? pickerSheet() : ''}`; }
@@ -659,6 +678,10 @@ export async function mateClick(t){
   if(d.matePicker !== undefined){ openMatePicker(); return true; }
   if(d.mateLogin !== undefined){ openAuth('pick', {reason: '메이트는 로그인하고 이용 승인을 받으면 쓸 수 있어요.'}); return true; }
   if(d.mateGo){ if(d.mateGo === 'create' && roomsFull()){ $f.toast(FULL_WHY); return true; } if(s.view === 'cam') stopCam(); go(d.mateGo); return true; }
+  if(d.mateMfOpen){ s.mfSheet = d.mateMfOpen === 'kind' ? 'kind' : 'who'; $f.render(); return true; }
+  if(d.mateMfClose !== undefined){ s.mfSheet = null; $f.render(); fillPhotos(); return true; }
+  if(d.mateMfReset !== undefined){ s.mf = {...(s.mf || {}), [s.roomId]: null}; $f.render(); fillPhotos(); return true; }
+  if(d.mateMfPick && s.mfSheet){ const r = roomById(s.roomId); if(r){ const f = (s.mf || {})[r.id] || {}, all = s.mfSheet === 'who' ? mfWho(r) : MF_KINDS.map(x => x[0]), next = {...f, [s.mfSheet]: toggleSel(f[s.mfSheet] || null, d.mateMfPick, all)}; s.mf = {...(s.mf || {}), [r.id]: next.who || next.kind ? next : null}; $f.render(); fillPhotos(); } return true; }
   if(d.mateTab){ const r = roomById(s.roomId), ds = dashPrefs();
     /* 대표님: 보고 있는 탭을 다시 누르면 맨 위로(맨 아래에 붙잡아 두던 것도 푼다) */
     if(r && t.getAttribute?.('aria-selected') === 'true'){ stickTill = 0; const e = feedScroller(); if(e) e.scrollTop = 0; globalThis.scrollTo?.(0, 0); return true; }
