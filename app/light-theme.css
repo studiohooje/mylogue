@@ -2300,6 +2300,8 @@ html[data-theme="light"] .set-cmp .sc2-g>.sc2-d{color:hsl(213.1 38.5% 32.0%);}
 html[data-theme="light"] .set-cmp .sc2-g>.sc2-d.t{color:hsl(0.0 0.0% 10.0%);}
 html[data-theme="light"] .mf-reset{color:hsl(215.1 21.7% 31.6%);}
 html[data-theme="light"] .mf-ck{border:1.5px solid hsl(220.4 14.8% 75.1%);}
+html[data-theme="light"] .mf-tile{background:hsl(218.5 18.1% 89.3%);}
+html[data-theme="light"] .mate-seenjump{background:hsl(220.0 18.1% 89.3% / 0.949);color:hsl(177.3 65.1% 35.1%);}
 /* aurora-motion.css */
 html[data-theme="light"] .mlg-ghost.mlg-sheet-out{background:hsl(225.0 32.7% 94.5% / 0.71);}
 html[data-theme="light"].mlg-lock body{background:hsl(0.0 0.0% 100.0%);}

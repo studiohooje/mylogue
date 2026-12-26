@@ -5159,7 +5159,7 @@ html[data-theme="light"] .set-cmp .sc2-c{color:#1d2635}html[data-theme="light"] 
 html[data-theme="light"] .db-ticks button.on{background:#0f766e1a;border-color:#0f766e}
 /* 6.10.1 메잇로그 대화 필터(누구·기록) */
 .mf-row{order:9;flex-basis:100%;display:flex;align-items:center;gap:8px;padding:10px 0;overflow-x:auto;scrollbar-width:none}.mf-row::-webkit-scrollbar{display:none}
-.mf-row.t-dash{display:none}@media(min-width:1000px){.mf-row.t-dash{display:flex}}
+@media(max-width:999px){.mf-row.t-dash .mf-kind,.mf-row.t-dash .mf-album,.mf-row.t-dash .mf-konly{display:none}}/* 6.10.2 대시보드에서는 '누구'만 */
 .mf-row .q-pill{flex:none}.mf-row .q-pill.on{border-color:#5eead4;background:#5eead41a}
 .mf-reset{flex:none;margin-left:auto;background:none;border:0;color:#9fb0c8;font:inherit;font-size:13px;padding:6px 2px;min-height:34px;cursor:pointer}
 .mf-list{display:grid;gap:8px;margin-bottom:12px}.mf-list .rt-exopt{min-height:52px}
@@ -5169,3 +5169,16 @@ html[data-theme="light"] .db-ticks button.on{background:#0f766e1a;border-color:#
 .mf-none{text-align:center;padding:32px 0}
 html[data-theme="light"] .mf-row .q-pill.on{border-color:#0f766e;background:#0f766e14}html[data-theme="light"] .mf-list .rt-exopt.on .mf-ck{background:#0f766e;border-color:#0f766e;color:#fff}
 @media(min-width:1000px){.mf-reset{margin-left:4px}}
+/* 6.10.2 사진 아래 기록 글자(✓ 체중 72.4kg)를 반응 버튼이 반쯤 가리던 것: 글자가 있는 사진만 반응 버튼을 아래로 */
+.rx-host:has(>.mate-pic .mate-rec) .rx-bar{bottom:-26px!important}
+.mate-msg.has-rx:has(.mate-pic .mate-rec){margin-bottom:14px}
+.mate-kindrow{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}.mate-kindrow>span{font-size:13px;color:var(--muted)}.mate-kindrow .seg button{min-width:52px}
+.mf-row .mf-album{flex:none;margin-left:auto;width:40px;height:40px}.mf-row .mf-album svg{width:20px;height:20px}.mf-row .mf-reset{margin-left:0}
+.mf-albumsheet{width:min(100%,720px)}.mf-albumsheet .mate-sh small{font-size:13px;color:var(--muted);font-weight:500;margin-left:6px}
+.mf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:3px;border-radius:12px;overflow:hidden}
+.mf-tile{aspect-ratio:1;padding:0;border:0;background:#1d2b44;display:block;width:100%;cursor:pointer}.mf-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.mf-grid .mf-tile{width:100%!important;max-width:none!important;height:auto!important;aspect-ratio:1!important;border-radius:0!important}.mf-grid .mf-tile img{width:100%!important;height:100%!important;max-height:none!important;object-fit:cover}
+.mate-dayjump{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;min-height:32px}
+.mate-dayin{position:absolute;left:50%;bottom:100%;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.mate-seenjump{position:absolute;left:50%;top:-52px;transform:translateX(-50%);min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #8ce4e066;background:#1d2a44f2;color:#8ce4e0;font:inherit;font-size:14px;font-weight:700;box-shadow:0 6px 18px #0009;white-space:nowrap;cursor:pointer;z-index:4}
+html[data-theme="light"] .mate-seenjump{background:#fffffff2;color:#0f766e;border-color:#0f766e55}

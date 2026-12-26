@@ -7,7 +7,10 @@ test('글 종류 나누기', () => {
  assert.equal(postKind({kind: 'text', rec: 'w2:abc'}), 'work');
  assert.equal(postKind({kind: 'photo', photoKind: 'scale', rec: '체중 72kg 기록'}), 'body');
  assert.equal(postKind({kind: 'photo', photoKind: 'food', rec: '점심'}), 'meal');
- assert.equal(postKind({kind: 'photo', photoKind: 'food'}), 'etc');
+ assert.equal(postKind({kind: 'photo', photoKind: 'food'}), 'meal');
+ assert.equal(postKind({kind: 'photo', photoKind: 'work'}), 'work');
+ assert.equal(postKind({kind: 'photo', photoKind: 'etc'}), 'etc');
+ assert.equal(postKind({kind: 'photo'}), 'etc');
 });
 test('고르기: 전체에서 하나 누르면 그것만, 다 켜거나 다 끄면 전체', () => {
  const all = ['a', 'b', 'c'];

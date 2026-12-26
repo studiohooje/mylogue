@@ -57,7 +57,7 @@ const qmMeals = () => { const ids = new Set(($s.qm?.rows || []).map(r => r.id));
 // box는 식사 고치기 창 안, sheet는 창 밖(창 애니메이션 안에 fixed가 갇히지 않게)
 /* 5.18.26 대표님: 업데이트 전에 기록한 식사는 출처 표시가 없다 → 친구 방이 있으면 칸을 보여 주고, 누르면 그 시각 앞뒤 30분의 메이트 음식 사진을 찾아 연결 */
 const friendRooms = () => ($s.mate?.rooms || []).filter(r => r && r.type !== 'coach' && (r.memberIds || []).length > 1);
-export function nearPost(posts, at){ let best = null; for(const p of posts || []){ if(p.kind !== 'photo' || p.photoKind === 'scale' || !p.photoKey) continue; const d = Math.abs((p.takenAt || p.createdAt) - at); if(d <= 30 * 60000 && (!best || d < best.d)) best = {p, d}; } return best; }
+export function nearPost(posts, at){ let best = null; for(const p of posts || []){ if(p.kind !== 'photo' || ['scale', 'work'].includes(p.photoKind) || !p.photoKey) continue; const d = Math.abs((p.takenAt || p.createdAt) - at); if(d <= 30 * 60000 && (!best || d < best.d)) best = {p, d}; } return best; }
 async function linkMate(ms){
  const at = new Date(ms[0]?.loggedAt || '').getTime(); if(!at) throw Error('식사 시각을 알 수 없어요.');
  let hit = null;

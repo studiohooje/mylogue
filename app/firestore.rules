@@ -666,7 +666,7 @@ service cloud.firestore {
           && request.resource.data.kind in ['photo','text']
           && request.resource.data.text is string && request.resource.data.text.size() <= 500
           && request.resource.data.rec is string && request.resource.data.rec.size() <= 80
-          && request.resource.data.photoKind in ['scale','food','etc','']
+          && request.resource.data.photoKind in ['scale','food','etc','work','']
           && request.resource.data.takenAt is timestamp && request.resource.data.takenAt <= request.time + duration.value(5, 'm')
           && request.resource.data.photoKey is string
           && ((request.resource.data.kind == 'text' && request.resource.data.photoKey == '' && request.resource.data.text.size() >= 1)
