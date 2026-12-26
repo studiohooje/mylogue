@@ -175,7 +175,10 @@ function searchOne(q, limit){
 /* 6.10.8 간편 입력 줄(이름만 남은 음식)에서도 크기·도우를 고르게 — 보이는 이름으로 찾기 */
 let byName = null, byNameN = 0;
 export function findFoodByName(name){ if(!rows) return null; if(!byName || byNameN !== rows.length){ byName = new Map(); for(const r of rows) byName.set(brandedName(r[0], r[1]), r); byNameN = rows.length; } const r = byName.get(String(name || '')); return r ? rowToFood(r) : null; }
-export function findFoodDB(id){ if(!rows) return null; const r = rows.find(r => rowId(r) === id); return r ? rowToFood(r) : null; }
+// 6.10.9 외식 단위를 '회'→판·잔·개…로 고쳐 id 끝(단위)이 바뀜 → 예전 id(지난 식사·즐겨찾기)는 단위를 빼고 다시 찾는다
+export function findFoodDB(id){ if(!rows) return null; const s = String(id || ''); let r = rows.find(r => rowId(r) === s);
+ if(!r && s.startsWith('fooddb:')){ const head = s.slice(0, s.lastIndexOf('|') + 1); r = head && rows.find(r => rowId(r).startsWith(head) && rowId(r).lastIndexOf('|') === head.length - 1); }
+ return r ? rowToFood(r) : null; }
 
 // 4.17.0 보안 점검 후속: 인기 집계에는 공개 DB에 있는 음식 이름만 올린다(자유 입력 이름은 개인 내용일 수 있음).
 let nameSet = null, nameRows = null;

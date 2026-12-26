@@ -13,6 +13,8 @@ const CAFE = {
 const CHICKEN = new Set(['또래오래','bhc','교촌치킨','BBQ','맘스터치','호식이두마리치킨','바른치킨','굽네','멕시카나','페리카나','처갓집양념치킨','푸라닭','KFC','가마치통닭','쌀통닭','오꾸닭','꾸브라꼬']);
 // 조리 후 실측(2026 소비자단체협의회·2022 한국소비자원). 없는 브랜드는 평균(한 마리 800g·순살 650g)으로 '약'
 const WHOLE_BY = {'교촌치킨': 695, 'bhc': 914, 'BBQ': 869, '굽네': 735, '처갓집양념치킨': 783, '호식이두마리치킨': 679};
+// 6.10.9 외식 단위 고침으로 100g당 치킨이 g로 바뀐 가게(자담치킨·치킨플러스 등)도 치킨집으로
+const chickenShop = b => CHICKEN.has(b) || /(치킨|통닭|닭강정|닭$)/.test(b || '');
 const BONELESS_BY = {'꾸브라꼬': 560, '교촌치킨': 462, 'bhc': 529, 'BBQ': 847, '굽네': 559, '처갓집양념치킨': 821};
 const WHOLE = 800, BONELESS = 650, PIECE = 100;
 const PORTION = [ // [브랜드 또는 '', 이름 정규식, 이름, g, 추정]
@@ -57,7 +59,7 @@ export function servingChips(f){
  }
  if(unit === 'g'){
   const menu = name.startsWith(brand + ' ') ? name.slice(brand.length + 1) : name; /* '교촌치킨 볶음밥'의 가게 이름 '치킨'은 빼고 본다 */
-  if(CHICKEN.has(brand) && /(치킨|마리|콤보|순살|구이|통닭|후라이드|양념|간장|뼈|크런치|로스트|윙|스틱|봉|다리|뿜|꾸브)/.test(menu) && !/(콘립|\(\d+개\))/.test(menu)){ /* 2026-12-25 BBQ 쏘이뿜·뿜치킹도 치킨, 콘립·'(4개)'는 아님 */
+  if(chickenShop(brand) && /(치킨|마리|콤보|순살|구이|통닭|후라이드|양념|간장|뼈|크런치|로스트|윙|스틱|봉|다리|뿜|꾸브)/.test(menu) && !/(콘립|\(\d+개\))/.test(menu)){ /* 2026-12-25 BBQ 쏘이뿜·뿜치킹도 치킨, 콘립·'(4개)'는 아님 */
    const W = WHOLE_BY[brand] || WHOLE, B = BONELESS_BY[brand] || BONELESS, ew = !WHOLE_BY[brand], eb = !BONELESS_BY[brand] || brand === '꾸브라꼬';
    if(/두\s?마리/.test(name)) return [{label: '2마리', qty: W*2, est: ew}, {label: '1마리', qty: W, est: ew}];
    if(/\[S\]/.test(name)) return [{label: '1마리(S)', qty: Math.round((/순살/.test(name) ? B : W)/2), est: true}, {label: '1조각', qty: PIECE, est: true}];
@@ -99,7 +101,7 @@ export function pizzaChips(f){
 }
 // 치킨(g 단위)을 조각으로 세기 — 양 단위에 '조각 | g' 전환이 생긴다(뼈 1조각 약 100g, 순살 약 30g · 추정)
 export function chickenPiece(f){
- if(!f || !(f.servingUnit === 'g' || !f.servingUnit) || !CHICKEN.has(f.brand)) return null;
+ if(!f || !(f.servingUnit === 'g' || !f.servingUnit) || !chickenShop(f.brand)) return null;
  if(!servingChips(f).some(c => c.label === '1조각')) return null;
  const g = /순살/.test(f.name) ? 30 : PIECE;
  return {unit: '조각', grams: g, steps: [1, 2, 3, 4, 6, 8]};

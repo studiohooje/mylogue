@@ -272,6 +272,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   /* 2026-12-26 대표님: 꾸브라꼬 메뉴 40줄(치킨 12종 공식 100g표 + 순살 한 마리 추정 + 사이드 추정, tools/kkubeurakko-menu.mjs) */
   { const {RAGU} = await import('./domino-ragu-menu.mjs'); for (const e of RAGU) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) rows.push(e); }
 { const {KKB} = await import('./kkubeurakko-menu.mjs'); for (const e of KKB) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) rows.push(e); }
+  { const {fixRows} = await import('./fix-units.mjs'); console.log('외식 단위 고침', fixRows(rows)); } // 6.10.9 '회' → 판·조각·잔·개…
   const cnt = {}; for (const r of rows) cnt[r[10] || 0] = (cnt[r[10] || 0] || 0) + 1; console.log('표시별 행 수', cnt);
   const out = {v: 1, builtAt: new Date().toISOString().slice(0, 10), source: '식품의약품안전처 식품영양성분 데이터베이스(공공데이터포털)·농촌진흥청 국가표준식품성분표·제조사 라벨', rows};
   const json = JSON.stringify(out);

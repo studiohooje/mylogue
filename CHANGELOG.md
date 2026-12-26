@@ -4,6 +4,10 @@
 
 버전 형식은 `메이저.기능.수정`이다. 배포마다 `docs/worklog/<버전>.md`(내부 작업로그)와 `docs/patch-notes/<버전>.md`(사용자용 패치노트)를 남긴다.
 
+## 6.10.9 — 2026-12-26
+- 외식(f) 단위 고침 tools/fix-units.mjs(food-bundle 마지막에 적용): '회'·'회분'·패밀리·파티·oz·G·베이스 11,679줄 → 판·조각·잔·개·컵·그릇·인분·줄·마리·병·봉·g(1회=100g). 파파존스 F·P는 한 조각 값이라 조각.
+- findFoodDB: 단위가 바뀐 예전 id는 단위 빼고 다시 찾음. serving-size chickenShop: 이름에 치킨·통닭이 든 가게도 마리·조각 칩.
+
 ## 6.10.8 — 2026-12-26
 - 음식 DB 도미노 라구 스테이크 69줄(tools/domino-ragu-menu.mjs): 공식 영양표 1판 무게·열량·단백질·포화지방·나트륨·당류(f), 탄·지는 같은 도우·크기 LA 치즈폴레 비율로 추정(cf).
 - food-db.js 도우 묶기(DOUGH 가게별 목록·doughOf·doughIds/menuName), 검색은 대표 도우·대표 크기 한 줄(내부 검색 4배로 찾고 자름), findFoodByName.

@@ -32,3 +32,21 @@ test('6.10.8 도미노 라구 스테이크: 69줄, 도우는 메뉴 안에서 �
   assert.equal(F.searchFoodDB('라구 스테이크 씬', {limit: 3})[0].name, '도미노피자 라구 스테이크 씬 M');
   assert.equal(F.findFoodByName('도미노피자 라구 스테이크 나폴리 L').calories, 2060);
 });
+test('6.10.9 외식 단위: 회 → 판·조각·잔·개·컵·그릇·g, 예전 id도 찾음', async () => {
+  const {fixUnit} = await import('../tools/fix-units.mjs');
+  const u = (name, brand, g) => fixUnit([name, brand, '회', g, 0, 0, 0, 0, 'f']);
+  assert.equal(u('불고기 피자 석쇠 L', '7번가피자', 1310), '판');
+  assert.equal(u('7번가스페셜 레귤러(R) 치즈크러스트', '7번가피자', 113), '조각');
+  assert.equal(u('카페 라떼 ICED R', '커피마마', 395), '잔');
+  assert.equal(u('블루베리베이글', '파리바게뜨', 128), '개');
+  assert.equal(u('수플레 치즈 케이크 (조각)', '파스쿠찌', 91), '조각');
+  assert.equal(u('와사비 아이스크림', '배스킨라빈스', 115), '컵');
+  assert.equal(u('실크 망고 빙수', '공차', 504), '그릇');
+  assert.equal(u('티키타코 순살 치킨', '자담치킨', 100), 'g');
+  assert.equal(u('NEW 쉬림프 아라비아따스파게티 파스타', '7번가피자', 517), '인분');
+  assert.equal(fixUnit(['더블 치즈버거 패밀리(F) 골드링', '파파존스', '패밀리', 163, 0, 0, 0, 0, 'f']), '조각');
+  const rows = JSON.parse(fs.readFileSync(new URL('../food-db.json', import.meta.url))).rows;
+  assert.equal(rows.filter(r => r[8] === 'f' && r[1] && /^(회|회분|패밀리|파티|oz|G|베이스)$/.test(r[2])).length, 0);
+  F.setFoodRows(rows);
+  assert.equal(F.findFoodDB('fooddb:f:공차|실크 망고 빙수|회').servingUnit, '그릇');
+});
