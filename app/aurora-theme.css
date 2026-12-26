@@ -5191,3 +5191,6 @@ html[data-theme="light"] .mate-seenjump{background:#fffffff2;color:#0f766e;borde
 
 /* 6.10.5 대표님 "헤더 침범": 6.8.0에서 머리줄·탭을 투명으로 바꾼 뒤, 위에 고정되는 아일로그에서 대화가 비쳐 보임 → 바탕색을 깔고 위쪽 틈(--hd)과 좌우까지 덮음 */
 .shell:has(>main .dl-page)>:is(.header,.log-tabs){background:var(--t-bg,var(--bg))!important;box-shadow:0 0 0 100vmax var(--t-bg,var(--bg));clip-path:inset(0 -100vmax 0 -100vmax)}.shell:has(>main .dl-page)>.header{box-shadow:0 0 0 100vmax var(--t-bg,var(--bg))!important;clip-path:inset(-100vmax -100vmax 0 -100vmax);z-index:9!important}.shell:has(>main .dl-page)>.log-tabs{clip-path:inset(-8px -100vmax 0 -100vmax)}/* 탭은 머리줄 아래 틈(4px)만 위로 메움 — 머리줄이 한 층 위라 머리줄은 안 덮음 */
+
+/* 6.10.6 메잇 대시보드 날짜 줄(식단·운동과 같은 모양, 한 줄 가운데) */
+.md>.db-wrap{margin:0 0 8px}

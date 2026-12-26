@@ -14,7 +14,8 @@ import {scopedKey} from './storage-scope.js';
 import {cleanBody} from './domain.js';
 import {MATE_KINDS, MATE_KIND_LABEL, sharesFor, liveShown} from './mate-share.js';
 import {liveActive, liveStart, liveLast, readLive} from './live-session.js';
-import {mateDashHTML, COLORS as DASH_COLORS} from './mate-dash.js';
+import {mateDashHTML, shiftShare, COLORS as DASH_COLORS} from './mate-dash.js';
+import {dateBarHTML} from './date-bar.js';
 import {stampText, stampParts, openCamera, closeCamera, capture, cameraSupported, stampFile} from './mate-camera.js';
 import {swipeDeck} from './swipe-motion.js';
 // 5.0.4 카메라 미리보기 도장: 저장되는 사진(drawStamp)과 같은 모양
@@ -306,10 +307,10 @@ function dashPrefs(){ const s = st(); if(!s.dash){ let v = {}; try{ v = JSON.par
 function saveDash(){ try{ localStorage.setItem(scopedKey(DASH_KEY), JSON.stringify(st().dash)); }catch{} }
 // 대시보드 멤버: 나(지금 기록으로 바로) + 메이트(방에 올라온 요약). 공개 안 한 종류는 잠김
 function dashMembers(r){
-  const s = st(), my = me(), all = s.all?.[r.id] || {}, today = $f.today();
+  const s = st(), my = me(), all = s.all?.[r.id] || {}, today = $f.today(), base = $s.selectedDate || today;
   const lockAll = sh => Object.fromEntries(MATE_KINDS.map(k => [k, r.scope[k] ? (sh?.[k] || {empty: true}) : {locked: true}]));
   const ids = [my, ...r.memberIds.filter(u => u !== my)].filter(u => r.memberIds.includes(u));
-  return ids.map((uid, i) => ({uid, name: nameWithTag(r.memberNames, uid) || '메이트', color: DASH_COLORS[i % DASH_COLORS.length], share: uid === my ? lockAll(sharesFor($s.db, today, r.scope)) : (all[uid] ? lockAll(all[uid]) : null)})).filter(m => m.share);
+  return ids.map((uid, i) => ({uid, name: nameWithTag(r.memberNames, uid) || '메이트', color: DASH_COLORS[i % DASH_COLORS.length], share: uid === my ? lockAll(sharesFor($s.db, base, r.scope)) : (all[uid] ? lockAll(shiftShare(all[uid], today, base)) : null)})).filter(m => m.share);
 }
 const dashLoaded = new Map();
 async function loadDash(r, force = false){
@@ -336,7 +337,7 @@ function roomView(){
   const ds = dashPrefs(), tab = ds.tab[r.id] || 'chat';
   /* 2026-11-29 대표님(시안 ④): 방 제목·전환·설정을 위에 붙은 막대 하나로(내려도 어색하지 않게). 공개 범위 설명은 방 설정에서 */
   return `<div class="md-bar2"><button type="button" class="mate-ib" data-mate-go="rooms" aria-label="뒤로">${IB.back}</button><h2>${esc(r.name)}</h2><button type="button" class="mate-ib" data-mate-go="settings" aria-label="방 설정">${IB.more}</button>${/* 5.13.21 대표님(시안 A): 제목 줄 아래 반씩 나눈 밑줄 탭 */''}<span class="log-tabs md-lt" role="tablist" aria-label="방 화면">${[['chat', '대화'], ['dash', '대시보드']].map(([k, l]) => { /* 5.13.53 대표님: 대시보드를 보는 동안 온 새 글·사진 수를 '대화'에 */ const n = k === 'chat' && tab === 'dash' ? posts.filter(p => p.uid !== me() && (p.createdAt || 0) > ((st().chatSeen || {})[r.id] || 0)).length : 0; return `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-tab="${k}">${tab === k ? TAB_IC[k] : ''}${l}${n ? `<b class="md-unread" aria-label="안 읽은 ${n}개">${n > 99 ? '99+' : n}</b>` : ''}</button>`; }).join('')}</span>${mfRowHTML(r, tab)}</div>
-  <div class="md-split t-${tab}"><div class="md-chat">${chat}</div><div class="md-dash">${mateDashHTML(dashMembers(r).filter(m => !((s.mf || {})[r.id]?.who) || s.mf[r.id].who.includes(m.uid))/* 6.10.2 대시보드도 '누구' */, {today: $f.today(), n: ds.n, tab: ds.cmp, open: ds.open[r.id] || '', wmode: ds.wmode})}</div></div>`;
+  <div class="md-split t-${tab}"><div class="md-chat">${chat}</div><div class="md-dash">${mateDashHTML(dashMembers(r).filter(m => !((s.mf || {})[r.id]?.who) || s.mf[r.id].who.includes(m.uid))/* 6.10.2 대시보드도 '누구' */, {today: $s.selectedDate || $f.today(), now: $f.today(), n: ds.n, tab: ds.cmp, open: ds.open[r.id] || '', wmode: ds.wmode, /* 6.10.6 식단·운동과 같은 날짜 줄(같은 '보는 날') */bar: dateBarHTML($s.selectedDate || $f.today(), $f.today(), {open: !!$s.dbOpen, month: $s.dbMonth, mini: true})})}</div></div>`;
 }
 /* 6.10.1 대표님(목업 확정): 대화 필터 — 누구·기록, 여러 개 고르기, 기본은 둘 다 전체 */
 const mfWho = r => { const hid = new Set([...hiddenUids(), ...(r.banned || [])]); const ids = r.memberIds.filter(u => !hid.has(u)); return [...ids.filter(u => u === me()), ...ids.filter(u => u !== me())]; };
@@ -916,7 +917,7 @@ export function mateAfterLogin(){ const s = st(); if(s.view === 'join' && s.join
   const want = dir => dir > 0 ? (cur() === 'chat' ? 'dash' : '') : (cur() === 'dash' ? 'chat' : '');
   const hscroll = t => { for(let e = t; e && e !== globalThis.document?.body; e = e.parentElement) if(e.scrollWidth - e.clientWidth > 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; return false; };
   swipeDeck(globalThis.document, {sel: '.md-split', move: el => el.querySelector(cur() === 'dash' ? '.md-dash' : '.md-chat') || el,
-    ok: t => $s.page === 'mate' && !$s.modal && !!t && !t.closest?.('input,textarea,.mate-compose,.rx-tray') && !hscroll(t),
+    ok: t => $s.page === 'mate' && !$s.modal && !!t && !t.closest?.('input,textarea,.mate-compose,.rx-tray,[data-datebar],.db-pop') && !hscroll(t),
     can: dir => { const k = want(dir); return !!k && !!tabBtn(k); },
     go: dir => { const k = want(dir), b = k && tabBtn(k); if(!b) return false; b.click(); }});
 }

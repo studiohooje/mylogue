@@ -16,6 +16,17 @@ export const scoreTone = v => v == null ? '' : typeof v === 'string' ? ({o: 'so'
 export const workTone = (s, isToday) => s === 'w' ? 'w' : s === 'r' ? 'rs' : s === 'l' ? 'lr' : ''; // 5.13.39 안 한 날은 빨강 대신 빈칸(점수 말고 칭찬)
 
 // 옛 버전 요약(30일 칸 없음)도 읽히게 맞춘다
+/* 6.10.6 대표님: 대시보드 기준 날짜 — 메이트 요약(오늘로 끝나는 30일)을 고른 날로 끝나게 옮긴다. 30일보다 이전·앞날은 빈칸, 그날 값을 모르는 칸(끼니 목록·부위 부하·예정)은 비움 */
+export function shiftShare(sh, today, base){
+  const g = Math.round((new Date(`${base}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000);
+  if(!sh || !g) return sh;
+  const sl = a => Array.isArray(a) ? Array.from({length: 30}, (_, i) => a[i + g] ?? null) : a, days = Array.from({length: 30}, (_, i) => addDays(base, i - 29));
+  const out = {...sh}, b = sh.body, m = sh.meal, w = sh.work;
+  if(b && !b.locked && !b.empty){ const w30 = sl(b.w30 || []), i = w30.findLastIndex(v => v != null); out.body = {...b, w30, trend: undefined, kg: i < 0 ? null : w30[i], date: i < 0 ? '' : days[i], list: (b.list || []).filter(x => x.date <= base)}; }
+  if(m && !m.locked && !m.empty){ const k = (m.days || []).find(x => x.date === base)?.kcal; out.meal = {...m, d30: sl(m.d30), date: base, kcal: k ?? null, macros: {}, plan: null, meals: []}; }
+  if(w && !w.locked && !w.empty){ const d30 = sl(w.d30 || days.map(() => '')); out.work = {...w, d30, date: base, days: [], sessions: (w.sessions || []).filter(x => x.date <= base), next: [], m7: []}; }
+  return out;
+}
 export function normalizeShare(sh = {}, today){
   const days = Array.from({length: 30}, (_, i) => addDays(today, i - 29));
   const b = sh.body || {}, m = sh.meal || {}, w = sh.work || {};
@@ -57,11 +68,11 @@ function card(p, n, today, headOnly = false){
   return `<button type="button" class="md-c${p.open ? ' on' : ''}" data-mate-dopen="${esc(p.uid)}" aria-expanded="${!!p.open}">
   <span class="md-ch"><span class="md-av" style="background:${p.color}">${esc(ini(p.name))}</span><b>${esc(p.name)}</b><span class="md-sts" aria-label="오늘 기록">${stamps.map(v => `<i class="${v ? 'on' : ''}"></i>`).join('')}</span></span>
   ${headOnly ? '' : `${x.lock.body ? off('체중 비공개') : kg == null ? off('체중 기록 없음') : `<span class="md-kg"><strong>${kg1(kg)}<small>kg</small></strong>${chg(x.w30, n)}</span>`}
-  ${x.lock.meal ? off('식단 비공개') : `<span class="md-food"><span class="md-kc"><b>${(x.meal.kcal || 0).toLocaleString()}</b>${x.meal.goal ? ` / ${x.meal.goal.toLocaleString()}` : ''}kcal</span>${kbar(x.meal)}${mbars(x.meal)}</span>`}
+  ${x.lock.meal ? off('식단 비공개') : `<span class="md-food"><span class="md-kc"><b>${x.meal.kcal == null ? '–' : x.meal.kcal.toLocaleString()}</b>${x.meal.goal ? ` / ${x.meal.goal.toLocaleString()}` : ''}kcal</span>${kbar(x.meal)}${mbars(x.meal)}</span>`}
   <span class="md-strips">${x.lock.meal ? '' : `<span class="md-lb">식단${strip(ts, v => `<s class="${scoreTone(v)}"></s>`)}</span>`}${x.lock.work ? off('운동 비공개') : `<span class="md-lb">운동${strip(tw, (v, i) => `<s class="${workTone(v, i === 6)}"></s>`)}</span>${upcoming(x.work.next, 3)}`}</span>`}
   </button>`;
 }
-function detail(p, today){
+function detail(p, today, now = today){
   const x = p.x, w = x.w30.filter(v => v != null), W = 300, H = 56, mn = Math.min(...w), mx = Math.max(...w);
   const pts = x.w30.map((v, i) => v == null ? '' : `${(i / 29 * W).toFixed(1)},${(4 + (mx - v) / ((mx - mn) || 1) * (H - 8)).toFixed(1)}`).filter(Boolean).join(' ');
   const s0 = x.work.sessions?.[0], loads = (x.work.m7 || []).map(v => Array.isArray(v) ? {muscleId: v[0], score: v[1]} : {muscleId: v.m, score: v.s});
@@ -69,7 +80,7 @@ function detail(p, today){
   return `<div class="md-det" role="region" aria-label="${esc(p.name)} 자세히">
    <div class="md-two">${x.lock.body ? off('체중 비공개') : `<div><span class="md-kg"><strong>${x.body.kg == null ? '–' : kg1(x.body.kg)}<small>kg</small></strong>${chg(x.w30, 30)}<small class="md-per">30일</small></span>${w.length > 1 ? `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${p.color}" stroke-width="2" points="${pts}"/></svg>` : ''}</div>`}
    ${x.lock.meal ? off('식단 비공개') : `<div><span class="md-kc"><b>${(x.meal.kcal || 0).toLocaleString()}</b>${x.meal.goal ? ` / ${x.meal.goal.toLocaleString()}` : ''}kcal</span><span class="md-brs"><span class="md-br"><b style="color:#59cfe6">칼</b><span><b style="width:${x.meal.goal ? Math.min(100, (x.meal.kcal || 0) / x.meal.goal * 100) : 0}%;background:#59cfe6"></b></span><em>${Math.round((x.meal.kcal || 0) / ((x.meal.goal || 1)) * 100)}%</em></span>${bar('탄', 'carbs', '#f5c84b')}${bar('단', 'protein', '#6fd6a0')}${bar('지', 'fat', '#ff7d8c')}</span></div>`}</div>
-   ${x.lock.meal || !(x.meal.meals || []).length ? '' : `<h4>오늘 먹은 것</h4><div class="md-ml">${mealRowsHTML(x.meal.meals)}</div>`}
+   ${x.lock.meal || !(x.meal.meals || []).length ? '' : `<h4>${today === now ? '오늘' : '그날'} 먹은 것</h4><div class="md-ml">${mealRowsHTML(x.meal.meals)}</div>`}
    ${x.lock.work || !s0 ? '' : `<h4>최근 운동 <small>${esc(s0.date.slice(5).replace('-', '/'))} · ${esc(s0.title)}</small></h4><div class="md-two"><div class="md-ml">${s0.items.map(i => `<div><span>${esc(i.name)}</span><em>${i.sets != null ? `${i.sets}세트` : i.min ? `${i.min}분` : ''}</em></div>`).join('')}</div>${loads.length ? `<div class="md-fig">${anatomySvg([], [], {side: 'front', mode: 'load', loads, key: `md-${p.uid}-f`})}${anatomySvg([], [], {side: 'back', mode: 'load', loads, key: `md-${p.uid}-b`})}</div>` : ''}</div>`}
    ${x.lock.work ? '' : (u => u ? `<h4>다가오는 일정</h4>${u.replace('class="md-up"', 'class="md-up full"')}` : '')(upcoming(x.work.next, 99, true))}
   </div>`;
@@ -103,15 +114,15 @@ function compare(ps, tab, n, days, wmode){
   return `<div class="md-sec"><div class="md-stabs" role="tablist">${[['body', '체중'], ['meal', '식단'], ['work', '운동']].map(([k, l]) => `<button type="button" role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-mate-dtab="${k}">${l}</button>`).join('')}${tab === 'body' ? `<span class="md-wm" role="group" aria-label="체중 보기">${[['change', '변화'], ['abs', '체중']].map(([k, l]) => `<button type="button" class="${(wmode || 'change') === k ? 'on' : ''}" aria-pressed="${(wmode || 'change') === k}" data-mate-wmode="${k}">${l}</button>`).join('')}</span>` : ''}</div>${body}</div>`;
 }
 // members: [{uid, name, color, share}] / opts: {today, n:7|30, tab, open}
-export function mateDashHTML(members, {today, n = 7, tab = 'body', open = '', wmode = 'change'} = {}){
+export function mateDashHTML(members, {today, n = 7, tab = 'body', open = '', wmode = 'change', bar = '', now = today} = {}){
   const ps = members.map(m => ({...m, x: normalizeShare(m.share || {}, today), open: m.uid === open}));
   const days = ps[0]?.x.days || [];
   /* 2026-12-10 대표님(목업 A 확정): 누른 카드는 제자리, 그 줄 바로 아래에 자세히(다른 사람 자리는 그대로). 한 줄 칸 수가 폭마다 달라(2칸·700~999px 4칸) 두 자리에 그리고 CSS로 하나만 보인다 */
-  const oi = ps.findIndex(p => p.open), pan = c => { const end = Math.min(ps.length - 1, Math.floor(oi / c) * c + c - 1); return {end, html: `<div class="md-pan c${c}"><span class="md-nub" style="left:${((oi % c) + 0.5) / c * 100}%"></span>${detail(ps[oi], today)}</div>`}; };
+  const oi = ps.findIndex(p => p.open), pan = c => { const end = Math.min(ps.length - 1, Math.floor(oi / c) * c + c - 1); return {end, html: `<div class="md-pan c${c}"><span class="md-nub" style="left:${((oi % c) + 0.5) / c * 100}%"></span>${detail(ps[oi], today, now)}</div>`}; };
   const pans = oi < 0 ? [] : [pan(2), pan(4)];
   const cards = ps.map((p, i) => card(p, n, today) + pans.filter(x => x.end === i).map(x => x.html).join('')).join('');
   return `<div class="md">
-   <div class="md-bar"><span class="md-pers" role="group" aria-label="기간">${[7, 30].map(k => `<button type="button" class="${n === k ? 'on' : ''}" aria-pressed="${n === k}" data-mate-dn="${k}">${k}일</button>`).join('')}</span></div>
+   ${bar}<div class="md-bar"><span class="md-pers" role="group" aria-label="기간">${[7, 30].map(k => `<button type="button" class="${n === k ? 'on' : ''}" aria-pressed="${n === k}" data-mate-dn="${k}">${k}일</button>`).join('')}</span></div>
    <div class="md-grid">${cards || '<p class="hint">불러오는 중…</p>'}</div>
    ${ps.length ? compare(ps, /* 5.13.39 고른 탭이 아무도 공유 안 하면 공유하는 첫 탭으로 */ps.some(p => !p.x.lock[tab === 'work' ? 'work' : tab]) ? tab : (['work', 'meal', 'body'].find(k => ps.some(p => !p.x.lock[k])) || tab), n, days, wmode) : ''}</div>`;
 }
