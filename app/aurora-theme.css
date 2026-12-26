@@ -5185,3 +5185,6 @@ html[data-theme="light"] .mate-seenjump{background:#fffffff2;color:#0f766e;borde
 
 /* 6.10.3 모아보기 안 필터: 시트(150) 위로 고르기 창 */
 .mf-albumsheet .mf-row{order:0;padding:0 0 10px}.mate-ov~.q-pill-dim{z-index:160}.mate-ov~.q-pill-sheet{z-index:161}
+
+/* 6.10.4 연달아 온 남의 글: 반응(☺+) 버튼이 다음 말풍선을 13px 덮던 것 */
+.mate-msg.has-rx:has(.mate-txt){margin-bottom:24px}
