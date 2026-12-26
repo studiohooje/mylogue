@@ -5224,3 +5224,8 @@ html[data-theme="light"] .mate-seenjump{background:#fffffff2;color:#0f766e;borde
 .q-var-scroll>.chip,.ez-var>.ez-p{flex:none;white-space:nowrap}
 .ez-var{margin-top:8px}
 .ez-var>.ez-p{min-width:44px}
+
+/* 6.10.10 대표님: 체중계 사진 확인 창이 넘쳐 매번 내려야 했음 → 남는 높이만큼 사진이 줄어 한 화면에(방이 많아 모자랄 때만 스크롤) */
+.mate-capsheet{display:flex;flex-direction:column}
+.mate-capsheet>*{flex:none}
+.mate-capsheet>.mate-prev.mate-prev-big{flex:0 1 auto;min-height:140px;align-self:center;object-fit:contain}

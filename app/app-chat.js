@@ -2,7 +2,7 @@
 // 이 파일은 app.js를 import하지 않는다($s·$f로 앱 상태와 공용 함수를 쓴다).
 import {openSnapCamera, cameraSupported} from './snap-camera.js';
 import {$s, $f} from './app-state.js';
-import {newChat, replyToMsg, historyForServer, scaleItem, swapItem, altSwap, carryChatSpots, CHAT_MAX, CHAT_PHOTO_MAX, reshare, pickOption, dropPhotoDrinks, looksLikeQuestion} from './ai-chat.js';
+import {newChat, replyToMsg, historyForServer, scaleItem, swapItem, altSwap, undoDB, saidKcal, carryChatSpots, CHAT_MAX, CHAT_PHOTO_MAX, reshare, pickOption, dropPhotoDrinks, looksLikeQuestion} from './ai-chat.js';
 import {aiRequest} from './ai-client.js';
 import {TOPICS, assignTopics, cardTopic, trimChat, machineMsg, gripMsg, gripOptions, nextMealSlot, mealFacts, PLACES} from './dial-topic.js';
 import {photoQuota, usePhoto} from './input-sources.js';
@@ -79,7 +79,7 @@ async function send({text = null, withPhotos = false, facts = '', suggest = null
   await fullDB();
   const mealSession = images.length || topic === 'meal' ? sessionFor(s, say, images.length > 0) : '', word = TOPICS.find(t => t[0] === topic)[1];
   const r = await aiRequest('converse', {messages: historyForServer({...s, topic}), images, ...(mealSession ? {mealSession} : {}), context: `지금은 ${word} 대화예요.\n${fix ? `지금 ${fix.date} ${fix.slot} ${fix.time} 식사 기록을 고치는 중이에요. 날짜·시각·끼니는 그대로 두고, 바뀐 음식만 고쳐 식사 전체를 다시 주세요. 왜 바뀌었는지 한 줄로 말해 주세요.\n` : ''}${facts ? `<facts>\n${facts}\n</facts>\n` : ''}${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), /* 5.18.23 AI에는 실제 달력 날짜·시각(새벽이면 다음 날) — 앱이 기록할 때 하루 기준으로 바꾼다 */today: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
-  const msg = replyToMsg(r.text, $s.db);
+  const msg = replyToMsg(r.text, $s.db, {match: !fix && !saidKcal(say), skip: s.noDB || []});
   if (suggest) for (const c of msg.cards || []) if (c.type === 'meal') { c.suggest = true; const at = new Date(`${suggest.date}T${suggest.time}:00`).toISOString(); c.parsedData.items = (c.parsedData.items || []).map(it => ({...it, date: suggest.date, loggedAt: at})); } if (s.mateDrinks) msg.cards = dropPhotoDrinks(msg.cards, s.mateDrinks); /* 5.18.25 메이트 사진에서 온 식사 카드: 같이 먹은 사람에게도 보낼 수 있게 출처를 붙임 */ if (s.mateFrom) for (const c of msg.cards || []) if (c.type === 'meal') c.mate = s.mateFrom;
   /* 다른 주제의 기록이면(식단 칸에서 체중을 말함) 물은 말과 답을 그 칸에 남기고 따라간다 */const to = cardTopic(msg.cards) || topic; mine.topic = msg.topic = to; if (to !== topic && s.topic === topic) { s.topic = to; s.all = false; $f.toast(`${TOPICS.find(t => t[0] === to)[1]} 대화에 남겼어요.`); }
   if (!images.length) carryChatSpots(s.msgs, msg.cards);
@@ -246,6 +246,7 @@ export function chatClick(t) {
  if (ds.chatAlt) { const [mi, ci, ii, j] = ds.chatAlt.split('|'), d = card(`${mi}|${ci}`), it = d?.status === 'open' && d.parsedData?.items?.[ii], a = it?.alts?.[j]; if (!a) return true; const sw = altSwap(it, a); if (sw) { d.parsedData.items[ii] = sw; s.search = null; persist(); $f.render(); $f.toast(`'${a.name}'로 바꿨어요.`); return true; } s.pin = null; s.search = {key: `${mi}|${ci}|${ii}`, q: a.name, results: []}; runSearch(a.name); $f.render(); return true; }
  if (ds.chatDrop) { const [mi, ci, ii] = ds.chatDrop.split('|'), m = s.msgs[Number(mi)], d = card(`${mi}|${ci}`); if (d?.status === 'open' && d.parsedData?.items?.[ii]) { const [gone] = d.parsedData.items.splice(Number(ii), 1); if (!d.parsedData.items.length) m.cards.splice(Number(ci), 1); s.pin = null; s.search = null; persist(); $f.render(); $f.toast(`'${String(gone.name || '').split(' · ')[0]}'를 뺐어요.`); } return true; }
  if (ds.chatMissing != null) { s.pin = null; s.input = '빠진 음식: '; $f.render(); globalThis.requestAnimationFrame?.(() => { const i = document.getElementById('chat-text'); i?.focus(); i?.setSelectionRange?.(s.input.length, s.input.length); }); return true; }
+ if (ds.chatUndb) { const [mi, ci, ii] = ds.chatUndb.split('|'), d = card(`${mi}|${ci}`), it = d?.status === 'open' && d.parsedData?.items?.[ii]; if (it?.dbWas) { s.noDB = [...(s.noDB || []), it.dbWas.item.name].slice(-20); d.parsedData.items[ii] = undoDB(it); persist(); $f.render(); } return true; }
  if (ds.chatSwap) { s.pin = null; s.search = {key: ds.chatSwap, q: '', results: []}; $f.render(); globalThis.requestAnimationFrame?.(() => document.getElementById('chat-swap-q')?.focus()); return true; }
  if (ds.chatGuess != null) { const q = String(s.search?.q || '').trim(), [mi, ci, ii] = (s.search?.key || '').split('|'), it = card(`${mi}|${ci}`)?.parsedData?.items?.[ii]; if (!q || !it) return true; s.search = null; s.pin = null; send({text: `${String(it.name || '').split(' · ')[0]} 말고 ${q}야`}); return true; } /* 6.9.1 음식 DB에 없으면 AI가 값을 추정 */
  if (ds.chatSwapClose != null) { s.search = null; $f.render(); return true; }

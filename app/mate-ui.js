@@ -498,10 +498,10 @@ export const FOOD_DRINKS = ['안 마심', '소주', '맥주', '소맥', '음료'
 export function foodPrompt(f){
   const n = f.n || 1, at = f.at, k = (f.picks || []).length || 1;
   const parts = [`[메이트 가져오기] ${ymd(at)} ${hmOf(at)}에 먹은 거예요(사진 찍은 시각).${k > 1 ? ` 사진 ${k}장은 같은 자리예요. 겹쳐 보이는 음식은 한 번만 적어 주세요.` : ''}`];
-  parts.push(n > 1 ? `이 상을 ${n}명이서 나눠 먹었어요. 나눈 음식은 ${n}분의 1로 내 몫만 적고 share:${n}을 붙여 주세요.` : '혼자 다 먹었어요.');
+  parts.push(n > 1 ? `이 상을 ${n}명이서 나눠 먹었어요. 먼저 사진에 보이는 그릇·접시 수로 전체 양을 세어 주세요. 함께 나눈 음식은 전체의 ${n}분의 1로 내 몫만 적고 share:${n}을 붙여 주세요. 한 사람에 하나씩 받은 음식(공깃밥, 1인 그릇)은 나누지 말고 내 것 1개만 share 없이 적어 주세요.` : '혼자 다 먹었어요.');
   if(String(f.extra || '').trim()) parts.push(`사진에 없는 것: ${String(f.extra).trim().slice(0, 200)}.`);
   /* 5.18.22 대표님: '난 3조각 먹었다'처럼 내가 먹은 양을 알면 나누기보다 그 말을 따른다 */
-  if(String(f.memo || '').trim()) parts.push(`참고(이 말이 사람 수 나누기보다 우선): ${String(f.memo).trim().slice(0, 300)}.`);
+  if(String(f.memo || '').trim()) parts.push(`참고(이 말이 사람 수 나누기보다 우선): ${String(f.memo).trim().slice(0, 300)}. 여기 적은 내 양은 이미 내 몫이니 다시 나누지 마세요.`);
   if(f.drink === '안 마심') parts.push('나는 술·음료를 안 마셨어요.');
   else if(f.drink) parts.push(`내가 마신 술·음료: ${f.drink} ${f.cups || 1}잔(나누지 않음).`);
   else parts.push('술·음료는 적지 말아 주세요.');

@@ -12,6 +12,7 @@ import {parsePaste} from './ai-paste.js';
 import {MASS, isBlankSet, blankText} from './domain.js';
 import {topicOf, PLACES} from './dial-topic.js';
 import {scanLayerHTML, FOOD_STEPS} from './scan-fx.js';
+import {matchFood} from './food-match.js';
 
 const r1 = v => Math.round(Number(v) * 10) / 10;
 const n0 = v => Math.round(Number(v) || 0).toLocaleString('ko-KR');
@@ -23,13 +24,30 @@ let seq = 0;
 const mid = () => `c${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 // AI 답 → 대화 한 줄(요약 글 + 기록 카드). 코드가 없으면 글만.
-export function replyToMsg(raw, db = null) {
+export function replyToMsg(raw, db = null, {match = true, skip = []} = {}) {
  const text = String(raw || '');
  let cards = [];
  try { cards = parsePaste(text, {db}).map((d, i) => ({...d, key: `${mid()}-${i}`, status: 'open'})); } catch { cards = []; }
+ if (match) for (const d of cards) if (d.type === 'meal') d.parsedData.items = d.parsedData.items.map(it => skip.includes(it.name) ? it : toDB(it));
  const summary = text.replace(/```[a-zA-Z]*\s*[\s\S]*?```/g, '').replace(/\n{3,}/g, '\n\n').trim();
  return {id: mid(), role: 'ai', text: summary || (cards.length ? '이렇게 기록할까요? 양은 눌러서 바로 바꿀 수 있어요.' : '정리할 내용을 찾지 못했어요. 조금 더 자세히 적어 주세요.'), raw: text, cards, at: Date.now()};
 }
+/* 6.10.10 가게·메뉴가 확실하면 외식 DB 값으로(원래 AI 값은 dbWas에 남겨 되돌릴 수 있게), 아니면 후보로만 */
+export function toDB(it) {
+ const m = matchFood(it); if (!m) return it;
+ if (m.alt) return (it.alts || []).length > 1 || (it.alts || []).some(a => a.name === m.alt.name) ? it : {...it, alts: [...(it.alts || []), m.alt]};
+ const out = swapItem({...it, servingQty: m.qty, servingUnit: m.food.servingUnit}, m.food);
+ for (const k of ['sugar', 'fiber', 'satFat', 'sodium']) if (m.food[k] != null) out[k] = r1(m.food[k] * (MASS.has(m.food.servingUnit) ? m.qty / 100 : m.qty));
+ return {...out, dbWas: {item: it, qty: m.qty}};
+}
+/* AI 값으로 되돌리기: 그사이 바꾼 양·사람 수는 그대로 */
+export function undoDB(it) {
+ const w = it.dbWas; if (!w) return it;
+ const out = scaleItem(w.item, r3((Number(w.item.servingQty) || 1) * Number(it.servingQty) / w.qty));
+ return {...out, ...(it.share ? {share: it.share} : {}), ...(it.note ? {note: it.note} : {})};
+}
+/* 열량을 직접 말했으면("와퍼 700kcal") 말한 값이 먼저 */
+export const saidKcal = t => /\d\s*(kcal|칼로리|킬로칼로리)/i.test(String(t || ''));
 // 서버로 보낼 앞의 대화(글만). AI 말은 원문(코드 포함)을 보내야 고칠 때 전체 기록을 다시 만들 수 있다.
 export function historyForServer(st, limit = 10) {
  return st.msgs.filter(m => (m.role === 'user' || m.role === 'ai') && topicOf(m) === (st.topic || 'meal')).slice(-limit).map(m => ({role: m.role === 'ai' ? 'assistant' : 'user', text: m.role === 'ai' ? (m.raw || m.text) : (m.text || (m.photos?.length ? '(사진)' : ''))})).filter(m => m.text);
@@ -38,7 +56,7 @@ export function historyForServer(st, limit = 10) {
 export function scaleItem(item, qty) {
  const q = Number(qty), old = Number(item.servingQty) || 1;
  if (!(q > 0)) return item;
- const f = q / old, out = {...item, servingQty: r1(q)};
+ const f = q / old, out = {...item, servingQty: r3(q)};
  for (const k of ['calories', 'carbs', 'protein', 'fat', 'sugar', 'fiber', 'satFat', 'sodium']) if (item[k] != null && item[k] !== '') out[k] = k === 'calories' ? Math.round(Number(item[k]) * f) : r1(Number(item[k]) * f);
  if (item.aiEstimate?.estimated) { const e = {...item.aiEstimate}; for (const k of Object.keys(e)) if (/Min$|Max$/.test(k) && e[k] != null) e[k] = r1(e[k] * f); out.aiEstimate = e; }
  return out;
@@ -56,7 +74,7 @@ export function swapItem(item, food) {
  const f = mass ? qty / 100 : qty;
  const val = k => food[k] == null ? null : (k === 'calories' ? Math.round(food[k] * f) : r1(food[k] * f));
  const out = {...item, name: food.name, servingQty: qty, servingUnit: food.servingUnit, calories: val('calories'), carbs: val('carbs'), protein: val('protein'), fat: val('fat'), source: 'ai-reviewed', foodId: food.id};
- delete out.aiEstimate; if (food.unitGrams) out.unitGrams = food.unitGrams; else delete out.unitGrams;
+ delete out.aiEstimate; delete out.dbWas; if (food.unitGrams) out.unitGrams = food.unitGrams; else delete out.unitGrams;
  return out;
 }
 export const cardKcal = d => d.type === 'meal' ? (d.parsedData.items || []).reduce((s, it) => s + (Number(it.calories) || 0), 0) : null;
@@ -110,7 +128,7 @@ let curPins = {};
 export function altSwap(it, a) {
  if (a?.calories == null) return null;
  const out = {...it, name: a.name, calories: a.calories, carbs: a.carbs ?? null, protein: a.protein ?? null, fat: a.fat ?? null, alts: [{name: it.name, calories: it.calories, carbs: it.carbs, protein: it.protein, fat: it.fat}, ...(it.alts || []).filter(x => x.name !== a.name)].slice(0, 2)};
- for (const k of ['aiEstimate', 'options', 'pick', 'fromMine', 'aiVals', 'foodId', 'sugar', 'fiber', 'satFat', 'sodium']) delete out[k];
+ for (const k of ['aiEstimate', 'options', 'pick', 'fromMine', 'aiVals', 'dbWas', 'foodId', 'sugar', 'fiber', 'satFat', 'sodium']) delete out[k];
  return out;
 }
 /* 6.9.1 말로 고친 답(사진 없이 다시 온 목록)에 이전 이름표 자리를 옮긴다: 같은 이름 먼저, 개수가 같으면 같은 순서 */
@@ -152,10 +170,10 @@ function mealCardHTML(d, mi, ci, st, esc) {
   const key = `${mi}|${ci}|${ii}`, searching = st.search?.key === key;
   const est = it.aiEstimate?.estimated && it.aiEstimate.caloriesMin != null ? ` · AI 추정 ${n0(it.aiEstimate.caloriesMin)}~${n0(it.aiEstimate.caloriesMax)}kcal` : '';
   const macro = [it.carbs, it.protein, it.fat].some(v => v != null) ? ` · 탄 ${r1(it.carbs ?? 0)} 단 ${r1(it.protein ?? 0)} 지 ${r1(it.fat ?? 0)}` : '';
-  const tags = `${it.share ? ' <em class="chat-tag">나눔</em>' : ''}${it.mine ? ' <em class="chat-tag mine">내가 고름</em>' : ''}`, fixedQty = it.share || it.mine || it.options;
+  const tags = `${it.share ? ' <em class="chat-tag">나눔</em>' : ''}${it.mine ? ' <em class="chat-tag mine">내가 고름</em>' : ''}${it.dbWas ? ' <em class="chat-tag">브랜드 값</em>' : ''}`, fixedQty = it.share || it.mine || it.options;
   const opt = open && it.options ? `<div class="chips chat-pickrow" role="group" aria-label="${esc(it.name)} 고르기">${it.options.map(o => `<button type="button" class="chip ${o.label === it.pick ? 'active' : ''}" data-chat-opt="${key}|${esc(o.label)}" aria-pressed="${o.label === it.pick}">${esc(o.label)}</button>`).join('')}<button type="button" class="chip chat-swap" data-chat-swap="${key}">다른 음식</button></div>` : '';
   const pn = curPins[key];
-  return `<div class="chat-item"><div class="chat-item-main"><b>${pn ? `<i class="chat-pinno" style="--c:${pn.c}">${pn.n}</i>` : ''}${esc(it.name)}${tags}</b><small>${esc(shareLabel(it) || qtyLabel(it.servingQty, it.servingUnit))}${esc(macro)}${esc(it.options ? '' : est)}</small></div><span class="chat-kcal">${it.was != null ? `<s class="chat-was">${n0(it.was)}</s>` : ''}${it.calories == null ? '—' : n0(it.calories)}</span>${opt}${open && !opt ? `<div class="chips chat-chips">${fixedQty ? '' : qtyOptions(it).map(q => `<button type="button" class="chip ${Number(q) === Number(it.servingQty) ? 'active' : ''}" data-chat-qty="${key}|${q}">${esc(qtyLabel(q, it.servingUnit))}</button>`).join('')}<button type="button" class="chip chat-swap" data-chat-swap="${key}">다른 음식</button></div>` : ''}${searching ? `<div class="chat-search"><input id="chat-swap-q" type="search" placeholder="'${esc(it.name)}' 대신 찾기" value="${esc(st.search.q || '')}" autocomplete="off"><div class="chat-search-res">${(st.search.results || []).slice(0, 6).map((f, fi) => `<button type="button" class="chat-res" data-chat-pick="${fi}"><span>${esc(f.name)}</span><small>${f.calories == null ? '' : `${n0(f.calories)}kcal / ${MASS.has(f.servingUnit) ? `100${f.servingUnit}` : `1${f.servingUnit}`}`}</small></button>`).join('')}${st.search.q.trim() ? `<button type="button" class="chat-res chat-guess" data-chat-guess><span>'${esc(st.search.q.trim())}'</span><small>AI 추정으로</small></button>` : '<p class="hint">이름을 적으면 바로 찾아요.</p>'}</div><button type="button" class="text-button" data-chat-swap-close>닫기</button></div>` : ''}</div>`;
+  return `<div class="chat-item"><div class="chat-item-main"><b>${pn ? `<i class="chat-pinno" style="--c:${pn.c}">${pn.n}</i>` : ''}${esc(it.name)}${tags}</b><small>${esc(shareLabel(it) || qtyLabel(it.servingQty, it.servingUnit))}${esc(macro)}${esc(it.options ? '' : est)}</small></div><span class="chat-kcal">${it.was != null ? `<s class="chat-was">${n0(it.was)}</s>` : ''}${it.calories == null ? '—' : n0(it.calories)}</span>${opt}${open && !opt ? `<div class="chips chat-chips">${fixedQty ? '' : qtyOptions(it).map(q => `<button type="button" class="chip ${Number(q) === Number(it.servingQty) ? 'active' : ''}" data-chat-qty="${key}|${q}">${esc(qtyLabel(q, it.servingUnit))}</button>`).join('')}<button type="button" class="chip chat-swap" data-chat-swap="${key}">다른 음식</button>${it.dbWas ? `<button type="button" class="chip" data-chat-undb="${key}">AI 값으로</button>` : ''}</div>` : ''}${searching ? `<div class="chat-search"><input id="chat-swap-q" type="search" placeholder="'${esc(it.name)}' 대신 찾기" value="${esc(st.search.q || '')}" autocomplete="off"><div class="chat-search-res">${(st.search.results || []).slice(0, 6).map((f, fi) => `<button type="button" class="chat-res" data-chat-pick="${fi}"><span>${esc(f.name)}</span><small>${f.calories == null ? '' : `${n0(f.calories)}kcal / ${MASS.has(f.servingUnit) ? `100${f.servingUnit}` : `1${f.servingUnit}`}`}</small></button>`).join('')}${st.search.q.trim() ? `<button type="button" class="chat-res chat-guess" data-chat-guess><span>'${esc(st.search.q.trim())}'</span><small>AI 추정으로</small></button>` : '<p class="hint">이름을 적으면 바로 찾아요.</p>'}</div><button type="button" class="text-button" data-chat-swap-close>닫기</button></div>` : ''}</div>`;
  }).join('');
  return `<div class="chat-card"><div class="chat-card-head"><span>${d.fixOf ? esc(d.fixOf.slot) : '식사'}${at ? ` · ${at}` : ''}</span><span class="pill-kcal">${(d.parsedData.items || []).some(it => it.calories == null) ? (cardKcal(d) ? `${n0(cardKcal(d))}kcal+` : '열량 확인 필요') : `${n0(cardKcal(d))}kcal`}</span></div>${shareRow(d, mi, ci, open, esc)}${rows}${cardActions(d, mi, ci)}</div>`;
 }
