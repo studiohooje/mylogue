@@ -63,8 +63,13 @@ const roomById = id => (st().rooms || []).find(r => r.id === id) || null;
 export const mateOrder = () => { const o = $s.db?.settings?.mateOrder; return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; };
 export const orderRooms = (list, order = mateOrder()) => { const at = id => { const i = order.indexOf(id); return i < 0 ? 1e6 : i; }; return [...(list || [])].map((r, i) => [r, i]).sort((a, b) => (at(a[0].id) - at(b[0].id)) || (a[1] - b[1])).map(x => x[0]); };
 /* 6.10.7 대표님(방 표지 목업 '다 적용'): 방 목록 아이콘 자리에 표지. 고른 표지는 설정에 저장(기기끼리 같이), 안 골랐으면 방 이름으로 짐작 */
-export const COVERS = [['gym','헬스'],['run','러닝'],['diet','다이어트'],['family','가족'],['couple','커플'],['work','회사'],['friends','친구'],['basic','기본']];
-const COVER_GUESS = [['gym',/헬스|운동|짐|gym|pt|크로스핏|필라테스/i],['run',/러닝|달리|런|마라톤|run/i],['diet',/다이어트|식단|감량|챌린지/],['family',/가족|엄마|아빠|부모|언니|형|누나|동생|패밀리/],['couple',/커플|우리 둘|여보|자기|연인|♥|❤/],['work',/회사|동기|팀|직장|사무실/],['friends',/친구|동네|모임|크루|메이트/]];
+export const COVERS = [['gym','헬스'],['run','러닝'],['diet','다이어트'],['family','가족'],['couple','커플'],['work','회사'],['friends','친구'],['basic','기본'],
+  // 6.10.11 대표님: 방 아이콘 8 → 32개(art/cover-<키>.webp)
+  ['yoga','요가·필라테스'],['soccer','축구'],['basket','농구'],['tennis','테니스'],['swim','수영'],['bike','자전거'],['hike','등산'],['boxing','복싱'],
+  ['golf','골프'],['badminton','배드민턴'],['climb','클라이밍'],['rope','줄넘기'],['kettle','크로스핏'],['scale','체중'],['water','물'],['timer','타이머'],
+  ['chicken','치킨'],['coffee','커피'],['fire','불꽃'],['trophy','트로피'],['crown','왕관'],['paw','반려동물'],['book','공부'],['trip','여행']];
+const COVER_GUESS = [['yoga',/요가|필라테스/],['soccer',/축구|풋살/],['basket',/농구/],['tennis',/테니스/],['swim',/수영/],['bike',/자전거|라이딩|사이클/],['hike',/등산|하이킹/],['boxing',/복싱|권투/],['golf',/골프/],['badminton',/배드민턴/],['climb',/클라이밍|볼더링/],['rope',/줄넘기/],['kettle',/크로스핏/],
+  ['gym',/헬스|운동|짐|gym|pt/i],['run',/러닝|달리|런|마라톤|run/i],['diet',/다이어트|식단|감량|챌린지/],['family',/가족|엄마|아빠|부모|언니|형|누나|동생|패밀리/],['couple',/커플|우리 둘|여보|자기|연인|♥|❤/],['work',/회사|동기|팀|직장|사무실/],['chicken',/치킨|치맥/],['coffee',/커피|카페/],['book',/독서|스터디|공부/],['trip',/여행/],['paw',/강아지|고양이|댕댕/],['friends',/친구|동네|모임|크루|메이트/]];
 export const coverOf = r => { const c = $s.db?.settings?.mateCovers?.[r?.id]; if(COVERS.some(x => x[0] === c)) return c; return COVER_GUESS.find(([, re]) => re.test(r?.name || ''))?.[0] || 'basic'; };
 const coverImg = r => r?.type === 'coach' ? icon('mate', true) : `<img class="mate-cover" src="art/cover-${coverOf(r)}.webp" alt="" width="40" height="40">`;
 const saveOrder = ids => { $s.db = $f.save({...$s.db, settings: {...$s.db.settings, mateOrder: ids}}); };
@@ -245,7 +250,7 @@ export function postHTML(p, r, cont = false){
 
 /* 5.13.34 대표님: 메이트 박수(누르면 켜고 다시 누르면 끄기, 내 글은 받은 수만) · 방 목록 '새 글'(마지막으로 본 뒤 올라온 글) */
 const clapN = p => Object.values(p.claps || {}).filter(Boolean).length;
-/* 5.13.37 대표님(목업 확정): 박수 하나 → 반응 6가지, 말풍선 오른쪽 아래 끝(카카오톡 공감처럼). 받은 반응 알약을 누르면 누가 무엇을 */
+/* 5.13.37 대표님(목업 확정): 박수 하나 → 여러 반응, 말풍선 오른쪽 아래 끝(카카오톡 공감처럼). 받은 반응 알약을 누르면 누가 무엇을 */
 function clapHTML(p, mine, r){
   const s = st(), cs = reactCounts(p.claps), my = reactKey((p.claps || {})[me()]), id = esc(p.id);
   const pills = cs.map(c => `<button type="button" class="rx-p${c.key === my ? ' me' : ''}" data-mate-rxwho="${id}" aria-label="${c.emoji} ${c.n}명">${c.emoji} ${c.n}</button>`).join('');

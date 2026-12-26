@@ -61,6 +61,7 @@ test('5.0.0 로그메이트 규칙', {skip: !host}, async () => {
   /* 5.13.37 반응 6가지: 정해진 문자열만 */
   await assertSucceeds(updateDoc(doc(c, 'rooms', R, 'posts', 'newPost'), {[`claps.${C}`]: 'up'}));
   await assertSucceeds(updateDoc(doc(c, 'rooms', R, 'posts', 'newPost'), {[`claps.${C}`]: 'eye'}));
+  await assertSucceeds(updateDoc(doc(c, 'rooms', R, 'posts', 'newPost'), {[`claps.${C}`]: 'muscle'}));
   await assertFails(updateDoc(doc(c, 'rooms', R, 'posts', 'newPost'), {[`claps.${C}`]: 'poop'}));
   await assertFails(updateDoc(doc(c, 'rooms', R, 'posts', 'newPost'), {[`claps.${A}`]: true}));
   await assertFails(updateDoc(doc(c, 'rooms', R, 'posts', 'newPost'), {text: 'x'}));

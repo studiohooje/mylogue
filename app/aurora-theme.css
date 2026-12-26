@@ -5229,3 +5229,7 @@ html[data-theme="light"] .mate-seenjump{background:#fffffff2;color:#0f766e;borde
 .mate-capsheet{display:flex;flex-direction:column}
 .mate-capsheet>*{flex:none}
 .mate-capsheet>.mate-prev.mate-prev-big{flex:0 1 auto;min-height:140px;align-self:center;object-fit:contain}
+/* 6.10.11 대표님: 메잇로그 반응 6 → 24가지 — 한 줄에 6개씩 */
+.rx-tray{display:grid;grid-template-columns:repeat(6,40px)}
+/* 반응 창이 열려 있는 동안 떠 있는 '안 읽은 글' 알약이 아이콘을 가리지 않게 */
+.mate-page:has(.rx-tray) .mate-seenjump{visibility:hidden}
