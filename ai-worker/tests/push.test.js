@@ -147,3 +147,23 @@ test('7.0.0 준비: 설치 앱(fcm:표) 구독·FCM으로 보내기·사라진 �
   assert.equal(await deliver(env, hash, {title: 'x'}, {fetchImpl: f}), false);
   assert.equal(db.subs.has(hash), false);
 });
+
+test('6.10.5 덱스 5차 07: 같은 기기에 다른 계정이 로그인하면 앞 사람이 맡긴 영양제·식사 알림은 보내지 않고 예약을 지운다', async () => {
+  const k = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']).then(async p => { const j = await crypto.subtle.exportKey('jwk', p.privateKey); return JSON.stringify({kty: 'EC', crv: 'P-256', x: j.x, y: j.y, d: j.d}); });
+  const subs = new Map([['h1', {uid: 'B', endpoint: 'https://fcm.googleapis.com/x/1'}]]); let sent = 0;
+  const DB = {prepare: sql => ({bind: (...a) => ({first: async () => sql.startsWith('SELECT endpoint') ? subs.get(a[0]) : sql.startsWith('SELECT uid') ? (subs.get(a[0]) && {uid: subs.get(a[0]).uid}) : null, run: async () => ({}), all: async () => ({results: []})})})};
+  globalThis.fetch = async () => { sent++; return {ok: true, status: 201}; };
+  for (const job of [{supp: 's1', phase: 'main', body: 'A의 영양제'}, {meal: 'lunch', body: '점심'}]) {
+    const store = new Map(); let alarm = 0;
+    const t = new RestTimer({storage: {put: async (x, v) => store.set(x, v), get: async x => store.get(x), delete: async x => store.delete(x), deleteAll: async () => store.clear(), setAlarm: async a => { alarm = a; }, deleteAlarm: async () => { alarm = 0; }}}, {DB, VAPID_JWK: k});
+    await t.fetch(new Request('https://x/set', {method: 'POST', body: JSON.stringify({hash: 'h1', uid: 'A', at: 1000, ...job})}));
+    await t.alarm();
+    assert.equal(sent, 0, '지금 주인(B)이 맡긴 사람(A)과 달라 안 보냄'); assert.equal(store.has('job'), false, '예약도 지움');
+  }
+  // 주인이 같으면 그대로 보냄
+  subs.set('h1', {uid: 'A', endpoint: 'https://fcm.googleapis.com/x/1'});
+  const store = new Map();
+  const t = new RestTimer({storage: {put: async (x, v) => store.set(x, v), get: async x => store.get(x), delete: async x => store.delete(x), deleteAll: async () => store.clear(), setAlarm: async () => {}, deleteAlarm: async () => {}}}, {DB, VAPID_JWK: k});
+  await t.fetch(new Request('https://x/set', {method: 'POST', body: JSON.stringify({hash: 'h1', uid: 'A', at: 1000, meal: 'lunch', body: '점심'})}));
+  await t.alarm(); assert.equal(sent, 1);
+});

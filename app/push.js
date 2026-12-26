@@ -99,7 +99,8 @@ export async function suppDonePush(id, doneAt){ if(!pushOn()) return; let prev =
 // 5.13.59 F-01·F-22: 계정 삭제(all) 또는 로그아웃(이 기기만) — 서버의 알림 구독·받은 알림함을 지우고 이 기기 구독도 푼다
 export async function forgetPush({all = false} = {}) {
   const s = st();
-  try { if (all || s.hash) await call('push/forget', all ? {} : {hash: s.hash}); } catch (e) { console.warn('알림 구독 지우기 실패', e?.message || e); }
+  let supps = []; try { supps = Object.keys(JSON.parse(localStorage.getItem(SKEY) || '{}') || {}); } catch {} // 6.10.5 덱스 5차 07: 맡긴 영양제 알림도 같이 취소
+  try { if (all || s.hash) await call('push/forget', all ? {supps} : {hash: s.hash, supps}); } catch (e) { console.warn('알림 구독 지우기 실패', e?.message || e); }
   try { const reg = await navigator.serviceWorker?.getRegistration?.(); const sub = await reg?.pushManager?.getSubscription?.(); await sub?.unsubscribe?.(); } catch {}
-  try { localStorage.removeItem(KEY); localStorage.removeItem(MKEY); } catch {}
+  try { localStorage.removeItem(KEY); localStorage.removeItem(MKEY); localStorage.removeItem(SKEY); } catch {}
 }

@@ -65,6 +65,8 @@ export class RestTimer {
   async alarm() {
     const j = await this.state.storage.get('job'); if (!j) return;
     if (j.test) { await this.state.storage.delete('job'); await deliver(this.env, j.hash, {id: `test-${j.at}`, title: '알림 시험 · 마이로그', body: j.body, tag: 'mylogue-test', url: './#settings', ttl: 300}); return; }
+    /* 6.10.5 덱스 5차 07: 같은 폰에 다른 계정이 로그인하면(앱 알림 표가 그대로라 같은 기기 표시) 앞 사람의 영양제·식사 알림이 가지 않게 — 맡긴 사람과 지금 주인이 다르면 예약을 지운다 */
+    if (j.uid && (j.supp || j.meal)) { const r = await this.env.DB?.prepare('SELECT uid FROM push_subs WHERE hash = ?1').bind(j.hash).first(); if (r?.uid !== j.uid) { await this.state.storage.delete('job'); return; } }
     if (j.supp) { /* 5.13.45 대표님: 영양제 묶음 — 그 시각에 한 번, '먹었어요'를 안 눌렀으면 30분 뒤 한 번 더, 그 뒤로는 울리지 않음. 매일 반복 */
       if (j.phase !== 'follow') {
         /* 5.13.51 대표님: 그 시각 전에 이미 '먹었어요'를 눌렀으면(doneAt = 오늘 그 회차) 알림을 아예 안 보냄 — 30분 뒤 알림도 같은 표시로 건너뜀 */
@@ -130,7 +132,7 @@ export async function pushRoute(path, request, {env, user, token, fetchImpl = fe
     if (body.cancel) { await stub.fetch('https://meal/cancel', {method: 'POST', body: JSON.stringify({cancel: true})}); return {ok: true}; }
     const at = Number(body.at); if (!(at > now && at < now + 2 * 864e5)) throw new HttpError(400, '알림 시각을 확인해 주세요.');
     const label = {breakfast: '아침', lunch: '점심', dinner: '저녁'}[meal];
-    await stub.fetch('https://meal/set', {method: 'POST', body: JSON.stringify({hash: body.hash, at, meal, body: `${label} 기록 잊지 않으셨죠? 기억나는 것만 적어도 돼요.`})});
+    await stub.fetch('https://meal/set', {method: 'POST', body: JSON.stringify({hash: body.hash, uid: user.uid, at, meal, body: `${label} 기록 잊지 않으셨죠? 기억나는 것만 적어도 돼요.`})});
     return {ok: true};
   }
   if (path === 'push/supp') { /* 5.13.45 영양제 묶음 알림(묶음마다 기기당 하나, 매일 반복 + 30분 뒤 한 번) */
@@ -141,7 +143,7 @@ export async function pushRoute(path, request, {env, user, token, fetchImpl = fe
     if (body.cancel) { await stub.fetch('https://supp/cancel', {method: 'POST', body: JSON.stringify({cancel: true})}); return {ok: true}; }
     if (body.done) { await stub.fetch('https://supp/done', {method: 'POST', body: JSON.stringify({done: true, doneAt: Number(body.doneAt) || 0})}); return {ok: true}; }
     const at = Number(body.at); if (!(at > now && at < now + 2 * 864e5)) throw new HttpError(400, '알림 시각을 확인해 주세요.');
-    await stub.fetch('https://supp/set', {method: 'POST', body: JSON.stringify({hash: body.hash, at, supp: id, phase: 'main', body: String(body.body || '영양제 먹을 시간이에요').slice(0, 120)})});
+    await stub.fetch('https://supp/set', {method: 'POST', body: JSON.stringify({hash: body.hash, uid: user.uid, at, supp: id, phase: 'main', body: String(body.body || '영양제 먹을 시간이에요').slice(0, 120)})});
     return {ok: true};
   }
   if (path === 'push/mute') {
@@ -152,7 +154,10 @@ export async function pushRoute(path, request, {env, user, token, fetchImpl = fe
   }
   if (path === 'push/forget') { /* 5.13.59 F-01·F-22: 계정 삭제·로그아웃 — 이 사람(또는 이 기기)의 알림 구독·끄기·받은 알림함을 지운다 */
     const hs = body.hash ? [String(body.hash)] : ((await db.prepare('SELECT hash FROM push_subs WHERE uid = ?1').bind(user.uid).all())?.results || []).map(r => r.hash);
-    for (const h of hs) { const r = await db.prepare('SELECT uid FROM push_subs WHERE hash = ?1').bind(h).first(); if (r && r.uid !== user.uid) continue; await db.prepare('DELETE FROM push_inbox WHERE hash = ?1').bind(h).run(); await db.prepare('DELETE FROM push_subs WHERE hash = ?1').bind(h).run(); }
+    const supps = (Array.isArray(body.supps) ? body.supps : []).map(String).filter(x => /^[A-Za-z0-9_-]{1,40}$/.test(x)).slice(0, 50);
+    for (const h of hs) { const r = await db.prepare('SELECT uid FROM push_subs WHERE hash = ?1').bind(h).first(); if (r && r.uid !== user.uid) continue;
+      /* 6.10.5 덱스 5차 07: 이 기기에 맡긴 식사·영양제 알림 예약도 취소 */if (env.REST_TIMER) for (const name of [...['breakfast', 'lunch', 'dinner'].map(m => `meal:${m}`), ...supps.map(x => `supp:${x}`)]) { try { await env.REST_TIMER.get(env.REST_TIMER.idFromName(`${h}:${name}`)).fetch('https://x/cancel', {method: 'POST', body: JSON.stringify({cancel: true})}); } catch {} }
+      await db.prepare('DELETE FROM push_inbox WHERE hash = ?1').bind(h).run(); await db.prepare('DELETE FROM push_subs WHERE hash = ?1').bind(h).run(); }
     if (!body.hash) { await db.prepare('DELETE FROM push_mutes WHERE uid = ?1').bind(user.uid).run(); await db.prepare('DELETE FROM photo_seen WHERE uid = ?1').bind(user.uid).run(); await db.prepare('DELETE FROM recent_req WHERE uid = ?1').bind(user.uid).run(); }
     return {ok: true, n: hs.length};
   }

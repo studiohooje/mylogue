@@ -2,7 +2,7 @@
 import {machinePillHTML} from './machine-tag.js';
 import {DUMBBELL_PRESETS, presetMachineId, myDumbbells} from './dumbbells.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
-const n1 = v => String(Math.round(Number(v) * 10) / 10);
+const n1 = v => String(Math.round(Number(v) * 100) / 100); // 6.10.5 덱스 5차 16: 1.25kg 눈금이 1.3kg로 보이지 않게(저장값과 같은 둘째 자리)
 const KG = 0.45359237;
 // 범위·한 칸: '5–90lb · 5lb씩', 칸이 두 가지면 '2.5·5lb', 그 밖은 '눈금 n개'
 export function rangeText(ticks = [], u = 'kg'){
@@ -26,6 +26,6 @@ function dbAddHTML(a){
 }
 export function tickSheetHTML(m, s, pillSheet){
  const off = new Set(m.ticksOff || []), u = m.unit === 'lb' ? 'lb' : 'kg';
- const other = v => u === 'lb' ? `${n1(v * KG)}kg` : `${n1(v / KG)}lb`;
+ const r1 = v => Math.round(v * 10) / 10, other = v => u === 'lb' ? `${r1(v * KG)}kg` : `${r1(v / KG)}lb`;
  return pillSheet(`${m.manufacturer && m.manufacturer !== '모름' ? `${esc(m.manufacturer)} ` : ''}${esc(m.name)}`, '', `<p class="q-ps-sec">무게 눈금</p><div class="db-ticks">${(m.ticks || []).map(v => `<button type="button" class="${off.has(v) ? '' : 'on'}" data-q-tick="${v}" aria-pressed="${!off.has(v)}"><b>${n1(v)}</b><small>${other(v)}</small></button>`).join('')}</div>${s.tickAdd ? `<div class="db-tkadd"><input id="q-tick-new" type="number" inputmode="decimal" min="0" step="any" aria-label="추가할 눈금(${u})" placeholder="${u}"><button type="button" class="button secondary" id="q-tick-add">추가</button></div>` : `<button type="button" class="text-button" id="q-tick-addopen">＋ 눈금 직접 추가</button>`}`, 'data-q-tickclose');
 }

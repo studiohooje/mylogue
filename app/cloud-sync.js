@@ -332,7 +332,7 @@ export function clearAccountLocal(uid,store=recStore,idb=globalThis.indexedDB){
 const BASE='mylogue.cloud.baseline';let baseMem={key:null,raw:null};
 const baseRaw=()=>{const k=scopedKey(BASE);return baseMem.key===k?baseMem.raw:localStorage.getItem(k)};
 export async function loadBaseline(){const k=scopedKey(BASE);if(baseMem.key===k)return;let raw=null;try{const got=await kvGet(k);raw=typeof got==='string'?got:null/* 없는 키는 true가 돌아옴(kv-store) */}catch{}
-  const old=localStorage.getItem(k);if(raw==null&&old!=null){raw=old;try{if(await kvSet(k,old))localStorage.removeItem(k)}catch{}}else if(raw!=null&&old!=null){try{localStorage.removeItem(k)}catch{}}
+  const old=localStorage.getItem(k);/* 6.10.5 덱스 5차 10: 둘 다 있으면 localStorage 쪽이 더 새 것(IndexedDB 쓰기가 실패했을 때만 거기에 남음) → 그걸 쓰고 옮긴다 */if(old!=null){raw=old;try{if(await kvSet(k,old))localStorage.removeItem(k)}catch{}}
   baseMem={key:k,raw:typeof raw==='string'?raw:null}}
 async function writeBaseline(json){const k=scopedKey(BASE);let ok=null;try{ok=await kvSet(k,json)}catch{}if(ok){try{localStorage.removeItem(k)}catch{}}else localStorage.setItem(k,json);baseMem={key:k,raw:json}}
 export function clearBaseline(){const k=scopedKey(BASE);try{localStorage.removeItem(k)}catch{}baseMem={key:k,raw:null};try{Promise.resolve(kvDel(k)).catch(()=>{})}catch{}}

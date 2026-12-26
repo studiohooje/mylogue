@@ -40,8 +40,10 @@ import {scopedKey,setStorageAccount} from './storage-scope.js';
 import {returnMode,returnGoal,returnNoteHTML,backOnTrack,botDismissed,botCardHTML,botFillHTML,initialFill,readBotForm,parseRecall,mergeRecall,botRecords} from './back-on-track.js';
 import {gymKeyOf,newGymPicker,gymPickerHTML,gymListHTML,newModel,gymChanges,gymRequests,parseGymRequest,pickMachine,setSpec,gymRequestId,requestQuota,useQuota,MAX_PER_SEND,levelToKg} from './gym-machines.js';
 import {readTrash,toTrash,takeFromTrash,emptyTrash,restoreInto,trashHTML,dropFromTrash} from './trash.js';
-import {bootRecStore,onRecChange,mergedOnBoot} from './rec-store.js';
+import {bootRecStore,onRecChange,mergedOnBoot,recBroken} from './rec-store.js';
 /* 7.0.0 준비: 기록 본체를 IndexedDB로(처음 한 번 옮김) → 설치 앱은 OS가 지운 기록을 앱 파일 사본에서 되살리고, 이후 저장마다 사본 갱신. 웹은 '지우지 말아 달라' 요청 */try{const mode=await bootRecStore({merge:(cur,old)=>{const r=mergeGuestInto(normalizeDB(JSON.parse(cur),{lenient:true}),normalizeDB(JSON.parse(old),{lenient:true}));return {raw:JSON.stringify(r.db),added:r.added}}});const back=await restoreMirror();if(back.length)console.info('기록 사본에서 되살림',back.length,mode);startMirror();askPersist();if(mergedOnBoot)setTimeout(()=>toast(`업데이트 중 옛 화면에서 쓴 기록 ${mergedOnBoot}개를 합쳤어요.`),1500)}catch(e){console.warn(e)}
+/* 6.10.5 덱스 5차 01: 옮겨 둔 기록을 못 열었으면 빈 기록으로 켜지 않는다(동기화가 '다 지움'으로 읽지 않게) — 여기서 멈추고 다시 열기만 */if(recBroken){document.body.innerHTML='<main class="rec-broken" style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font:16px/1.5 system-ui;color:#e6ecff;background:#101625"><b style="font-size:18px">기록을 불러오지 못했어요</b><span style="color:#9aa6c4">기록은 그대로 있어요. 잠시 뒤 다시 열어 주세요.</span><button type="button" onclick="location.reload()" style="min-height:48px;padding:0 24px;border-radius:12px;border:0;font:inherit;font-weight:700;background:#b9a8ff;color:#101625">다시 열기</button></main>';await new Promise(()=>{})/* 앱 시작을 여기서 멈춤 */}
+globalThis.addEventListener?.('mylogue-rec-fail',()=>toast('기기에 기록을 저장하지 못했어요. 저장 공간을 확인해 주세요.'));
 $s.TRASH=()=>scopedKey('mylogue.trash');
 import {cloudRecords,recordsToDB} from './cloud-model.js';
 import {moveFrontRow,setAssistBody,microOf} from './domain.js';

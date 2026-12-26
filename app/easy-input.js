@@ -215,7 +215,7 @@ function saveAfter(s,how){
  const day=($s.db.workouts||[]).filter(w=>w.date===s.date&&!w.planned&&!w.rest),old=day.find(w=>(w.exercises||[]).some(e=>ez.items.some(it=>it.exerciseId===e.exerciseId)));
  if(old&&!how){ez.dup={id:old.id,name:old.exercises.find(e=>ez.items.some(it=>it.exerciseId===e.exerciseId)).name};$f.render();return}
  const now=new Date().toISOString(),rec=quickWorkoutRecord({...s,workoutId:null,sets:rows},$s.db),join=how==='join'&&day.find(w=>w.id===ez.dup?.id);
- if(join){const ex=structuredClone(join.exercises);for(const e of rec.exercises){const o=e.kind!=='cardio'&&ex.find(x=>x.kind!=='cardio'&&x.exerciseId===e.exerciseId&&(x.machineId||'')===(e.machineId||''));if(o)o.sets=[...o.sets,...e.sets];else ex.push(e)}
+ if(join){const ex=structuredClone(join.exercises);for(const e of rec.exercises){const o=e.kind!=='cardio'&&ex.find(x=>x.kind!=='cardio'&&x.exerciseId===e.exerciseId&&(x.machineId||'')===(e.machineId||'')&&(x.variant||'')===(e.variant||''))/* 6.10.5 덱스 5차 12: 방식(그립)이 다른 줄에는 합치지 않음 */;if(o)o.sets=[...o.sets,...e.sets];else ex.push(e)}
   const w=cleanWorkout({...join,exercises:ex,updatedAt:now});$s.db=$f.save({...$s.db,workouts:$s.db.workouts.map(x=>x.id===w.id?w:x)})}
  else $s.db=$f.save({...$s.db,workouts:[...$s.db.workouts,rec.planned?rec:{...rec,finishedAt:now}]});
  $s.quickWorkout=null;$s.sheetDirty=false;$s.modal=null;$f.render();$f.recordHint();$f.toast(rec.planned?'예정으로 넣었어요.':'운동을 기록했어요. 잘했어요!');
@@ -229,11 +229,11 @@ function toDetail(s){
  else{Object.assign(s,{exerciseId:it.exerciseId,machineId:it.machineId||'',...v,editing:true,editIndex:-1})}
 }
 function toEasy(s){
- const typed=s.editing?{exerciseId:s.exerciseId,weight:s.weight,reps:s.reps,unit:s.unit}:s.next,was=s.ez?.fill;
+ const typed=s.editing?{exerciseId:s.exerciseId,machineId:s.machineId,weight:s.weight,reps:s.reps,unit:s.unit}:s.next,was=s.ez?.fill;
  s.detail=false;s.restPick=false;s.restPanel='main';s.restCfg='';s.editing=false;s.editIndex=-1;const ez=ezOf(s);if(!(s.sets||[]).length){if(s.live){ez.tab='live'}s.exerciseId='';return}
- const id=s.next?.exerciseId||s.exerciseId,i=ez.items.findIndex(x=>x.exerciseId===id);if(i>=0)ez.cur=i;
+ /* 6.10.5 덱스 5차 11: 같은 종목의 다른 기구가 있으면 기구까지 맞춰 찾는다 */const id=s.next?.exerciseId||s.exerciseId,mid=(s.next?.exerciseId?s.next.machineId:s.machineId)||'',i=[ez.items.findIndex(x=>x.exerciseId===id&&(x.machineId||'')===mid),ez.items.findIndex(x=>x.exerciseId===id)].find(n=>n>=0)??-1;if(i>=0)ez.cur=i;
  /* 자세히에서 직접 바꾼 무게·횟수는 들고 온다(지난 기록으로 채워진 값 그대로면 빈칸 유지) */const it=ez.items[ez.cur];
- if(it&&!it.cardio&&typed?.weight!=null&&typed.exerciseId===it.exerciseId&&!typed.easy&&!(was&&was.id===it.exerciseId&&Number(was.weight)===Number(typed.weight)&&Number(was.reps)===Number(typed.reps)))Object.assign(it,{open:true,w:Number(typed.weight)||0,r:Number(typed.reps)||null,u:typed.unit||'kg'});
+ if(it&&!it.cardio&&typed?.weight!=null&&typed.exerciseId===it.exerciseId&&(typed.machineId||'')===(it.machineId||'')&&!typed.easy&&!(was&&was.id===it.exerciseId&&Number(was.weight)===Number(typed.weight)&&Number(was.reps)===Number(typed.reps)))Object.assign(it,{open:true,w:Number(typed.weight)||0,r:Number(typed.reps)||null,u:typed.unit||'kg'});
  ez.fill=null;nextOf(s,ez);
 }
 const fillWeight=(s,it)=>{if(it.w!=null||it.r!=null)return;const ps={...s,exerciseId:it.exerciseId,machineId:it.machineId||''},f=prefillFor(ps,$s.db,{warm:false,lastSession,machineUnit:findMachine($s.db,$s.sharedCatalog,it.machineId,ps)?.unit||''});it.w=f.weight??null;it.r=f.reps??null;it.u=f.unit||'kg'};

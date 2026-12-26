@@ -44,7 +44,8 @@ export async function rcWebhook(request, {env, fetchImpl = fetch, now = Date.now
   if (!cur.ok) return {status: 500, body: {ok: false, error: 'fs ' + cur.status}};
   const f = (await cur.json())?.fields || {};
   // 운영자가 직접 준 플러스(planBy가 운영자)는 결제가 끝나도 내리지 않는다
-  if (!plus && f.plan?.stringValue === 'plus' && f.planBy?.stringValue !== 'store') return {status: 200, body: {ok: true, kept: 'admin'}};
+  // 6.10.5 덱스 5차 09: 결제가 '시작'될 때도 store로 바꾸지 않는다(바꾸면 나중에 구독이 끝날 때 운영자가 준 플러스까지 내려감)
+  if (f.plan?.stringValue === 'plus' && f.planBy?.stringValue !== 'store') return {status: 200, body: {ok: true, kept: 'admin'}};
   const fields = {plan: {stringValue: plus ? 'plus' : 'free'}, planBy: {stringValue: 'store'}, planAt: {timestampValue: new Date(now).toISOString()}, planUntil: until === null ? {nullValue: null} : {timestampValue: new Date(until).toISOString()}};
   const mask = Object.keys(fields).map(k => `updateMask.fieldPaths=${k}`).join('&');
   const w = await fetchImpl(`${doc}?${mask}&currentDocument.exists=true`, {method: 'PATCH', headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json'}, body: JSON.stringify({fields})});

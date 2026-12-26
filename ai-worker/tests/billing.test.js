@@ -46,3 +46,8 @@ test('웹훅: 끝난 구독은 무료로, 운영자가 준 플러스는 그대�
   assert.equal((await rcWebhook(req({event: {app_user_id: UID}}), {env, fetchImpl: g, now})).body.kept, 'admin');
   assert.equal(g.calls.some(c => c[0] === 'PATCH'), false);
 });
+test('6.10.5 덱스 5차 09: 운영자가 준 플러스 계정이 스토어 구독을 시작해도 운영자 지급을 덮지 않는다', async () => {
+  const h = fakeFetch({doc: {fields: {plan: {stringValue: 'plus'}, planBy: {stringValue: 'adminUid'}}}});
+  assert.equal((await rcWebhook(req({event: {type: 'INITIAL_PURCHASE', app_user_id: UID}}), {env, fetchImpl: h, now})).body.kept, 'admin');
+  assert.equal(h.calls.some(c => c[0] === 'PATCH'), false);
+});

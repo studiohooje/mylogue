@@ -145,7 +145,7 @@ async function loadRoom(id, {force = false} = {}){
     const fresh = await getRoom(id); if(!fresh){ s.err = '방을 찾지 못했어요. 나갔거나 지워졌을 수 있어요.'; s.view = 'rooms'; s.rooms = null; await loadRooms(true); return; }
     s.rooms = [withCoachScope(fresh), ...(s.rooms || []).filter(r => r.id !== id)];
     const [posts, props] = await Promise.all([listPosts(id, 80, {force}), fresh.type === 'friends' ? listProposals(id) : Promise.resolve([])]);
-    s.posts[id] = posts; s.props[id] = props; s.err = ''; s.seenMark = {...(s.seenMark || {}), [id]: SEEN()[id] || 0}; s.chatSeen = {...(s.chatSeen || {}), [id]: (dashPrefs().tab[id] || 'chat') === 'chat' ? Date.now() : (SEEN()[id] || 0)}; markSeen(id); loadDash(s.rooms[0]);
+    s.posts[id] = posts; s.props[id] = props; s.err = ''; /* 6.10.5 덱스 5차 13: 다시 읽으면 최근 것만 오므로 '더 없음' 표시도 처음으로 */if(s.more) delete s.more[id]; s.seenMark = {...(s.seenMark || {}), [id]: SEEN()[id] || 0}; s.chatSeen = {...(s.chatSeen || {}), [id]: (dashPrefs().tab[id] || 'chat') === 'chat' ? Date.now() : (SEEN()[id] || 0)}; markSeen(id); loadDash(s.rooms[0]);
     /* 5.13.39 방을 연 동안 새 글이 바로 오게(다른 방·화면으로 가면 끊음) */
     try{ watchStop?.(); }catch{} watchStop = null;
     watchPosts(id, Math.max(Date.now() - 5000, ...posts.map(p => p.createdAt || 0)), (got, gone) => {
@@ -344,7 +344,8 @@ const mfName = r => u => u === me() ? '나' : nameWithTag(r.memberNames, u) || '
 /* 6.10.4: 이전 대화 불러오기 — 대화 맨 위·사진 모아보기·날짜 이동이 같이 쓴다. 더 있으면 true */
 function loadOlder(id){ const s = st(), list = s.posts[id] || []; if(!list.length || s.olderBusy) return Promise.resolve(false); s.olderBusy = true;
   return listOlder(id, Math.min(...list.map(p => p.createdAt || Date.now()))).then(older => { const more = older.length >= 40; s.more = {...(s.more || {}), [id]: more}; const ids = new Set(list.map(p => p.id)); s.posts[id] = [...older.filter(p => !ids.has(p.id)), ...(s.posts[id] || list)]; return more; }).finally(() => { s.olderBusy = false; }); }
-const canOlder = id => (st().posts[id] || []).length >= 40 && (st().more || {})[id] !== false;
+/* 6.10.5 덱스 5차 14: 새 글이 한꺼번에 오면 최근 20개만 남을 수 있어 40개 기준이면 버튼이 숨었다 → 서버 한 번 읽는 양(20)부터 */
+const canOlder = id => (st().posts[id] || []).length >= 20 && (st().more || {})[id] !== false;
 /* 6.10.4: 필터를 건 채 보낸 내 글이 안 보여 '안 보내졌나' 헷갈리지 않게, 보내면 그 방 필터를 푼다 */
 const mfOff = id => { const s = st(); if((s.mf || {})[id]) s.mf = {...s.mf, [id]: null}; };
 const kindName = k => (MF_KINDS.find(x => x[0] === k) || [, k])[1];
@@ -374,7 +375,7 @@ function albumHTML(){
 function chatHTML(r, props, posts, feed, seenN = 0){
   const s = st(), days = posts.map(p => ymd(p.takenAt || p.createdAt)).sort();
   return `${liveBandHTML(r)}${props.map(p => proposalHTML(p, r)).join('')}${r.type === 'coach' ? coachPinsHTML(r) : ''}
-  <div class="mate-feed" aria-live="polite">${posts.length >= 40 && (s.more||{})[r.id] !== false ? `<button type="button" class="text-button mate-older" data-mate-older ${s.olderBusy ? 'disabled' : ''}>${s.olderBusy ? '불러오는 중…' : '이전 대화 더 보기'}</button>` : ''}${s.loading === 'room' && !posts.length ? '<p class="hint">불러오는 중…</p>' : feed || `<div class="mate-empty"><b>첫 사진을 찍어 보세요</b><p class="hint">체중계 숫자, 먹은 것 포장지, 운동한 순간을 찍어 남겨요. 찍은 시각이 사진에 새겨져요.</p></div>`}</div>
+  <div class="mate-feed" aria-live="polite">${canOlder(r.id) ? `<button type="button" class="text-button mate-older" data-mate-older ${s.olderBusy ? 'disabled' : ''}>${s.olderBusy ? '불러오는 중…' : '이전 대화 더 보기'}</button>` : ''}${s.loading === 'room' && !posts.length ? '<p class="hint">불러오는 중…</p>' : feed || `<div class="mate-empty"><b>첫 사진을 찍어 보세요</b><p class="hint">체중계 숫자, 먹은 것 포장지, 운동한 순간을 찍어 남겨요. 찍은 시각이 사진에 새겨져요.</p></div>`}</div>
   <form class="mate-compose" data-mate-form="say">${/* 6.10.2 대표님: 안 읽은 글로 바로 가기 */seenN ? `<button type="button" class="mate-seenjump" data-mate-seenjump>↑ 안 읽은 글 ${seenN > 99 ? '99+' : seenN}개</button>` : ''}${days.length ? `<input type="date" id="mate-dayin" class="mate-dayin" tabindex="-1" aria-hidden="true" max="${days[days.length - 1]}">` : ''}<button type="button" class="mate-end" data-mate-end aria-label="가장 최근으로" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="mate-shoot" data-mate-go="cam" aria-label="사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button><input id="mate-say" maxlength="500" placeholder="메시지 보내기" aria-label="메시지" autocomplete="off" enterkeyhint="send"><button type="submit" class="mate-send" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
 }
 function camView(){
@@ -702,7 +703,7 @@ export async function mateClick(t){
   if(d.mateGo){ if(d.mateGo === 'create' && roomsFull()){ $f.toast(FULL_WHY); return true; } if(s.view === 'cam') stopCam(); go(d.mateGo); return true; }
   if(d.mateSeenjump !== undefined){ s.seenJumped = {...(s.seenJumped || {}), [s.roomId]: true}; t.remove(); jumpSel('.mate-seen'); return true; }
   if(d.mateDayjump !== undefined){ const i = document.getElementById('mate-dayin'); if(!i) return true; i.value = t.closest('.mate-day')?.dataset.ymd || ''; i.onchange = async () => { const v = i.value, id = s.roomId, days = () => [...document.querySelectorAll('.mate-day[data-ymd]')]; if(!v || !days().length) return;
-      if(v < days()[0].dataset.ymd && canOlder(id)){ stickTill = 0; $f.toast('이전 대화를 불러오는 중…'); try{ for(let n = 0; n < 10 && canOlder(id); n++){ const first = ymd(Math.min(...(s.posts[id] || []).map(p => p.takenAt || p.createdAt))); if(first <= v || !(await loadOlder(id))) break; } }catch(e){ $f.toast(e.message || '불러오지 못했어요.'); } $f.render(); fillPhotos(); }
+      if(v < days()[0].dataset.ymd && canOlder(id)){ stickTill = 0; $f.toast('이전 대화를 불러오는 중…'); try{ for(let n = 0; n < 10 && canOlder(id); n++){ const first = ymd(Math.min(...(s.posts[id] || []).map(p => p.createdAt || p.takenAt)))/* 덱스 5차 15: 서버는 올린 시각 순 — 찍은 날이 옛날인 사진 한 장에 속지 않게 */; if(first <= v || !(await loadOlder(id))) break; } }catch(e){ $f.toast(e.message || '불러오지 못했어요.'); } $f.render(); fillPhotos(); }
       const ds = days(), hit = ds.find(x => x.dataset.ymd >= v) || ds[ds.length - 1]; if(!hit) return; if(v < ds[0].dataset.ymd) $f.toast(canOlder(id) ? '더 이전 대화는 맨 위에서 더 불러와 주세요.' : '그보다 이전 대화는 없어요.'); jumpSel(`.mate-day[data-ymd="${hit.dataset.ymd}"]`); }; try{ i.showPicker(); }catch{ i.click(); } return true; }
   if(d.mateAlbum !== undefined){ s.album = true; $f.render(); fillPhotos(); return true; }
   if(d.mateAlbumclose !== undefined){ s.album = false; $f.render(); fillPhotos(); return true; }

@@ -23,7 +23,7 @@ async function ready(uid) {
 }
 // 결과: true(플러스 됨) · false(결제했지만 아직 확인 안 됨) · null(사용자가 취소)
 export async function buyPlus(uid) {
-  const p = await ready(uid), o = await p.getOfferings(), pkg = o?.current?.monthly || o?.current?.availablePackages?.[0];
+  const p = await ready(uid), o = await p.getOfferings(), pkg = o?.current?.monthly; // 6.10.5 덱스 5차 08: 화면은 '월 4,900원' — 월 상품이 없으면 다른 주기를 사게 하지 않는다
   if (!pkg) throw Error('구독 상품을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.');
   try { return isActive((await p.purchasePackage({aPackage: pkg}))?.customerInfo); } catch (e) { if (isCancel(e)) return null; throw e; }
 }
