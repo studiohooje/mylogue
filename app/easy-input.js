@@ -6,7 +6,7 @@ import {$s,$f} from './app-state.js';
 import {prefsOf,withPrefs,guessSlot} from './prefs.js';
 import {uid,MASS,FEEL,feelText,isBlankSet,cleanWorkout,isFuture} from './domain.js';
 import {HOME,isDumbbellEx,defaultDumbbell,tickMove} from './dumbbells.js';
-import {useCombos,quickTime,quickWorkoutRecord,lastMachineId,lastSession,lastSessions,findMachine,foodValues,mealToRow,gymAddHTML} from './quick-entry.js';
+import {useCombos,quickTime,quickWorkoutRecord,lastMachineId,lastSession,lastSessions,pastOrNear,setCompareHTML,findMachine,foodValues,mealToRow,gymAddHTML} from './quick-entry.js';
 import {goalLine} from './insight-engine.js';
 import {scaleEstimate} from './nutrition.js';
 import {prefillFor} from './set-prefill.js';
@@ -166,7 +166,7 @@ function ezOf(s){
 }
 const step=u=>u==='lb'?5:u==='level'?1:2.5,unitT=u=>u==='level'?'단계':u||'kg';
 const stepper=(v,u,attr,name)=>`<div class="ez-st"><button type="button" class="ez-r" data-ez-${attr}|-1" aria-label="${name} 줄이기">−</button><span><b>${v==null?'–':fmt(v)}</b><small>${u}</small></span><button type="button" class="ez-r" data-ez-${attr}|1" aria-label="${name} 늘리기">+</button></div>`;
-const weightRow=(it,i)=>`<div class="ez-g2">${stepper(it.w,unitT(it.u),`w="${i}`,'무게')}${stepper(it.r,'회',`reps="${i}`,'횟수')}</div>`;
+const weightRow=(it,i)=>`<div class="ez-g2">${stepper(it.w,unitT(it.u),`w="${i}`,'무게')}${stepper(it.r,'회',`reps="${i}`,'횟수')}</div>${/* 6.10.15 이 종목이 처음이면 가까운 기록을 자세히와 같은 표로 */(ps=>ps[0]?.src?setCompareHTML(ps,[],{exerciseId:it.exerciseId,machineId:it.machineId||'',noToday:true,pastAttr:`data-ez-near="${i}" data-ez-set`}):'')(pastOrNear($s.db,{...$s.quickWorkout,exerciseId:it.exerciseId,machineId:it.machineId||''},2))}`;
 const feels=(attr,cur)=>FEEL.map(([v,l])=>pill(l,`${attr}${v}"`,cur===v)).join('');
 function workoutHTML(s){
  const ez=ezOf(s);
@@ -225,8 +225,8 @@ function saveAfter(s,how){
 }
 // 실시간을 '자세히'로: 다음 세트 칸을 지난 무게·횟수로 채워 넘긴다
 function toDetail(s){
- s.detail=true;const ez=s.ez;if(!ez||!(ez.going||liveActive(s,$s.db)))return;
- const it=ez.items[ez.cur],last=s.sets.at(-1);s.live=true;s.queue=ez.items.filter(x=>x!==it&&!doneOf(s,x).length).map(x=>x.exerciseId);if(!it)return;
+ s.detail=true;const ez=s.ez,on=ez&&(ez.going||liveActive(s,$s.db));/* 6.10.15 시작 전이라도 직접 고른 종목이 있으면 자세히에서 다시 묻지 않는다(지난 운동이 알아서 채운 목록은 그대로 첫 화면부터) */if(!ez||!on&&!(ez.items.length&&!ez.from))return;
+ const it=ez.items[ez.cur],last=s.sets.at(-1);s.live=on||(s.date===$f.today()&&ez.tab==='live');s.queue=ez.items.filter(x=>x!==it&&!doneOf(s,x).length).map(x=>x.exerciseId);if(!it)return;
  const ps={...s,exerciseId:it.exerciseId,machineId:it.machineId||''},f=prefillFor(ps,$s.db,{warm:false,lastSession,machineUnit:findMachine($s.db,$s.sharedCatalog,it.machineId,ps)?.unit||''}),own=it.open&&it.w!=null,blank=s.sets.some(x=>x.easy&&x.exerciseId===it.exerciseId),v={weight:own?it.w:blank?null:f.weight??exOf(it.exerciseId)?.defaultWeight??null,reps:it.open&&it.r!=null?it.r:f.reps??10,unit:own?it.u:f.unit||'kg'};ez.fill={...v,id:it.exerciseId};
  if(last&&s.rest){s.exerciseId=last.exerciseId;s.machineId=last.machineId||'';s.next={...defaultNext({...s,exerciseId:it.exerciseId,machineId:it.machineId||'',...v},{lastSession,db:$s.db}),...v};s.restPanel='main'}
  else{Object.assign(s,{exerciseId:it.exerciseId,machineId:it.machineId||'',...v,editing:true,editIndex:-1})}
@@ -246,7 +246,7 @@ export function easyClick(t){
  const d=t.dataset||{};
  if(d.ezAccount){if((d.ezAccount==='easy')!==easyOn()){$s.db=$f.save(withPrefs($s.db,{inputMode:d.ezAccount}));if(d.ezAccount==='easy'&&$s.quickWorkout?.detail)toEasy($s.quickWorkout);$f.render()}return true}
  if(!easyOn())return false;
- if(d.ezMode){const easy=d.ezMode==='1';if($s.modal==='body'){$s.bodyDetail=!easy;if(easy)$s.bodyKind=null}else if($s.modal==='quick-meal')$s.quickMeal.detail=!easy;else if($s.quickWorkout)(easy?toEasy:toDetail)($s.quickWorkout);$f.render();return true}
+ if(d.ezMode){const easy=d.ezMode==='1';if($s.modal==='body'){$s.bodyDetail=!easy;if(easy)$s.bodyKind=null}else if($s.modal==='quick-meal'){const m=$s.quickMeal;m.detail=!easy;/* 6.10.15 간편에서 이미 보고 있던 '언제'를 자세히에서 다시 묻지 않는다(바꾼 날짜·시각은 그대로) */if(!easy&&!m.when){m.when=m.date===$f.today()&&!m.ezTouched?'now':'past';m.whenPicked=true}}else if($s.quickWorkout)(easy?toEasy:toDetail)($s.quickWorkout);$f.render();return true}
  if(mode()!=='easy')return false;
  if($s.modal==='body'){if(!d.ezWt)return false;const i=document.querySelector('#body-form [name="weight"]'),v=Number(i.value||$s.lastScaleW()||60)+Number(d.ezWt);i.value=v.toFixed(1);$s.sheetDirty=true;$s.dirtyModal='body';return true}
  if($s.modal==='quick-meal')return mealClick(t,d,$s.quickMeal);
@@ -281,6 +281,7 @@ function workoutClick(t,d,s){
  if(d.ezMin){const [i,v]=ix(d.ezMin),x=ez.items[i];if(x.min+v*5<5){if(!ez.going&&!s.sets.length)ez.items.splice(i,1)}else x.min=Math.min(600,x.min+v*5);return again()}
  if(d.ezFeel){const [i,v]=ix(d.ezFeel);ez.items[i].feel=v;return again()}
  if(d.ezKnow!==undefined){const x=ez.items[Number(d.ezKnow)];if(x)x.know=!x.know;return again()}if(d.ezSwap){const [i,id]=d.ezSwap.split('|'),n=itemOf(id);if(n&&ez.items[i])ez.items[i]={...n,know:true};return again()}if(d.ezOpen!==undefined){const x=ez.items[Number(d.ezOpen)];x.open=!x.open;if(x.open)fillWeight(s,x);return again()}
+ if(d.ezNear){const x=ez.items[Number(d.ezNear)],[w,r,u]=d.ezSet.split('|');x.w=Number(w);x.r=Number(r)||x.r;x.u=u;return again()}
  if(d.ezW){const [i,v]=ix(d.ezW),x=ez.items[i],dm=x.machineId&&$s.db.machines.find(m=>m.id===x.machineId&&m.ticks?.length&&m.unit===x.u)/* 6.10.0 덤벨 눈금 */;x.w=dm?tickMove(dm,x.w??0,Math.sign(v)):x.w==null?20:Math.max(0,Math.round((x.w+v*step(x.u))*100)/100);return again()}
  if(d.ezReps){const [i,v]=ix(d.ezReps),x=ez.items[i];x.r=x.r==null?10:Math.max(1,Math.min(999,x.r+v));return again()}
  if(d.ezAdd!==undefined){ez.add={part:'자주',q:'',pick:[]};$f.render();document.querySelector('.sheet')?.scrollTo?.({top:0});return true}

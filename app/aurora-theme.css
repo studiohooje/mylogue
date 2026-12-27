@@ -4711,7 +4711,7 @@ html:has(.log-tabs .on[data-page="home"]){--lt:#01040f}
 .sc-main .sc-tools{margin-left:auto}.sc-main .sc-seg button{min-width:42px;padding:0 8px}
 @media(max-width:380px){.sc-main .tl-filter{font-size:0!important;min-width:32px;justify-content:center}}
 /* 6.0.0 360px에서 "웨이트 (가슴·어깨)" 칩이 화면 끝까지 나가던 것 */
-@media(max-width:380px){.home-stat-work .wl-row em{max-width:100%;letter-spacing:-.04em}.home-stat-work .wl-row{gap:4px}}
+/* 6.10.15 두 부위 이름이 412 폭에서 카드 밖으로 나가던 것 */.home-stat-work .wl-row em{max-width:100%}@media(max-width:480px){.home-stat-work .wl-row em{letter-spacing:-.04em}}@media(max-width:380px){.home-stat-work .wl-row{gap:4px}}
 /* 6.0.0 대표님: 메이트 방의 대화·대시보드도 다른 로그와 같은 서류철 탭(보라) */
 html:has(.md-lt),html.t-mate:has(.log-tabs){--lt:#3a2c66}
 .md-bar2 .md-lt{order:9;flex:0 0 calc(100% + 32px);margin:4px -16px 0}
@@ -5071,6 +5071,7 @@ main.open-ui .mr-wrap{background:#ffffff0b;border-radius:18px;padding:12px;borde
 .milo-bub p{margin:0;font-size:15px;line-height:1.45;color:var(--text);word-break:keep-all}
 .milo-go{display:inline;padding:0;border:0;background:none;color:var(--t-a,#8ce4e0);font:inherit;font-weight:700;cursor:pointer;min-height:0}
 .milo-x{flex:none;width:28px;height:28px;margin:-4px 0 0;border:0;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+/* 6.10.15 모양은 그대로, 누르는 범위만 44px로 */.milo-go,.milo-x{position:relative}.milo-x::after{content:"";position:absolute;inset:-8px}.milo-go::after{content:"";position:absolute;inset:-11px -6px}
 @keyframes miloIn{from{opacity:0;transform:translateY(8px) scale(.96)}}
 html:has(.modal-backdrop,.sheet,.admin-panel) .milo-float{display:none}
 /* 6.8.0 간편 운동: 이름을 누르면 사용법 접이칸 */
@@ -5141,8 +5142,11 @@ html[data-theme="light"] .tg{color:color-mix(in oklab,var(--c) 52%,#000);backgro
 .set-cmp .sc2-c.e{color:#ffffff30}
 .set-cmp .sc2-g>.sc2-d{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding-left:4px;font-size:13px;font-weight:600;color:#c9d6e6}
 .set-cmp .sc2-g>.sc2-d.t{color:#fff}
+.sc2-src{display:flex;padding:2px 0 6px 6px}.sc2-src .tg{max-width:none}
 .sc2-d .tg{height:18px;line-height:18px;padding:0 7px;font-size:11px;max-width:76px}
-@media (max-width:380px){.set-cmp .sc2-g{grid-template-columns:44px repeat(var(--n),minmax(52px,1fr))}.set-cmp .sc2-g.mk{grid-template-columns:76px repeat(var(--n),minmax(52px,1fr))}.sc2-d .tg{max-width:70px}}
+@media (max-width:480px){.set-cmp .sc2-g>.sc2-c{font-size:13px;letter-spacing:-.5px}}
+@media (max-width:380px){.quick-palette .qs-steppers .qs-row input,.rest-screen .qs-steppers .qs-row input{font-size:18px!important;padding-left:0!important;padding-right:0!important}}
+@media (max-width:380px){.set-cmp .sc2-g{grid-template-columns:44px repeat(var(--n),minmax(52px,1fr))}.set-cmp .sc2-g.mk{grid-template-columns:76px repeat(var(--n),minmax(52px,1fr))}.sc2-d .tg{max-width:70px}/* 6.10.15 네 세트면 57.5kg×10끼리 붙던 것 */.set-cmp .sc2-g>.sc2-c{font-size:12px;letter-spacing:-.5px}}
 html[data-theme="light"] .set-cmp .sc2-c{color:#1d2635}html[data-theme="light"] .set-cmp .sc2-g>*{border-bottom-color:#0000000f}html[data-theme="light"] .set-cmp .sc2-g>.sc2-d{color:#4a5568}html[data-theme="light"] .set-cmp .sc2-g>.sc2-d.t{color:#111}html[data-theme="light"] .set-cmp .sc2-c.e{color:#00000030}
 /* 6.10.0 홈트 덤벨 창·무게 눈금 */
 .rt-exopt.db-row b.db-nm{display:flex;align-items:center;gap:8px;min-width:0;flex:1;font-size:15px}.db-nm>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.db-nm small{margin-left:auto;font-weight:500;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}.db-nm .tg{flex:none}

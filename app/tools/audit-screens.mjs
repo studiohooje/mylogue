@@ -3,7 +3,7 @@
 // node tools/audit-screens.mjs <출력 폴더> [인물들(쉼표)|all] [폭들(쉼표)] [--shots]
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import {spawn} from 'node:child_process'; import {fileURLToPath} from 'node:url'; import os from 'node:os';
 import {connect} from '../qa-cdp.mjs';
-const ROOT = process.env.DIST ? path.resolve(process.env.DIST) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+const ROOT = process.env.DIST ? path.resolve(process.env.DIST) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');/* 6.10.15 묶음본에선 app-state를 밖에서 못 잡아 원본을 연다 */
 const args = process.argv.slice(2), SHOTS = args.includes('--shots'), pos = args.filter(a => !a.startsWith('--'));
 const OUT = pos[0] || 'audit-out', PERSONAS = (pos[1] && pos[1] !== 'all') ? pos[1].split(',') : ['', 'jihoon', 'seoyeon', 'minjun', 'haeun', 'doyoon', 'jimin', 'sua', 'hyunwoo'];
 const WIDTHS = (pos[2] || '360,412,860,1280').split(',').map(Number);
@@ -13,7 +13,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.woff2': 'font/woff2'};
 const server = http.createServer((req, res) => { let name = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (name === '/') name = '/index.html'; const file = path.resolve(ROOT, '.' + name); if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; } res.writeHead(200, {'content-type': MIME[path.extname(file)] || 'application/octet-stream'}); fs.createReadStream(file).pipe(res); });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
-const port = server.address().port, debug = 9600 + Math.floor(Math.random() * 90), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'mylogue-audit-'));
+const port = server.address().port, debug = 10000 + Math.floor(Math.random() * 9000), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'mylogue-audit-'));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${debug}`, `--user-data-dir=${prof}`, '--no-first-run', '--disable-gpu', '--hide-scrollbars', 'about:blank'], {stdio: 'ignore'});
 
 // 화면 하나에서 문제를 찾는 브라우저 쪽 코드
@@ -57,8 +57,9 @@ try {
     for (const width of WIDTHS) {
       await c.send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: width < 650});
       await c.send('Page.navigate', {url: base}); await wait(1200);
-      await c.run(`(()=>{localStorage.clear();sessionStorage.clear();sessionStorage.setItem('mylogue.demo','1');${persona ? `sessionStorage.setItem('mylogue.demo.persona','${persona}');` : ''}return 1})()`);
-      await c.send('Page.navigate', {url: base}); await wait(3500);
+      await c.run(`(()=>{localStorage.clear();sessionStorage.clear();localStorage.setItem('mylogue.landing.skip','1');sessionStorage.setItem('mylogue.demo','1');${persona ? `sessionStorage.setItem('mylogue.demo.persona','${persona}');` : ''}return 1})()`);
+      await c.send('Page.navigate', {url: base});
+      for (let i = 0; i < 60; i++) { await wait(300); if (await c.run(`import('/app-state.js').then(m => typeof m.$f.render === 'function')`).catch(() => false)) break; } await wait(1500);
       // 열 화면 목록: 페이지, 페이지 타일, 입력 창
       const screens = [];
       for (const pg of pages) screens.push({pg});
