@@ -193,7 +193,7 @@ $s.db=load();/* 5.13.29 프론트 로우 기록 옮기기(한 번 옮기면 다�
 {/* 4.18.0 내 머신 중 상위 머신 종류가 빈 것은 종목·이름으로 채운다(성장·그림을 상위 종목으로 잇기 위해) */const ms=$s.db.machines||[],fixed=ms.map(m=>{if(m.baseId)return m;const b=inferBaseId(m);return b?{...m,baseId:b}:m});if(fixed.some((m,i)=>m!==ms[i])&&!getStorageStatus().blocked)try{$s.db=saveLocal({...$s.db,machines:fixed})}catch(e){console.warn(e)}}
 {/* 4.16.0 '예정'으로 잘못 저장된 빠른 운동 기록 바로잡기 */const fixed=repairQuickPlanned($s.db);if(fixed!==$s.db&&!getStorageStatus().blocked)try{$s.db=saveLocal(fixed)}catch(e){console.warn(e)}}
 $s.mealEditId=null,$s.workEditId=null,$s.routineEditId=null,$s.workMeta={},$s.timerEnds=0,$s.timerHandle=null,$s.analysisExercise='',$s.codexDraft=null,$s.progressPhotos=[];
-$s.machinePhoto='',$s.batchCopy=false;$s.undoDraft=null,$s.analysisMachine='all',$s.analysisDays=84,$s.analysisAtlasMode='load';
+$s.machinePhoto='',$s.batchCopy=false;$s.undoDraft=null,$s.analysisDays=84,$s.analysisAtlasMode='load';
 $s.machineIndex=null,$s.profileReturn='workout',$s.machineEdit=null,$s.customEdit=null;
 $s.bodyEditId=null,$s.selection={tab:'recent',part:'전체',equipment:'전체'},$s.batchRows=[],$s.batchDate=today(),$s.batchSlot='식사',$s.batchTime=new Date().toTimeString().slice(0,5),$s.restoreCandidate=null;
 if($s.DEMO&&!hasRecords($s.db)){try{const pid=demoPersona(),r=pid&&personaOf(pid)?personaRecords(pid,today()):demoRecords(today());$s.db=saveLocal({...$s.db,settings:{...$s.db.settings,...r.settings},body:r.body.map(cleanBody),meals:r.meals.map(cleanMeal),workouts:r.workouts.map(cleanWorkout),...(r.checkins?{checkins:Object.fromEntries(Object.entries(r.checkins).map(([k,v])=>[k,cleanCheckin(v)]))}:{})})}catch(e){console.error('둘러보기 예시 기록',e)}}
@@ -729,7 +729,8 @@ $s.root.addEventListener('click',async event=>{
   if(await enhancedClick(target))return;
   if(target.dataset.metric){$s.bodyMetric=target.dataset.metric;render();return}
   if(target.id==='gw-use-mine'&&$s.goalWiz){$s.goalWiz.useMine=!$s.goalWiz.useMine;const o=calorieOptions($s.goalWiz.profile,$s.goalWiz.useMine?$s.goalWiz.mine?.kcal:null);$s.goalWiz.kcal=(o.find(x=>x.rec)||o.find(x=>!x.below)||o[0])?.kcal||null;$s.goalWiz.custom.kcalOn=false;render();return}
-  if(target.dataset.analysisSplit!==undefined){$s.analysisSplit=!!target.dataset.analysisSplit;render();return}
+  if(target.dataset.analysisSplit!==undefined){$s.analysisSplit=target.dataset.analysisSplit;$s.analysisOpen='';render();return}
+  if(target.dataset.analysisOpen!==undefined){$s.analysisOpen=target.dataset.analysisOpen;render();return}
   if(target.dataset.calendar){$s.selectedDate=target.dataset.calendar;/* 5.13.4 일정 화면에서는 그날 창을 연다 */if($s.page==='calendar'){$s.schedDay=target.dataset.calendar;$s.modal='sched-day'}render();return}
   if(target.dataset.month){const d=new Date($s.selectedDate+'T12:00:00');d.setMonth(d.getMonth()+Number(target.dataset.month),1);$s.selectedDate=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`;render();return}
   if(target.dataset.mealFull||target.dataset.mealEdit){/* 4.4.1 점검 D-9: 식사 수정 창에서 바꾼 양·단위가 있으면 먼저 저장하고 연다 */if($s.qm&&typeof document?.querySelector==='function'){readQuickMeal($s.qm,document);if(mealDiff($s.qm)!=='바뀐 것 없음'){{const gone=new Set($s.qm.rows.filter(r=>r.removed).map(r=>r.id));if(gone.size)toTrash($s.TRASH(),'meals',$s.db.meals.filter(m=>gone.has(m.id)))}$s.db=save(applyQuickMeal($s.db,$s.qm));toast('바꾼 양을 먼저 저장했어요.')}$s.qm=null}$s.mealEditId=target.dataset.mealFull||target.dataset.mealEdit;$s.modal='meal';render();return}
@@ -787,11 +788,10 @@ $s.root.addEventListener('change',async event=>{
  }
  if(t.id==='restore-file'){$s.restoreCandidate=null;$s.restoreInfo=null;$s.restoreErr='';try{const raw=JSON.parse(await readFile(t));const checked=await validateBackup(raw);const d=raw?.exportedAt?new Date(raw.exportedAt):null;$s.restoreCandidate=raw;$s.restoreInfo={label:d&&!isNaN(d)?`${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 백업`:'이전 형식 백업',body:checked.db.body.length,meals:checked.db.meals.length,workouts:checked.db.workouts.length,photos:checked.legacy?null:(checked.photos?.length??0)}}catch(e){$s.restoreErr=e?.message?`이 파일로는 되돌릴 수 없어요. ${e.message}`:'이 파일로는 되돌릴 수 없어요. 마이로그 백업 파일인지 확인해 주세요.'}render();return}
  if(t.id==='machine-photo'){await readMachinePhoto(t);return}
- if(t.id==='analysis-machine'){$s.analysisMachine=t.value;render();return}
  if(t.id==='analysis-days'){$s.analysisDays=Number(t.value);render();return}
  if(t.id==='period'){$s.period=Number(t.value);render();return}
  if(t.id==='selected-date'){$s.selectedDate=t.value;render();return}
- if(t.id==='ar-exercise'){$s.analysisExercise=t.value;render();return true}if(t.id==='analysis-exercise'){$s.analysisExercise=t.value;$s.analysisMachine='all';$s.analysisSplit=false;render();return}
+ if(t.id==='ar-exercise'){$s.analysisExercise=t.value;render();return true}if(t.id==='analysis-exercise'){$s.analysisExercise=t.value;$s.analysisSplit='';$s.analysisOpen='';render();return}
  if(t.id==='body-file'){try{const b=importBody(JSON.parse(await readFile(t)));document.getElementById('import-preview').textContent=`${b.date} · 체중 ${kg1(b.weight)} kg · 체지방률 ${kg1(b.bodyFatPct)}% · 골격근량 ${kg1(b.skeletalMuscle)} kg`;document.getElementById('body-confirm').disabled=false}catch(err){document.getElementById('import-preview').textContent=err.message;document.getElementById('body-confirm').disabled=true}return}
  if(t.id==='inbody-photo'){const f=t.files?.[0];if(f){const img=document.getElementById('photo-preview');img.src=URL.createObjectURL(f);img.classList.remove('hidden');document.getElementById('ocr-run').disabled=false;document.getElementById('ocr-status').textContent='사진이 준비됐어요. 숫자 읽기를 눌러 주세요.'}return}
  if(t.dataset.ex){const ex=$s.workDraft[Number(t.closest('[data-ei]').dataset.ei)];ex[t.dataset.ex]=t.value;if(t.dataset.ex==='name'){const match=searchExercises(t.value).find(x=>x.name===t.value);if(match){ex.part=match.part;ex.kind=match.kind;render()}}else if(t.dataset.ex==='kind')render();return}

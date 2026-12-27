@@ -1,7 +1,7 @@
 // 음식 DB 검색(앱 안, 서버 없음): food-db.json(식약처 음식·원재료, 한식 대표 1회분, 제품 라벨·프랜차이즈)을 처음 검색할 때 한 번 받아 둔다.
 // 결과는 앱의 음식 프리셋 계약과 같다: 단위가 g·ml이면 100당, 그 밖은 1단위당. 빈 값은 null.
 import {keystrokes, choseong, matchScore} from './suggest.js';
-import {brandAsked, brandMenu} from './food-rank.js';
+import {brandAsked, brandMenu, nickQuery} from './food-rank.js';
 import {MASS} from './domain.js';
 
 const TAG = {
@@ -133,7 +133,8 @@ export function searchFoodDB(query, {limit=30}={}){
  const shop = q.match(/^(편의점|CU|GS25|세븐일레븐|이마트24|마트)\s+(.+)$/i);
  /* 6.10.8 크기·도우 변형을 한 줄로 접으므로 넉넉히 찾고 마지막에 자른다 */const L4 = limit * 4;
  const store = rows ? brandAsked(q, rows) : ''; // 6.10.15 가게 이름만 쳤으면 그 가게 대표 메뉴부터
- let out = uniq([...(store ? brandMenu(store, rows, L4).map(rowToFood) : []), ...(shop ? searchOne(shop[2], 8) : []), ...(en ? searchOne(en, L4) : []), ...searchOne(q, L4), ...(syn ? searchOne(syn, L4) : [])]);
+ const nick = nickQuery(q); // 6.10.16 '비비큐' → BBQ 메뉴 먼저, 그다음 친 말 그대로
+ let out = uniq([...(nick && nick !== q ? searchFoodDB(nick, {limit}) : []), ...(store ? brandMenu(store, rows, L4).map(rowToFood) : []), ...(shop ? searchOne(shop[2], 8) : []), ...(en ? searchOne(en, L4) : []), ...searchOne(q, L4), ...(syn ? searchOne(syn, L4) : [])]);
  // 4.28.0 밤샘 A-6: 결과가 거의 없고 한글 세 글자 이상이면 한 글자 오타(닭가슴쌀·김치찌게)를 너그럽게 — 한 글자를 빼고 찾은 뒤 비슷한 순으로
  if(out.length < 3 && /^[가-힣\s]{3,12}$/.test(q)) out = [...out, ...uniq(typoSearch(q.replace(/\s/g, ''), limit))];
  // 크기는 양 고르기에서: 검색어에 크기를 쓰지 않았으면 대표 크기 한 줄만

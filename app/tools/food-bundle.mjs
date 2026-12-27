@@ -273,7 +273,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   { const {RAGU} = await import('./domino-ragu-menu.mjs'); for (const e of RAGU) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) rows.push(e); }
 { const {KKB} = await import('./kkubeurakko-menu.mjs'); for (const e of KKB) if (!rows.some(r => r[0] === e[0] && r[1] === e[1])) rows.push(e); }
   /* 2026-12-27 대표님: 빠져 있던 유명 가게 메뉴(tools/popular-shops-menu.mjs) */
-  { const {addShops} = await import('./popular-shops-menu.mjs'); console.log('유명 가게 메뉴', addShops(rows)); }
+  { const {addShops} = await import('./popular-shops-menu.mjs'); console.log('유명 가게 메뉴', addShops(rows)); const {fixDensity} = await import('./fix-meal-density-6-10-16.mjs'); fixDensity(rows); }
   { const {fixRows} = await import('./fix-units.mjs'); console.log('외식 단위 고침', fixRows(rows)); } // 6.10.9 '회' → 판·조각·잔·개…
   const cnt = {}; for (const r of rows) cnt[r[10] || 0] = (cnt[r[10] || 0] || 0) + 1; console.log('표시별 행 수', cnt);
   const out = {v: 1, builtAt: new Date().toISOString().slice(0, 10), source: '식품의약품안전처 식품영양성분 데이터베이스(공공데이터포털)·농촌진흥청 국가표준식품성분표·제조사 라벨', rows};

@@ -4,6 +4,14 @@
 
 버전 형식은 `메이저.기능.수정`이다. 배포마다 `docs/worklog/<버전>.md`(내부 작업로그)와 `docs/patch-notes/<버전>.md`(사용자용 패치노트)를 남긴다.
 
+## 6.10.16 — 2026-12-27
+- 외식 1인분 양: serving-size.js `dishChips`(메뉴 종류로 1그릇·1잔·1인분, 외식 f·x 줄만). 100g으로 시작하던 609개 → 28개.
+- 검색 목록 열량: `firstServing` — 외식 g 메뉴는 처음 들어갈 양으로(자세히·간편).
+- `swapItem`(ai-chat.js): 무게를 모르는 음식을 g 메뉴로 바꾸면 100g이 아니라 한 그릇·한 마리(간편 '다른 음식'·대화).
+- 가게 다른 이름: `nickQuery`(food-rank.js). 엽떡·성심당·미분당 대표 메뉴 순서.
+- 종목 성장 나눠 보기: `machineBreakdown`이 세트 단위로 묶음(기구·방식·한쪽씩). 겹치던 '머신' 고르기 칸과 analysisMachine 제거, 같은 제조사라도 모델이 다르면 따로.
+- 음식 DB: 가게 13곳 66줄 추가(추정), 100g 값이 요리와 안 맞던 34줄 고침(tools/fix-meal-density-6-10-16.mjs, 묶음 도구에도 연결).
+
 ## 6.10.15 — 2026-12-27
 - 운동 기록 이어받기: pastOrNear(quick-entry.js) — 기록이 없으면 같은 종목의 다른 방식 → 최근 비슷한 종목(familyOf) 기록을 지난번 표에 이름표(src)로. 간편은 중량을 펼쳤을 때. 화면에 안 쓰이던 otherMachineHint(5.13.53) 제거.
 - 외식 검색: 가게 이름만 치면 대표 메뉴 먼저(food-rank.js), findFoodDB는 id 표로 바로 찾기.

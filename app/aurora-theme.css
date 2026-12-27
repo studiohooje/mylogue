@@ -1550,10 +1550,12 @@ button.sc-cell small,button.sc-cell span{display:block;max-width:100%;overflow:h
 }
 
 /* 4.18.0 종목 성장: 합쳐 보기 / 제조사별로 나누기 */
-.split-toggle{margin:12px 0 8px}
+.split-toggle{margin:12px 0 8px;gap:6px}
+.form-grid.growth-pick{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .split-toggle .chip[disabled]{opacity:.45}
 .split-list{display:grid;gap:8px;margin-top:4px}
-.split-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;min-height:44px}
+.split-row{padding:12px;border:1px solid var(--line);border-radius:12px}
+.split-head{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .split-row strong{display:block;font-size:16px;word-break:keep-all}
 .split-row small{display:block;color:var(--muted);font-size:12px;margin-top:4px;word-break:keep-all}
 .split-num{text-align:right;flex:none;font-variant-numeric:tabular-nums}

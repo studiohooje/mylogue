@@ -4,6 +4,7 @@
 // - 앞의 대화를 함께 보내 "콜라는 제로였어"처럼 이어서 고칠 수 있다(AI 서버 converse).
 // - 사진은 'AI가 읽어 주기'와 '사진만 남기고 직접 입력' 중에서 고른다.
 // 이 파일은 app.js를 import하지 않는다. 저장·검토함 넣기는 app이 넘겨준 함수로 한다.
+import {servingChips} from './serving-size.js';
 import {keepRowHTML} from './ai-inbox.js';
 import {$s} from './app-state.js';
 import {CAM} from './log-nav.js';
@@ -70,7 +71,9 @@ export function qtyOptions(item) {
 export function swapItem(item, food) {
  const mass = MASS.has(food.servingUnit);
  const grams = MASS.has(item.servingUnit) ? Number(item.servingQty) : (Number(item.unitGrams) || 0) * (Number(item.servingQty) || 1);
- const qty = mass ? (grams > 0 ? grams : 100) : (MASS.has(item.servingUnit) ? 1 : Number(item.servingQty) || 1);
+ /* 6.10.16 무게를 모르면 그 메뉴의 한 그릇·한 마리로(같은 단위로 적었으면 개수만큼), 그것도 모르면 100g */
+ const one = mass && !(grams > 0) ? servingChips(food)[0] : null, n = one && (item.servingUnit === '마리' || one.label === `1${item.servingUnit}`) ? Number(item.servingQty) || 1 : 1;
+ const qty = mass ? (grams > 0 ? grams : one ? Math.round(one.qty * n) : 100) : (MASS.has(item.servingUnit) ? 1 : Number(item.servingQty) || 1);
  const f = mass ? qty / 100 : qty;
  const val = k => food[k] == null ? null : (k === 'calories' ? Math.round(food[k] * f) : r1(food[k] * f));
  const out = {...item, name: food.name, servingQty: qty, servingUnit: food.servingUnit, calories: val('calories'), carbs: val('carbs'), protein: val('protein'), fat: val('fat'), source: 'ai-reviewed', foodId: food.id};

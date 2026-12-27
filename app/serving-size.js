@@ -37,6 +37,52 @@ const PORTION = [ // [브랜드 또는 '', 이름 정규식, 이름, g, 추정]
  ['', /(해장국|육개장|국밥|순대국|내장탕|닭개장|우동|칼국수|냉면|만두국)/, '1그릇', 700, 1],
  ['', /(비빔밥|덮밥|컵밥|도시락)/, '1그릇', 400, 1],
 ];
+/* 6.10.16 외식 메뉴 이름(가게 이름 뺀 것)으로 먼저 본다 — 전복죽·짜장면·돈가스처럼 양이 없어 100g으로 담기던 것, '튀김우동 1인분 150g'·'고봉민김밥 우동 1줄'처럼 잘못 잡히던 것. 모두 추정.
+   끝에 1이면 이름의 '(3개)'만큼 곱한다 */
+const DISH = [
+ [/소스( \(|$)|드레싱|시럽/, '1개', 30],
+ [/추가|토핑|사리(?!곰탕)|가니쉬/, '1인분', 100],
+ [/주먹(김)?밥|미니.*덮밥/, '1인분', 200],
+ [/김밥|1줄/, '1줄', 240],
+ [/(볶이|맵떡|뽀끼)(?!.*(푸드|튀김))/, '1인분', 400],
+ [/볶음밥|비빔밥|덮밥|컵밥|잡채밥|짜장밥|진밥|치킨마요|도시락|카레$|필라프/, '1그릇', 400],
+ [/한정식|한상|반상/, '1상', 500],
+ [/1\.5배.*죽/, '1그릇', 750],
+ [/죽(?!치킨)([\s\](]|$)/, '1그릇', 500],
+ [/파스타|스파게티|아라비아따/, '1접시', 400],
+ [/쫄면|냉면|라면/, '1그릇', 500],
+ [/짬뽕/, '1그릇', 800],
+ [/우동|국밥|해장국|육개장|순대국|내장탕|닭개장|칼국수|만두국|닭볶음탕/, '1그릇', 700],
+ [/짜장|찌개|뚝배기|어묵탕/, '1그릇', 600],
+ [/돈가스|돈까|까스$/, '1인분', 250],
+ [/먹태|치룽지/, '1인분', 100],
+ [/멘보샤/, '1개', 45, 1],
+ [/닭날개/, '1개', 40, 1],
+ [/스테이크|블랙라벨|김치 그릴러|바비큐 립/, '1인분', 250],
+ [/퀘사디아|치킨 핑거/, '1조각', 60],
+ [/꿔바로우|닭발|불닭|맵닭|닭갈비|똥집|숯불장각|닭강정|족마호크/, '1인분', 250],
+ [/만두|순대|김말이|잡채말이|어묵(?!탕)|계란찜|텐더/, '1인분', 200],
+ [/크로플|와플/, '1개', 100],
+ [/젤라[또토]|아이스크림|샤베트/, '1컵', 115],
+ [/빙수/, '1그릇', 500],
+ [/뚱카롱/, '1개', 60],
+ [/찰도그|쫀도그|프레즐|츄|꽈배기|콘립|치즈스틱|고추킹|페이스트리|(치즈|칠리)덕$/, '1개', 80, 1],
+ [/고로케|범벅|크로칸|수플레|카스텔라|퀸아망|쫀득바|쇼콜라$/, '1개', 100],
+ [/치킨$/, '1인분', 200],
+ [/후렌치후라이|후라이즈|포테이토$|모짜감짜/, '1인분', 150],
+];
+const SHAKE = [[/버거|쉑$|치킨|살$/, '1개', 220], [/Double/, '1컵', 400], [/Single/, '1컵', 240], [/플로트|티|쉐이크|라떼|에이드|콜드브루/, '1잔', 450]];
+const DRINK = /(라떼|라테|에이드|주스|쥬스|스무디|프라페|프라푸치노|아메리카노|아이스티|식혜|뱅쇼|탄산수|카푸치노|카페모카|마끼아또|콜드브루|더치|쉐이크|미숫가루|크러쉬|커피$|음료|[가-힣]차( HOT)?$|(?<!게)티( [ML])?$|말차$|마시는 요거트)(?!.*(젤라[또토]|아이스크림|도넛|케이크|빵|쿠키|뚱카롱|수플레|푸드|타르트|와플|마카롱))/;
+const DRINK_SHOP = /^(쥬씨|청자다방|카페봄봄)$/;
+const PIZZA_MENU = /피자(?!.*고로케)|\s[LMRF]$|1인\(단품\)/, NO_PIZZA = /사이드|파스타|스파게티/;
+const dishChips = (f, brand, menu) => {
+ const one = (label, qty) => [{label, qty, est: true}];
+ if(PIZZA_MENU.test(menu) && !NO_PIZZA.test(menu) && (/피자/.test(menu) || /피자/.test(brand))) return null;
+ if(brand !== '쉐이크쉑' && f.calories < 200 && DRINK.test(menu)) return /\bXL\b/.test(menu) ? one('1잔 XL', 900) : one(/\bM\b/.test(menu) ? '1잔 M' : '1잔', 450);
+ const d = (brand === '쉐이크쉑' ? SHAKE : DISH).find(([re]) => re.test(menu)), n = Number((menu.match(/(\d+)\s?(?:개|ea)\)?$/i) || [])[1]);
+ if(d) return d[3] && n > 1 ? [...one(`${n}개`, d[2] * n), ...one(d[1], d[2])] : one(d[1], d[2]);
+ return DRINK_SHOP.test(brand) && f.calories < 200 ? one('1잔', 450) : null;
+};
 const BRANDS = [...Object.keys(CAFE), ...CHICKEN];
 const brandOf = f => f?.brand || BRANDS.find(b => String(f?.name || '').startsWith(b + ' ')) || '';
 const isIce = n => /(^|\s)I-|ICE|ICED|아이스|콜드브루|에이드|스무디|프라페|쉐이크|주스|빙수|티샷/i.test(n) && !/(^|\s)H-|HOT/i.test(n);
@@ -71,8 +117,10 @@ export function servingChips(f){
    if(/반\s?마리/.test(name)) return [{label: '반 마리', qty: Math.round(W/2), est: ew}, {label: '1마리', qty: W, est: ew}, ...parts];
    return [{label: '1마리', qty: W, est: ew}, {label: '반 마리', qty: Math.round(W/2), est: ew}, ...parts];
   }
+  const own = brand && /^[fx]$/.test(f.dbTag || '') && dishChips(f, brand, menu); if(own) return own;
   const p = PORTION.find(([b, re]) => (!b || b === brand) && re.test(name));
   if(p) return [{label: p[2], qty: p[3], est: !!p[4]}];
+  if(chickenShop(brand) && /^[fx]$/.test(f.dbTag || '')) return [{label: '1마리', qty: WHOLE_BY[brand] || WHOLE, est: !WHOLE_BY[brand]}, {label: '1조각', qty: PIECE, est: true}];
  }
  return [];
 }
@@ -105,4 +153,9 @@ export function chickenPiece(f){
  if(!servingChips(f).some(c => c.label === '1조각')) return null;
  const g = /순살/.test(f.name) ? 30 : PIECE;
  return {unit: '조각', grams: g, steps: [1, 2, 3, 4, 6, 8]};
+}
+// 6.10.16 검색 목록의 열량: 외식 메뉴는 눌렀을 때 처음 들어갈 양(1그릇·1마리)으로, 나머지는 예전처럼 100g. 없으면 null
+export function firstServing(f){
+  const c = /^[fx]$/.test(f?.dbTag || '') && f.calories != null && /^(g|ml)$/.test(f.servingUnit || '') && servingChips(f)[0];
+  return c ? {kcal: Math.round(f.calories * c.qty / 100), label: c.label} : null;
 }

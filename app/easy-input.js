@@ -31,7 +31,7 @@ import {chatContext} from './ai-coach-ui.js';
 import {fullDB} from './app-chat.js';
 import {searchFoodDB,findFoodDB,findFoodByName} from './food-db.js';
 import {tagsHTML,foodTags,foodCat,FOOD_CATS,exerciseTags} from './tags.js';
-import {servingChips,pizzaChips} from './serving-size.js';
+import {firstServing,servingChips,pizzaChips} from './serving-size.js';
 import {pastMeals} from './meal-rank.js';
 import {cloudState} from './cloud-sync.js';
 
@@ -115,7 +115,7 @@ function mealHTML(s){
 }
 const foodHitList=q=>{q=String(q||'').trim();if(!q)return [];const c=$s.quickMeal?.ezCat||'',low=q.toLowerCase(),mine=c?[]:($s.db.foods||[]).filter(f=>String(f.name).toLowerCase().includes(low)).slice(0,3),names=new Set(mine.map(f=>f.name));return [...mine,...searchFoodDB(q,{limit:c?80:8}).filter(f=>!names.has(f.name)&&(!c||foodCat(f)===c))].slice(0,8)};
 // 6.9.4 대표님: 자세히와 같은 분류 칩(전체·요리·브랜드·마트·재료)과 태그
-const foodHits=q=>{const c=$s.quickMeal?.ezCat||'',mine=new Set($s.db.foods||[]),list=foodHitList(q);return (q?.trim()?`<div class="ez-g5 ez-cats">${['',...FOOD_CATS].map(x=>pill(x||'전체',`data-ez-cat="${x}"`,c===x)).join('')}</div>`:'')+(list.map((f,i)=>`<button type="button" class="ez-row" data-ez-food="${i}"><span class="ez-nm"><b>${esc(f.name)}</b>${tagsHTML(foodTags(f,{mine:mine.has(f)}))}</span>${f.calories==null?'':`<span class="ez-v">${n0(f.calories)}<small>kcal / ${MASS.has(f.servingUnit)?`100${esc(f.servingUnit)}`:`1${esc(f.servingUnit||'회')}`}</small></span>`}</button>`).join('')||(c&&q?.trim()?`<p class="ez-wait">${esc(c)}에는 찾는 음식이 없어요</p>`:''))+(q?.trim()&&aiUsable()?`<button type="button" class="ez-row" data-ez-guess><b>'${esc(q.trim())}'</b><span class="ez-v"><small>AI 추정으로</small></span></button>`:'')};
+const foodHits=q=>{const c=$s.quickMeal?.ezCat||'',mine=new Set($s.db.foods||[]),list=foodHitList(q);return (q?.trim()?`<div class="ez-g5 ez-cats">${['',...FOOD_CATS].map(x=>pill(x||'전체',`data-ez-cat="${x}"`,c===x)).join('')}</div>`:'')+(list.map((f,i)=>`<button type="button" class="ez-row" data-ez-food="${i}"><span class="ez-nm"><b>${esc(f.name)}</b>${tagsHTML(foodTags(f,{mine:mine.has(f)}))}</span>${f.calories==null?'':(o=>`<span class="ez-v">${n0(o?o.kcal:f.calories)}<small>kcal / ${o?esc(o.label):MASS.has(f.servingUnit)?`100${esc(f.servingUnit)}`:`1${esc(f.servingUnit||'회')}`}</small></span>`)(firstServing(f))}</button>`).join('')||(c&&q?.trim()?`<p class="ez-wait">${esc(c)}에는 찾는 음식이 없어요</p>`:''))+(q?.trim()&&aiUsable()?`<button type="button" class="ez-row" data-ez-guess><b>'${esc(q.trim())}'</b><span class="ez-v"><small>AI 추정으로</small></span></button>`:'')};
 async function askMeal(s,{data=null,say=''}={}){
  if(!s||$s.quickMeal!==s||$s.ezBusy===s)return;
  if(data){$s.ezPic={s,url:`data:image/jpeg;base64,${data}`,msgs:[],id:`ez${uid()}`};const im=new Image(),ep=$s.ezPic;im.onload=()=>{ep.ar=im.naturalHeight/im.naturalWidth||1};im.src=ep.url}
@@ -267,7 +267,7 @@ function mealClick(t,d,s){
  if(d.ezSwap!==undefined){const i=Number(d.ezSwap);s.ezSwap=s.ezSwap===i?null:i;s.ezQ='';$f.render();document.getElementById('ez-food-q')?.focus();return true}
  if(d.ezUndb!==undefined){const i=Number(d.ezUndb),r=s.rows[i];if(r?.dbWas){const x=undoDB({...r,servingQty:r.ezBase});s.noDB=[...(s.noDB||[]),x.name];s.rows[i]={...rowOf(x),source:'ai-reviewed',ezK:r.ezK,...(x.alts?{alts:x.alts}:{}),...(r.spot?{spot:r.spot}:{})};s.rows[i].servingQty=sized(s.rows[i],r.ezK)}s.ezSwap=null;return again()}
  if(d.ezDrop!==undefined){s.rows.splice(Number(d.ezDrop),1);s.ezSwap=null;return again()}
- if(d.ezFood!==undefined){const f=foodHitList(s.ezQ)[Number(d.ezFood)],i=s.ezSwap,r=s.rows[i];if(f&&r){const x=swapItem({...r,...foodValues(r)},f),sv=MASS.has(x.servingUnit)?servingChips(x):[];if(sv[0]&&!MASS.has(r.servingUnit))Object.assign(x,swapItem({...x,servingQty:Math.round(sv[0].qty*(r.servingUnit==='마리'?Number(r.servingQty)||1:1))},f));/* 2026-12-25 '반 마리'처럼 무게 없이 적힌 것을 치킨 메뉴로 바꾸면 그 가게 1마리 무게로 */s.rows[i]={...rowOf(x),source:f.source||'food-db',...(r.spot?{spot:r.spot}:{})}}s.ezSwap=null;s.ezQ='';return again()}
+ if(d.ezFood!==undefined){const f=foodHitList(s.ezQ)[Number(d.ezFood)],i=s.ezSwap,r=s.rows[i];if(f&&r){const x=swapItem({...r,...foodValues(r)},f);s.rows[i]={...rowOf(x),source:f.source||'food-db',...(r.spot?{spot:r.spot}:{})}}s.ezSwap=null;s.ezQ='';return again()}
  if(d.ezAlt!==undefined){const i=s.ezSwap,r=s.rows[i],a=r?.alts?.[Number(d.ezAlt)];if(!a)return true;/* 6.9.1 후보 값은 AI가 처음 본 양 기준 → 그 양에서 바꾸고 고른 양(ezK)은 그대로 */const sw=altSwap({...r,...foodValues({...r,servingQty:r.ezBase}),servingQty:r.ezBase},a);if(sw){s.rows[i]={...rowOf(sw),source:'ai-reviewed',ezK:r.ezK,servingQty:r.servingQty,...(r.spot?{spot:r.spot}:{}),alts:sw.alts};s.ezSwap=null;s.ezQ='';return again()}s.ezQ=a.name;$f.render();const q=document.getElementById('ez-food-q');if(q){q.value=a.name;q.dispatchEvent(new Event('input',{bubbles:true}))}return true}
  if(d.ezGuess!==undefined){const r=s.rows[s.ezSwap],q=String(s.ezQ||'').trim();if(r&&q)askMeal(s,{say:`${r.name} 말고 ${q}야`});return true}
  if(d.ezSay!==undefined){const v=document.getElementById('ez-say')?.value.trim();if(v)askMeal(s,{say:v});return true}
