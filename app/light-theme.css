@@ -2315,6 +2315,7 @@ html[data-theme="light"] .bg-step label{color:color-mix(in oklab, var(--c) 58%, 
 html[data-theme="light"] .bg-form input[type=range]{accent-color:color-mix(in oklab, var(--c) 58%, #000);}
 html[data-theme="light"] .bg-auto{color:hsl(210.8 21.9% 28.5%);}
 html[data-theme="light"] .bg-auto.on{color:color-mix(in oklab, var(--c) 58%, #000);}
+html[data-theme="light"] .bg-form .bg-note{color:hsl(213.1 38.5% 32.0%);}
 html[data-theme="light"] .bg-warns p{color:hsl(21.0 100.0% 32.0%);}
 html[data-theme="light"] .bf-ib .ibk .ib-aim{color:hsl(21.0 100.0% 32.0%) !important;}
 /* aurora-motion.css */
