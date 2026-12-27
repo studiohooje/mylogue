@@ -1,7 +1,7 @@
 import {dayOf} from './day-reset.js';
 import {dietSeries,RANGE} from './diet-trends.js';
 import {lineChart} from './band-chart.js';
-import {macroPlanCardHTML} from './macro-plan.js';
+import {macroPlanCardHTML,goalsOn} from './macro-plan.js';
 import {scaleRecords} from './body-series.js';
 import {mealTotals} from './domain.js';
 import {macroGoalsHTML} from './nutrition-goals.js';
@@ -39,14 +39,14 @@ export function microLineHTML(meals){
 }
 // 2026-11-27 대표님: 칼로리·탄단지 줄을 누르면 아래로 최근 한 달 그래프(다시 들어오면 접힘). 목표 범위는 띠, 끝 점이 오늘
 const MACRO_COLOR={calories:'#5fd0e8',carbs:'#f0d466',protein:'#6fd6a3',fat:'#ff7b93'};
-function macroChart(db,date,k){const s=db.settings||{},ser=dietSeries(db,{days:30,end:date}),g=Number(s[k==='calories'?'calorieGoal':`${k}Goal`])||0,[lo,hi]=RANGE(s)[k]||[0,0];const vals=ser.map(x=>x[k]==null?null:Math.round(x[k]));if(vals.filter(v=>v!=null).length<2)return '<p class="hint">기록이 이틀 넘게 쌓이면 그래프가 보여요.</p>';return lineChart({vals,lo:g?g*lo:null,hi:g?g*hi:null,color:MACRO_COLOR[k],h:110,dateL:ser[0].date.slice(5).replace('-','/'),dateR:'오늘',label:'최근 한 달'})}
+function macroChart(db,date,k){const s=db.settings||{},ser=dietSeries(db,{days:30,end:date}),gs=ser.map(x=>Number(goalsOn(s,x.date)[k==='calories'?'calorieGoal':`${k}Goal`])||0)/* 요일마다 다르면 낮은 날~높은 날 */,g0=Math.min(...gs),g1=Math.max(...gs),[lo,hi]=RANGE(s)[k]||[0,0];const vals=ser.map(x=>x[k]==null?null:Math.round(x[k]));if(vals.filter(v=>v!=null).length<2)return '<p class="hint">기록이 이틀 넘게 쌓이면 그래프가 보여요.</p>';return lineChart({vals,lo:g0?g0*lo:null,hi:g1?g1*hi:null,color:MACRO_COLOR[k],h:110,dateL:ser[0].date.slice(5).replace('-','/'),dateR:'오늘',label:'최근 한 달'})}
 /* 5.13.38 대표님: 다른 날을 볼 때도 '오늘 먹은 양' → 어제 먹은 양·내일 먹을 양·12/5 먹은 양 */
 const eatTitle=(d,t)=>{const g=Math.round((new Date(`${d}T12:00:00`)-new Date(`${t}T12:00:00`))/864e5),x=new Date(`${d}T12:00:00`),w=({0:'오늘',[-1]:'어제',1:'내일',[-2]:'그저께'})[g]||`${x.getMonth()+1}/${x.getDate()}`;return `${w} ${g>0?'먹을':'먹은'} 양`};
 export function renderFoodPage(db,date,{stateHtml='',trendHtml='',planned=null,plannedCount=0,showPlanned=false,dateBar='',checkHtml='',openMeal=null,tiles='',openMacro='',altOpen=false,altPick=''}={}){
- const meals=(db.meals||[]).filter(x=>x.date===date),groups=mealGroups(meals),day=mealTotals(meals.filter(x=>!x.planned)),s=db.settings||{};
+ const meals=(db.meals||[]).filter(x=>x.date===date),groups=mealGroups(meals),day=mealTotals(meals.filter(x=>!x.planned)),s=goalsOn(db.settings,date);
  const header=dateBar?/* 5.22.3 화면 이름은 위 메뉴에 있으니 날짜 줄 오른쪽에 ＋만 */`<div class="wd-datebar">${dateBar}<button class="button wd-add" data-modal="batch" aria-label="식사 기록">＋</button></div>`:`<div class="page-head"><div><h2>식단 기록</h2><p>먹은 음식과 양을 하나씩 남겨보세요.</p></div><button class="button" data-modal="batch">＋ 식사</button></div><label class="field nutrition-date">기록 날짜<input id="selected-date" type="date" value="${esc(date)}"></label>`;
  const lastW=scaleRecords(db).at(-1)?.weight||[...(db.body||[])].filter(x=>x.weight).sort((x,y)=>String(x.date).localeCompare(String(y.date))).at(-1)?.weight||null;
- const ratio=macroPlanCardHTML(s,lastW?Number(lastW):null);
+ const ratio=macroPlanCardHTML(db.settings||{},lastW?Number(lastW):null);
  // 4.7.0 지난 날 섭취가 권고의 영양 부족 위험선(여성 1,200·남성 1,800kcal)보다 많이 낮으면 조용히 한 줄(재촉 없음, 지난 날만)
  const sex=s.nutritionProfile?.sex,lowLine=sex==='male'?1800:1200,today0=new Date(),td=dayOf(today0),lowNote=date<td&&day.calories>0&&day.calories<lowLine*0.85?`<small class="pf-low">이 날은 ${Math.round(day.calories).toLocaleString('ko-KR')}kcal로 적게 드셨어요. 이런 날이 이어지면 비타민·무기질이 모자라기 쉬워요. 걱정되면 의료진과 이야기해 보세요.</small>`:'';
  const pg=Number(s.proteinGoal)||0,protFirst=prefsOf(db).glp1&&pg?`<div class="prot-first" role="group" aria-label="단백질 먼저"><div class="pf-head"><b>단백질 먼저</b><span><strong>${Math.round(day.protein||0)}</strong> / ${Math.round(pg)} g</span></div><span class="pf-bar"><i style="width:${Math.min(100,Math.round((day.protein||0)/pg*100))}%"></i></span><small>${(day.protein||0)>=pg?'이 날 단백질을 다 채웠어요.':`${Math.round(pg-(day.protein||0))}g 남았어요. 적게 먹는 날일수록 끼니마다 단백질 반찬을 먼저 드세요.`}</small>${lowNote}</div>`:'';

@@ -2318,6 +2318,18 @@ html[data-theme="light"] .bg-auto.on{color:color-mix(in oklab, var(--c) 58%, #00
 html[data-theme="light"] .bg-form .bg-note{color:hsl(213.1 38.5% 32.0%);}
 html[data-theme="light"] .bg-warns p{color:hsl(21.0 100.0% 32.0%);}
 html[data-theme="light"] .bf-ib .ibk .ib-aim{color:hsl(21.0 100.0% 32.0%) !important;}
+html[data-theme="light"] .mp-wd button{background:hsl(0.0 0.0% 0.0% / 0.043);color:hsl(210.0 49.4% 32.0%);}
+html[data-theme="light"] .mp-dl+.mp-dl{border-top:1px solid hsl(0.0 0.0% 0.0% / 0.043);}
+html[data-theme="light"] .mp-dl i.d.r{background:hsl(220.9 15.3% 42.2%);}
+html[data-theme="light"] .mp-dl em{color:hsl(219.4 20.7% 28.5%);}
+html[data-theme="light"] .mp-dl .s{background:hsl(0.0 0.0% 0.0% / 0.043);color:hsl(0.0 0.0% 10.0%);}
+html[data-theme="light"] .day-kind{color:hsl(251.7 77.1% 32.0%);}
+html[data-theme="light"] .gc-mk{color:hsl(251.6 82.0% 32.0%);}
+html[data-theme="light"] .bf-shot{color:hsl(208.8 31.6% 32.0%);}
+html[data-theme="light"] .vo-s>.vo-mic{color:hsl(177.3 65.1% 35.1%);}
+html[data-theme="light"] .vo-mic.off,html[data-theme="light"] .ez .ez-p.off[data-voice]{color:hsl(215.3 13.7% 40.8%);}
+html[data-theme="light"] .vo-add{border-top:1px solid hsl(0.0 0.0% 0.0% / 0.043);}
+html[data-theme="light"] .ez-said{color:hsl(207.3 38.5% 32.0%);}
 /* aurora-motion.css */
 html[data-theme="light"] .mlg-ghost.mlg-sheet-out{background:hsl(225.0 32.7% 94.5% / 0.71);}
 html[data-theme="light"].mlg-lock body{background:hsl(0.0 0.0% 100.0%);}

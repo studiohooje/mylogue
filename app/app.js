@@ -1,3 +1,5 @@
+import {schedOf,addDays} from './schedule-plan.js';
+import {voiceClose} from './voice-input.js';
 import {buyPlus,restorePlus} from './billing.js';
 import {lightInline} from './light-inline.js';
 import {dropFoods} from './my-book.js';
@@ -130,7 +132,7 @@ import {foodCheckHTML,applyFoodFix,foodIssue} from './food-check.js';
 $s.readSchedForm=()=>{const f=document.getElementById('plan-workout-form');return f?{time:f.elements.time?.value||'',note:f.elements.note?.value||''}:{}};
 import {placesHTML,weekFlowHTML,plannedWorkoutsHTML,partBalanceHTML} from './workout-page.js';
 import {enhanceWhenInputs,handleWhenClick} from './when-chips.js';
-import {planFromSettings,applyMacroPlan,refreshMacroGoals,macroPlanFormHTML,PRESETS,autoRest,applyFix,computeMacroPlan} from './macro-plan.js';
+import {planFromSettings,goalsOn,newDayGoals,dayGoalInfo,applyMacroPlan,refreshMacroGoals,macroPlanFormHTML,PRESETS,autoRest,applyFix,computeMacroPlan} from './macro-plan.js';
 import {aiInputHTML,aiPreviewHTML,unitIssueHTML,uncertainHTML,parsePaste,fullPrompt,aiContextText} from './ai-paste.js';
 import {renderAIInbox,readAIReview,wireAIReview} from './ai-inbox.js';
 import {createBackup,validateBackup,restoreBackup,recoverInterruptedRestore} from './backup.js';
@@ -363,7 +365,7 @@ $s.root.addEventListener('change',event=>{const t=event.target;if($s.page!=='adm
 // 3.19.0 탄단지 목표 창: 값을 바꾸면 계산 결과만 바로 갱신(입력 커서 유지)
 $s.root.addEventListener('input',event=>{const t=event.target;if(t.dataset?.bgRange&&$s.bodyGoalSt)bodyGoalDrag(t,$s.bodyGoalSt)});
 $s.root.addEventListener('change',event=>{const t=event.target;if(t.dataset?.bgNum&&$s.bodyGoalSt&&$s.modal==='body-goal'){setGoalValue($s.bodyGoalSt,t.dataset.bgNum,t.value,true);render()}else if(t.dataset?.bgRange&&$s.bodyGoalSt)render()});
-$s.root.addEventListener('input',event=>{const t=event.target;if(!$s.mpPlan||(!t.dataset.mpValue&&t.dataset.mpKcal===undefined))return;if(t.dataset.mpKcal!==undefined)$s.mpPlan.calorieGoal=Number(t.value)||0;else $s.mpPlan.rules[t.dataset.mpValue]={...$s.mpPlan.rules[t.dataset.mpValue],value:Number(t.value)||0};const tmp=document.createElement('div');tmp.innerHTML=macroPlanFormHTML($s.mpPlan,$s.latestWeight());const form=document.getElementById('macro-plan-form');if(!form)return;form.querySelector('.mp-sum').replaceWith(tmp.querySelector('.mp-sum'));form.querySelectorAll('.mp-result').forEach((el,i)=>{el.textContent=tmp.querySelectorAll('.mp-result')[i].textContent});form.querySelectorAll('.mp-row .hint').forEach((el,i)=>{const n=tmp.querySelectorAll('.mp-row .hint')[i];if(n)el.textContent=n.textContent});{const o=form.querySelector('.mp-why'),n=tmp.querySelector('.mp-why');if(o&&!n)o.remove();else if(!o&&n)form.append(n)}});
+$s.root.addEventListener('input',event=>{const t=event.target;if(!$s.mpPlan||(!t.dataset.mpValue&&t.dataset.mpKcal===undefined))return;if(t.dataset.mpKcal!==undefined)$s.mpPlan.calorieGoal=Number(t.value)||0;else $s.mpPlan.rules[t.dataset.mpValue]={...$s.mpPlan.rules[t.dataset.mpValue],value:Number(t.value)||0};const tmp=document.createElement('div');tmp.innerHTML=macroPlanFormHTML($s.mpPlan,$s.latestWeight());const form=document.getElementById('macro-plan-form');if(!form)return;form.querySelector('.mp-sum').replaceWith(tmp.querySelector('.mp-sum'));form.querySelector('.mp-days')?.replaceWith(tmp.querySelector('.mp-days'));form.querySelectorAll('.mp-result').forEach((el,i)=>{el.textContent=tmp.querySelectorAll('.mp-result')[i].textContent});form.querySelectorAll('.mp-row .hint').forEach((el,i)=>{const n=tmp.querySelectorAll('.mp-row .hint')[i];if(n)el.textContent=n.textContent});{const o=form.querySelector('.mp-why'),n=tmp.querySelector('.mp-why');if(o&&!n)o.remove();else if(!o&&n)form.append(n)}});
 // 3.18.0 몸 그래프: 마우스를 올리면 가장 가까운 날짜의 값을 커서 옆에(그래프를 가리지 않게 위쪽으로)
 $s.root.addEventListener('pointermove',event=>{const svg=event.target.closest?.('.bchart');const tip=document.getElementById('bc-tip');if(!svg){if(tip)tip.hidden=true;document.querySelectorAll('.bc-guide').forEach(g=>g.setAttribute('visibility','hidden'));return}let pts;try{pts=JSON.parse(svg.dataset.pts||'[]')}catch{return}if(!pts.length)return;const r=svg.getBoundingClientRect(),vx=(event.clientX-r.left)*360/r.width,p=pts.reduce((a,b)=>Math.abs(b.x-vx)<Math.abs(a.x-vx)?b:a);const g=svg.querySelector('.bc-guide');g?.setAttribute('x1',p.x);g?.setAttribute('x2',p.x);g?.setAttribute('visibility','visible');let t=tip;if(!t){t=document.createElement('div');t.id='bc-tip';t.className='bc-tip';t.setAttribute('role','status');document.body.appendChild(t)}t.innerHTML=`<b>${p.d.slice(5).replace('-','/')}</b>${p.r.map(([n,v,u])=>`<span>${n} <strong>${v}${u}</strong></span>`).join('')}`;t.hidden=false;const w=t.offsetWidth,h=t.offsetHeight;let x=event.clientX+14,y=event.clientY-h-14;if(x+w>innerWidth-8)x=event.clientX-w-14;if(y<8)y=event.clientY+18;t.style.left=x+'px';t.style.top=y+'px'});
 $s.root.addEventListener('pointerleave',()=>{const t=document.getElementById('bc-tip');if(t)t.hidden=true},true);
@@ -437,6 +439,7 @@ if(typeof window!=='undefined'&&typeof window.addEventListener==='function'&&typ
   if($s.ignorePop){$s.ignorePop=false;syncInner();return}
   
   const st=e.state||{};
+  /* 말로 기록 창도 뒤로 가기로 그 창만 닫는다 */if($s.voice){voiceClose();history.pushState({p:$s.page,m:1,...($s.qxPushed?{qx:1}:{})},'');render();return}
   /* 2026-12-18 대표님: 방식·머신 같은 작은 창이 열려 있으면 뒤로 가기는 그 창만 닫는다(하던 운동은 그대로) */if($s.modal==='quick-workout'&&$s.qxPushed===$s.modal){const q=$s.quickWorkout;if(q&&(q.famOpen||q.machOpen||q.restFamOpen||q.restMachOpen||(q.rest&&q.restPanel&&q.restPanel!=='main'))){q.famOpen=false;q.machOpen=false;q.restFamOpen=false;q.restMachOpen=false;if(q.rest)q.restPanel='main';history.pushState({p:$s.page,m:1,qx:1},'');render();return}}
   if($s.qxPushed&&$s.qxPushed===$s.modal&&($s.quickWorkout?.exerciseId||$s.modal==='quick-meal')){$s.qxPushed=false;if($s.modal==='quick-meal'){const m=$s.quickMeal;if(m){if(m.picked||m.reg||m.sgGroup){m.picked=null;m.reg=null;m.sgGroup=null;m.editIndex=-1}else{/* 담은 음식이 없으면 입력 방식 고르기로(검색어는 남김) */m.when=null;m.whenPicked=false;m.altOf=null;m.altPick=false}}}else{const q=$s.quickWorkout;/* 2026-12-18 종목 고르기로 나와도 맨 위 '‹ 하던 운동 계속하기'로 한 번에 돌아가게 */if(q.exerciseId&&(q.sets||[]).some(x=>x.exerciseId===q.exerciseId))q.backTo={exerciseId:q.exerciseId,machineId:q.machineId||''};if(q.rest)cancelRestNotice();q.rest=null;q.next=null;q.exerciseId='';q.machineId='';q.editing=false;q.query=q.backQuery||''/* 5.19.5 돌아가면 아까 검색어 그대로 */}$s.navFromPop=$s.modal!=='quick-meal'/* 식사는 남은 단계를 다시 쌓도록 */;render();document.querySelector('.sheet')?.scrollTo?.({top:0});setTimeout(()=>{$s.navFromPop=false},0);return}
   if($s.modal){if($s.sheetDirty&&$s.dirtyModal===$s.modal&&!($s.modal==='quick-meal'&&$s.quickMeal?.rows?.length)&&$s.modal!=='quick-workout'){/* 5.16.0 뒤로 가기는 기다릴 수 없으니 창을 일단 지키고(기록 칸 되돌림) 묻는다 */history.pushState({p:$s.page,m:1},'');ask('작성 중인 내용이 아직 저장되지 않았어요. 닫으면 지금 바꾼 내용이 사라져요. 닫을까요?').then(ok=>{if(!ok)return;$s.sheetDirty=false;const x=document.getElementById('close');if(x)x.click();else{$s.modal=null;render()}});return}
@@ -473,7 +476,8 @@ async function checkBridge(force=false){if(!cloudState.user||$s.aiBridge.checkin
 
 
 // 4.17.0 오늘 남은 걸로 뭐 먹지: 목표 - 오늘 먹은 양
-function remainToday(){const s=$s.db.settings||{},kg=Number(s.calorieGoal)||0,pg=Number(s.proteinGoal)||(kg&&s.proteinPctGoal?Math.round(kg*s.proteinPctGoal/100/4):0),/* 5.13.42 대표님: 오늘 등록한 예정 식사도 늘 포함 */ms=($s.db.meals||[]).filter(m=>m.date===today()),t=mealTotals(ms);return {kcal:kg?kg-(t.calories||0):600,protein:pg?Math.max(0,pg-(t.protein||0)):30,planned:new Set(ms.filter(m=>m.planned).map(m=>m.mealGroupId||m.id)).size}}
+/* 요일별 목표의 처음 요일: 요일별 운동 계획 → 지난 4주에 두 번 넘게 운동한 요일 */function trainDays(){const wp=schedOf($s.db).weekPlan,plan=Object.keys(wp).filter(k=>wp[k]?.title&&!wp[k].rest);if(plan.length)return plan;const n={},from=addDays(today(),-28);for(const d of new Set(($s.db.workouts||[]).filter(w=>!w.planned&&!w.rest&&w.date>=from&&w.date<=today()).map(w=>w.date))){const k=new Date(`${d}T12:00:00`).getDay();n[k]=(n[k]||0)+1}return Object.keys(n).filter(k=>n[k]>=2)}
+function remainToday(){const s=goalsOn($s.db.settings,today()),kg=Number(s.calorieGoal)||0,pg=Number(s.proteinGoal)||(kg&&s.proteinPctGoal?Math.round(kg*s.proteinPctGoal/100/4):0),/* 5.13.42 대표님: 오늘 등록한 예정 식사도 늘 포함 */ms=($s.db.meals||[]).filter(m=>m.date===today()),t=mealTotals(ms);return {kcal:kg?kg-(t.calories||0):600,protein:pg?Math.max(0,pg-(t.protein||0)):30,planned:new Set(ms.filter(m=>m.planned).map(m=>m.mealGroupId||m.id)).size}}
 
 
 
@@ -576,6 +580,7 @@ $s.root.addEventListener('click',async event=>{
   {const r=dateBarClick(target,{date:$s.selectedDate,today:today(),open:$s.dbOpen,month:$s.dbMonth});if(r){if(r.date)$s.selectedDate=r.date;$s.dbOpen=!!r.open;$s.dbMonth=r.month??$s.dbMonth;render();return}}
   if($s.backupBusy){toast('백업·복원이 진행 중이에요. 완료될 때까지 기다려 주세요.');return}
   /* 창 위에 연 작은 창(양 고치기·내 음식)은 저장 확인을 묻지 않고 앞 창으로 */
+  if((target.id==='close'||target.id==='backdrop')&&$s.voice){voiceClose();render();return}
   if((target.id==='close'||target.id==='backdrop')&&$s.mq){const back=!$s.mq.solo;$s.mq=null;if(!back)$s.qm=null;$s.modal=back?'quick-meal-edit':null;render();return}
   if((target.id==='close'||target.id==='backdrop')&&$s.modal==='my-book'){$s.modal=$s.bookReturn||null;$s.bookReturn=null;render();return}
   /* 5.15.0 대표님 확인(목업 ③): 음식을 담다 닫으면 버리지 않고 홈에 '이어서 입력하기' */if(target.id==='close'&&$s.modal==='quick-meal'&&$s.quickMeal?.rows?.length){$s.sheetDirty=false;$s.modal=null;render();toast('담아 둔 음식은 그대로예요. 홈의 ‘이어서 입력하기’를 누르세요.');return}
@@ -601,7 +606,10 @@ $s.root.addEventListener('click',async event=>{
   if(target.dataset.period){$s.period=Number(target.dataset.period);render();return}
   if(target.dataset.inbodyUnit){$s.inbodyUnit=target.dataset.inbodyUnit;render();return}
   if(target.dataset.mpMode){const [k,m]=target.dataset.mpMode.split(':');const def={ratio:30,perKg:k==='protein'?2:k==='carbs'?3:1,grams:k==='protein'?150:k==='carbs'?250:60,rest:1}[m];$s.mpPlan.rules[k]={mode:m,value:def};autoRest($s.mpPlan,k);render();return}
-  if(target.dataset.mpFix){applyFix($s.mpPlan,target.dataset.mpFix);render();return}
+  if(target.dataset.mpDays){const p=$s.mpPlan;p.dayGoals=target.dataset.mpDays==='diff'?p.dayGoals||newDayGoals(p.calorieGoal,trainDays()):null;render();return}
+   if(target.dataset.mpWd!==undefined){const g=$s.mpPlan.dayGoals,w=Number(target.dataset.mpWd);g.days=g.days.includes(w)?g.days.filter(x=>x!==w):[...g.days,w];render();return}
+   if(target.dataset.mpPlus){const p=$s.mpPlan,d=dayGoalInfo({calorieGoal:p.calorieGoal,carbsGoal:computeMacroPlan(p,$s.latestWeight()).g.carbs,dayGoals:p.dayGoals});if(d)p.dayGoals.plus=Math.max(0,Math.min(d.max,d.plus+Number(target.dataset.mpPlus)));render();return}
+   if(target.dataset.mpFix){applyFix($s.mpPlan,target.dataset.mpFix);render();return}
   if(target.dataset.mpPreset){const p=PRESETS.find(x=>x.id===target.dataset.mpPreset);if(p){$s.mpPlan={...$s.mpPlan,rules:structuredClone(p.rules)};render()}return}
   if(target.dataset.planCat){$s.planDraft={...$s.planDraft,...$s.readSchedForm(),cat:target.dataset.planCat,parts:target.dataset.planCat==='웨이트'?$s.planDraft.parts:[]};render();return}
   if(target.dataset.planPart){const p=target.dataset.planPart,ps=$s.planDraft.parts||[];$s.planDraft={...$s.planDraft,...$s.readSchedForm(),parts:ps.includes(p)?ps.filter(x=>x!==p):[...ps,p]};render();return}
@@ -879,7 +887,7 @@ $s.root.addEventListener('submit',async event=>{
   if(form.id==='plan-workout-form'){const title=planTitle($s.planDraft.cat,$s.planDraft.parts||[]),w=cleanWorkout({date:$s.selectedDate,planned:true,title,note:String(d.note||'').trim(),...(d.time?{loggedAtTime:d.time}:{}),gymName:($s.db.settings.gyms||[])[0]||''});$s.db=save({...$s.db,workouts:[...$s.db.workouts,w]});$s.planDraft={cat:$s.planDraft.cat,parts:[]};render();toast(`${$s.selectedDate.slice(5).replace('-','/')} ‘${title}’ 예정을 넣었어요.`);return}
   if(form.id==='body-goal-form'){const st=$s.bodyGoalSt,n=document.activeElement;if(n?.dataset?.bgNum)setGoalValue(st,n.dataset.bgNum,n.value,true);$s.db=save({...$s.db,settings:saveBodyGoal($s.db.settings,st)});$s.sheetDirty=false;$s.modal=null;render();toast(st.mode==='comp'?`목표를 ${st.w}kg · 체지방 ${st.f}% · 골격근 ${st.m}kg로 정했어요.`:`목표 체중을 ${st.w}kg로 정했어요.`);return}
   if(form.id==='place-form'){const name=String(d.name||'').trim();if(!name)throw Error('장소 이름을 적어 주세요.');const gyms=[...new Set([...($s.db.settings.gyms||[]),name])];$s.db=save({...$s.db,settings:{...$s.db.settings,gyms,placeKinds:{...($s.db.settings.placeKinds||{}),[name]:d.kind||'헬스장'}}});$s.placeFormOpen=false;render();toast(`${josa(name,'을','를')} 등록했어요.`);return}
-  if(form.id==='macro-plan-form'){{const c=computeMacroPlan($s.mpPlan,$s.latestWeight());if(c.errors.length)throw Error(c.errors[0])}$s.db=save({...$s.db,settings:applyMacroPlan($s.db.settings||{},$s.mpPlan,$s.latestWeight())});$s.mpPlan=null;$s.sheetDirty=false;$s.modal=null;render();toast('탄단지 목표를 저장했어요.');return}
+  if(form.id==='macro-plan-form'){{const c=computeMacroPlan($s.mpPlan,$s.latestWeight());if(c.errors.length)throw Error(c.errors[0]);if($s.mpPlan.dayGoals){const d=dayGoalInfo({calorieGoal:c.goal,carbsGoal:c.g.carbs,dayGoals:$s.mpPlan.dayGoals});if(!d)throw Error('운동하는 요일을 하루에서 엿새까지 골라 주세요.');$s.mpPlan.dayGoals={days:d.days,plus:d.plus}}}$s.db=save({...$s.db,settings:applyMacroPlan($s.db.settings||{},$s.mpPlan,$s.latestWeight())});$s.mpPlan=null;$s.sheetDirty=false;$s.modal=null;render();toast('탄단지 목표를 저장했어요.');return}
   const showResult=form.id==='workout-form'&&$s.resultWorkout&&$s.modal!=='routine';$s.modal=showResult?'workout-result':null;$s.workDraft=[];$s.workMeta={};render();if(!showResult)toast(form.id==='body-form'&&$s.bodyWasEdit?'고쳤어요.':form.id==='body-form'||form.id==='batch-form'?savedLine($s.db):'저장했어요.');$s.bodyWasEdit=false;
  }catch(err){toast(err.message)}
 });

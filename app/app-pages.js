@@ -12,6 +12,7 @@ import {heldStripHTML} from './photo-use.js';
 import {importPageHTML} from './data-import.js';
 import {$s,$f} from './app-state.js';
 import {lineChart} from './band-chart.js';
+import {goalsOn} from './macro-plan.js';
 import {healthSettingsHTML,healthPlugin} from './health-import.js';
 import {nativeAuthAvailable} from './native-auth.js';
 import {APP_VERSION,installChip} from './install.js';
@@ -295,6 +296,6 @@ export function dayAskHTML(){
  if($s.selectedDate!==$f.today()||!prefsOf($s.db).tracks.includes('meal'))return '';
  const d=new Date(`${$f.today()}T12:00:00`);d.setDate(d.getDate()-1);const y=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
  if(dayStatus($s.db,y).k!=='check')return '';
- /* 5.13.36 대표님(목업 G): 평소보다 2끼 이상 적고 목표 절반 아래면 '일부만'을 먼저 권한다. 답하기 전엔 점수 없음 */const lp=likelyPartial($s.db,y),cal=Math.round(mealTotals(($s.db.meals||[]).filter(m=>m.date===y&&!m.planned)).calories||0),g=Number($s.db.settings?.calorieGoal)||0;
+ /* 5.13.36 대표님(목업 G): 평소보다 2끼 이상 적고 목표 절반 아래면 '일부만'을 먼저 권한다. 답하기 전엔 점수 없음 */const lp=likelyPartial($s.db,y),cal=Math.round(mealTotals(($s.db.meals||[]).filter(m=>m.date===y&&!m.planned)).calories||0),g=Number(goalsOn($s.db.settings,y).calorieGoal)||0;
  return `<section class="section day-ask"><b>어제 식단, 다 적으셨어요?</b><p class="hint">${lp?`어제는 평소보다 두 끼 이상 적게 적혀 있어요(${cal.toLocaleString('ko-KR')}${g?` / ${g.toLocaleString('ko-KR')}`:''}kcal). `:''}답하기 전엔 점수를 매기지 않아요.</p><div class="day-ask-btns">${[['complete','다 적었어요'],['partial','일부만 적었어요'],['fasting','일부러 덜 먹었어요']].map(([k,v])=>`<button type="button" class="${lp&&k==='partial'?'rec':''}" data-day-ask="${y}|${k}">${v}${lp&&k==='partial'?'<small>이쪽 같아요</small>':''}</button>`).join('')}</div></section>`;
 }

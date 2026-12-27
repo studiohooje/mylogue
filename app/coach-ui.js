@@ -4,6 +4,7 @@
 // 예시 안에 넣어 '내 몸에 맞춰진다'는 느낌을 준다. 아래로 갈수록 흐려지고 '추후 공개 · 플러스' 막이 덮는다. 누를 수 있는 기능은 없다.
 // 켤 때: COACH_ENABLED와 사용자의 구독 여부(premium)를 함께 확인하고, ai-worker에 /coach 엔드포인트를 더한다.
 import {mealTotals, actualDB} from './domain.js';
+import {goalsOn} from './macro-plan.js';
 import {todayMuscleLoads, recoveryLeft} from './timeline-view.js';
 import {goalWeight} from './premium-analysis.js';
 import {rotOf, nextSlot} from './workout-rotation.js';
@@ -60,7 +61,7 @@ const WD = '일월화수목금토';
 
 // 사용자의 기록에서 예시에 넣을 숫자를 뽑는다(없으면 예시 값).
 export function coachFacts(db={}, today){
- const a = actualDB(db), s = db.settings||{};
+ const a = actualDB(db), s = goalsOn(db.settings, today);
  const from14 = shift(today, -13), from28 = shift(today, -27);
  const meals14 = new Set((a.meals||[]).filter(m => m.date>=from14 && m.date<=today).map(m => m.mealGroupId||`${m.date}|${m.slot}`)).size;
  const works14 = (a.workouts||[]).filter(w => w.date>=from14 && w.date<=today && !w.rest).length;

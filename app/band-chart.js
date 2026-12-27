@@ -17,7 +17,7 @@ const wrap = (svg, {xs, ys, tips, kind, color, h, dateL, dateR, label}) =>
 
 // 선 그래프(+목표 띠). vals에 null이 있으면 끊어 그린다. line을 주면 선은 line(예: 7일 평균), 점은 vals.
 // 5.0.4 대표님(수치 그래프 시안 A): grid=옅은 격자 칸(가로 kg·세로 주), goal=목표선(점선), band=7일 평균 둘레의 흐름 띠, grad=평균선 마이로그 그라데이션
-export function lineChart({vals, line, lo = null, hi = null, color, h = 120, tips = [], dateL, dateR, label = '그래프', dots = true, grid = false, goal = null, band = 0, grad = false, solid = false, at = null, gaps = null}){
+export function lineChart({vals, line, lo = null, hi = null, color, h = 120, tips = [], dateL, dateR, label = '그래프', dots = true, grid = false, goal = null, band = 0, grad = false, solid = false, at = null, gaps = null, marks = []}){
  // 2026-11-27 대표님: at(0~1)을 주면 실제 날짜 비율로 놓고, gaps[i]가 참이면 i-1→i 선은 흐리게(2주 넘게 빈 기간)
  const n = vals.length;
  const all = [...vals, ...(line||[]), lo, hi, goal].filter(v => v!=null && Number.isFinite(v));
@@ -32,6 +32,7 @@ export function lineChart({vals, line, lo = null, hi = null, color, h = 120, tip
   if(!at) for(let i = n-1; i > 0; i -= 7) g += `<line x1="${f(x(i))}" x2="${f(x(i))}" y1="0" y2="${h}" stroke="#fff" stroke-opacity=".06" vector-effect="non-scaling-stroke"/>`;
  }
  if(band && line){ const up = [], dn = []; line.forEach((v, i) => { if(v==null) return; up.push(`${f(x(i))} ${f(y(v+band))}`); dn.unshift(`${f(x(i))} ${f(y(v-band))}`); }); if(up.length > 1) g += `<path d="M${up.join(' L')} L${dn.join(' L')} Z" fill="${color}" opacity=".12"/>`; }
+ /* marks: 날짜 비율(at 0~1)에 찍는 점과 이름 붙은 세로선 */for(const m of marks){ const mx = 2 + m.at*96; if(m.label) g += `<line x1="${f(mx)}" x2="${f(mx)}" y1="20" y2="${h-B}" stroke="#b8aaf2" stroke-opacity=".45" vector-effect="non-scaling-stroke"/>`; g += `<path d="${dotPath(mx, h-B+4)}" stroke="#b8aaf2" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; }
  if(goal!=null) g += `<line x1="0" x2="100" y1="${f(y(goal))}" y2="${f(y(goal))}" stroke="#f2a98a" stroke-opacity=".8" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`;
  if(lo!=null && hi!=null){
   g += `<rect x="0" width="100" y="${f(y(hi))}" height="${f(Math.max(1, y(lo)-y(hi)))}" fill="${color}" opacity=".13"/>`;
@@ -54,7 +55,7 @@ export function lineChart({vals, line, lo = null, hi = null, color, h = 120, tip
  if(last>=0){ const lx = x(last), ly = y(vals[last]); g += `<path d="${dotPath(lx, ly)}" stroke="${color}" stroke-width="18" stroke-linecap="round" opacity=".18" vector-effect="non-scaling-stroke"/><path d="${dotPath(lx, ly)}" stroke="#0c1220" stroke-width="12" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${dotPath(lx, ly)}" stroke="${color}" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; }
  const xs = vals.map((_, i) => f(x(i))), ys = vals.map((v, i) => v==null ? (line&&line[i]!=null ? f(y(line[i])) : -1) : f(y(v)));
  const out = wrap(`<svg class="gc-svg" viewBox="0 0 100 ${h}" preserveAspectRatio="none" style="height:${h}px" role="img" aria-label="${esc(label)}">${g}</svg>`, {xs, ys, tips, kind:'line', color, h, dateL, dateR, label});
- return grid || goal!=null ? `<div class="gc-grid">${out}${ylab ? `<div class="gc-ylab" aria-hidden="true">${ylab}</div>` : ''}${goal!=null ? `<span class="gc-goal" style="top:${f(y(goal))}px">목표 ${goal}</span>` : ''}</div>` : out;
+ return grid || goal!=null ? `<div class="gc-grid">${out}${ylab ? `<div class="gc-ylab" aria-hidden="true">${ylab}</div>` : ''}${goal!=null ? `<span class="gc-goal" style="top:${f(y(goal))}px">목표 ${goal}</span>` : ''}${marks.filter(m => m.label).map(m => `<span class="gc-mk" style="left:${f(Math.min(94, Math.max(6, 2 + m.at*96)))}%">${esc(m.label)}</span>`).join('')}</div>` : out;
 }
 
 // 막대 그래프. bars: [{v, color}] 또는 쌓기 [{stack:[{v,color}]}]. signed면 0을 가운데 두고 위아래로.

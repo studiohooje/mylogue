@@ -5,6 +5,7 @@
 //   · settings['xlog:YYYY-MM-DD']: {supp:{묶음id:{at,taken:[id]}}, drink:[…], bowel:[…]}  — 날짜마다 한 칸
 // - 식단 점수·합계·분석에는 넣지 않는다. 메이트·코치·AI로 보내지 않는다.
 // 이 파일은 app.js를 import하지 않는다.
+import {usesShots, shotsOn, shotName} from './shots.js';
 import {eatDecide, eatSheetHTML, eatTitle, openEat} from './eat-when.js';
 import {$s, $f} from './app-state.js';
 import {cloudState} from './cloud-sync.js';
@@ -41,24 +42,25 @@ export function syncSupps(db = $s.db){ const sp = supps(db); if(!extraOn(db, 'me
 
 // ── 타임라인 필터 ──
 export const SCHED_SUBS = [['dday', 'D-day'], ['measure', '인바디 예정'], ['closed', '센터 휴관'], ['meal', '외식·회식'], ['med', '약'], ['period', '생리 주기'], ['etc', '기타']];
-export function tlFilter(db){ const f = db?.settings?.timelineFilter || {}; return {workout: f.workout ?? true, meal: f.meal ?? true, body: !!f.body, meds: !!f.meds, drink: !!f.drink, bowel: !!f.bowel, coach: !!f.coach, schedAll: !!f.schedAll, sched: {...(f.sched || {})}}; }
+export function tlFilter(db){ const f = db?.settings?.timelineFilter || {}; return {workout: f.workout ?? true, meal: f.meal ?? true, body: !!f.body, meds: !!f.meds, drink: !!f.drink, bowel: !!f.bowel, coach: !!f.coach, schedAll: !!f.schedAll, sched: {...(usesShots(db) ? {med: true} : {})/* 주사 일정이 있으면 처음부터 보이게 */, ...(f.sched || {})}}; }
 const schedKey = e => e.kind === 'dday' ? 'dday' : e.kind === 'measure' ? 'measure' : e.kind === 'closed' ? 'closed' : e.kind === 'meal' ? 'meal' : e.kind === 'med' ? 'med' : e.kind === 'period' ? 'period' : 'etc';
 export const schedShown = (db, e) => { const f = tlFilter(db); return f.schedAll || !!f.sched[schedKey(e)]; };
 export const tlCount = db => { const f = tlFilter(db); return ['workout', 'meal', 'body', 'meds', 'drink', 'bowel', 'coach'].filter(k => f[k]).length + (f.schedAll ? 1 : Object.values(f.sched).filter(Boolean).length); };
 
 // ── 타임라인 얇은 줄 ──
 // 대표님: 식단·운동이 주인공 — 나머지는 얇은 한 줄(위아래 여유, 가운데 정렬), 모든 줄에 ⋯, 예정이면 같은 '예정' 표시 + 시각 바로 앞 같은 버튼
-export function slimRow({cls = '', ico = '', color = '#9aa7b8', title, sub = '', time = '', planned = false, confirm = '', more = ''}){
-  return `<div class="tl3-step tl3-ev tl3-slim ${cls}${planned ? ' is-plan' : ''}" style="--mc:${color}"><span class="tl3-axis"><span class="tl3-ico">${ico}</span></span><div class="tl3-body"><div class="tl-ev"><b>${esc(title)}${planned ? '<span class="plan-badge">예정</span>' : ''}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${confirm ? `<button type="button" class="tl-confirm tl-ok" ${confirm}>먹었어요</button>` : ''}<time>${esc(time)}</time>${more ? `<button type="button" class="tl-more" ${more} aria-label="${esc(title)} 고치기">⋯</button>` : ''}</div></div></div>`;
+export function slimRow({cls = '', ico = '', color = '#9aa7b8', title, sub = '', time = '', planned = false, confirm = '', confirmText = '먹었어요', more = ''}){
+  return `<div class="tl3-step tl3-ev tl3-slim ${cls}${planned ? ' is-plan' : ''}" style="--mc:${color}"><span class="tl3-axis"><span class="tl3-ico">${ico}</span></span><div class="tl3-body"><div class="tl-ev"><b>${esc(title)}${planned ? '<span class="plan-badge">예정</span>' : ''}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${confirm ? `<button type="button" class="tl-confirm tl-ok" ${confirm}>${confirmText}</button>` : ''}<time>${esc(time)}</time>${more ? `<button type="button" class="tl-more" ${more} aria-label="${esc(title)} 고치기">⋯</button>` : ''}</div></div></div>`;
 }
 // 그날 타임라인에 끼울 줄: [{at, html}]
-export function extraRows(db, date, today){
+export function extraRows(db, date, today, events = []){
   const f = tlFilter(db), log = dayLog(db, date), out = [], at = t => `${date}T${t}:00`;
   if(extraOn(db, 'meds') && f.meds){
     const sp = supps(db);
     for(const c of sp.combos){ const done = log.supp[c.id]; if(!done && date < today) continue; const names = comboNames(sp, c, done?.taken || c.items); if(!names.length) continue;
       out.push({at: at(done?.at || c.time), html: slimRow({cls: 'tl3-supp', ico: svg('pill'), color: SUP, title: '영양제', sub: names.join(' · '), time: done?.at || c.time, planned: !done, confirm: !done ? `data-xs-take="${esc(c.id)}" data-xs-date="${esc(date)}"` : '', more: `data-xs-open="take" data-xs-id="${esc(c.id)}" data-xs-date="${esc(date)}"`})}); }
   }
+  if(f.schedAll || f.sched.med) for(const x of shotsOn(db, date, events)) out.push({at: x.time ? at(x.time) : '', html: slimRow({cls: 'tl3-shot', ico: svg('pill'), color: SUP, title: shotName(x), time: x.time || '종일', planned: !x.done, confirm: !x.done && date <= today ? `data-shot-done="${esc(x.ev)}" data-shot-date="${esc(date)}"` : '', confirmText: '맞았어요', more: `data-shot-more="${esc(x.ev)}" data-shot-date="${esc(date)}"`})});
   if(extraOn(db, 'drink') && f.drink) for(const x of log.drink) out.push({at: at(x.time), html: slimRow({cls: 'tl3-drink', ico: svg('drink'), color: DRINK, title: '음주', sub: `${x.kind} ${x.amount}${x.unit}`, time: x.time, more: `data-xs-open="drink" data-xs-id="${esc(x.id)}" data-xs-date="${esc(date)}"`})});
   if(labOn(db, 'bowel') && f.bowel) for(const x of log.bowel) out.push({at: at(x.time), html: slimRow({cls: 'tl3-gut', ico: svg('gut'), color: OCHRE, title: '비우기', time: x.time, more: `data-xs-open="bowel" data-xs-id="${esc(x.id)}" data-xs-date="${esc(date)}"`})});
   if(f.body) for(const b of (db.body || []).filter(x => x.date === date && Number(x.weight) > 0)){ const t = String(b.loggedAt || '').slice(11, 16) || '07:00'; out.push({at: at(t), html: slimRow({cls: 'tl3-body-w', ico: svg('scale'), color: '#8ce4e0', title: '수치', sub: `${kg1(b.weight)}kg${b.bodyFat != null ? ` · 체지방 ${kg1(b.bodyFat)}%` : ''}`, time: t, more: `data-body-edit="${esc(b.id)}"`})}); }

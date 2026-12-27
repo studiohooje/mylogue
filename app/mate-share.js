@@ -2,6 +2,7 @@
 // 원본 기록(users/{uid})은 계속 나만 본다. 방에서 공개한 종류(수치·식단·운동)만 이 요약으로 방에 올린다.
 // 이 파일은 app.js를 import하지 않는다(순수 함수, 시험 가능).
 import {dayScore, dayStatus} from './diet-trends.js';
+import {goalsOn} from './macro-plan.js';
 import {longRestOn} from './rest-rules.js';
 import {forecast, slotTitle, actPlan} from './workout-rotation.js';
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -31,7 +32,7 @@ export function bodySummary(db, today){
 }
 
 export function mealSummary(db, today){
-  const s = db.settings || {}, meals = (db.meals || []).filter(real);
+  const s = goalsOn(db.settings, today), meals = (db.meals || []).filter(real);
   const on = d => meals.filter(m => m.date === d);
   const sum = (arr, k) => arr.reduce((a, m) => a + (num(m[k]) || 0), 0);
   const t = on(today);

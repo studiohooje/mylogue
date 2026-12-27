@@ -3,6 +3,7 @@ import {$s, $f} from './app-state.js';
 import {cleanEvent, schedOf, withSched, kindOf, addDays, suggestWeekPlan, weekTitle, shiftTime} from './schedule-plan.js';
 import {defaultRot, slotsOf, forecast, SPLITS, actsOf} from './workout-rotation.js';
 import {dayOptions, dayValue} from './plan-sheet.js';
+import {shotsOf, shotName, withShot} from './shots.js';
 import {emptyQuickMeal} from './quick-entry.js';
 import {dayItemsInit, diToggleSS} from './day-plan.js';
 const mondayOf = d => addDays(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7));
@@ -73,9 +74,10 @@ function rotClick(d){
   $f.render(); return true;
 }
 
-function readForm(){ const f = document.getElementById('sched-form'), st = $s.schedAdd; if(!f || !st) return; for(const k of ['title', 'time', 'note']){ const el = f.querySelector(`[name="${k}"]`); if(el) st[k] = el.value; } }
+function readForm(){ const f = document.getElementById('sched-form'), st = $s.schedAdd; if(!f || !st) return; for(const k of ['title', 'time', 'note', 'dose']){ const el = f.querySelector(`[name="${k}"]`); if(el) st[k] = el.value; } }
 /* 5.13.34 루틴 종목 찾기: 칠 때마다 결과만 다시(입력 칸은 그대로) */
 export function schedInput(t){ if(t?.dataset?.diQ !== undefined && $s.diEdit){ $s.diEdit.q = t.value; clearTimeout($s.rotQT); $s.rotQT = setTimeout(() => $f.patchKeep('di-q'), 120); return true; } if(t?.dataset?.rotItemq === undefined || !$s.rotEdit) return false; $s.rotEdit.itemQ = t.value; clearTimeout($s.rotQT); $s.rotQT = setTimeout(() => $f.patchKeep('rot-itemq'), 120); return true; }
+const setShots = shots => { $s.db = $f.save(withSched($s.db, {shots})); $f.render(); };
 export function schedClick(t){
   const d = t.dataset || {};
   /* 5.18.16 운동 미리 등록(그날 할 종목·슈퍼세트) — 일정 날짜 창·운동 중 '계획 고치기'에서 */
@@ -116,6 +118,11 @@ export function schedClick(t){
   if($s.modal === 'sched-rot' && rotClick(d)) return true;
   if(d.schedAdd !== undefined){ $s.schedAdd = {date: d.schedAdd || $s.selectedDate}; $s.modal = 'sched-add'; $f.render(); return true; }
   if(d.schedGlp !== undefined){ $s.schedAdd = {date: $f.today(), kind: 'med', title: 'GLP-1 주사', repeat: 'week', color: kindOf('med').color}; $s.modal = 'sched-add'; $f.render(); return true; }
+  /* 2026-12-28 주사: '맞았어요' · 고치기 · 맞은 기록 지우기 */
+  if(d.shotDone){ const e = schedOf($s.db).events.find(x => x.id === d.shotDone); if(!e) return true; const before = shotsOf($s.db), now = new Date(), at = d.shotDate === $f.today() ? `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` : e.time || '12:00';
+    setShots(withShot(before, {date: d.shotDate, at, ev: e.id, title: e.title, dose: e.dose || null})); $f.toastUndo(`${shotName(e)} 맞은 걸로 적었어요 ✓`, () => setShots(before)); return true; }
+  if(d.shotMore){ const e = schedOf($s.db).events.find(x => x.id === d.shotMore), x = shotsOf($s.db).find(o => o.ev === d.shotMore && o.date === d.shotDate); if(!e){ const before = shotsOf($s.db); setShots(before.filter(o => o !== x)); $f.toastUndo('맞은 기록을 지웠어요.', () => setShots(before)); return true; } $s.schedAdd = {...e, ...(x ? {dose: x.dose ?? ''} : {}), shotDate: d.shotDate}; $s.modal = 'sched-add'; $f.render(); return true; }
+  if(d.shotDel !== undefined && $s.schedAdd){ const {id, shotDate} = $s.schedAdd, before = shotsOf($s.db); $s.modal = null; $s.schedAdd = null; setShots(before.filter(o => !(o.ev === id && o.date === shotDate))); $f.toastUndo('맞은 기록을 지웠어요.', () => setShots(before)); return true; }
   if(d.schedEv){ const e = schedOf($s.db).events.find(x => x.id === d.schedEv); if(!e) return true; $s.schedAdd = {...e}; $s.modal = 'sched-add'; $f.render(); return true; }
   if(d.schedKind && $s.schedAdd){ const k = kindOf(d.schedKind); $s.schedAdd = {...$s.schedAdd, kind: k.k, color: k.color}; $f.render(); return true; }
   /* 5.18.10 일정 시각: 칩·앞뒤로·직접 입력 */
@@ -141,9 +148,10 @@ export function schedClick(t){
 export function schedSubmit(form){
   if(form.id !== 'sched-form') return false;
   readForm(); const st = $s.schedAdd || {};
-  const ev = cleanEvent({...st, date: form.querySelector('[name="date"]')?.value || st.date, kind: st.kind});
-  const list = schedOf($s.db).events;
+  const list = schedOf($s.db).events, ev = cleanEvent({...st, date: form.querySelector('[name="date"]')?.value || st.date, kind: st.kind}), said = ev.dose || null;
+  /* 예전에 맞은 날(그 뒤로 또 맞음)을 고친 것이면 지금 일정의 용량은 그대로 */if(st.shotDate && shotsOf($s.db).some(x => x.ev === ev.id && x.date > st.shotDate)){ const now = list.find(e => e.id === ev.id)?.dose; if(now) ev.dose = now; else delete ev.dose; }
   $s.db = $f.save(withSched($s.db, {events: list.some(e => e.id === ev.id) ? list.map(e => e.id === ev.id ? ev : e) : [...list, ev]}));
-  $s.modal = null; $s.schedAdd = null; $s.selectedDate = ev.date; $f.render(); $f.toast(`${ev.title} 일정을 넣었어요.`);
+  /* 맞은 날 줄에서 고쳤으면 그날 기록의 용량·이름도 같이 */if(st.shotDate) $s.db = $f.save(withSched($s.db, {shots: shotsOf($s.db).map(x => x.ev === ev.id && x.date === st.shotDate ? {...x, title: ev.title, dose: said} : x)}));
+  $s.modal = null; $s.schedAdd = null; $s.selectedDate = st.shotDate || ev.date; $f.render(); $f.toast(`${ev.title} 일정을 ${st.id ? '고쳤어요' : '넣었어요'}.`);
   return true;
 }

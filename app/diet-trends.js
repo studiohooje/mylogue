@@ -10,6 +10,7 @@ import {mealTotals} from './domain.js';
 import {prefsOf, resetHour} from './prefs.js';
 import {scoreBasis, isGainPhase} from './score-lock.js';
 import {lineChart, hoverButton} from './band-chart.js';
+import {goalsOn} from './macro-plan.js';
 
 const esc = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -128,8 +129,8 @@ export function dayStatus(db, date, now = new Date()){
  const sc = dayScore(db, date), rh = resetHour(prefsOf(db)), end = new Date(`${date}T00:00:00`); end.setDate(end.getDate() + 1); end.setHours(rh, 0, 0, 0);
  if(st === 'complete') return {k: 'done', score: sc};
  /* 5.13.24 대표님: 다 먹었는데 밤까지 점수가 안 보임 → 하루가 안 끝났어도 목표의 60% 이상이면 지금 점수(live)를 보여 줌. 그보다 적으면 '진행 중' */
- if(now < end){ const g0 = Number(db.settings?.calorieGoal) || 0; return g0 && mealTotals(meals).calories >= g0 * 0.6 ? {k: 'live', score: sc} : {k: 'open', score: sc}; }
- const g = Number(db.settings?.calorieGoal) || 0;
+ if(now < end){ const g0 = Number(goalsOn(db.settings, date).calorieGoal) || 0; return g0 && mealTotals(meals).calories >= g0 * 0.6 ? {k: 'live', score: sc} : {k: 'open', score: sc}; }
+ const g = Number(goalsOn(db.settings, date).calorieGoal) || 0;
  if(g && mealTotals(meals).calories < g * 0.6) return {k: 'check', score: sc};
  return {k: 'done', score: sc};
 }
@@ -197,7 +198,7 @@ function tile(series, k, s, big, toggle = ''){
  const value = k==='score'
   ? (v==null
    ? `<div class="df-rec"><b>${recDays}일</b><small>${span} 중 기록한 날</small><p>${STATUS_WORD[last.status] || (Number(s.calorieGoal) ? '이 날 점수 없음' : '목표 칼로리를 정하면 점수가 나와요')}</p></div>`
-   : /* 5.18.9 대표님(목업 A 확정): 점수를 크게, 깎인 이유 한 줄. 기록한 날 수는 작게 */(()=>{const w = scoreWhy(last, s), lv = last.status==='live';return `<div class="df-rec df-score"><b class="${parseTone(v)} p-tip" tabindex="0" aria-label="${v}점 · 눌러서 색 범례 보기">${v}<small>점</small>${parseLegendHTML()}</b>${lv?'<span class="df-live">진행 중</span>':''}<p class="df-why">${w.text}${w.cut?`<i>−${w.cut}</i>`:''}</p><p>${span==='이번 주'?'이번 주':span==='최근 한 달'?'한 달':'석 달'} 중 ${recDays}일 기록</p></div>`})())
+   : /* 5.18.9 대표님(목업 A 확정): 점수를 크게, 깎인 이유 한 줄. 기록한 날 수는 작게 */(()=>{const w = scoreWhy(last, goalsOn(s, last.date)), lv = last.status==='live';return `<div class="df-rec df-score"><b class="${parseTone(v)} p-tip" tabindex="0" aria-label="${v}점 · 눌러서 색 범례 보기">${v}<small>점</small>${parseLegendHTML()}</b>${lv?'<span class="df-live">진행 중</span>':''}<p class="df-why">${w.text}${w.cut?`<i>−${w.cut}</i>`:''}</p><p>${span==='이번 주'?'이번 주':span==='최근 한 달'?'한 달':'석 달'} 중 ${recDays}일 기록</p></div>`})())
   : (()=>{/* 5.3.0 전수 검사: 오늘 숫자는 위 '하루 누적'에 있으니 여기선 기간 평균 */const base=(done&&done.length?done:rec).filter(x=>x!=null),av=base.length?base.reduce((a,b)=>a+b,0)/base.length:null;return `<div class="df-tv"><b>${av==null?'—':n0(av)}</b><small>${unit} · 평균${av!=null&&goal?` · 목표의 ${Math.round(av/goal*100)}%`:''}</small></div>`})();
  const parts = k==='score' && last.parts?.protein!=null ? `<div class="df-parts" aria-label="이 날 점수 구성">${partsOf(last.parts).map(([pk]) => `<i style="width:${last.parts[pk]}%;background:${color(pk)}"></i>`).join('')}</div><div class="df-pl">${partsOf(last.parts).map(([pk, pl, mx]) => `<span style="--pc:${color(pk)}">${pl} ${last.parts[pk]}/${mx}</span>`).join('')}</div>` : '';
  const hitRow = k!=='score' && hit!=null && done.length ? `<div class="df-hit"><span>${k==='score'?'80점 이상':'범위 안'} ${hit}/${done.length}일${live?'':''}</span><span class="df-hbar"><i style="width:${Math.round(hit/done.length*100)}%"></i></span></div>` : '';

@@ -5158,7 +5158,7 @@ html[data-theme="light"] .set-cmp .sc2-c{color:#1d2635}html[data-theme="light"] 
 .db-ticks button b{font-size:16px}.db-ticks button small{font-size:12px;color:var(--muted)}.db-ticks button.on{background:#5eead424;border-color:#5eead4;color:var(--text)}.db-ticks button:not(.on) b{opacity:.55}
 .db-tkadd{display:flex;gap:8px;margin-bottom:8px}.db-tkadd input{flex:1;min-width:0;font-size:16px}
 .db-add{display:grid;gap:10px}.db-add input{font-size:16px}.db-add3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.db-unit{justify-self:start}
-html[data-theme="light"] .db-ticks button.on{background:#0f766e1a;border-color:#0f766e}
+html[data-theme="light"] .hero-bloom .hb-garden button.td text{fill:#10131c}html[data-theme="light"] .db-ticks button.on{background:#0f766e1a;border-color:#0f766e}
 /* 6.10.1 메잇로그 대화 필터(누구·기록) */
 .mf-row{order:9;flex-basis:100%;display:flex;align-items:center;gap:8px;padding:10px 0;overflow-x:auto;scrollbar-width:none}.mf-row::-webkit-scrollbar{display:none}
 @media(max-width:999px){.mf-row.t-dash .mf-kind,.mf-row.t-dash .mf-album,.mf-row.t-dash .mf-konly{display:none}}/* 6.10.2 대시보드에서는 '누구'만 */
@@ -5260,3 +5260,28 @@ html[data-theme="light"] .mate-seenjump{background:#fffffff2;color:#0f766e;borde
 .bg-form .bg-note{margin:-8px 0 0;font-size:14px;color:#c9d6e6}.bg-note:empty{display:none}
 .bg-warns p{margin:0;font-size:14px;color:#ffb38a}.bg-warns:empty{display:none}.bg-clear{align-self:center;min-height:44px}
 .bf-ib .ibk .ib-aim{display:block;color:#ffb38a!important;font-weight:600}
+/* 6.11.0 요일마다 다른 목표 */
+.mp-days:empty{display:none}.mp-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:4px 0 8px}
+.mp-wd button{min-width:0;min-height:44px;padding:0;border:0;border-radius:999px;background:#ffffff14;color:#e6eef6;font-size:15px;font-weight:600}
+.mp-wd button.on{background:#b8aaf2;color:#17132a}
+.mp-dl{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:56px;font-size:16px}.mp-dl+.mp-dl{border-top:1px solid #ffffff14}
+.mp-dl>span{display:flex;align-items:center;gap:8px}.mp-dl i.d{width:10px;height:10px;border-radius:50%;background:#b8aaf2}.mp-dl i.d.r{background:#7c8bab}
+.mp-dl b{min-width:58px;text-align:right;font-size:18px;font-variant-numeric:tabular-nums}.mp-dl em{min-width:44px;text-align:center;font-style:normal;color:#aab6cd;font-size:14px}
+.mp-dl .s{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:#ffffff14;color:#fff;font-size:20px}.mp-dl .s:disabled{opacity:.4}
+.day-kind{display:block;font-style:normal;font-size:13px;color:#b8aaf2}
+/* 6.11.0 주사 */
+.gc-mk{position:absolute;top:2px;transform:translateX(-50%);font-size:12px;font-weight:600;color:#c9bef7;white-space:nowrap;pointer-events:none}
+.bf-shot{display:inline-flex;align-items:center;gap:6px;margin:0 auto 0 12px;font-size:13px;color:#c9d6e2}.bf-shot i{width:8px;height:8px;border-radius:50%;background:#b8aaf2}
+/* 6.11.0 말로 기록 */
+.vo-s{position:relative}.vo-s>input{width:100%;padding-right:52px!important}
+.vo-s>.vo-mic{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;color:#8ce4e0;display:grid;place-items:center}
+.vo-mic svg{width:24px;height:24px}.vo-mic.off,.ez .ez-p.off[data-voice]{color:#8b99ad}
+.vo-add{border-top:1px solid #ffffff14}.vo-add:first-child,.ez .vo-add>.ez-row{border-top:0}
+.ez .ez-p[data-voice]{display:flex;align-items:center;justify-content:center;gap:6px}.ez-p[data-voice] svg{width:20px;height:20px}
+.vo-say{margin:8px 0;min-height:72px;font-size:24px;line-height:1.5;font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+.vo-wave{display:flex;align-items:center;justify-content:center;gap:6px;height:72px}.vo-wave i{width:6px;border-radius:3px;background:linear-gradient(#8ce4e0,#b8aaf2);transform:scaleY(.25)}
+.vo-wave.on i{animation:vo-wave .9s ease-in-out infinite alternate}@keyframes vo-wave{to{transform:scaleY(1)}}
+.vo-sheet .ez-go:disabled{opacity:.45}.vo-sheet textarea{width:100%}
+@media (prefers-reduced-motion:reduce){.vo-wave.on i{animation:none;transform:scaleY(.7)}}
+html[data-theme="light"] .mp-wd button.on{background:#6a58c9!important;color:#fff!important}
+.ez-said{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;line-height:1.5;color:#d6e2ec}.ez-said .ez-t{flex:none}

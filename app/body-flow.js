@@ -9,6 +9,7 @@ import {estimate as energyEstimate} from './nutrition-plan.js';
 import {weekName} from './date-bar.js';
 import {phaseGoalWeight, compGoal} from './body-goal.js';
 import {lineChart, barChart, hoverButton} from './band-chart.js';
+import {shotMarks} from './shots.js';
 
 const esc = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -55,7 +56,7 @@ export function summary(points, goal, today){
 }
 
 const BODY = '#f2b49b', DOWN = '#6fd6a3', UP = '#ff7b93';
-function mainChart(rows, view, goal, dayAvg, trend = true){
+function mainChart(rows, view, goal, dayAvg, trend = true, marks = []){
  if(!rows.length) return '<img class="empty-milo" src="art/milo-scale.webp" alt="" width="104" height="104" loading="lazy" decoding="async"><p class="hint bf-empty">체중을 기록하면 여기에 흐름이 그려져요.</p>';
  const vals = rows.map(r => r.w);
  const tips = rows.map((r, i) => `<span class="d">${esc(view==='day'?md(r.key):r.label)}</span><b>${f1(r.w)}kg</b>${view==='day'&&dayAvg[i]!=null?`<span class="d">7일 평균 ${f1(dayAvg[i])}kg</span>`:''}${view!=='day'?`<span class="d">${r.n}번 잰 평균</span>`:''}${goal?`<span class="s">${Math.abs(r.w-goal)<=1?'목표 범위 안':`목표까지 ${f1(Math.abs(r.w-goal))}kg`}</span>`:''}`);
@@ -64,8 +65,8 @@ function mainChart(rows, view, goal, dayAvg, trend = true){
  // 2026-11-27 대표님: 일간은 실제 날짜 비율로(띄엄띄엄 잰 기간이 한 칸으로 붙지 않게), 2주 넘게 빈 기간은 흐린 선
  const dno = k => Math.round(new Date(`${k}T12:00:00`) / 86400000), D0 = view==='day' ? dno(rows[0].key) : 0, SP = view==='day' ? Math.max(1, dno(rows.at(-1).key) - D0) : 1;
  const at = view==='day' && rows.length>1 ? rows.map(r => (dno(r.key) - D0) / SP) : null, gaps = at ? rows.map((r, i) => i>0 && dno(r.key) - dno(rows[i-1].key) > 14) : null;
- if(view==='day' && !trend) return lineChart({vals, goal, grid:true, solid:true, color:'#8ce4e0', h:190, tips, dateL:rows[0].label, dateR:rows.at(-1).label, label:'체중(잰 값)', at, gaps});
- return lineChart({at, gaps, vals, line:view==='day' ? dayAvg : null, goal, grad:true, grid:true, color:BODY, h:190, tips, dateL:rows[0].label, dateR:rows.at(-1).label, label:'체중 흐름'});
+ if(view==='day' && !trend) return lineChart({vals, goal, grid:true, solid:true, color:'#8ce4e0', h:190, tips, dateL:rows[0].label, dateR:rows.at(-1).label, label:'체중(잰 값)', at, gaps, marks});
+ return lineChart({at, gaps, marks, vals, line:view==='day' ? dayAvg : null, goal, grad:true, grid:true, color:BODY, h:190, tips, dateL:rows[0].label, dateR:rows.at(-1).label, label:'체중 흐름'});
 }
 function changeBars(ch, goalDir){
  ch = ch.slice(-8);/* 2026-11-27 대표님: 16주가 한 줄에 몰려 숫자·날짜가 겹침 → 최근 8주만 */
@@ -135,11 +136,12 @@ export function bodyOverviewHTML(db, {view = 'day', today, add = ''}){
  const range = view==='day' ? points.slice(-90) : points;
  const rows = bucket(range, view).slice(view==='week' ? -26 : view==='month' ? -24 : -90);
  const dayAvg = view==='day' ? rows.map(r => { const t = new Date(`${r.key}T12:00:00`); return r1(avg(rows.filter(x => { const g = (t - new Date(`${x.key}T12:00:00`)) / 86400000; return g >= 0 && g < 7; }).map(x => x.w))); }) : [];/* 2026-11-27 대표님: 7번이 아니라 실제 7일 안에 잰 값의 평균 */
+ const marks = view==='day' && rows.length>1 ? shotMarks(db, rows[0].key, rows.at(-1).key) : [];
  const goalDir = goal && s ? Math.sign(goal - s.now) || -1 : -1;
  const stat = (k, v, cls = '') => `<div><small>${k}</small><b class="${cls}">${v}</b></div>`;
  return `<section class="section bf-sec"><div class="section-title bf-head"><h3>체중</h3><div class="df-tools"><div class="df-period" role="group" aria-label="보기 단위">${[['day','일간'],['week','주간'],['month','월간']].map(([k, l]) => `<button type="button" class="${k===view?'on':''}" data-bf-view="${k}" aria-pressed="${k===view}">${l}</button>`).join('')}</div>${hoverButton()}${add}</div></div><div class="card bf-top">${s ? `<div class="bf-stats">${(tr => { const last = scaleRecords(db).filter(x => x.date <= today && Number(x.weight) > 0).at(-1); /* 2026-11-27 대표님: 직접 잰 값을 그대로(추세 체중 칸 없앰) — 가장 최근에 잰 체중과 그 날짜 */ return `${stat(`${!last || last.date===today ? '오늘' : md(last.date)} 체중`, `${f1(last ? Number(last.weight) : s.now)}kg`)}${tr && !tr.stale && tr.pace != null ? stat('한 주 흐름', paceText(tr.pace)) : stat('7일 평균', s.avg7!=null?`${f1(s.avg7)}kg`:'—')}`; })(weightTrend(db, today))}${s.restart?stat(s.change30!=null?'다시 시작 후':'다시 시작한 날', s.change30!=null?`${s.change30>0?'+':''}${f1(s.change30).replace('-','−')}kg`:md(s.restart)):stat('30일 변화', s.change30!=null?`${s.change30>0?'+':''}${f1(s.change30).replace('-','−')}kg`:'—')}${goal?stat(s.left===0?`${phGoal?'페이즈 목표':'목표'} ${goal}kg`:`${goal}kg까지`, s.left===0?'도착!':`${Math.abs(s.left)}kg`)/* 2026-11-27 좁은 폰에서도 한 칸에(목표까지 남은 양) */:`<div><small>목표</small><button type="button" class="text-button" data-goal-weight-open>정하기</button></div>`}</div>` : ''}${s ? maintBoxHTML(db, today, goal) : ''}
- ${view==='day'||goal?`<div class="bf-tgrow">${view==='day'?`<button type="button" class="sw-pill${db.settings?.preferences?.bodyTrend!==false?' on':''}" data-body-trend aria-pressed="${db.settings?.preferences?.bodyTrend!==false}"><i aria-hidden="true"></i>추세선</button>`:'<span></span>'}${goal?'<button type="button" class="goal-btn" data-goal-weight-open>목표 바꾸기 ›</button>':''}</div>`:''}
- ${mainChart(rows, view, goal, dayAvg, db.settings?.preferences?.bodyTrend!==false)}
+ ${view==='day'||goal?`<div class="bf-tgrow">${view==='day'?`<button type="button" class="sw-pill${db.settings?.preferences?.bodyTrend!==false?' on':''}" data-body-trend aria-pressed="${db.settings?.preferences?.bodyTrend!==false}"><i aria-hidden="true"></i>추세선</button>${marks.length?`<span class="bf-shot"><i aria-hidden="true"></i>주사 ${marks.length}회</span>`:''}`:'<span></span>'}${goal?'<button type="button" class="goal-btn" data-goal-weight-open>목표 바꾸기 ›</button>':''}</div>`:''}
+ ${mainChart(rows, view, goal, dayAvg, db.settings?.preferences?.bodyTrend!==false, marks)}
  </div></section>${changeBars(weeklyChanges(points), goalDir)}${compositionCard(db)}${dietWithWeight(db, points, today)}${weekdayCard(points, today)}`;
 }
 

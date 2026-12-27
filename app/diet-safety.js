@@ -4,6 +4,7 @@
 // 순수 함수만(app.js를 import하지 않는다).
 import {dayStatus} from './diet-trends.js';
 import {mealTotals} from './domain.js';
+import {goalsOn} from './macro-plan.js';
 
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -19,7 +20,7 @@ export function usualMeals(db, date){ const out = []; for(let i = 1; i <= 21; i+
 // G: 확인이 필요한 날 중 '일부만'일 가능성이 큰 날
 export function likelyPartial(db, date, now = new Date()){
   if(dayStatus(db, date, now).k !== 'check') return false;
-  const u = usualMeals(db, date), n = mealCount(db, date), g = Number(db.settings?.calorieGoal) || 0;
+  const u = usualMeals(db, date), n = mealCount(db, date), g = Number(goalsOn(db.settings, date).calorieGoal) || 0;
   return !!(u && n <= u - 2 && g && mealTotals(mealsOf(db, date)).calories < g * 0.5);
 }
 
@@ -52,12 +53,12 @@ export function recordStreak(db, today){
 
 // I: 끝난 날 사흘 연속, 식사가 있는데 목표 40% 아래(단식·일부만으로 고른 날은 빼고). 맞으면 그 날짜들
 export function lowIntakeRun(db, today, now = new Date()){
-  const g = Number(db.settings?.calorieGoal) || 0; if(!g) return null;
+  if(!Number(db.settings?.calorieGoal)) return null;
   const days = [1, 2, 3].map(i => addDays(today, -i));
   for(const d of days){
     const st = db.dayStates?.[d], meals = mealsOf(db, d);
     if(!meals.length || st === 'fasting' || (st === 'partial' && db.settings?.dietMarks?.[d] === 'partial')) return null;
-    if(mealTotals(meals).calories >= g * 0.4) return null;
+    if(mealTotals(meals).calories >= Number(goalsOn(db.settings, d).calorieGoal) * 0.4) return null;
     if(['open', 'live'].includes(dayStatus(db, d, now).k)) return null;
   }
   return days;

@@ -1,10 +1,11 @@
 // 4.17.0 안드로이드 홈 위젯에 오늘 한 줄을 보낸다. 점수·평가 없이 '한 것'만 적는다.
 // 웹(브라우저)에서는 아무 일도 하지 않는다.
+import {goalsOn} from './macro-plan.js';
 const fmt = n => Math.round(n).toLocaleString('ko-KR');
 export function widgetSummary(db, today) {
   const meals = (db.meals || []).filter(m => m.date === today && !m.planned);
   const kcal = meals.reduce((a, m) => a + (Number(m.calories) || 0), 0);
-  const goal = Number(db.settings?.calorieGoal) || 0;
+  const goal = Number(goalsOn(db.settings, today).calorieGoal) || 0;
   const wos = (db.workouts || []).filter(w => w.date === today && !w.planned);
   const rest = wos.some(w => w.rest), moved = wos.some(w => !w.rest);
   const body = [...(db.body || [])].filter(b => b.weight != null).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];

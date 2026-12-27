@@ -11,6 +11,7 @@ import {isInbody} from './body-series.js';
 import {rotOf, rotPlanFor, nextSlot, forecast, slotTitle, actsOf, actPlan} from './workout-rotation.js';
 import {weekName} from './date-bar.js';
 import {PG_ICON} from './page-more.js';
+import {cleanDose, shotsOf} from './shots.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -56,6 +57,7 @@ export function cleanEvent(raw = {}) {
   const color = COLORS.includes(raw.color) ? raw.color : kindOf(kind).color;
   const out = {id: raw.id || uid(), kind, date, title, time, repeat, color, note: String(raw.note || '').trim().slice(0, 120), updatedAt: new Date().toISOString()};
   if (kind === 'meal') { out.slot = ['아침', '점심', '저녁', '야식'].includes(raw.slot) ? raw.slot : '저녁'; out.alcohol = raw.alcohol === true || raw.alcohol === 'yes'; }
+  if (kind === 'med') { const dose = cleanDose(raw.dose); if (dose) out.dose = dose; }
   if (kind === 'coach') out.routineId = String(raw.routineId || '').slice(0, 40);
   if (kind === 'workout') out.parts = (Array.isArray(raw.parts) ? raw.parts : []).map(String).filter(Boolean).slice(0, 6);
   return out;
@@ -258,13 +260,14 @@ export function addSheetHTML(db, st = {}) {
   return `<form id="sched-form" class="ad-f"><input type="hidden" name="kind" value="${e.kind}"><input type="hidden" name="date" value="${e.date}">
  <div class="ad-db"><button type="button" data-sched-day="-1">‹</button><span>${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})<em>${rel}</em></span><button type="button" data-sched-day="1">›</button></div>
  ${e.kind === 'period' ? '' : `<label class="field">이름<input name="title" maxlength="40" value="${esc(e.kind === 'meal' && (!e.title || e.title === '식사 약속') ? `${e.slot || '저녁'} 약속` : e.title ?? (e.kind === 'med' && db.settings?.preferences?.glp1 ? 'GLP-1 주사' : k.name))}"></label>`}
+ ${e.kind === 'med' ? `<label class="field">용량(mg)<input name="dose" inputmode="decimal" maxlength="8" autocomplete="off" value="${esc(e.dose ?? '')}"></label>` : ''}
  ${e.kind === 'workout' ? `<div><div class="lab">부위</div><div class="ad-chips">${parts.map(p => `<button type="button" class="${(e.parts || []).includes(p) ? 'on' : ''}" data-sched-part="${p}">${p}</button>`).join('')}</div></div>` : ''}
  ${e.kind === 'meal' ? `<div><div class="lab">끼니</div>${chips('slot', ['아침', '점심', '저녁', '야식'], e.slot || '저녁')}</div><div><div class="lab">술</div><div class="ad-seg"><button type="button" class="${e.alcohol ? 'on' : ''}" data-sched-set="alcohol:yes">🍺 마셔요</button><button type="button" class="${e.alcohol ? '' : 'on'}" data-sched-set="alcohol:no">안 마셔요</button></div></div>` : ''}
  ${['period', 'closed', 'dday'].includes(e.kind) ? '' : schedTimeHTML(e)}
  ${['med', 'closed', 'workout', 'etc'].includes(e.kind) ? `<div><div class="lab">반복</div>${chips('repeat', ['한 번', '매주'], e.repeat === 'week' ? '매주' : '한 번')}</div>` : ''}
  ${e.kind === 'period' ? `<p class="hint" style="margin:0">시작한 날을 넣으면 ${schedOf(db).periodLen}일 동안 표시하고, 다음 예상일도 보여 줘요.</p>` : `<label class="field">메모 (선택)<input name="note" maxlength="120" value="${esc(e.note || '')}" placeholder="${e.kind === 'meal' ? '어디서 · 누구와' : ''}"></label>`}
  <div class="ad-col"><span>색${(e.color || k.color) === k.color ? ' · 추천' : ''}</span><span class="sw">${COLORS.map(c => `<button type="button" class="${(e.color || k.color) === c ? 'on' : ''}" style="background:${c}" data-sched-set="color:${c}" aria-label="색 ${c}"></button>`).join('')}</span></div>
- <button class="button">${e.id ? '저장' : '일정에 넣기'}</button>${e.id ? `<button type="button" class="text-button sched-del" data-sched-del="${esc(e.id)}">이 일정 지우기</button>` : ''}</form>`;
+ <button class="button">${e.id ? '저장' : '일정에 넣기'}</button>${e.id ? `<button type="button" class="text-button sched-del" data-sched-del="${esc(e.id)}">이 일정 지우기</button>` : ''}${e.shotDate && shotsOf(db).some(x => x.date === e.shotDate && x.ev === e.id) ? `<button type="button" class="text-button sched-del" data-shot-del>${md(e.shotDate)} 맞은 기록 지우기</button>` : ''}</form>`;
 }
 export function weekSheetHTML(st = {}) {
   const order = [1, 2, 3, 4, 5, 6, 0], parts = ['하체', '가슴', '등', '어깨', '이두', '삼두', '전완', '복근', '전신'];

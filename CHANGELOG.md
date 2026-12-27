@@ -4,6 +4,12 @@
 
 버전 형식은 `메이저.기능.수정`이다. 배포마다 `docs/worklog/<버전>.md`(내부 작업로그)와 `docs/patch-notes/<버전>.md`(사용자용 패치노트)를 남긴다.
 
+## 6.11.0 — 2026-12-28
+- 요일마다 다른 목표: settings.dayGoals={days, plus}. calorieGoal은 하루 평균 그대로, `goalsOn(settings, date)`(macro-plan.js)가 그날 칼로리·탄수 목표를 준다. 식단·홈·점수·위젯·메이트 요약이 이걸 씀.
+- 말로 기록: voice-input.js(브라우저 받아쓰기 → 기존 AI 글 입력 converse → 간편·자세히 확인 화면). 받아쓰기가 안 되면 같은 창에 글 칸.
+- 비만주사: shots.js, 일정 '약·주사'에 용량(mg), 타임라인 '맞았어요', settings.schedule.shots(그때 용량), 체중 그래프 점·용량 바뀐 날 선.
+- 밝은 테마 이번 주 동그라미의 오늘 날짜 숫자. 개인정보 처리방침에 '말로 기록' 한 줄.
+
 ## 6.10.16 — 2026-12-27
 - 외식 1인분 양: serving-size.js `dishChips`(메뉴 종류로 1그릇·1잔·1인분, 외식 f·x 줄만). 100g으로 시작하던 609개 → 28개.
 - 검색 목록 열량: `firstServing` — 외식 g 메뉴는 처음 들어갈 양으로(자세히·간편).

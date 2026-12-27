@@ -26,6 +26,8 @@ export function fakeConverse(body = {}, demoItems = () => []) {
    {name: '샐러드 주스', qty: 1, unit: '팩', grams: 160, kcal: 60, carbs: 14, protein: 1, fat: 0, estimate: {kcal: [50, 80], basis: '포장지 일부만 보임'}, spot: [70, 48]}, /* 6.9.1 둘러보기에서도 사진 이름표가 보이게 */
   ]}])}`, left: 0, fake: true};
  }
+ /* 6.11.0 '말로' 운동 예시: '레그프레스 100키로 12개씩 3세트' */const w = /운동 대화/.test(body.context || '') && last.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(?:kg|키로|킬로)\s*(?:씩|으로|로)?\s*(\d+)\s*(?:개|회|번)(?:씩)?\s*(?:(\d+)\s*세트)?/);
+ if (w) return {text: `이렇게 기록할까요? (둘러보기 예시)\n${code(last, [{type: 'workout', date: day, time: now, exercises: [{name: w[1].trim(), weight: Number(w[2]), unit: 'kg', reps: Number(w[3]), sets: Number(w[4]) || 1}]}])}`, left: 17, fake: true};
  const items = demoItems(last);
  return {text: `이렇게 기록할까요? (둘러보기 예시)\n${code(last, [{type: 'meal', date: day, time: now, items}])}`, left: 17, fake: true};
 }
