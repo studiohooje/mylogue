@@ -13,7 +13,7 @@ const loose = k => k.replace(/(피자|치킨|버거)$/, '');
 let built = 0, brands = new Map(), index = new Map(); // brands: 붙여 쓴 가게 이름 → 가게, index: 가게 → [{r, k, size, dough}]
 function build(){
   const rows = foodRows(); if(built === rows.length) return; built = rows.length; brands = new Map(); index = new Map();
-  for(const r of rows){ if(!r[1] || !'fspxm'.includes(r[8]) || r[10] || !(r[4] >= 0)) continue; if(!index.has(r[1])){ index.set(r[1], []); const b = plain(r[1]); if(b.length > 1 && !VAGUE.has(b)) brands.set(b, r[1]); } index.get(r[1]).push(r); }
+  for(const r of rows){ if(!r[1] || !'fspxm'.includes(r[8]) || r[10] === 1 || !(r[4] >= 0)) continue; if(!index.has(r[1])){ index.set(r[1], []); const b = plain(r[1]); if(b.length > 1 && !VAGUE.has(b)) brands.set(b, r[1]); } index.get(r[1]).push(r); }
   for(const [a, b] of Object.entries(SHORT)) if(index.has(b)) brands.set(plain(a), b);
 }
 // '도미노 라구 스테이크 피자', '와퍼 · 버거킹' → {brand, menu}. 가게가 안 적혔으면 null
@@ -50,7 +50,7 @@ export function matchFood(item){
   if(me.size) hit = hit.filter(x => x.size === me.size || !x.size);
   if(hit.some(x => x.dough)) hit = me.dough ? hit.filter(x => x.dough === me.dough) : hit.some(x => x.dough === '오리지널') ? hit.filter(x => x.dough === '오리지널') : hit;
   const c = hit.map(x => { const food = rowToFood(x.r), qty = qtyFor(item, food); return qty > 0 ? {food, qty, kcal:kcalAt(food, qty), tag:x.r[8]} : null; }).filter(Boolean)
-    .sort((a, b) => Math.abs(a.kcal - item.calories) - Math.abs(b.kcal - item.calories));
+    .sort((a, b) => (a.food.dbMaybeGone ? 1 : 0) - (b.food.dbMaybeGone ? 1 : 0) || Math.abs(a.kcal - item.calories) - Math.abs(b.kcal - item.calories)); // 지금은 없을 수 있는 메뉴는 다른 게 없을 때만
   const ok = c.find(x => x.tag !== 'x' && near(x.kcal, item.calories)); if(ok) return {food:ok.food, qty:ok.qty};
   if(!c.length) return null;
   const r1 = v => v == null ? null : Math.round(v * 10) / 10, {food:f, qty} = c[0], k = MASS.has(f.servingUnit) ? qty / 100 : qty;
