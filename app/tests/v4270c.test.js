@@ -80,7 +80,7 @@ test('C-02·C-03: 증량 상한, 키 모를 때 큰 감량, 임신·수유·18�
  assert.match(src('app.js'), /cautions:\$s\.db\.settings\?\.nutritionProfile\?\.cautions\|\|\[\]/);
 });
 const day = i => new Date(Date.UTC(2026, 8, 1 + i)).toISOString().slice(0, 10);
-const mk = fn => { const db = emptyDB(); for (let i = 0; i < 56; i++) { const d = day(i), r = fn(i); if (r.kcal > 0) db.meals.push(cleanMeal({date: d, name: 'x', calories: r.kcal, loggedAt: d + 'T03:00:00.000Z'})); if (r.w) db.body.push(cleanBody({date: d, weight: r.w})); db.workouts.push(cleanWorkout({date: d, rest: true})); } return db; };
+const mk = fn => { const db = emptyDB(); for (let i = 0; i < 56; i++) { const d = day(i), r = fn(i); if (r.kcal > 0) db.meals.push(cleanMeal({date: d, name: 'x', calories: r.kcal, loggedAt: d + 'T03:00:00.000Z'})); if (r.w) db.body.push(cleanBody({date: d, weight: r.w})); db.workouts.push(cleanWorkout({date: d, recalled: true})); } return db; };
 test('C-05·C-06: 표시 안 한 5:2 단식도 반영, 공식 없을 때 낮은 값은 보류하고 프로필을 권함', () => {
  const marked = estimateAt(mk(i => ({kcal: i % 7 < 2 ? 500 : 2600, w: 75})), day(55));
  assert.ok(marked.ok && marked.intakeDays === 56 && marked.kcal <= 2100);

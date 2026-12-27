@@ -1028,7 +1028,6 @@ button.home-stat:focus-visible{outline:2px solid #8ce4e0;outline-offset:2px}
 .bf-last{margin:0;font-size:13px;color:#b4c6d8}
 .bf-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#b4c6d8}.bf-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .bf-card{display:grid;gap:8px}
-.bf-goal-form{display:flex;gap:8px;align-items:end}.bf-goal-form[hidden]{display:none}
 /* 4.3.0 운동 볼거리 */
 .wf-top,.wf-flow,.wf-growth{display:grid;gap:10px}
 .wf-sub{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.wf-sub b{font-size:14px}.wf-sub small{font-size:12px;color:#8a9bb0}
@@ -3079,10 +3078,7 @@ main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid #fff
 .home-overview .db-mini .datebar{grid-column:2}
 .home-overview .db-mini .db-today{grid-column:3;justify-self:start;margin-left:4px;min-height:20px!important;height:20px;padding:0 8px;font-size:12px;line-height:20px}
 /* 2026-11-29 대표님: 의도적 휴식 연속 3일 제한 + 작은 '장기 휴식' */
-.q-live-card.alt.off{opacity:.5;cursor:not-allowed}
-.q-live-card.alt.off small{display:block;font-size:12px;color:#9fb0c8;font-weight:600;margin-top:2px}
 .q-lr-link{justify-self:center;align-self:center;min-height:44px;padding:0 12px;border:0;background:none;color:#7f8eab;font-size:13px;text-decoration:underline;text-underline-offset:3px}
-.q-lr-link.hl{color:#c9b8ff}
 .q-lr{display:grid;gap:10px;padding:12px;border-radius:14px;border:1px solid #ffffff14;background:#ffffff05}
 .q-lr-chips{display:flex;flex-wrap:wrap;gap:6px}
 .q-lr-chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #ffffff1f;background:none;color:#cfe3f1;font-size:14px}
@@ -5233,3 +5229,26 @@ html[data-theme="light"] .mate-seenjump{background:#fffffff2;color:#0f766e;borde
 .rx-tray{display:grid;grid-template-columns:repeat(6,40px)}
 /* 반응 창이 열려 있는 동안 떠 있는 '안 읽은 글' 알약이 아이콘을 가리지 않게 */
 .mate-page:has(.rx-tray) .mate-seenjump{visibility:hidden}
+/* 6.10.12 몸 목표(체중만 / 체성분까지) */
+.bg-form{--bg-fat:#f28a9b;--bg-mus:#8ce4e0;--bg-rest:#4c5f85;--bg-wt:#ffb38a;display:flex;flex-direction:column;gap:18px}
+.bg-form .seg{display:grid;grid-template-columns:1fr 1fr}.bg-form .seg button{min-height:44px;font-size:14px}.bg-form .seg button:disabled{opacity:.45;cursor:not-allowed}.bg-modes .hint{margin:8px 0 0}
+.bg-bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;font-variant-numeric:tabular-nums}
+.bg-bars small{font-size:13px;white-space:nowrap}.bg-bars small b{display:block;font-size:16px}
+.bg-bar{display:flex;gap:2px;height:40px;border-radius:12px;overflow:hidden}
+.bg-bar i{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;font-style:normal;font-size:13px;font-weight:700}
+.bg-form .bg-bar .a,.bg-form .bg-bar .b{color:#10182a}.bg-form .bg-bar .c{color:#fff}
+.bg-bar .a,.bg-key .a::before{background:var(--bg-fat)}.bg-bar .b,.bg-key .b::before{background:var(--bg-mus)}.bg-bar .c,.bg-key .c::before{background:var(--bg-rest)}
+.bg-key{grid-column:2;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}.bg-key span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%}
+.bg-pre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bg-pre .chip{min-height:44px;padding:0 4px;white-space:nowrap}
+.bg-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding-top:16px;border-top:1px solid #8ca0c833}
+.bg-row h4{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0;font-size:16px}.bg-row h4::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.bg-row h4 small{font-size:13px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;color:#a9bbce}
+.bg-step{display:grid;grid-template-columns:44px 92px 44px;align-items:center}
+.bg-step button{height:44px;padding:0;border:0;background:none;color:inherit;font-size:24px}
+.bg-step label{display:flex;align-items:baseline;justify-content:center;gap:2px;color:var(--c)}.bg-step i{font-style:normal;font-size:13px}
+.bg-form .bg-step input{width:56px;min-height:44px;padding:0!important;border:0;background:none;box-shadow:none;color:inherit;font-size:21px!important;font-weight:700;text-align:right!important;font-variant-numeric:tabular-nums}
+.bg-form input[type=range]{width:100%;height:44px;min-height:0;margin:0;padding:0;border:0;background:none;accent-color:var(--c)}
+.bg-row>input:last-child{grid-column:1/-1}.bg-row.auto input[type=range]{opacity:.45}
+.bg-auto{min-width:92px;min-height:44px;padding:0;border:0;background:none;color:#a9bbce;font-size:13px}.bg-auto.on{color:var(--c);font-weight:700}
+.bg-warns p{margin:0;font-size:14px;color:#ffb38a}.bg-warns:empty{display:none}.bg-clear{align-self:center;min-height:44px}
+.bf-ib .ibk .ib-aim{display:block;color:#ffb38a!important;font-weight:600}

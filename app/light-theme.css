@@ -1497,9 +1497,7 @@ html[data-theme="light"] .mr-fold .mr-ft small.mr-f2{color:hsl(223.6 22.3% 33.0%
 html[data-theme="light"] .mr-fold>em{color:hsl(228.0 81.7% 32.0%) !important;}
 html[data-theme="light"] main.open-ui .home-quick .actions{border-bottom:1px solid hsl(0.0 0.0% 0.0% / 0.043);}
 html[data-theme="light"] main.open-ui .home-quick .actions>.home-rec+.home-rec{border-left:1px solid hsl(0.0 0.0% 0.0% / 0.043) !important;}
-html[data-theme="light"] .q-live-card.alt.off small{color:hsl(215.1 21.7% 31.6%);}
 html[data-theme="light"] .q-lr-link{color:hsl(219.5 16.6% 43.6%);}
-html[data-theme="light"] .q-lr-link.hl{color:hsl(254.4 100.0% 32.0%);}
 html[data-theme="light"] .q-lr{border:1px solid hsl(0.0 0.0% 0.0% / 0.043);background:hsl(0.0 0.0% 0.0% / 0.011);}
 html[data-theme="light"] .q-lr-chips button{border:1px solid hsl(0.0 0.0% 0.0% / 0.067);color:hsl(204.7 57.6% 32.0%);}
 html[data-theme="light"] .q-lr-to{color:hsl(215.1 21.7% 31.6%);}
@@ -2310,6 +2308,15 @@ html[data-theme="light"] .mate-thumb{background:hsl(247.2 22.7% 91.7%);}
 html[data-theme="light"] .mate-cv{border:1px solid hsl(0.0 0.0% 0.0% / 0.067);background:hsl(0.0 0.0% 0.0% / 0.022);}
 html[data-theme="light"] .li-photo{background:hsl(24.0 16.7% 95.5%);}
 html[data-theme="light"] .li-photo::after{background:linear-gradient(180deg,#ff6a3d22,transparent 40%,hsl(252.9 20.4% 94.8% / 0.8));}
+html[data-theme="light"] .bg-form{--bg-rest:hsl(220.0 19.1% 77.5%);}
+html[data-theme="light"] .bg-form .bg-bar .c{color:hsl(0.0 0.0% 10.0%);}
+html[data-theme="light"] .bg-row h4 small{color:hsl(210.8 21.9% 28.5%);}
+html[data-theme="light"] .bg-step label{color:color-mix(in oklab, var(--c) 58%, #000);}
+html[data-theme="light"] .bg-form input[type=range]{accent-color:color-mix(in oklab, var(--c) 58%, #000);}
+html[data-theme="light"] .bg-auto{color:hsl(210.8 21.9% 28.5%);}
+html[data-theme="light"] .bg-auto.on{color:color-mix(in oklab, var(--c) 58%, #000);}
+html[data-theme="light"] .bg-warns p{color:hsl(21.0 100.0% 32.0%);}
+html[data-theme="light"] .bf-ib .ibk .ib-aim{color:hsl(21.0 100.0% 32.0%) !important;}
 /* aurora-motion.css */
 html[data-theme="light"] .mlg-ghost.mlg-sheet-out{background:hsl(225.0 32.7% 94.5% / 0.71);}
 html[data-theme="light"].mlg-lock body{background:hsl(0.0 0.0% 100.0%);}

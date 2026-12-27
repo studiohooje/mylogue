@@ -7,6 +7,7 @@ import {scaleRecords, inbodyRecords, weightTrend, paceText, bodyChartHTML} from 
 import {myMaintenance} from './maintenance.js';
 import {estimate as energyEstimate} from './nutrition-plan.js';
 import {weekName} from './date-bar.js';
+import {phaseGoalWeight, compGoal} from './body-goal.js';
 import {lineChart, barChart, hoverButton} from './band-chart.js';
 
 const esc = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -84,13 +85,14 @@ function sparkSVG(vals, color){
 export function compositionCard(db){
  const ib = inbodyRecords(db).filter(x => x.skeletalMuscle!=null || x.bodyFatMass!=null || x.bodyFatPct!=null).slice(-7);
  if(!ib.length) return '';
+ const g = compGoal(db), aim = g ? {skeletalMuscle: g.muscle, bodyFatMass: g.weight * g.fatPct / 100, bodyFatPct: g.fatPct} : {};
  const tile = (label, k, unit, upGood, color) => {
   const vals = ib.map(x => x[k]==null || x[k]==='' ? null : Number(x[k])), have = vals.filter(x => x!=null);
   if(!have.length) return `<div><small>${label}</small><b>—</b></div>`;
   const last = have.at(-1), d = r1(last-have[0]), good = upGood ? d>=0 : d<=0;
   // 2026-11-27 대표님: 흐름선의 점에 올리거나(PC) 누르면(폰) 변화량 자리에 그날 날짜·값
   const n = vals.length, hits = n>1 ? `<span class="ib-hits">${ib.map((x, i) => `<i class="ib-hit"${vals[i]==null ? '' : ` tabindex="0"><b>${md(x.date)} · ${f1(vals[i])}</b`}></i>`).join('')}</span>` : '';
-  return `<div><small>${label}</small><b>${f1(last)}<i>${unit}</i></b>${have.length>1?`<em class="${d===0?'':good?'g':'b'}">${d>0?'+':d<0?'−':''}${f1(Math.abs(d))}${unit}</em>`:''}${sparkSVG(vals, color)}${hits}</div>`;
+  return `<div><small>${label}</small><b>${f1(last)}<i>${unit}</i></b>${have.length>1?`<em class="${d===0?'':good?'g':'b'}">${d>0?'+':d<0?'−':''}${f1(Math.abs(d))}${unit}</em>`:''}${aim[k]?`<small class="ib-aim">목표 ${f1(aim[k])}${unit}</small>`:''}${sparkSVG(vals, color)}${hits}</div>`;
  };
  return `<section class="section bf-sec"><div class="section-title"><h3>인바디</h3>${inbodyRecords(db).length>1?'<button type="button" class="text-button ib-all" data-ib-all>전체 기록 ›</button>':`<small>최근 ${ib.length}회</small>`}</div><div class="card bf-card bf-ib"><div class="ibk">${tile('골격근량','skeletalMuscle','kg',true,'#8ce4e0')}${tile('체지방량','bodyFatMass','kg',false,'#f28a9b')}${tile('체지방률','bodyFatPct','%',false,'#b8aaf2')}</div>${ib.length>1?`<div class="ibd"><span>${md(ib[0].date)}</span><span>${md(ib.at(-1).date)}</span></div>`:''}</div></section>`;
 }
@@ -128,19 +130,15 @@ export function maintBoxHTML(db, today, goal){
  return `<div class="bf-maint"><small>내 유지 칼로리<i class="i-tip" tabindex="0" title="최근 8주 동안 실제로 먹은 양(평균 ${n0(m.meanIntake)}kcal)과 체중 흐름으로 계산했어요.${G > 0 ? ` 지금 식단 목표는 ${n0(G)}kcal예요.` : ''}">ⓘ</i></small><b>약 ${n0(m.kcal)}kcal</b>${m.status === 'rough' ? `<small class="mt-acc">정확도 ${m.acc}%</small>` : ''}<button type="button" class="text-button" data-gw-mine>이 값으로 식단 목표 맞추기 ›</button></div>`;
 }
 export function bodyOverviewHTML(db, {view = 'day', today, add = ''}){
- // 4.17.0 페이즈가 진행 중이고 목표 체중이 있으면 그 목표를 쓴다(홈 페이즈 카드와 같은 숫자)
- /* 5.13.69 출시 검사: 체중을 적기 전에 페이즈를 정하면 시작 체중이 없어 목표 체중을 또 물었다 — 시작 뒤 첫 체중으로 */
- const ph = db.settings?.phase, tg = ph?.target || {}, sw = Number(ph?.startWeight) || Number([...(db.body||[])].filter(b => ph && b.date >= ph.start && Number(b.weight) > 0).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0]?.weight) || 0;
- const phGoal = Number(tg.weight) || (sw && tg.loseKg ? Math.round((sw - tg.loseKg)*10)/10 : sw && tg.gainKg ? Math.round((sw + Number(tg.gainKg))*10)/10 : null) || null;
+ const phGoal = phaseGoalWeight(db); // 4.17.0 페이즈가 진행 중이면 그 목표(홈 페이즈 카드와 같은 숫자)
  const points = weightPoints(db), goal = phGoal || Number(db.settings?.goalWeight)||null, s = summary(points, goal, today);
  const range = view==='day' ? points.slice(-90) : points;
  const rows = bucket(range, view).slice(view==='week' ? -26 : view==='month' ? -24 : -90);
  const dayAvg = view==='day' ? rows.map(r => { const t = new Date(`${r.key}T12:00:00`); return r1(avg(rows.filter(x => { const g = (t - new Date(`${x.key}T12:00:00`)) / 86400000; return g >= 0 && g < 7; }).map(x => x.w))); }) : [];/* 2026-11-27 대표님: 7번이 아니라 실제 7일 안에 잰 값의 평균 */
  const goalDir = goal && s ? Math.sign(goal - s.now) || -1 : -1;
  const stat = (k, v, cls = '') => `<div><small>${k}</small><b class="${cls}">${v}</b></div>`;
- return `<section class="section bf-sec"><div class="section-title bf-head"><h3>체중</h3><div class="df-tools"><div class="df-period" role="group" aria-label="보기 단위">${[['day','일간'],['week','주간'],['month','월간']].map(([k, l]) => `<button type="button" class="${k===view?'on':''}" data-bf-view="${k}" aria-pressed="${k===view}">${l}</button>`).join('')}</div>${hoverButton()}${add}</div></div><div class="card bf-top">${s ? `<div class="bf-stats">${(tr => { const last = scaleRecords(db).filter(x => x.date <= today && Number(x.weight) > 0).at(-1); /* 2026-11-27 대표님: 직접 잰 값을 그대로(추세 체중 칸 없앰) — 가장 최근에 잰 체중과 그 날짜 */ return `${stat(`${!last || last.date===today ? '오늘' : md(last.date)} 체중`, `${f1(last ? Number(last.weight) : s.now)}kg`)}${tr && !tr.stale && tr.pace != null ? stat('한 주 흐름', paceText(tr.pace)) : stat('7일 평균', s.avg7!=null?`${f1(s.avg7)}kg`:'—')}`; })(weightTrend(db, today))}${s.restart?stat(s.change30!=null?'다시 시작 후':'다시 시작한 날', s.change30!=null?`${s.change30>0?'+':''}${f1(s.change30).replace('-','−')}kg`:md(s.restart)):stat('30일 변화', s.change30!=null?`${s.change30>0?'+':''}${f1(s.change30).replace('-','−')}kg`:'—')}${goal?stat(s.left===0?`${phGoal?'페이즈 목표':'목표'} ${goal}kg`:`${goal}kg까지`, s.left===0?'도착!':`${Math.abs(s.left)}kg`)/* 2026-11-27 좁은 폰에서도 한 칸에(목표까지 남은 양) */:`<div><small>목표 체중</small><button type="button" class="text-button" data-goal-weight-open>정하기</button></div>`}</div>` : ''}${s ? maintBoxHTML(db, today, goal) : ''}
- <form id="goal-weight-form" class="bf-goal-form" hidden><label class="field">목표 체중(kg)<input name="goalWeight" type="number" inputmode="decimal" step="0.1" min="20" max="300" value="${esc(goal||'')}"></label><button class="button small">저장</button></form>
- ${view==='day'||goal?`<div class="bf-tgrow">${view==='day'?`<button type="button" class="sw-pill${db.settings?.preferences?.bodyTrend!==false?' on':''}" data-body-trend aria-pressed="${db.settings?.preferences?.bodyTrend!==false}"><i aria-hidden="true"></i>추세선</button>`:'<span></span>'}${goal?'<button type="button" class="goal-btn" data-goal-weight-open>목표 체중 바꾸기 ›</button>':''}</div>`:''}
+ return `<section class="section bf-sec"><div class="section-title bf-head"><h3>체중</h3><div class="df-tools"><div class="df-period" role="group" aria-label="보기 단위">${[['day','일간'],['week','주간'],['month','월간']].map(([k, l]) => `<button type="button" class="${k===view?'on':''}" data-bf-view="${k}" aria-pressed="${k===view}">${l}</button>`).join('')}</div>${hoverButton()}${add}</div></div><div class="card bf-top">${s ? `<div class="bf-stats">${(tr => { const last = scaleRecords(db).filter(x => x.date <= today && Number(x.weight) > 0).at(-1); /* 2026-11-27 대표님: 직접 잰 값을 그대로(추세 체중 칸 없앰) — 가장 최근에 잰 체중과 그 날짜 */ return `${stat(`${!last || last.date===today ? '오늘' : md(last.date)} 체중`, `${f1(last ? Number(last.weight) : s.now)}kg`)}${tr && !tr.stale && tr.pace != null ? stat('한 주 흐름', paceText(tr.pace)) : stat('7일 평균', s.avg7!=null?`${f1(s.avg7)}kg`:'—')}`; })(weightTrend(db, today))}${s.restart?stat(s.change30!=null?'다시 시작 후':'다시 시작한 날', s.change30!=null?`${s.change30>0?'+':''}${f1(s.change30).replace('-','−')}kg`:md(s.restart)):stat('30일 변화', s.change30!=null?`${s.change30>0?'+':''}${f1(s.change30).replace('-','−')}kg`:'—')}${goal?stat(s.left===0?`${phGoal?'페이즈 목표':'목표'} ${goal}kg`:`${goal}kg까지`, s.left===0?'도착!':`${Math.abs(s.left)}kg`)/* 2026-11-27 좁은 폰에서도 한 칸에(목표까지 남은 양) */:`<div><small>목표</small><button type="button" class="text-button" data-goal-weight-open>정하기</button></div>`}</div>` : ''}${s ? maintBoxHTML(db, today, goal) : ''}
+ ${view==='day'||goal?`<div class="bf-tgrow">${view==='day'?`<button type="button" class="sw-pill${db.settings?.preferences?.bodyTrend!==false?' on':''}" data-body-trend aria-pressed="${db.settings?.preferences?.bodyTrend!==false}"><i aria-hidden="true"></i>추세선</button>`:'<span></span>'}${goal?'<button type="button" class="goal-btn" data-goal-weight-open>목표 바꾸기 ›</button>':''}</div>`:''}
  ${mainChart(rows, view, goal, dayAvg, db.settings?.preferences?.bodyTrend!==false)}
  </div></section>${changeBars(weeklyChanges(points), goalDir)}${compositionCard(db)}${dietWithWeight(db, points, today)}${weekdayCard(points, today)}`;
 }

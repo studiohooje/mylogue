@@ -8,7 +8,7 @@
 // 계산은 모두 기기 안에서만 한다.
 
 import {prefsOf} from './prefs.js';
-import {tracksOn} from './rest-rules.js';
+import {tracksOn,restCounts} from './rest-rules.js';
 import {markSVG, dotX} from './halo-mark.js';
 
 export const HALO_COLORS = {body:'#f2b49b', meal:'#8ce4e0', workout:'#b8aaf2'};
@@ -36,7 +36,7 @@ export function dayRecords(db, date){
   if(!groups.has(key) || (t!=null && (groups.get(key)==null || t<groups.get(key)))) groups.set(key, t);
  }
  for(const t of groups.values()) out.push({kind:'meal', t});
- for(const w of db.workouts||[]) if(w.date===date) out.push({kind:'workout', t:hourOn(w.loggedAt||w.createdAt, date)});
+ for(const w of db.workouts||[]) if(w.date===date && (!w.rest || restCounts(db, date))) out.push({kind:'workout', t:hourOn(w.loggedAt||w.createdAt, date)});
  return out.sort((a,b)=>(a.t??99)-(b.t??99));
 }
 

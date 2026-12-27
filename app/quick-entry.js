@@ -83,7 +83,7 @@ export function quickMealTotals(rows){return mealTotals(rows.map(row=>foodValues
 // 3.18.0 지금보다 1분 넘게 미래 시각이면 '예정'(확정을 눌러야 실제 기록)
 export {isFuture} from './domain.js';
 import {isFuture,isAssisted} from './domain.js';
-import {canRest,longRestOn,LONG_REASONS,REST_MAX_RUN} from './rest-rules.js';
+import {longRestOn,LONG_REASONS} from './rest-rules.js';
 import {prCheck,PR_STAR} from './pr-mark.js';
 import {planBoxHTML,planGroups,planListValue} from './day-plan.js';
 import {goalLine} from './insight-engine.js';
@@ -360,15 +360,15 @@ export const HOME_GYM='홈트레이닝';
 export function placeList(db={}){const n=new Map();for(const w of db.workouts||[]){const g=String(w.gymName||'').trim();if(!g||w.planned)continue;n.set(g,(n.get(g)||0)+1)}for(const g of db.settings?.gyms||[])if(!n.has(g))n.set(g,0);if(!n.has(HOME_GYM))n.set(HOME_GYM,0);return [...n.entries()].sort((a,b)=>b[1]-a[1]||(a[0]===HOME_GYM)-(b[0]===HOME_GYM)).map(([name,count])=>({name,count}))}
 function placeSheetHTML(s,db){const fav=db.settings?.defaultGym||'',today=qToday(),y=(d=>{const x=new Date(`${d}T12:00:00`);x.setDate(x.getDate()-1);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`})(today);return `<div class="q-pill-dim" data-q-plan-more></div><div class="q-pill-sheet q-place-sheet" role="dialog" aria-label="날짜·장소"><h4>날짜·장소</h4><label class="q-ps-date"><span class="q-ps-sec">날짜</span><input data-q-work="date" type="date" value="${esc(s.date)}" max="${today}"></label>${isLive(s)&&s.date===today?'':`<label class="q-ps-date q-ps-time"><span class="q-ps-sec">시작 시각</span><input data-q-work="startTime" type="time" value="${esc(s.startTime||'')}"></label>`}<p class="q-ps-sec">자주 간 곳 <span>· 누르면 이번만 · ☆ 기본 장소</span></p><div class="q-place-list">${placeList(db).map(p=>`<div class="q-place${p.name===s.gymName?' on':''}"><button type="button" class="q-place-name" data-q-place="${esc(p.name)}">${p.name===HOME_GYM?'🏠 ':''}${esc(p.name)}${p.name===fav?' <em>기본 장소</em>':''}${p.count?` <small>${p.count}번</small>`:''}</button><button type="button" class="q-place-star${p.name===fav?' on':''}" data-q-place-star="${esc(p.name)}" aria-pressed="${p.name===fav}" aria-label="${esc(p.name)} ${p.name===fav?'기본 장소 풀기':'기본 장소로'}">${p.name===fav?'★':'☆'}</button></div>`).join('')}${s.gymAdding?gymAddHTML(s):`<button type="button" class="q-place q-place-new" id="q-gym-add-open">＋ 새 장소</button>`}</div></div>`}
 export function liveChooserHTML(s,db={}){const rested=(db.workouts||[]).some(w=>w.rest&&w.date===s.date);const today=s.date===qToday();/* 5.13.67 B: 코치 루틴 한 줄 */let strip='';try{strip=globalThis.__mylogueCoachRoutineStrip?.(s.date)||''}catch{}return `<div class="quick-flow q-live-start">${strip}<button type="button" class="q-live-card live" data-q-live="1"><span class="q-live-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON.timer}</svg></span><span><b>실시간 입력</b></span></button><button type="button" class="q-live-card" data-q-live="0"><span class="q-live-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${PG_ICON.pen}</svg></span><span><b>운동 후 입력</b></span></button>${restPart(s,db,rested)}</div>${s.planMore?placeSheetHTML(s,db):''}`}
-/* 2026-11-29 대표님: 의도적 휴식은 연속 3일까지(막히면 회색+이유 한 줄), 길게 쉬면 아래 작은 '장기 휴식'(사유·기간) */
+/* 2026-12-27 대표님: 의도적 휴식은 며칠이든 누를 수 있다(4일째부터 안내 창), 길게 쉬면 아래 작은 '장기 휴식'(사유·기간) */
 function restPart(s,db,rested){const lr=longRestOn(db,s.date),esc2=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  if(lr)return `<p class="rest-note">${REST_ICON}<span><b>장기 휴식</b> · ${esc2(lr.reason)}${lr.to?` · ${esc2(lr.to.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/'))}까지`:''}</span></p><button type="button" class="q-lr-link" id="q-longrest-end">장기 휴식 끝내기</button>`;
  if(rested)return `<p class="rest-note">${REST_ICON}이 날은 <b>의도적 휴식</b>으로 기록돼 있어요.</p>`;
  if((db.workouts||[]).some(w=>w.date===s.date&&!w.rest&&!w.planned&&(w.exercises||[]).length))return ''; /* 5.13.69 출시 검사: 운동한 날엔 휴식 버튼 없음 */
- const ok=canRest(db,s.date),f=s.lr;
- const card=ok?`<button type="button" class="q-live-card alt" id="q-rest"><span class="q-live-ico" aria-hidden="true">${REST_ICON}</span><span><b>오늘은 의도적 휴식</b></span></button>`:`<button type="button" class="q-live-card alt off" disabled aria-disabled="true"><span class="q-live-ico" aria-hidden="true">${REST_ICON}</span><span><b>오늘은 의도적 휴식</b><small>의도적 휴식은 ${REST_MAX_RUN}일 연속까지예요</small></span></button>`;
+ const f=s.lr;
+ const card=`<button type="button" class="q-live-card alt" id="q-rest"><span class="q-live-ico" aria-hidden="true">${REST_ICON}</span><span><b>오늘은 의도적 휴식</b></span></button>`;
  const form=f?`<div class="q-lr"><div class="q-lr-chips" role="group" aria-label="장기 휴식 사유">${LONG_REASONS.map(r=>`<button type="button" class="${f.reason===r?'on':''}" data-q-lr-reason="${r}" aria-pressed="${f.reason===r}">${r}</button>`).join('')}</div><label class="q-lr-to"><span>끝나는 날</span><input type="date" id="q-lr-to" data-no-when min="${s.date}" value="${esc2(f.to||'')}"></label><button type="button" class="button" id="q-longrest-save">장기 휴식 시작</button></div>`:'';
- return `${card}<button type="button" class="q-lr-link${ok?'':' hl'}" id="q-longrest" aria-expanded="${!!f}">장기 휴식</button>${form}`}
+ return `${card}<button type="button" class="q-lr-link" id="q-longrest" aria-expanded="${!!f}">장기 휴식</button>${form}`}
 
 // 5.4.9 대표님(목업 2안): 머리글 바로 아래 얇은 한 줄 '📅 오늘 11/26 · 📍 헬스장 · 바꾸기 ›'. 누르면 날짜·헬스장·세션 이름 칸이 펼쳐진다. 종목을 고른 뒤에는 없다.
 export function planBarHTML(s){

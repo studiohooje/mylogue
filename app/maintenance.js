@@ -8,6 +8,7 @@
 //  ⑥ 단계: 헤일로 21번 '가닥', 28번 '나만의 유지칼로리', 42번 '꽤 정확' — 단, 오차·체중 횟수·기간 조건을 함께 채워야 오른다.
 //  ⑦ 최근 기록이 부족하면 예전에 계산된 값을 '대략·부정확'으로 보여 준다(몇 주 전 기록인지와 함께).
 // 숫자 근거: 하루 체중 오차 약 0.6kg로 보면 기울기 오차가 3주 ±200, 4주 ±130, 6주 ±70kcal 안팎(어림, 실제 기록으로 다시 확인할 것).
+import {restCounts} from './rest-rules.js';
 const DAY = 86400000, WINDOW = 56, HALF = 21, KCAL_PER_KG = 7700;
 export const HALO_STEPS = [21, 28, 42];
 const toT = s => new Date(String(s).slice(0, 10) + 'T12:00:00').getTime();
@@ -24,7 +25,7 @@ function flagsByDay(db){ const m = new Map(); for(const b of db.body||[]) if(Arr
 function wls(rows, cols){ const k = cols, A = Array.from({length: k}, () => Array(k).fill(0)), y = Array(k).fill(0); for(const {x, kg, w} of rows){ for(let i = 0; i < k; i++){ y[i] += w * x[i] * kg; for(let j = 0; j < k; j++) A[i][j] += w * x[i] * x[j]; } } for(let i = 0; i < k; i++){ let p = i; for(let r = i + 1; r < k; r++) if(Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r; [A[i], A[p]] = [A[p], A[i]]; [y[i], y[p]] = [y[p], y[i]]; if(Math.abs(A[i][i]) < 1e-12) return null; for(let r = 0; r < k; r++){ if(r === i) continue; const f = A[r][i] / A[i][i]; for(let c = i; c < k; c++) A[r][c] -= f * A[i][c]; y[r] -= f * y[i]; } } return y.map((v, i) => v / A[i][i]); }
 // 헤일로: 몸·식사·운동(의도적 휴식 포함) 세 가지를 다 적은 날
 export function haloDays(db, from, to){
- const has = k => new Set(k.filter(Boolean)), body = has((db.body||[]).map(b => b.date)), meal = has((db.meals||[]).filter(m => !m.planned).map(m => m.date)), work = has((db.workouts||[]).filter(w => !w.planned).map(w => w.date));
+ const has = k => new Set(k.filter(Boolean)), body = has((db.body||[]).map(b => b.date)), meal = has((db.meals||[]).filter(m => !m.planned).map(m => m.date)), work = has((db.workouts||[]).filter(w => !w.planned && (!w.rest || restCounts(db, w.date))).map(w => w.date));
  let n = 0; for(let t = toT(from); t <= toT(to); t += DAY){ const d = ymd(t); if(body.has(d) && meal.has(d) && work.has(d)) n++; } return n;
 }
 

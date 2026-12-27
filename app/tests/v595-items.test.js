@@ -125,15 +125,20 @@ test('5.11.2 휴식일 회복: 부위별 회복 시간·지난 시간·양으로
   assert.equal(lv([W('2026-11-25', [ex(['quads'], 12)])])('quads'), 'none', '나흘 전 하체는 회복');
 });
 
-test('5.12.0 의도적 휴식은 연속 3일까지, 장기 휴식은 헤일로·연속에서 운동을 뺀다', async () => {
-  const R = await import('../rest-rules.js');
-  const rest = d => ({id: 'r' + d, date: d, rest: true, exercises: []});
-  const db = {workouts: [rest('2026-11-26'), rest('2026-11-27'), rest('2026-11-28')], settings: {}};
-  assert.equal(R.canRest(db, '2026-11-29'), false, '4일째는 막힘');
-  assert.equal(R.canRest(db, '2026-11-30'), true, '하루 띄우면 됨');
-  assert.equal(R.canRest({workouts: [rest('2026-11-26'), rest('2026-11-28')]}, '2026-11-27'), true, '사이에 끼워 3일은 됨');
-  assert.equal(R.canRest({workouts: [rest('2026-11-25'), rest('2026-11-26'), rest('2026-11-28')]}, '2026-11-27'), false, '끼워서 4일이면 막힘');
-  assert.equal(R.keepAllowedRests({workouts: []}, ['01', '02', '03', '04'].map(d => rest(`2026-12-${d}`))).length, 3, '되짚기도 3일까지만');
+test('6.10.12 의도적 휴식은 며칠이든 기록, 헤일로는 3일째까지, 장기 휴식은 헤일로·연속에서 운동을 뺀다', async () => {
+  const R = await import('../rest-rules.js'), {dayRecords} = await import('../halo.js'), {haloDays} = await import('../maintenance.js');
+  const rest = d => ({id: 'r' + d, date: d, rest: true, exercises: []}), days = ['26', '27', '28', '29', '30'].map(d => `2026-11-${d}`);
+  const db = {workouts: days.slice(0, 3).map(rest), settings: {}};
+  assert.equal(R.restNotice(db, '2026-11-25').includes('4일'), true, '앞에 붙여도 안내');
+  assert.match(R.restNotice(db, '2026-11-29'), /4일 이어져요/);
+  assert.equal(R.restNotice(db, '2026-11-30'), '', '하루 띄우면 안내 없음');
+  assert.equal(R.restNotice({workouts: [rest('2026-11-26'), rest('2026-11-28')]}, '2026-11-27'), '', '사이에 끼워 3일은 안내 없음');
+  const five = {workouts: days.map(rest), meals: days.map(date => ({date})), body: days.map(date => ({date}))};
+  assert.deepEqual(days.map(d => dayRecords(five, d).some(r => r.kind === 'workout')), [true, true, true, false, false], '4일째부터 헤일로 운동 칸은 비어 있음');
+  assert.equal(haloDays(five, days[0], days[4]), 3);
+  const moved = {workouts: [...days.map(rest), {id: 'w', date: days[2], exercises: [{}]}]};
+  assert.equal(R.restCounts(moved, days[3]), true, '중간에 운동했으면 다시 첫날부터');
+  assert.equal(R.keepAllowedRests({workouts: []}, ['01', '02', '03', '04'].map(d => rest(`2026-12-${d}`))).length, 4, '되짚기도 모두 기록');
   const lr = R.startLongRest(db, {from: '2026-11-29', reason: '부상'}, 'x');
   assert.deepEqual(R.tracksOn(lr, '2026-12-05', ['body', 'meal', 'workout']), ['body', 'meal'], '끝 날짜 없으면 계속');
   const ended = R.endLongRest(lr, '2026-12-06');

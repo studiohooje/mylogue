@@ -1,4 +1,4 @@
-// 2026-11-29 대표님: 의도적 휴식은 연속 3일까지(4일째부터 막힘). 그 이상 쉬어야 하면 '장기 휴식'(사유·기간).
+// 2026-12-27 대표님: 의도적 휴식은 며칠이든 기록된다. 헤일로에는 연속 3일째까지만 반영(4일째부터는 안내 창 뒤 기록만). 길게 쉬면 '장기 휴식'(사유·기간).
 // 장기 휴식 기간에는 운동 칸을 헤일로·연속에서 빼서 손해가 없게 한다. 이 파일은 app.js를 import하지 않는다(순수 함수).
 export const REST_MAX_RUN = 3;
 export const LONG_REASONS = ['부상', '아픔', '출장·여행', '기타'];
@@ -8,7 +8,7 @@ export const addDays = (s, n) => { const d = new Date(`${s}T12:00:00`); d.setDat
 
 export const longRests = db => (Array.isArray(db?.settings?.longRests) ? db.settings.longRests : []).filter(r => r && /^\d{4}-\d{2}-\d{2}$/.test(r.from || ''));
 export const longRestOn = (db, date) => longRests(db).find(r => r.from <= date && (!r.to || date <= r.to)) || null;
-const isRest = (db, date) => (db.workouts || []).some(w => w.rest && !w.planned && w.date === date);
+const isRest = (db, date) => { const ws = (db.workouts || []).filter(w => !w.planned && w.date === date); return ws.length > 0 && ws.every(w => w.rest); };
 // 이 날을 의도적 휴식으로 넣으면 앞뒤로 이어지는 휴식 일수(이 날 포함)
 export function restRunIf(db, date){
   let n = 1;
@@ -16,7 +16,10 @@ export function restRunIf(db, date){
   for(let d = addDays(date, 1); isRest(db, d); d = addDays(d, 1)) n++;
   return n;
 }
-export const canRest = (db, date) => restRunIf(db, date) <= REST_MAX_RUN;
+// 이 날 휴식이 헤일로에 반영되는지: 바로 앞 3일이 모두 휴식이면(4일째부터) 기록만 남는다
+export const restCounts = (db, date) => ![1, 2, 3].every(n => isRest(db, addDays(date, -n)));
+// 넣기 전에 띄울 안내(3일째까지는 없음). 사이에 끼워 4일이 되는 때도 포함
+export const restNotice = (db, date) => { const n = restRunIf(db, date); return n > REST_MAX_RUN ? `의도적 휴식이 ${n}일 이어져요. 기록은 남지만, 헤일로에는 ${REST_MAX_RUN}일째까지만 반영돼요.` : ''; };
 // 헤일로 등 '기록할 것' 목록: 장기 휴식인 날은 운동을 뺀다
 export const tracksOn = (db, date, tracks) => longRestOn(db, date) ? tracks.filter(k => k !== 'workout') : tracks;
 
@@ -32,9 +35,5 @@ export function endLongRest(db, today){
   const list = longRests(db).filter(r => r.id !== cur.id), y = addDays(today, -1);
   return {...db, settings: {...db.settings, longRests: cur.from >= today ? list : [...list, {...cur, to: y}]}};
 }
-// 한꺼번에 넣을 때(되짚기 등): 연속 3일을 넘기는 휴식은 빼고 넣는다
-export function keepAllowedRests(db, works){
-  let cur = db; const out = [];
-  for(const w of works){ if(w.rest && (!canRest(cur, w.date) || longRestOn(cur, w.date))) continue; out.push(w); cur = {...cur, workouts: [...(cur.workouts || []), w]}; }
-  return out;
-}
+// 한꺼번에 넣을 때(되짚기 등): 장기 휴식 기간과 겹치는 휴식만 뺀다
+export const keepAllowedRests = (db, works) => works.filter(w => !(w.rest && longRestOn(db, w.date)));
