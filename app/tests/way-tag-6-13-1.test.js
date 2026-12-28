@@ -35,3 +35,17 @@ test('끝낸 세트 고치기에도 방식 태그가 있고, 고르던 방식이
   const h = quickWorkoutHTML(db, {...s, fixDraft: {rowId: 'a', weight: 20, reps: 10, open: true}}, EXERCISE_CATALOG);
   assert.match(h, /data-rest-fix(var|ex)=/);
 });
+test('종목 고르는 화면: 이번 운동은 접혀 있고 누르면 펼쳐진다', () => {
+  const row = {id: 'a', exerciseId: lat.id, machineId: '', weight: 20, reps: 10, unit: 'kg', type: '본세트', completedAt: '2026-12-29T07:20', exercise: lat};
+  const s = S(lat, {exerciseId: '', editing: false, sets: [row]});
+  const h = quickWorkoutHTML(db, s, EXERCISE_CATALOG);
+  assert.match(h, /data-q-pickedopen aria-expanded="false"/); assert.doesNotMatch(h, /qp-rows/);
+  assert.match(quickWorkoutHTML(db, {...s, pickedOpen: true}, EXERCISE_CATALOG), /qp-rows/);
+});
+test('쉬는 화면에 슈퍼세트 버튼: 안 묶었을 때만, 끝낸 세트 고칠 때는 없음', () => {
+  const row = {id: 'a', exerciseId: lat.id, machineId: '', weight: 20, reps: 10, unit: 'kg', type: '본세트', completedAt: '2026-12-29T07:20'};
+  const s = S(lat, {editing: false, sets: [row], rest: {at: Date.now(), target: 90}, next: {exerciseId: lat.id, machineId: '', weight: 20, reps: 10, unit: 'kg', kind: 'main', side: 'both'}});
+  const has = x => /data-ss-open/.test(quickWorkoutHTML(db, x, EXERCISE_CATALOG));
+  assert.equal(has(s), true); assert.equal(has({...s, restPanel: 'fix'}), false);
+  assert.equal(has({...s, ss: {members: [{exerciseId: lat.id}, {exerciseId: face.id}], round: 1, done: [], skip: [], ended: [], gap: 0}}), false);
+});

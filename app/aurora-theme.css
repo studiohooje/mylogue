@@ -5324,3 +5324,8 @@ button.q-way>span{overflow:hidden;text-overflow:ellipsis}
 .quick-overlay-head:has(.q-way) :is(.q-warm,.rt-fix-cancel,.q-warm s){flex:none}
 @media (max-width:380px){.quick-overlay-head:has(.rt-fix-cancel):has(.q-way){gap:6px}.quick-overlay-head:has(.rt-fix-cancel) button.q-way{padding-inline:8px}}
 button.q-way.off{background:#ffffff14;color:#9fb0c8}
+/* 6.13.2 종목 고르기: 오늘 한 목록 접기 */
+.qp-fold>button.section-title{width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.quick-palette .quick-flow>.qp-fold{padding-block:6px}.quick-palette .quick-flow>.qp-fold:has(.qp-rows){padding-bottom:15px}
+.rt-head:has(>.ss-chip){gap:6px}.rt-head>.ss-chip{flex:none;margin-left:auto;white-space:nowrap}.rt-head>.ss-chip+.rt-corner{flex-shrink:99999;min-width:96px}
+.ez-lh>.ss-chip{flex:none;margin-left:auto;white-space:nowrap}

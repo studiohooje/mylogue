@@ -3,7 +3,7 @@ import {$s, $f} from './app-state.js';
 import {ssStart, ssAfterSet, ssSkip, ssEnd, ssAdd, ssGroupsWith, ssActive, SS_MAX, LETTERS} from './superset.js';
 import {prefillFor} from './set-prefill.js';
 import {lastSession, findMachine, quickTime} from './quick-entry.js';
-import {cancelRestNotice} from './rest-screen.js';
+import {cancelRestNotice, restSync} from './rest-screen.js';
 import {prefsOf} from './prefs.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -71,13 +71,13 @@ export function ssAfterSave(s){
 }
 export function ssClick(t){
   const s = $s.quickWorkout, d = t.dataset || {}; if(!s) return false;
-  if(d.ssOpen !== undefined){ s.ssPick = {picked: []}; s.query = ''; s.listOpen = false; $f.render(); document.querySelector?.('.sheet')?.scrollTo?.({top: 0}); return true; }
+  if(d.ssOpen !== undefined){ restSync(s); s.ssPick = {picked: []}; s.query = ''; s.listOpen = false; $f.render(); document.querySelector?.('.sheet')?.scrollTo?.({top: 0}); return true; }
   if(s.ssPick){
     if(d.ssPickNo !== undefined){ s.ssPick = null; s.query = ''; $f.render(); return true; }
     if(d.ssPickOk !== undefined){
       const picked = s.ssPick.picked; s.ssPick = null; s.query = '';
       if(s.ss){ for(const p of picked) s.ss = ssAdd(s.ss, p); }
-      else { s.ss = ssStart([{exerciseId: s.exerciseId, machineId: s.machineId}, ...picked]); s.ssRoundEnd = false; }
+      else { s.ss = ssStart([{exerciseId: s.exerciseId, machineId: s.machineId}, ...picked]); s.ssRoundEnd = false; /* 쉬는 중에 묶으면 하던 종목은 방금 한 것 → 바로 다음 종목 세트로 */if(s.rest) go(s, ssAfterSet(s.ss, s.exerciseId)); }
       s.ssGroups = ssGroupsWith(s.ssGroups || {}, s.ss); $f.render(); return true;
     }
     if(d.qEx && !t.closest?.('.q-pill-sheet')){
