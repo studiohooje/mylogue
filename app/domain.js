@@ -213,8 +213,10 @@ export function repairQuickPlanned(db,nowIso=new Date().toISOString()){
 export const FRONT_ROW_ID='exercise:프론트 로우';
 const OWN_MOVES=[{re:/(^|:)front-row$/,name:'프론트로우',id:FRONT_ROW_ID,label:'프론트 로우'},{re:/[:-]wide-pulldown(-front|-rear)?$/,name:'와이드풀다운',id:'exercise:와이드 풀다운',label:'와이드 풀다운'}];
 const moveOf=e=>{if(!e||e.kind==='cardio')return null;const mid=String(e.machineId||''),nm=String(e.name||'').replace(/\s/g,'');for(const r of OWN_MOVES)if(e.exerciseId!==r.id&&(r.re.test(mid)||nm===r.name))return r;return null};
+/* 6.13.3 대표님: 페이스 풀의 대표 부위를 등 → 어깨로. 바꾼 날(2026-12-29) 기록부터만, 그 전 기록은 저장된 그대로 */
+const FACE_FROM='2026-12-29',oldFace=(w,e)=>w.date>=FACE_FROM&&e?.exerciseId==='exercise:페이스 풀'&&e.part==='등';
 export function moveOwnMachines(db){
- let n=0;const workouts=(db?.workouts||[]).map(w=>{if(!(w.exercises||[]).some(moveOf))return w;return {...w,exercises:w.exercises.map(e=>{const r=moveOf(e);if(!r)return e;n++;return {...e,exerciseId:r.id,name:r.label,...(e.part!=null?{part:'등'}:{}),...(e.primaryMuscleIds?{primaryMuscleIds:['back']}:{}),...(e.secondaryMuscleIds?{secondaryMuscleIds:['biceps','traps']}:{})}}),updatedAt:new Date().toISOString()}});
+ let n=0;const workouts=(db?.workouts||[]).map(w=>{if((w.exercises||[]).some(e=>oldFace(w,e))){n++;w={...w,exercises:w.exercises.map(e=>oldFace(w,e)?{...e,part:'어깨'}:e),updatedAt:new Date().toISOString()}}if(!(w.exercises||[]).some(moveOf))return w;return {...w,exercises:w.exercises.map(e=>{const r=moveOf(e);if(!r)return e;n++;return {...e,exerciseId:r.id,name:r.label,...(e.part!=null?{part:'등'}:{}),...(e.primaryMuscleIds?{primaryMuscleIds:['back']}:{}),...(e.secondaryMuscleIds?{secondaryMuscleIds:['biceps','traps']}:{})}}),updatedAt:new Date().toISOString()}});
  return n?{...db,workouts}:db;
 }
 export const moveFrontRow=moveOwnMachines;

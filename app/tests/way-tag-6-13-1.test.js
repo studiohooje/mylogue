@@ -49,3 +49,12 @@ test('쉬는 화면에 슈퍼세트 버튼: 안 묶었을 때만, 끝낸 세트 
   assert.equal(has(s), true); assert.equal(has({...s, restPanel: 'fix'}), false);
   assert.equal(has({...s, ss: {members: [{exerciseId: lat.id}, {exerciseId: face.id}], round: 1, done: [], skip: [], ended: [], gap: 0}}), false);
 });
+test('6.13.3 페이스 풀은 어깨(등에서도 찾힘), 2026-12-29 기록부터만 등 → 어깨', async () => {
+  const {moveOwnMachines} = await import('../domain.js');
+  assert.equal(face.part, '어깨'); assert.deepEqual(face.alsoParts, ['등']);
+  const w = date => ({id: date, date, exercises: [{exerciseId: face.id, name: '페이스 풀', part: '등', sets: []}, {exerciseId: lat.id, name: lat.name, part: '등', sets: []}]});
+  const db = {workouts: [w('2026-12-28'), w('2026-12-29')]}, m = moveOwnMachines(db);
+  assert.equal(m.workouts[0], db.workouts[0]);
+  assert.deepEqual(m.workouts[1].exercises.map(e => e.part), ['어깨', '등']);
+  assert.equal(moveOwnMachines(m), m);
+});
