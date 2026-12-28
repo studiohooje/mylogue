@@ -364,3 +364,5 @@ export function exerciseOfMachine(m, workouts = []){
  return ownExerciseOf(m) || machineExerciseId(genericMachine(m?.baseId) || m) || '';
 }
 setMachineNames(id => machineNamesFor(id));
+/** 세트에 함께 남기는 종목 모습(그 머신에서 한쪽 무게로 적는지까지) */
+export const exSnap = (item, m) => ({...structuredClone(item), ...(perSideFor(m, item) ? {weightBasis: 'per-hand', handCount: 2, ...(pairLever(m) ? {oneLever: true} : {})} : {})});

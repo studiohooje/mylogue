@@ -5315,3 +5315,12 @@ html[data-theme="light"] .mp-wd button.on{background:#6a58c9!important;color:#ff
 .mate-pic:has(.mate-cap){width:min-content!important}
 .mate-pic .mate-rec.mate-cap{font-size:14px;line-height:1.45;color:#eaf2fb;overflow-wrap:anywhere}
 .mate-msg.me .mate-pic .mate-rec.mate-cap{color:#0f1a2b;font-weight:500}
+/* 6.13.1 세트 번호 옆 방식 태그(누르면 바꾸기) */
+.quick-overlay-head h3:has(.q-way){display:flex;align-items:center;gap:4px;flex:1;white-space:nowrap}
+button.q-way{position:relative;display:inline-flex;align-items:center;gap:4px;min-width:0;min-height:32px;padding:4px 11px;border:0;font-family:inherit;font-size:13px;cursor:pointer}
+button.q-way::after{content:"";position:absolute;inset:-6px 0}
+button.q-way>span{overflow:hidden;text-overflow:ellipsis}
+.quick-overlay:has(.q-way){grid-template-columns:minmax(0,1fr)}
+.quick-overlay-head:has(.q-way) :is(.q-warm,.rt-fix-cancel,.q-warm s){flex:none}
+@media (max-width:380px){.quick-overlay-head:has(.rt-fix-cancel):has(.q-way){gap:6px}.quick-overlay-head:has(.rt-fix-cancel) button.q-way{padding-inline:8px}}
+button.q-way.off{background:#ffffff14;color:#9fb0c8}

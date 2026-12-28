@@ -36,8 +36,9 @@ const NO_SINGLE = new Set(["고블릿 스쿼트","케틀벨 고블릿 스쿼트"
 const YES_SINGLE = new Set(["케틀벨 스윙","오버헤드 트라이셉스 익스텐션"]);
 /* 5.13.15 대표님: 페이스 풀처럼 두 손으로 한 손잡이(로프·바)를 당기는 운동은 기구가 양쪽 케이블이어도 '한쪽씩'이 없다 */
 const BOTH_GRIP = /페이스\s?풀|로프|스트레이트\s?바|이지\s?바|ez\s?바|와이드\s?풀다운|케이블\s?크런치|풀\s?스루|업라이트\s?로우/i;
+export const noSingle = ex => !!ex && (NO_SINGLE.has(ex.name) || (BOTH_GRIP.test(ex.name || '') && !/원암|원 암|싱글|한쪽|한 손/.test(ex.name || '')));
 export function canSingle(ex, machine){
-  if (ex && (NO_SINGLE.has(ex.name) || (BOTH_GRIP.test(ex.name || '') && !/원암|원 암|싱글|한쪽|한 손/.test(ex.name || '')))) return false;
+  if (noSingle(ex)) return false;
   if (sideOptions(machine).length) return true;
   if (!ex || ex.kind === "cardio" || ex.repBasis === "per-side") return false;
   if (YES_SINGLE.has(ex.name)) return true;
@@ -47,6 +48,23 @@ export function canSingle(ex, machine){
 export function sideModes(ex, machine){
   if (!canSingle(ex, machine)) return [];
   return armsIso(machine) || (ex?.weightBasis === 'per-hand' && ex?.handCount === 2) ? ['both', 'single', 'alt'] : ['both', 'single'];
+}
+/* 6.13.1 대표님: 한쪽씩이 안 되는 운동(페이스 풀 등)에 예전 '한쪽씩'이 따라오던 것 — 고를 수 없는 방식은 양쪽 함께로. 이름부터 한쪽인 종목은 그대로 */
+export function keepSide(side, ex, machine){
+  const m = sideModes(ex, machine);
+  if (m.includes(side)) return side;
+  return !m.length && ex && !noSingle(ex) && (ex.repBasis === 'per-side' || /원암|원 암|싱글|한쪽|한 손|원레그|원 레그|얼터네이트|교대/.test(ex.name || '')) ? side || 'both' : 'both';
+}
+/* 이미 '한쪽씩'으로 저장된 세트를 고칠 때는 양쪽 함께로 되돌릴 수 있게 그 두 칸을 보인다 */
+export const editModes = (side, ex, machine) => { const m = sideModes(ex, machine); return keepSide(side || 'both', ex, machine) === (side || 'both') ? m : m.length ? [...m, side] : ['both', side]; };
+/* 끝낸 세트를 고치던 값(칸에 적은 무게·횟수·웜업·한쪽씩·단위, 고른 방식)을 다시 그려도 남게 담아 둔다 */
+export function keepFix(q){
+  const $ = x => document.querySelector(x), rw = document.getElementById('rest-w'), rr = document.getElementById('rest-r');
+  if (q.restPanel !== 'fix' || !rw) return null;
+  const here = (q.sets || []).filter(x => x.exerciseId === q.exerciseId && (x.machineId || '') === (q.machineId || '')), last = here[q.fixIdx] || here.at(-1);
+  if (!last) return null;
+  const old = q.fixDraft?.rowId === last.id ? q.fixDraft : {};
+  return q.fixDraft = {...old, rowId: last.id, weight: rw.value === '' ? last.weight : Number(rw.value), reps: Number(rr?.value) || last.reps, warm: !!$('[data-rest-fix-warm]')?.classList.contains('on'), side: $('[data-rest-fix-side].on')?.dataset.restFixSide || last.side || 'both', unit: $('[data-rest-fix-unit].on')?.dataset.restFixUnit || last.unit || 'kg'};
 }
 export function sideSegHTML(modes, cur = 'both', attr = 'data-q-side'){
   if (!modes.length) return '';
@@ -97,7 +115,7 @@ export function restTimerHTML(s, mode, cfg){
   const bar = mode === 'off' ? `<div class="rt-bar rt-bar-off"><div class="rt-bar-t"><b>쉬는 시간 타이머 꺼짐</b></div>${timeBtn}</div>` : `<div class="rt-bar rt-fillbar${s.rest.stop ? ' stopped' : ''}" id="rt-dial" data-at="${s.rest.at}"${s.rest.stop ? ` data-stop="${s.rest.stop}"` : ''} data-target="${mode === 'alarm' ? s.rest.target : 0}" data-mode="${mode}"><i class="rt-fill" id="rt-fill" aria-hidden="true"></i><div class="rt-fb-t"><small>${s.rest.stop ? '멈춤' : '쉬는 중'}</small><span class="rt-fb-n"><b class="rt-digits" id="rt-digits" role="timer">0:00</b><span id="rt-goal">${mode === 'alarm' ? `/ ${clock(s.rest.target)}` : '시간만 재는 중'}</span></span></div><div class="rt-fb-r">${timeBtn}${mode === 'alarm' ? `<div class="rt-bar-b"><button type="button" class="chip small" data-rest-add="-10">−10초</button><button type="button" class="chip small" data-rest-add="10">+10초</button></div>` : ''}</div></div>`;
   return {bar, timeCfg};
 }
-export function restScreenHTML(db, s, {selected, machine, catalog = [], recent = [], lastSession, exKeyOf, machOpts = null, machName = null, ssBar = '', pills = '', famSheet = '', machSheet = '', conv = () => '', cmp = ''}){
+export function restScreenHTML(db, s, {selected, machine, catalog = [], recent = [], lastSession, exKeyOf, machOpts = null, machName = null, ssBar = '', pills = '', famSheet = '', wayTag = '', fixWay = null, machSheet = '', conv = () => '', cmp = ''}){
   const opts0 = x => machOpts ? machOpts(x.exerciseId) : [];
   /* 2026-12-15 대표님(추천안 v4): 다음 세트 칸은 쉬는 화면에 바로(따로 '바꾸기 → 확인' 단계 없음) */const mode = restMode(db), n = s.next, panel = !s.restPanel || s.restPanel === 'weight' ? 'main' : s.restPanel;
   const exOf = id => catalog.find(x => (x.id || x.name) === id) || recent.find(x => x.exerciseId === id) || null;
@@ -138,15 +156,15 @@ export function restScreenHTML(db, s, {selected, machine, catalog = [], recent =
     const warm = n.kind === 'warm', reps = warm ? [10, 15, 20, 30] : [1, 5, 8, 10, 12, 15];
     const step = historyStep(db, {exerciseId: n.exerciseId, machineId: n.machineId, unit: n.unit || 'kg', equipment: `${nextEx?.equipment || ''} ${nextEx?.name || ''}`, extra: s.sets});
     body = `${same ? '' : `<h3 class="rt-h">다음 운동 · ${esc(nextEx?.name || '')}</h3>`}${famSheet}${machSheet}
-        ${setCard(`${weightLabel(same ? machine : null, nextEx)} <span class="qs-unit-t">${unitL}</span>`, '다음 세트', n.weight, n.reps, step, `${wChips(n.weight, n.unit, `${nextEx?.equipment || ""} ${nextEx?.name || ""}`, undefined, step)}<div class="chip-row qs-reps">${reps.map(x => `<button type="button" class="chip small ${Number(n.reps) === x ? 'active' : ''}" data-rest-reps="${x}">${x}회</button>`).join('')}</div>`, `<div class="quick-overlay-head"><h3>${nextNo}세트${!nModes.length && (n.side === 'single' || n.side === 'alt') ? ` <span class="q-wm-tag main">${SIDE_LABEL[n.side]}</span>` : ''}${warm ? ' <em class="q-wm-tag warm">웜업</em>' : ''}</h3>${sideSegHTML(nModes, n.side || 'both', 'data-rest-nside')}</div>`, {unit: n.unit || 'kg', mid: n.machineId || '', rLabel: nextEx?.repBasis === 'per-side' ? '횟수 · 한쪽 기준' : '횟수', under: cmp /* 2026-12-14 대표님(목업 2안): 입력칸 바로 아래 세트별 기록표 */})}
+        ${setCard(`${weightLabel(same ? machine : null, nextEx)} <span class="qs-unit-t">${unitL}</span>`, '다음 세트', n.weight, n.reps, step, `${wChips(n.weight, n.unit, `${nextEx?.equipment || ""} ${nextEx?.name || ""}`, undefined, step)}<div class="chip-row qs-reps">${reps.map(x => `<button type="button" class="chip small ${Number(n.reps) === x ? 'active' : ''}" data-rest-reps="${x}">${x}회</button>`).join('')}</div>`, `<div class="quick-overlay-head"><h3>${nextNo}세트${wayTag}${warm ? ' <em class="q-wm-tag warm">웜업</em>' : ''}</h3>${sideSegHTML(nModes, n.side || 'both', 'data-rest-nside')}</div>`, {unit: n.unit || 'kg', mid: n.machineId || '', rLabel: nextEx?.repBasis === 'per-side' ? '횟수 · 한쪽 기준' : '횟수', under: cmp /* 2026-12-14 대표님(목업 2안): 입력칸 바로 아래 세트별 기록표 */})}
     ${n.changed ? '<button type="button" class="text-button rt-reset2" id="rest-reset">방금 세트 값으로 되돌리기</button>' : ''}${planBoxHTML(s, planGroups(db, s), {other: 'hidden'})}`;
   } else if (panel === 'fix' && here[fixAt]) {
     const last = here[fixAt], doneHere = fixAt + 1;
     const step = historyStep(db, {exerciseId: last.exerciseId, machineId: last.machineId, unit: last.unit || 'kg', equipment: `${selected?.equipment || ''} ${selected?.name || ''}`, extra: s.sets});
-    /* 2026-11-27 고치던 값은 다른 앱에 다녀오거나 앱이 다시 열려도 그대로 */const fd = s.fixDraft?.rowId === last.id ? s.fixDraft : null, fw = fd?.weight ?? last.weight, fr = fd?.reps ?? last.reps, fWarm = fd ? fd.warm : last.type === '웜업', fSide = fd?.side ?? (last.side || 'both'), fU = fd?.unit || last.unit || 'kg';
+    /* 2026-11-27 고치던 값은 다른 앱에 다녀오거나 앱이 다시 열려도 그대로 */const fd = s.fixDraft?.rowId === last.id ? s.fixDraft : null, fw = fd?.weight ?? last.weight, fr = fd?.reps ?? last.reps, fWarm = fd ? fd.warm : last.type === '웜업', fSide = fd?.side ?? (last.side || 'both'), fU = fd?.unit || last.unit || 'kg', way = fixWay?.(last, fd) || {tag: '', sheet: '', ex: selected};
     body = `
-    ${setCard(`${weightLabel(machine, selected)} <span class="qs-unitseg" role="group" aria-label="무게 단위">${['kg','lb','level'].map(u=>`<button type="button" class="${fU===u?'on':''}" data-rest-fix-unit="${u}" aria-pressed="${fU===u}">${u==='level'?'단계':u}</button>`).join('')}</span>`, '방금 세트', fw, fr, step, `${wChips(fw, fU, `${selected?.equipment || ''} ${selected?.name || ''}`, undefined, step)}<div class="chip-row qs-reps">${(fWarm ? [10, 15, 20, 30] : [1, 5, 8, 10, 12, 15]).map(x => `<button type="button" class="chip small ${Number(fr) === x ? 'active' : ''}" data-rest-reps="${x}">${x}회</button>`).join('')}</div>`, `<div class="quick-overlay-head"><h3>${doneHere}세트 고치기</h3><button type="button" class="q-warm${fWarm ? ' on' : ''}" data-rest-fix-warm aria-pressed="${fWarm}"><s aria-hidden="true"></s>웜업</button><button type="button" class="rt-fix-cancel" data-rest-panel="main">취소</button></div>${sideSegHTML(sideModes(selected, machine), fSide, 'data-rest-fix-side')}`, {unit: fU, mid: s.machineId || '', rLabel: selected?.repBasis === 'per-side' ? '횟수 · 한쪽 기준' : '횟수'})}
-    <div class="rt-fix-foot"><button type="button" class="rt-fix-del" id="rest-fix-del">지우기</button><button type="button" class="rt-fire rt-done" id="rest-fix-ok"><b>✓ ${doneHere}세트 고치기</b></button></div>`;
+    ${setCard(`${weightLabel(machine, selected)} <span class="qs-unitseg" role="group" aria-label="무게 단위">${['kg','lb','level'].map(u=>`<button type="button" class="${fU===u?'on':''}" data-rest-fix-unit="${u}" aria-pressed="${fU===u}">${u==='level'?'단계':u}</button>`).join('')}</span>`, '방금 세트', fw, fr, step, `${wChips(fw, fU, `${selected?.equipment || ''} ${selected?.name || ''}`, undefined, step)}<div class="chip-row qs-reps">${(fWarm ? [10, 15, 20, 30] : [1, 5, 8, 10, 12, 15]).map(x => `<button type="button" class="chip small ${Number(fr) === x ? 'active' : ''}" data-rest-reps="${x}">${x}회</button>`).join('')}</div>`, `<div class="quick-overlay-head"><h3>${doneHere}세트 고치기${way.tag}</h3><button type="button" class="q-warm${fWarm ? ' on' : ''}" data-rest-fix-warm aria-pressed="${fWarm}"><s aria-hidden="true"></s>웜업</button><button type="button" class="rt-fix-cancel" data-rest-panel="main">취소</button></div>${sideSegHTML(editModes(last.side, way.ex, machine), fSide, 'data-rest-fix-side')}`, {unit: fU, mid: s.machineId || '', rLabel: selected?.repBasis === 'per-side' ? '횟수 · 한쪽 기준' : '횟수'})}
+    ${way.sheet}<div class="rt-fix-foot"><button type="button" class="rt-fix-del" id="rest-fix-del">지우기</button><button type="button" class="rt-fire rt-done" id="rest-fix-ok"><b>✓ ${doneHere}세트 고치기</b></button></div>`;
   } else if (panel === 'mach') {
     body = `<button type="button" class="q-back" data-rest-panel="${s.restMachBack === 'weight' ? 'weight' : 'main'}"><span aria-hidden="true">‹</span> 돌아가기</button><h3 class="rt-h">${esc(nextEx?.name || '')} · 머신 바꾸기</h3><div class="rt-exlist">${[{id: '', label: '미지정 / 프리웨이트'}, ...opts].filter((o, i, a) => a.findIndex(x => x.id === o.id) === i).map(o => `<button type="button" class="rt-exopt${o.id === (n.machineId || '') ? ' on' : ''}" data-rest-mach="${esc(o.id)}" aria-pressed="${o.id === (n.machineId || '')}"><b>${esc(o.label)}</b><span aria-hidden="true">${o.id === (n.machineId || '') ? '✓' : '›'}</span></button>`).join('')}</div>`;
   } else if (panel === 'mode') {

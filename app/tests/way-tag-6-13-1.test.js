@@ -1,0 +1,37 @@
+// 6.13.1 대표님: 한쪽씩이 안 되는 운동에 '한쪽씩'이 따라오지 않게 · 세트 번호 옆 태그를 누르면 방식을 바꾼다
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {quickWorkoutHTML,choiceRows} from '../quick-entry.js';
+import {keepSide,editModes} from '../rest-screen.js';
+import {EXERCISE_CATALOG} from '../catalog.js';
+const by = n => EXERCISE_CATALOG.find(x => x.name === n), face = by('페이스 풀'), lat = by('랫 풀다운') || by('아이소래터럴 로우');
+const db = {settings: {gyms: [], restMode: 'alarm'}, workouts: [], machines: [], meals: []};
+const S = (ex, o = {}) => ({date: '2026-12-29', gymName: '', targets: ['웨이트'], title: '', query: '', exerciseId: ex.id, machineId: '', sets: [], editIndex: -1, editing: true, workoutId: 'w', live: true, weight: 50, reps: 15, unit: 'kg', side: 'both', ...o});
+
+test('고를 수 없는 한쪽씩은 양쪽 함께로, 되는 운동·이름부터 한쪽인 운동은 그대로', () => {
+  assert.equal(keepSide('single', face, {sides: ['both', 'single'], load: 'stack'}), 'both');
+  assert.equal(keepSide('single', by('덤벨 컬') || {name: '덤벨 컬', equipment: '덤벨'}, null), 'single');
+  assert.equal(keepSide('single', {name: '원암 덤벨 로우', equipment: '덤벨'}, null), 'single');
+  assert.deepEqual(editModes('single', face, null), ['both', 'single']);
+  assert.deepEqual(editModes('both', face, null), []);
+});
+test('페이스 풀 세트 칸에 한쪽씩 표시가 없다', () => {
+  assert.doesNotMatch(quickWorkoutHTML(db, S(face, {side: 'single'}), EXERCISE_CATALOG), /한쪽씩/);
+});
+test('종목 고르기에서 예전 한쪽씩 기록 때문에 줄이 나뉘지 않는다(최근 것이 먼저)', () => {
+  const W = (date, side, machineId) => ({id: date, date, gymName: 'G', exercises: [{exerciseId: face.id, name: face.name, machineId, sets: [{weight: 1, reps: 1, ...(side ? {side} : {})}]}]});
+  const rows = choiceRows({...db, workouts: [W('2026-12-01', '', 'm1'), W('2026-12-02', 'single', 'm1'), W('2026-12-03', '', 'm2')]}, {gymName: 'G'}, [face], '');
+  assert.deepEqual(rows.map(r => [r.mid, r.side]), [['m2', 'both'], ['m1', 'both']]);
+});
+test('세트 번호 옆 태그: 고른 방식이 보이고 누르면 방식 창, 위쪽 알약과 겹치지 않는다', () => {
+  const h = quickWorkoutHTML(db, S(lat, {variants: {[`${lat.id}|`]: 'high'}}), EXERCISE_CATALOG);
+  assert.equal(h.match(/data-q-famopen/g).length, 1);
+  assert.match(h, /1세트 <button[^>]*q-way[^>]*data-q-famopen/);
+});
+test('끝낸 세트 고치기에도 방식 태그가 있고, 고르던 방식이 보인다', () => {
+  const row = {id: 'a', exerciseId: lat.id, machineId: '', weight: 20, reps: 10, unit: 'kg', type: '본세트', completedAt: '2026-12-29T07:20'};
+  const s = S(lat, {editing: false, sets: [row], rest: {at: Date.now(), target: 90}, restPanel: 'fix', next: {exerciseId: lat.id, machineId: '', weight: 20, reps: 10, unit: 'kg', kind: 'main', side: 'both'}});
+  assert.match(quickWorkoutHTML(db, s, EXERCISE_CATALOG), /1세트 고치기 <button[^>]*data-rest-fixfam/);
+  const h = quickWorkoutHTML(db, {...s, fixDraft: {rowId: 'a', weight: 20, reps: 10, open: true}}, EXERCISE_CATALOG);
+  assert.match(h, /data-rest-fix(var|ex)=/);
+});
