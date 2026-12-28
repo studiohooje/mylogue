@@ -3,7 +3,7 @@
 import {ADMIN_UIDS, ADMIN_EMAILS} from '../../app/admin.js';
 import {pushRoute, pushInbox} from './push.js';
 import {HttpError, verifyIdToken, googleKeys, useQuota, readInput, buildMessages, corsHeaders, SYSTEM, LIMITS} from './handler.js';
-import {mateRoute} from './mate.js';
+import {mateRoute, storedBytes, totalCapBytes} from './mate.js';
 import {kakaoRoute, customToken} from './kakao.js';
 import {rcWebhook} from './billing.js';
 import {saveError, recentErrors} from './errlog.js';
@@ -233,7 +233,7 @@ export async function route(request, deps) {
       if (realAdmin) {
         const g = async key => Number((await env.DB.prepare('SELECT n FROM usage_feature WHERE uid = ?1 AND day = ?2 AND feature = ?3').bind(GLOBAL_UID, key, 'cost').first())?.n || 0) / 10;
         const monthlyCap = guardValue(env, 'GLOBAL_MONTHLY_COST_WON');
-        global = {day, month, dayWon: await g(day), monthWon: await g(month), dailyCap: guardValue(env, 'GLOBAL_DAILY_COST_WON'), monthlyCap, alertWon: safeNum(env.ALERT_MONTHLY_WON, monthlyCap, {allowZero: false}), errors: await recentErrors(env.DB).catch(() => null), overs: await listOver(env.DB, [day, prevDay(day)]).catch(() => [])};
+        global = {day, month, dayWon: await g(day), monthWon: await g(month), dailyCap: guardValue(env, 'GLOBAL_DAILY_COST_WON'), monthlyCap, alertWon: safeNum(env.ALERT_MONTHLY_WON, monthlyCap, {allowZero: false}), errors: await recentErrors(env.DB).catch(() => null), store: {used: await storedBytes(env.DB).catch(() => 0), cap: totalCapBytes(env)}, overs: await listOver(env.DB, [day, prevDay(day)]).catch(() => [])};
       }
       return reply(200, {plus: acct.plus, admin: acct.admin, fake: env.FAKE_AI === '1', limits: Object.fromEntries(Object.keys(FEATURES).map(f => [f, limitOf(env, f, acct.plus)])), month: cap > 0 && !acct.admin ? {usedPct: Math.min(100, Math.round(Number(row?.n || 0) / (cap * 10) * 100))} : null, global});
     }

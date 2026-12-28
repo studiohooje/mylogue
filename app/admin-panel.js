@@ -1,5 +1,6 @@
 // 3.7.0 관리자 알림: 처리할 요청(기록 이용 신청, 공용 도감 등록 요청)을 오른쪽 위 팝업과 종 모양 숫자로 보여 준다.
 // 관리자가 아니면 아무것도 그리지 않는다.
+import {plainText} from './mate-past.js';
 const h = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const when = t => { const d = t?.toDate ? t.toDate() : (t instanceof Date ? t : null); return d ? d.getTime() : 0; };
 const TYPE = {machine:'머신·장비 등록 요청', exercise:'운동 종목 등록 요청', food:'음식 등록 요청'};
@@ -12,7 +13,7 @@ export function pendingItems({applicants=[], requests=[], aiDrafts=[], reports=[
  const users = applicants.filter(a => a && a.status==='pending').map(a => ({key:`user:${a.uid}`, kind:'user', id:a.uid, title:a.email||a.uid, sub:'기록 이용 신청', at:when(a.createdAt)}));
  const reqs = requests.filter(r => r && REQUEST_WAITING.includes(r.status||'pending')).map(r => ({key:`req:${r.id}`, kind:'request', id:r.id, title:r.name||r.model||r.manufacturer||'이름 없음', sub:`${TYPE[r.type]||'등록 요청'}${r.gymName?` · ${r.gymName}`:''}${r.status==='in_review'?' · 검토 중':''}`, at:when(r.createdAt)}));
  const ai = aiDrafts.filter(d => d && d.status==='pending').map(d => ({key:`ai:${d.id}`, kind:'ai', id:d.id, title:aiTitle(d), sub:`AI 초안 · ${AI_LABEL[d.type]||'기록'}`, at:when(d.createdAt)}));
- const reps = reports.filter(Boolean).map(r => ({key:`report:${r.id}`, kind:'report', id:r.id, target:r.targetUid||'', title:`${r.kind==='ai'?'AI 답':'메이트 글'} · ${REPORT_REASON[r.reason]||'기타'}`, sub:String(r.text||'(사진)').slice(0, 120), at:when(r.createdAt)}));
+ const reps = reports.filter(Boolean).map(r => ({key:`report:${r.id}`, kind:'report', id:r.id, target:r.targetUid||'', title:`${r.kind==='ai'?'AI 답':'메이트 글'} · ${REPORT_REASON[r.reason]||'기타'}`, sub:((r.photoKey ? plainText(r.text) : String(r.text||''))||'(사진)').slice(0, 120), at:when(r.createdAt)}));
  return [...reps, ...ai, ...users, ...reqs].sort((a, b) => b.at - a.at);
 }
 

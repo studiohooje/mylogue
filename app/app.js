@@ -32,7 +32,7 @@ import {exArtHTML,setMachineResolver} from './exercise-art-ui.js';
 import {coachFactsText,saveInsight,insightUnchanged} from './coach-ui.js';
 import {openAuth,authSheetHTML,authClick,authSubmit,finishKakaoFromHash} from './auth-ui.js';
 import {extrasClick,extrasChange,extrasBootHash,syncSupps} from './extras.js';
-import {matePageHTML,mateHomeTabs,mateOverlayHTML,mateUnread,mateNoticeHTML,mateClick,mateSubmit,mateBootHash,mateRoomHash,mateAfterLogin,openMatePicker,openMateJoin,mateShareSoon,mateLiveSoon,fillPhotos} from './mate-ui.js';
+import {matePageHTML,mateHomeTabs,mateOverlayHTML,mateUnread,mateNoticeHTML,mateClick,mateChange,mateSubmit,mateBootHash,mateRoomHash,mateAfterLogin,openMatePicker,openMateJoin,mateShareSoon,mateLiveSoon,fillPhotos} from './mate-ui.js';
 import {missingBases,missingBaseMessage,setBaseContext} from './exercise-base.js';
 import {knowledgeOf,firstTimes} from './exercise-knowledge.js';
 import {analyze as analyzeCoach} from './coach-engine.js';
@@ -360,7 +360,7 @@ $s.root.addEventListener('input',event=>{if(event.target.id==='pf-name'&&$s.pfEd
 $s.root.addEventListener('input',event=>{if(event.target.id!=='applicant-search')return;const q=event.target.value.trim().toLowerCase();document.querySelectorAll('[data-applicant]').forEach(r=>{r.hidden=!!q&&!r.dataset.applicant.includes(q)})});
 $s.root.addEventListener('input',event=>{if(event.target.id==='gm-search'&&$s.gymPick){$s.gymPick.q=event.target.value;const l=document.getElementById('gm-list');if(l)l.innerHTML=gymListHTML($s.gymPick,$s.sharedCatalog,{admin:isCatalogAdmin(cloudState.user)});return}});
 $s.root.addEventListener('input',event=>{if(event.target.id==='help-search'){const l=document.getElementById('help-list');if(l)l.innerHTML=helpListHTML(event.target.value);return}});
-$s.root.addEventListener('input',event=>{if(event.target.id==='ai-say')$s.aiInput.say=event.target.value});
+$s.root.addEventListener('input',event=>{if(event.target.id==='ai-say')$s.aiInput.say=event.target.value;if(event.target.id==='mate-capin'&&$s.mate?.cap)$s.mate.cap.caption=event.target.value});
 $s.root.addEventListener('change',event=>{const t=event.target;if($s.page!=='adminlog')return;if(t.id==='alog-q'){$s.alog.q=t.value;render()}else if(t.id==='alog-date'&&t.value){$s.alog.date=t.value;$s.alog.edit=null;$s.alog.add=null;render()}else if(t.id==='alog-reason')$s.alog.reason=t.value});
 // 3.19.0 탄단지 목표 창: 값을 바꾸면 계산 결과만 바로 갱신(입력 커서 유지)
 $s.root.addEventListener('input',event=>{const t=event.target;if(t.dataset?.bgRange&&$s.bodyGoalSt)bodyGoalDrag(t,$s.bodyGoalSt)});
@@ -784,6 +784,7 @@ $s.root.addEventListener('change',async event=>{
  try{
  /* 5.13.39 검색칸은 input에서 이미 처리. blur 때 change로 다시 그리면 결과 첫 탭이 사라진다 */if(['q-food-search','q-ex-search','rest-ex-search'].includes(t?.id))return;
  if(quickInput(t))return;
+ if(mateChange(t))return;
  if(chatChange(t))return;
  if(t?.id==='imp-file'){importChange(t);return}
  if(enhancedChange(t))return;

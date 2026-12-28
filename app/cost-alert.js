@@ -33,6 +33,9 @@ export function costItems(g = costInfo(), {seen = new Set(get(SEEN) || [])} = {}
   if (dCap > 0 && dUsed >= dCap * 0.999) out.push({key: `cost:${day}:day`, kind: 'cost', id: `${day}:day`, title: '오늘 AI 사용 상한에 닿아 AI가 멈췄어요', sub: `오늘 ${won(dUsed)} / 상한 ${won(dCap)} · 내일 다시 열려요`, at: Date.now()});
   /* 6.2.8 오류 자동 수집: 오늘 새로 생긴 오류가 있으면 종 알림 한 줄(내용은 설정의 AI 사용 줄 아래) */
   const e = g.errors; if (e?.newToday > 0) out.push({key: `err:${e.day}:${e.newToday}`, kind: 'cost', label: '오류', id: `${e.day}:err`, title: `오늘 사용자 화면에서 새 오류 ${e.newToday}가지가 났어요`, sub: String(e.rows?.find(r => r.day === e.day)?.msg || '').slice(0, 60), at: Date.now()});
+  /* 6.12.0 메잇로그 사진 저장 공간: 다 차면 모두가 사진을 못 올린다 */
+  const st = g.store, full = st?.cap > 0 ? st.used / st.cap : 0, sl = full >= 1 ? 100 : full >= 0.9 ? 90 : full >= 0.7 ? 70 : 0;
+  if (sl) out.push({key: `store:${sl}`, kind: 'cost', label: '저장 공간', id: `store:${sl}`, title: sl === 100 ? '사진 저장 공간이 꽉 차서 메잇로그에 사진을 못 올려요' : `메잇로그 사진 저장 공간이 ${sl}% 찼어요`, sub: `${(st.used / 1e9).toFixed(1)}GB / ${(st.cap / 1e9).toFixed(1)}GB`, at: Date.now()});
   /* 플러스 숨은 하루 한도를 넘은 사람: '풀어 주기'(그날 그 기능 횟수 0으로) */
   const OVER = {photo: '사진 기록', parse: '말로 기록', recipe: '레시피 영양 계산'};
   for (const o of (Array.isArray(g.overs) ? g.overs : [])) out.push({key: `over:${o.uid}:${o.day}:${o.feature}`, kind: 'over', id: `${o.uid}:${o.day}:${o.feature}`, uid: o.uid, day: o.day, feature: o.feature, target: o.uid, title: `${o.email || '이름 없는 계정'}님이 ${o.day.slice(5).replace('-', '/')} ${OVER[o.feature] || 'AI'} ${o.n}번`, sub: '평소보다 아주 많이 써서 멈췄어요 · 확인 후 풀어 주세요', at: Number(o.at) || Date.now()});

@@ -225,10 +225,10 @@ async function workerCall(path, body){
   if(!r.ok){ let m = ''; try{ m = (await r.json()).error; }catch{} throw Error(m || '사진 서버에 연결하지 못했어요.'); }
   return r;
 }
-export async function uploadPhoto(roomId, blob){
+export async function uploadPhoto(roomId, blob, album = false){
   const url = aiWorkerUrl(); if(!url) throw Error('사진 서버가 아직 연결되지 않았어요.');
   const id = randomId(16);
-  const r = await fetch(`${url}/mate/upload?room=${encodeURIComponent(roomId)}&id=${id}`, {method: 'POST', headers: {'content-type': blob.type || 'image/jpeg', authorization: `Bearer ${await token()}`}, body: blob});
+  const r = await fetch(`${url}/mate/upload?room=${encodeURIComponent(roomId)}&id=${id}${album ? '&src=album' : ''}`, {method: 'POST', headers: {'content-type': blob.type || 'image/jpeg', authorization: `Bearer ${await token()}`}, body: blob});
   if(!r.ok){ let m = ''; try{ m = (await r.json()).error; }catch{} throw Error(m || '사진을 올리지 못했어요.'); }
   return (await r.json()).key;
 }

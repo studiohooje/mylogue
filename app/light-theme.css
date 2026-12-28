@@ -2134,7 +2134,7 @@ html[data-theme="light"] .md-bar .md-pers button{background:hsl(0.0 0.0% 0.0% / 
 html[data-theme="light"] .md-bar .md-pers button.on{background:hsl(222 22% 20%);color:#fff;}
 html[data-theme="light"].t-mate .rx-add b{color:color-mix(in oklab, var(--t-a) 58%, #000);}
 html[data-theme="light"] :is(.df-period,.sc-seg,.seg,.pref-seg,.ps-seg,.gm-seg,.cl-tabs,.mb-tabs,.ad-seg,.mv-seg,.md-pers,.body-tabs,.bf-tabs)>button,html[data-theme="light"] .ck-seg label>span{background:hsl(0.0 0.0% 0.0% / 0.043) !important;color:hsl(215.2 33.5% 32.0%);}
-html[data-theme="light"] :is(.df-period,.sc-seg,.seg,.pref-seg,.ps-seg,.gm-seg,.cl-tabs,.mb-tabs,.ad-seg,.mv-seg,.md-pers,.body-tabs,.bf-tabs)>button:is(.on,.active,[aria-pressed=true],[aria-selected=true]),html[data-theme="light"] .ck-seg input:checked+span{background:hsl(222 22% 20%) !important;color:#fff !important;}
+html[data-theme="light"] :is(.df-period,.sc-seg,.seg,.pref-seg,.ps-seg,.gm-seg,.cl-tabs,.mb-tabs,.ad-seg,.mv-seg,.md-pers,.body-tabs,.bf-tabs)>button:is(.on,.active,[aria-pressed=true],[aria-selected=true]),html[data-theme="light"] .mate-atepick.active,html[data-theme="light"] .ck-seg input:checked+span{background:hsl(222 22% 20%) !important;color:#fff !important;}
 html[data-theme="light"] button.plan-toggle.plan-toggle,html[data-theme="light"] button.sw-pill.sw-pill,html[data-theme="light"] .home-diet-side button.plan-toggle{color:hsl(207.3 38.5% 32.0%) !important;}
 html[data-theme="light"] :is(.plan-toggle .plan-switch,.home-diet-side .plan-toggle .plan-switch,.sw-pill>i){background:hsl(219.5 12.9% 86.2%) !important;}
 html[data-theme="light"] :is(.plan-toggle.on .plan-switch,.home-diet-side .plan-toggle.on .plan-switch,.sw-pill.on>i){background:hsl(177.3 19.5% 85.4%) !important;}
@@ -2330,6 +2330,8 @@ html[data-theme="light"] .vo-s>.vo-mic{color:hsl(177.3 65.1% 35.1%);}
 html[data-theme="light"] .vo-mic.off,html[data-theme="light"] .ez .ez-p.off[data-voice]{color:hsl(215.3 13.7% 40.8%);}
 html[data-theme="light"] .vo-add{border-top:1px solid hsl(0.0 0.0% 0.0% / 0.043);}
 html[data-theme="light"] .ez-said{color:hsl(207.3 38.5% 32.0%);}
+html[data-theme="light"] .mate-atepick{background:hsl(0.0 0.0% 0.0% / 0.043);color:hsl(215.2 33.5% 32.0%);}
+html[data-theme="light"] .mate-pic .mate-rec.mate-cap{color:hsl(211.8 54.4% 10.0%);}
 /* aurora-motion.css */
 html[data-theme="light"] .mlg-ghost.mlg-sheet-out{background:hsl(225.0 32.7% 94.5% / 0.71);}
 html[data-theme="light"].mlg-lock body{background:hsl(0.0 0.0% 100.0%);}

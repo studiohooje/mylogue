@@ -48,6 +48,7 @@ test('5.0.0 로그메이트 규칙', {skip: !host}, async () => {
   await assertFails(post(b, B, {photoKey: `rooms/${R}/${A}/abcdEFGH1234.webp`}));
   await assertFails(post(b, B, {expireAt: exp(400)}), '보관 기간은 90일');
   await assertSucceeds(post(c, C, {kind: 'text', text: '오늘 하체?', photoKey: '', photoKind: ''}));
+  await assertSucceeds(post(c, C, {photoKind: 'food', text: 'at1:2026-12-21|저녁'})); // 6.12.0 앨범 사진(먹은 때는 text에)
   await assertFails(getDocs(collection(x, 'rooms', R, 'posts')));
   // 보관 기간: 남의 글은 기한이 지나야만 지울 수 있다(TTL 대신 앱이 정리)
   await env.withSecurityRulesDisabled(async ctx => { const d = ctx.firestore(); await setDoc(doc(d, 'rooms', R, 'posts', 'oldPost'), {uid: B, kind: 'text', text: 'old', expireAt: Timestamp.fromDate(new Date(Date.now() - 864e5))}); await setDoc(doc(d, 'rooms', R, 'posts', 'newPost'), {uid: B, kind: 'text', text: 'new', expireAt: exp(80)}); });

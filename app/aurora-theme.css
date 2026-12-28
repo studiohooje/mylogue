@@ -2774,7 +2774,7 @@ html.coach-theme .quick-choice:hover{border-color:#ff946666}
 #machine-preview[hidden]{display:none!important}
 /* 2026-11-27 메이트 방(목업 승인): 사진은 찍은 모양 그대로(세로는 세로로), 사진 옆 시각은 사진 도장과 같아 뺌 */
 .mate-pic .mate-photo{aspect-ratio:auto!important;width:auto!important;height:auto!important;background:none!important}
-.mate-pic .mate-photo img{display:block!important;width:auto!important;height:auto!important;max-width:min(210px,58vw)!important;max-height:280px!important;object-fit:cover!important;border-radius:12px!important}
+.mate-pic .mate-photo img{display:block!important;width:auto!important;height:auto!important;max-width:min(190px,52vw)!important;max-height:280px!important;object-fit:cover!important;border-radius:12px!important}
 .mate-pic{width:auto!important;height:auto!important}
 /* 5.18.32 대표님: 방을 열면 여전히 중간 — 사진이 뜨기 전엔 높이 0이라 위 사진이 늦게 뜰 때마다 화면이 밀려남. 뜨기 전엔 가장 큰 크기로 자리를 잡아 두고(뜨면 줄기만 함 → 맨 아래가 그대로) */
 .mate-pic .mate-photo:not(.fail) img:not(.on){width:min(210px,58vw)!important;height:280px!important;background:#22324f}
@@ -4708,9 +4708,9 @@ html:has(.log-tabs .on[data-page="home"]){--lt:#01040f}
 .shell>main,.log-tabs{touch-action:pan-y pinch-zoom}
 /* 6.0.0 제목을 빼고 버튼을 아래 줄로 */
 .bf-head .bf-add{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;font-size:20px;display:grid;place-items:center}
-.sc-main .mc-head.section-title{justify-content:flex-start;gap:6px}
+.sc-main .mc-head.section-title{display:grid;grid-template-columns:1fr auto 1fr;gap:6px}.sc-main .mc-head .mc-arw{grid-area:1/2}.sc-main .mc-head .mc-today{grid-area:1/1;justify-self:start}/* 5.9.7 대표님: 달력 제목은 가운데 — 필터·월·주가 같은 줄에 들어오며 왼쪽으로 밀렸던 것 */
 .sc-main .mc-head .mc-arw{gap:4px}.sc-main .mc-head .mc-today{position:static}
-.sc-main .sc-tools{margin-left:auto}.sc-main .sc-seg button{min-width:42px;padding:0 8px}
+.sc-main .sc-tools{grid-area:1/3;justify-self:end}.sc-main .sc-seg button{min-width:42px;padding:0 8px}
 @media(max-width:380px){.sc-main .tl-filter{font-size:0!important;min-width:32px;justify-content:center}}
 /* 6.0.0 360px에서 "웨이트 (가슴·어깨)" 칩이 화면 끝까지 나가던 것 */
 /* 6.10.15 두 부위 이름이 412 폭에서 카드 밖으로 나가던 것 */.home-stat-work .wl-row em{max-width:100%}@media(max-width:480px){.home-stat-work .wl-row em{letter-spacing:-.04em}}@media(max-width:380px){.home-stat-work .wl-row{gap:4px}}
@@ -4739,7 +4739,7 @@ html.t-mate .mate-msg.me .mate-bub.mate-work{background:var(--t-s2);border:1px s
    ① 하나 고르기 = 상자 없는 알약(고른 것만 밝게) ② 켜고 끄기 = 상자 없는 스위치+글자 ③ 작은 버튼 = '이름 ›' 글자 ④ 큰 테두리 상자 안 씀 ⑤ + 는 동그라미 */
 :is(.df-period,.sc-seg,.seg,.pref-seg,.ps-seg,.gm-seg,.cl-tabs,.mb-tabs,.ad-seg,.mv-seg,.md-pers,.ck-seg,.body-tabs,.bf-tabs){padding:0;gap:6px;border:0;background:none;border-radius:0}
 :is(.df-period,.sc-seg,.seg,.pref-seg,.ps-seg,.gm-seg,.cl-tabs,.mb-tabs,.ad-seg,.mv-seg,.md-pers,.body-tabs,.bf-tabs)>button,.ck-seg label>span{border:0!important;border-radius:999px;background:#ffffff14!important;color:#c3cfe0;font-size:13px;font-weight:700;box-shadow:none!important}
-:is(.df-period,.sc-seg,.seg,.pref-seg,.ps-seg,.gm-seg,.cl-tabs,.mb-tabs,.ad-seg,.mv-seg,.md-pers,.body-tabs,.bf-tabs)>button:is(.on,.active,[aria-pressed=true],[aria-selected=true]),.ck-seg input:checked+span{background:#e8f1ff!important;color:#17132a!important}
+:is(.df-period,.sc-seg,.seg,.pref-seg,.ps-seg,.gm-seg,.cl-tabs,.mb-tabs,.ad-seg,.mv-seg,.md-pers,.body-tabs,.bf-tabs)>button:is(.on,.active,[aria-pressed=true],[aria-selected=true]),.mate-atepick.active,.ck-seg input:checked+span{background:#e8f1ff!important;color:#17132a!important}
 .df-period button,.sc-seg button{min-width:0;padding:0 14px}
 button.plan-toggle.plan-toggle,button.sw-pill.sw-pill,.home-diet-side button.plan-toggle{min-height:36px!important;padding:0!important;gap:8px!important;border:0!important;background:none!important;color:#d6e2ec!important;font-size:13px!important;font-weight:600!important}
 :is(.plan-toggle .plan-switch,.home-diet-side .plan-toggle .plan-switch,.sw-pill>i){position:relative;width:32px!important;height:18px!important;border-radius:999px!important;background:#33415c!important;flex:none}
@@ -5285,3 +5285,27 @@ html[data-theme="light"] .mate-seenjump{background:#fffffff2;color:#0f766e;borde
 @media (prefers-reduced-motion:reduce){.vo-wave.on i{animation:none;transform:scaleY(.7)}}
 html[data-theme="light"] .mp-wd button.on{background:#6a58c9!important;color:#fff!important}
 .ez-said{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;line-height:1.5;color:#d6e2ec}.ez-said .ez-t{flex:none}
+
+/* 6.12.0 메잇로그 앨범 사진: 먹은 때 고르기, 다 쓴 앨범 버튼 */
+.mate-kindrow>span{min-width:44px}
+.mate-atepick{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border-radius:999px;background:#ffffff14;color:#c3cfe0;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+.mate-atepick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.mate-atepick input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.mate-atepick:focus-within{outline:2px solid var(--t-a);outline-offset:2px}
+.snap-album.off{opacity:.4;cursor:not-allowed}
+/* 세로로 긴 사진도 말풍선에 빈칸 없이 */
+.mate-pic:not(.demo-pic) .mate-photo:not(.fail){width:fit-content!important;max-width:min(190px,52vw)}
+/* 6.12.0 좁은 폰에서도 달력 제목이 가운데 오게: 화살표 폭·'필터' 글자를 줄임 */
+@media(max-width:480px){.sc-main .tl-filter{font-size:0!important;min-width:32px;justify-content:center}.sc-main .mc-head.section-title{gap:0}.sc-main .mc-head .mc-arw{gap:0}.sc-main .mc-head .mc-arw button{width:32px;min-width:32px}.sc-main .sc-tools{gap:4px}.sc-main .sc-tools .sc-seg{gap:4px}.sc-main .sc-tools .sc-seg button{min-width:36px;padding:0}}
+.dsh .dsh-save{width:100%;margin-top:12px}
+/* 6.12.0 달력: 앞뒤 달 날짜는 흐리게 */
+.mc-cal .c.out{opacity:.5}.mc-cal .c.out b{opacity:1!important}
+/* 6.12.0 여러 장 고르기 · 한마디 */
+.mate-strip{display:flex;gap:6px;justify-content:center}
+.mate-strip button{width:48px;height:48px;padding:0;border:0;border-radius:10px;overflow:hidden;background:none;opacity:.55;cursor:pointer}
+.mate-strip button.on{opacity:1;box-shadow:0 0 0 2px var(--t-a)}
+.mate-strip img{display:block;width:100%;height:100%;object-fit:cover}
+.mate-capin{width:100%;min-height:44px;margin-top:4px;font-size:16px}
+.mate-pic:has(.mate-cap){width:min-content!important}
+.mate-pic .mate-rec.mate-cap{font-size:14px;line-height:1.45;color:#eaf2fb;overflow-wrap:anywhere}
+.mate-msg.me .mate-pic .mate-rec.mate-cap{color:#0f1a2b;font-weight:500}

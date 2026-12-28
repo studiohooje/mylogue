@@ -61,12 +61,12 @@ async function toPhoto(c){
   return out;
 }
 // 5.22.3 가운데 카메라로 찍은 사진을 메이트 사진으로(같은 크기·같은 시각 도장)
-export async function stampFile(file, at){
+export async function stampFile(file, at, stamp = true){
   const url = URL.createObjectURL(file);
   try{
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error('사진을 읽지 못했어요.')); i.src = url; });
     const k = Math.min(1, MAX_EDGE / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height); drawStamp(g, c.width, new Date(at));
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height); if(stamp) drawStamp(g, c.width, new Date(at));
     return {blob: await toPhoto(c), at, w: c.width, h: c.height};
   } finally { URL.revokeObjectURL(url); }
 }

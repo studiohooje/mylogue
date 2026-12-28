@@ -56,3 +56,9 @@ test('말로 기록: 운동도 말한 날·시각으로', () => {
   assert.equal(saidWorkoutAt(s, d, '저녁에 벤치프레스'), '2026-01-10T19:30');
   assert.match(saidWorkoutAt(s, d, '어제 벤치프레스'), /^2026-01-09T/);
 });
+test('6.12.0 달력 첫 주·마지막 주를 앞뒤 달 날짜로 채운다(해가 바뀌어도)', async () => {
+  const {monthCalendarHTML} = await import('../schedule-plan.js');
+  const days = m => [...monthCalendarHTML({body: [], meals: [], workouts: [], settings: {}}, `${m}-01`, '2026-12-28', m).matchAll(/class="c( out)?[^"]*" data-calendar="([^"]+)"/g)].map(x => (x[1] ? '~' : '') + x[2]);
+  const dec = days('2026-12'); assert.equal(dec.length, 35); assert.equal(dec[0], '~2026-11-29'); assert.equal(dec[2], '2026-12-01'); assert.equal(dec[34], '~2027-01-02');
+  const feb = days('2026-02'); assert.equal(feb.length, 28); assert.ok(feb.every(x => x[0] !== '~'), '딱 맞는 달은 덧붙이지 않음');
+});

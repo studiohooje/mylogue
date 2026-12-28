@@ -11,6 +11,8 @@ const KEY = /^rooms\/([A-Za-z0-9]{12,24})\/([A-Za-z0-9_-]{1,128})\/([A-Za-z0-9_-
 export const MATE_MAX_BYTES = 400_000;
 const num = (v, d) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : d; };
 export const dailyUploads = env => num(env.MATE_DAILY_UPLOADS, 30);
+// 6.12.0 앨범에서 고른 사진(앱이 src=album으로 알림)은 그 30장 가운데 하루 10장까지
+export const dailyAlbum = env => num(env.MATE_DAILY_ALBUM, 10);
 export const totalCapBytes = env => num(env.MATE_TOTAL_MB, 9000) * 1_000_000;
 // 멤버 확인 결과를 2분 기억(사진 볼 때마다 Firestore를 읽지 않게). 같은 서버 안에서만 쓰는 임시 기억.
 const memberCache = new Map(), MEMBER_TTL = 2 * 60_000; // 5.0.6 보안 감사: 방에서 나간 사람이 사진을 더 오래 보지 않게 10분 → 2분
@@ -57,11 +59,11 @@ async function kickedPhoto(k, uid, token, {projectId, fetchImpl}) {
 }
 
 // 전체 저장량(바이트): uid '*all*', day 'total', feature 'mate-bytes'
-async function storedBytes(db) { if (!db) return 0; const row = await db.prepare('SELECT n FROM usage_feature WHERE uid = ?1 AND day = ?2 AND feature = ?3').bind('*all*', 'total', 'mate-bytes').first(); return Number(row?.n || 0); }
+export async function storedBytes(db) { if (!db) return 0; const row = await db.prepare('SELECT n FROM usage_feature WHERE uid = ?1 AND day = ?2 AND feature = ?3').bind('*all*', 'total', 'mate-bytes').first(); return Number(row?.n || 0); }
 async function addBytes(db, n) { if (!db || !n) return; await db.prepare('INSERT INTO usage_feature (uid, day, feature, n) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(uid, day, feature) DO UPDATE SET n = MAX(0, n + ?5) RETURNING n').bind('*all*', 'total', 'mate-bytes', Math.max(0, n), n).first(); }
-async function countUpload(db, uid, day) {
+async function countUpload(db, uid, day, feature = 'mate-up') {
   if (!db) return 0;
-  const row = await db.prepare('INSERT INTO usage_feature (uid, day, feature, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(uid, day, feature) DO UPDATE SET n = n + 1 RETURNING n').bind(uid, day, 'mate-up').first();
+  const row = await db.prepare('INSERT INTO usage_feature (uid, day, feature, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(uid, day, feature) DO UPDATE SET n = n + 1 RETURNING n').bind(uid, day, feature).first();
   return Number(row?.n || 0);
 }
 
@@ -82,6 +84,7 @@ export async function mateRoute(path, request, {env, user, token, fetchImpl, now
     if (!await isMember(roomId, user.uid, token, {projectId, fetchImpl, now, write: true})) throw new HttpError(403, '이 방의 메이트만 사진을 올릴 수 있어요.');
     if (await storedBytes(env.DB) + Math.max(len, 1) > totalCapBytes(env)) throw new HttpError(507, '사진 저장 공간이 가득 찼어요. 운영자가 정리할 때까지 사진 대신 글로 남겨 주세요.');
     const day = new Date(now + 9 * 3600_000).toISOString().slice(0, 10);
+    if (url.searchParams.get('src') === 'album' && await countUpload(env.DB, user.uid, day, 'mate-album') > dailyAlbum(env)) throw new HttpError(429, `앨범 사진은 하루 ${dailyAlbum(env)}장까지 올릴 수 있어요. 내일 다시 해 주세요.`);
     if (await countUpload(env.DB, user.uid, day) > dailyUploads(env)) throw new HttpError(429, `사진은 하루 ${dailyUploads(env)}장까지 올릴 수 있어요. 내일 다시 해 주세요.`);
     const raw = await request.arrayBuffer();
     if (!raw.byteLength || raw.byteLength > MATE_MAX_BYTES) throw new HttpError(413, '사진이 너무 커요. 다시 찍어 주세요.');

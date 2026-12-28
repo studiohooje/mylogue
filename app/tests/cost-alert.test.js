@@ -35,3 +35,7 @@ test('설정 한 줄: 장부 금액·알림 기준·실제 청구 안내', () =>
  assert.match(costLineHTML(g(5000)), /5,000원.*20,000원.*25%/);
  assert.match(costLineHTML(g(5000)), /각 회사 콘솔/);
 });
+test('6.12.0 사진 저장 공간 70·90·100%', () => {
+ const at = p => costItems(g(100, {store: {used: 9e9 * p, cap: 9e9}}), {seen: new Set()});
+ assert.equal(at(0.5).length, 0); assert.match(at(0.71)[0].title, /저장 공간이 70%/); assert.match(at(0.95)[0].title, /90%/); assert.match(at(1)[0].title, /못 올려요/);
+});

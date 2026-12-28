@@ -11,6 +11,7 @@ import {scaleQuota} from './input-sources.js';
 import {isPlus} from './plan.js';
 import {prefsOf} from './prefs.js';
 import {postFile, hasRooms} from './mate-ui.js';
+import {pastLeft, PAST_WHY} from './mate-past.js';
 import {chatWithFile} from './app-chat.js';
 
 export const HELD_MAX = 5;
@@ -22,7 +23,7 @@ const signed = () => !!cloudState.user && cloudState.approval === 'approved';
 
 // 지금 쓸 수 없는 곳이면 그 이유
 function whyNot(k, item) {
-  if (k === 'mate') return $s.DEMO || !signed() ? '로그인하면 쓸 수 있어요' : item && !item.cam ? '앱에서 찍은 사진만 올려요' : '';
+  if (k === 'mate') return $s.DEMO || !signed() ? '로그인하면 쓸 수 있어요' : item && !item.cam && !pastLeft() ? PAST_WHY : '';
   if (!aiUsable() || !(cloudState.user || $s.DEMO)) return '로그인하면 쓸 수 있어요';
   return k === 'body' && scaleQuota(isPlus()).left <= 0 ? '오늘 다 썼어요 · 내일 다시' : '';
 }
@@ -85,9 +86,9 @@ export async function photoNext() {
   stepping = true;
   const k = q.uses.shift(); if (!q.uses.length) $s.photoQ = null;
   try {
-    if (k === 'mate') { /* 6.0.3 나머지 쓸 곳은 확인 화면의 스위치로 넘긴다 */const rest = q.uses; $s.photoQ = null; if (await postFile(q.file, q.at, rest) === false) { if (await giveBack(q.item, rest)) $f.render(); $f.toast('먼저 메잇로그 방을 하나 만들어 주세요(내 방도 돼요). 사진은 남겨 뒀어요.'); } }
+    if (k === 'mate') { /* 6.0.3 나머지 쓸 곳은 확인 화면의 스위치로 넘긴다 */const rest = q.uses; $s.photoQ = null; if (await postFile(q.file, q.at, rest, !!q.item.cam) === false) { if (await giveBack(q.item, rest)) $f.render(); $f.toast('먼저 메잇로그 방을 하나 만들어 주세요(내 방도 돼요). 사진은 남겨 뒀어요.'); } }
     else if (k === 'body') { Object.assign($s, {bodyKind: 'scale', bodyDate: null, inbodyPrefill: null, bodyEditId: null, bodyPreset: null, modal: 'body'}); $f.render(); await $f.scaleFromFile(q.file); }
-    else if (k) await chatWithFile(q.file, k === 'meal' ? '이 사진의 음식을 기록해 줘' : '', k === 'meal');
+    else if (k) await chatWithFile(q.file, k === 'meal' ? ['이 사진의 음식을 기록해 줘', q.line].filter(Boolean).join('. ') : '', k === 'meal');
   } catch (e) { if (await giveBack(q.item, [k, ...q.uses])) $f.render(); $f.toast(e.message || '사진을 쓰지 못했어요.'); }
   stepping = false; if ($s.photoQ) photoNext();
 }

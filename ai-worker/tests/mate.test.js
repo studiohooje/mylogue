@@ -165,3 +165,11 @@ test('플러스 과다 사용 알림·풀어 주기', async () => {
   assert.equal((await route(await rec(), s.deps)).status, 200);
   assert.equal((await listOver(s.deps.env.DB, [day])).length, 0);
 });
+test('6.12.0 앨범 사진은 하루 10장(찍은 사진은 그 뒤에도 30장까지)', async () => {
+  resetKeyCache(); clearMemberCache(); const s = mateSetup(); s.deps.env.DB = d1(); const t1 = await token('u1');
+  const send = (i, album) => { const q = up(t1, 'roomAAAABBBBCCCC', `abcdEFGH${1000 + i}`); return route(album ? new Request(`${q.url}&src=album`, q) : q, s.deps); };
+  for(let i = 0; i < 10; i++) assert.equal((await send(i, true)).status, 200);
+  const r = await send(10, true); assert.equal(r.status, 429); assert.match((await r.json()).error, /^앨범 사진은 하루 10장/);
+  for(let i = 11; i < 31; i++) assert.equal((await send(i, false)).status, 200);
+  assert.equal((await send(31, false)).status, 429);
+});

@@ -107,6 +107,7 @@ export function schedClick(t){
   if(d.onceOpen){ const ov = $s.db.settings?.schedule?.rot?.days?.[d.onceOpen] || ''; $s.onceDate = d.onceOpen; $s.onceParts = String(ov).startsWith('x:') ? ov.slice(2).split('·') : []; $f.render(); return true; }
   if(d.oncePart){ const x = d.oncePart, cur = $s.onceParts || []; $s.onceParts = x === '전신' ? (cur.includes('전신') ? [] : ['전신']) : cur.includes(x) ? cur.filter(y => y !== x) : [...cur.filter(y => y !== '전신'), x]; $f.render(); return true; }
   if(d.onceClose !== undefined){ $s.onceDate = ''; $s.onceParts = []; $f.render(); return true; }
+  if(d.dshSave){ $s.modal = null; $f.render(); $f.toast('저장했어요.'); return true; }
   if(d.dayplan !== undefined){ $s.onceDate = ''; const [date, v] = d.dayplan.split('|'), cur = $s.db.settings?.schedule?.rot; if(!cur) return true; const t = $f.today(), days = Object.fromEntries(Object.entries(cur.days || {}).filter(([k]) => k >= t && k !== date)); if(v) days[date] = v; $s.db = $f.save(withSched($s.db, {rot: {...cur, days}})); $f.render(); return true; }
   if(d.dayplanMeal){ $s.modal = 'quick-meal'; $s.quickMeal = emptyQuickMeal(d.dayplanMeal, '18:00'); $f.render(); return true; }
   if(d.schedMenu === 'meal'){ $s.modal = 'quick-meal'; $s.quickMeal = emptyQuickMeal(addDays($f.today(), 1), '18:00'); $f.render(); return true; }
