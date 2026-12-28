@@ -2278,9 +2278,9 @@ html[data-theme="light"] main.open-ui .home-stat{background:hsl(0.0 0.0% 0.0% / 
 html[data-theme="light"] main.open-ui .mr-wrap{background:hsl(0.0 0.0% 0.0% / 0.024);}
 html[data-theme="light"] .mate-note:hover{background:hsl(0.0 0.0% 0.0% / 0.022);}
 html[data-theme="light"] .milo-face-btn{background:hsl(212.3 27.6% 92.9%) url(art/milo-face.webp) center/86% no-repeat;}
-html[data-theme="light"] .milo-dot{box-shadow:0 0 0 2px hsl(212.3 27.6% 92.9%);}
 html[data-theme="light"] .milo-bub{background:hsl(212.9 16.0% 90.0%);}
-html[data-theme="light"] .milo-go{color:color-mix(in oklab, var(--t-a,#8ce4e0) 58%, #000);}
+html[data-theme="light"] .milo-acts button:not(:first-child){background:hsl(0.0 0.0% 0.0% / 0.043);}
+html[data-theme="light"] .milo-bub.menu button+button{border-top:1px solid hsl(0.0 0.0% 0.0% / 0.043);}
 html[data-theme="light"] .ez-ex1>.ez-name{color:hsl(214.6 32.5% 32.0%);}
 html[data-theme="light"] .ez-ex1>.ez-name[aria-expanded=true]{color:color-mix(in oklab, var(--t-a,#8ce4e0) 58%, #000);}
 html[data-theme="light"] .chat-pin{background:hsl(220.9 27.5% 94.0% / 0.851);color:hsl(0.0 0.0% 10.0%);}

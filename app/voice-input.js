@@ -16,8 +16,8 @@ import {fullDB} from './app-chat.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const fmt = v => Number(v || 0).toLocaleString('ko-KR', {maximumFractionDigits: 1});
 const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
-const usable = () => aiUsable() && (!!cloudState.user || isDemo());
-const WHY = '로그인하면 쓸 수 있어요';
+export const usable = () => aiUsable() && (!!cloudState.user || isDemo());
+export const WHY = '로그인하면 쓸 수 있어요';
 // 마이크 단추(kind: meal·workout). 로그인 전에는 회색, 누르면 이유
 export const micHTML = (kind, {text = '', cls = 'vo-mic'} = {}) => `<button type="button" class="${cls}${usable() ? '' : ' off'}" data-voice="${kind}" aria-label="말로 기록"${usable() ? '' : ' aria-disabled="true"'}>${MIC}${text}</button>`;
 export const withMic = (input, kind) => `<div class="vo-s">${input}${micHTML(kind)}</div>`;

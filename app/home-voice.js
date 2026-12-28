@@ -4,6 +4,9 @@
 import {phaseStatus, phaseAdvice, progressLine} from './phase.js';
 import {todayLine} from './motivation.js';
 import {longRestOn} from './rest-rules.js';
+import {planFor} from './schedule-plan.js';
+import {setsByPart} from './workout-name.js';
+import {yesterdayMeal} from './quick-entry.js';
 import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 
 const DAY = 86400000;
@@ -70,4 +73,56 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': 
 export function voiceHTML(v, badgeHTML = '') {
   if (!v) return '';
   return `<div class="home-voice v-${esc(v.kind)}">${badgeHTML}<p class="hv-title">${esc(v.title)}</p>${v.sub ? `<p class="hv-sub">${esc(v.sub)}</p>` : ''}</div>`; /* 5.20.4 대표님: 히어로의 큰 버튼('식사 남기기'·'페이즈 보기' 등)은 아래 기록 버튼과 겹쳐 뺌 */
+}
+
+// 6.13.0 대표님: 떠다니는 마일로가 때에 맞춰 말하고, 말마다·얼굴을 누를 때마다 바로 할 수 있는 버튼을 준다.
+// db는 예정까지 든 전체 기록, tracks는 기록하기로 고른 것(장기 휴식이면 운동은 빠져 들어온다).
+const MEALS = [['아침', 5, 10.5, 7.5, '08:00'], ['점심', 10.5, 16, 12.5, '12:30'], ['저녁', 17, 22, 18.5, '19:00']]; // 이름, 먹은 걸로 보는 시간대, 묻기 시작하는 시각, 가운데 시각
+const hourOf = d => d.getHours() + d.getMinutes() / 60;
+const inMeal = (m, [name, from, to]) => { const d = new Date(m.loggedAt || NaN); return Number.isNaN(d.getTime()) ? m.slot === name : hourOf(d) >= from && hourOf(d) < to; };
+const foodName = items => { const n = String(items[0].name || '').replace(/\s*\(.*?\)\s*/g, '').trim(), s = n.length > 9 ? `${n.slice(0, 9)}…` : n; return items.length > 1 ? `${s} 외 ${items.length - 1}` : s; };
+const did = (db, today) => (db.workouts || []).some(w => w.date === today && !w.planned && w.status !== 'planned') || (db.settings?.restDates || []).includes(today);
+export function todayPlanName(db, today) {
+  const p = planFor(db, today); if (!p || p.rest || p.closed) return '';
+  return (p.parts?.length ? p.parts.slice(0, 2).join('·') : String(p.title || '').replace(/\s*(데이|운동|하는 날)$/, '')).slice(0, 14);
+}
+const startLabel = name => !name ? '운동 시작' : /필라테스|요가|러닝|유산소|스트레칭/.test(name) ? `${name} 시작` : `${name} 운동 시작`;
+export function mealNow(db, today, now = new Date()) {
+  const h = hourOf(now), list = db.meals || [], cur = MEALS.find(m => h >= m[1] && h < m[2]) || null;
+  const eaten = !!cur && list.some(m => m.date === today && inMeal(m, cur)); // 예정 식사도 '이미 정한 끼니'로 본다
+  const y = cur && !eaten ? yesterdayMeal(list, today, cur[4]) : null;
+  const next = cur && !eaten ? cur[0] : MEALS.find(m => h < m[1])?.[0] || (h < 17 ? '저녁' : '간식');
+  return {cur, eaten, next, again: y && inMeal(y.items[0], cur) ? y : null};
+}
+// 지금 할 말(급한 것부터). left: 오늘 남은 단백질(목표가 없으면 null)
+export function miloMoments(db, today, now = new Date(), {tracks = ['workout', 'meal', 'body'], left = null, live = false} = {}) {
+  const out = [], h = hourOf(now), {cur, eaten, next, again} = mealNow(db, today, now);
+  if (tracks.includes('workout')) {
+    const w = (db.workouts || []).filter(x => x.date === today && x.finishedAt && !x.rest && !x.planned).sort((a, b) => String(b.finishedAt).localeCompare(String(a.finishedAt)))[0], ago = w ? now - new Date(w.finishedAt) : -1;
+    if (ago >= 0 && ago < 90 * 6e4) {
+      const parts = setsByPart(w.exercises || []), n = parts.reduce((s, p) => s + p[1], 0), p = Math.round(left || 0), eat = tracks.includes('meal');
+      const tail = !eat || p < 10 ? '' : next === '저녁' && p <= 60 ? ` 저녁에 단백질 ${p}g이면 딱 좋아요.` : ` 오늘 단백질은 ${p}g 남았어요.`;
+      out.push({id: `done-${w.id}`, title: `${n ? `${parts.slice(0, 2).map(x => x[0]).join('·')} ${n}세트` : String(w.title || '운동').slice(0, 14)}, 잘 해냈어요!${tail}`, acts: eat ? [{k: 'eat', label: `${next} 추천받기`}] : []});
+    }
+  }
+  if (tracks.includes('meal') && cur && !eaten && h >= cur[3]) {
+    // 그 끼니를 챙겨 적던 사람에게만 묻는다(아침을 거르는 사람에게 날마다 묻지 않게): 지난 7일에 이틀 이상
+    const from = addDays(today, -7), days = new Set((db.meals || []).filter(m => !m.planned && m.date >= from && m.date < today && inMeal(m, cur)).map(m => m.date));
+    if (days.size >= 2) out.push({id: `meal-${cur[0]}`, title: `${cur[0]} 드셨어요?`, acts: again ? [{k: 'again', label: `어제처럼 ${foodName(again.items)}`}, {k: 'meal', label: '다른 걸 먹었어요'}] : [{k: 'meal', label: '식사 남기기'}]});
+  }
+  if (tracks.includes('workout') && !live && h >= 11 && h < 22 && !did(db, today)) {
+    const name = todayPlanName(db, today);
+    if (planFor(db, today) && name) out.push({id: 'workout', title: `오늘은 ${name} 하는 날이에요.`, acts: [{k: 'workout', label: '운동 시작'}, {k: 'rest', label: '오늘은 쉴래요'}]});
+  }
+  return out;
+}
+// 얼굴을 누르면 여는 할 일: 때에 맞는 것 둘 + 늘 있는 셋
+export function miloMenu(db, today, now = new Date(), {tracks = ['workout', 'meal', 'body'], live = false} = {}) {
+  const top = [], {cur, next, again} = mealNow(db, today, now), wt = (db.body || []).some(b => b.date === today && Number(b.weight) > 0), body = tracks.includes('body') && !wt && {k: 'body', label: '체중 남기기'};
+  if (live) top.push({k: 'workout', label: '하던 운동 이어 하기'});
+  if (body && now.getHours() < 11) top.push(body);
+  if (!live && tracks.includes('workout') && !did(db, today)) top.push({k: 'workout', label: startLabel(todayPlanName(db, today))});
+  if (again && tracks.includes('meal')) top.push({k: 'again', label: `어제 ${cur[0]} 그대로 기록`});
+  if (body && now.getHours() >= 11) top.push(body);
+  return [...top.slice(0, 2), ...(tracks.includes('meal') ? [{k: 'voice', label: '말로 기록'}, {k: 'eat', label: `${next} 뭐 먹지`}] : []), {k: 'ask', label: '마일로에게 묻기'}];
 }
