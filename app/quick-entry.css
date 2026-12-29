@@ -131,10 +131,6 @@
 .chat-actions{display:flex;gap:8px}.chat-actions .button{flex:1;min-height:44px}
 .chat-done{font-size:13px;color:#7fe0a7;display:flex;align-items:center;gap:8px}
 .chat-suggest{display:flex;flex-wrap:wrap;gap:6px}
-.chat-choose{display:grid;gap:8px;padding:12px;border:1px solid var(--line,#2c3a5c);border-radius:16px;background:var(--card,#18223a)}
-.chat-opt{display:grid;gap:2px;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line,#2c3a5c);background:rgba(31,43,72,.9);color:inherit;font:inherit;cursor:pointer;min-height:44px}
-.chat-opt b{font-size:15px}.chat-opt small{font-size:12px;color:var(--mute,#7f91aa)}
-.chat-opt.pick{border-color:var(--t-a)}
 .chat-input{position:sticky;bottom:0;display:flex;gap:8px;align-items:flex-end;padding:10px 0 4px;background:inherit}
 .chat-cam{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;border:1px solid var(--line,#2c3a5c);background:rgba(31,43,72,.9);cursor:pointer;font-size:19px;flex:0 0 auto}
 .chat-input textarea{flex:1;min-height:44px;max-height:120px;font-size:16px;resize:none;border-radius:14px}
@@ -195,8 +191,7 @@
 .q-warm.on{border-color:#f5c84b;color:#f5c84b}
 .q-warm.on s{background:#f5c84b55}
 .q-warm.on s::after{left:14px;background:#f5c84b}
-.rt-bottom>.q-warm{margin:0 0 6px;justify-self:start;align-self:flex-start;width:auto}
-.rt-toggles{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}.rt-toggles>.q-warm{margin:0;width:auto} /* 2026-11-27 웜업·한쪽씩 스위치 한 줄 */
+.rt-bottom>.q-warm{margin:0 0 6px;justify-self:start;align-self:flex-start;width:auto} /* 2026-11-27 웜업·한쪽씩 스위치 한 줄 */
 .quick-overlay-head{gap:8px}
 /* 2026-11-27 웜업 옆 한쪽씩 스위치: 제목은 한 줄, 두 스위치는 붙여서. 360급에서는 스위치 막대를 빼고 글자 칩만(켜짐은 노란 테두리) */
 .quick-overlay-head:has(.q-warm) h3{white-space:nowrap}.quick-overlay-head h3{min-width:0} /* 5.18.2 긴 음식 이름은 줄바꿈(한 줄 고정은 웜업 스위치 있는 제목만) */.quick-overlay-head .q-warm+.q-warm{margin-left:0}
@@ -211,7 +206,6 @@
 .rt-last{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
 .rt-last small{display:block;color:var(--muted);font-size:12px}
 .rt-last b{font-size:15px;font-variant-numeric:tabular-nums}
-.rt-keep{margin:0 0 10px}
 .rt-find{border-style:dashed}
 #rest-ex-search{width:100%;margin:6px 0 10px}
 /* 오늘 운동 정리(기록 완료) */

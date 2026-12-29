@@ -47,7 +47,7 @@ export function cleanExercise(raw){
  const kind=raw.kind==='cardio'?'cardio':'strength',durationMin=number(raw.durationMin),distanceKm=number(raw.distanceKm);
  if(durationMin!==null&&durationMin<0||distanceKm!==null&&distanceKm<0)throw Error('유산소 시간과 거리를 확인해 주세요.');
  const w2=v=>v==null?null:Math.round(v*100)/100;// 4.3.1 중량은 소수점 둘째 자리까지(대표님: 18.1436948 같은 값 금지)
- const sets=(raw.sets??[]).map(s=>({id:s.id||uid(),weight:w2(number(s.weight)),unit:s.unit||'kg',originalWeight:w2(number(s.originalWeight??s.weight)),originalUnit:s.originalUnit||s.unit||'kg',targetWeight:w2(number(s.targetWeight)),targetReps:number(s.targetReps),targetUnit:s.targetUnit||s.unit||'kg',reps:number(s.reps),type:String(s.type||'본세트'),rpe:number(s.rpe),completed:s.completed!==false,...(s.easy===true?{easy:true}:{}),...(s.done===true?{done:true}:{}),/* 6.14.0 이 세트만 슈퍼세트로 했음(표시가 하나도 없는 예전 기록은 종목 전체) */...(s.ss===true?{ss:true}:{}),...(number(s.barKg)!==null&&number(s.barKg)>=0?{barKg:number(s.barKg)}:{}),...(number(s.levelKg)!==null&&number(s.levelKg)>=0?{levelKg:number(s.levelKg),...(s.levelEst===true?{levelEst:true}:{})}:{}),/* 4.21.0 방식(한쪽씩)·이 세트 전에 쉰 초 */...(s.side==='single'||s.side==='both'||s.side==='alt'?{side:s.side}:{}),...(number(s.restSec)!==null&&number(s.restSec)>0&&number(s.restSec)<36000?{restSec:Math.round(number(s.restSec))}:{}),completedAt:String(s.completedAt||'')}));
+ const sets=(raw.sets??[]).map(s=>({id:s.id||uid(),weight:w2(number(s.weight)),unit:s.unit||'kg',originalWeight:w2(number(s.originalWeight??s.weight)),originalUnit:s.originalUnit||s.unit||'kg',targetWeight:w2(number(s.targetWeight)),targetReps:number(s.targetReps),targetUnit:s.targetUnit||s.unit||'kg',reps:number(s.reps),type:String(s.type||'본세트'),rpe:number(s.rpe),completed:s.completed!==false,...(s.easy===true?{easy:true}:{}),...(s.done===true?{done:true}:{}),/* 6.14.0 이 세트만 슈퍼세트로 했음(표시가 하나도 없는 예전 기록은 종목 전체) */...(s.ss===true?{ss:true}:{}),...(number(s.barKg)!==null&&number(s.barKg)>=0?{barKg:number(s.barKg)}:{}),...(number(s.levelKg)!==null&&number(s.levelKg)>=0?{levelKg:number(s.levelKg),...(s.levelEst===true?{levelEst:true}:{})}:{}),/* 4.21.0 방식(한쪽씩)·이 세트 전에 쉰 초 */...(s.side==='single'||s.side==='both'||s.side==='alt'?{side:s.side}:{}),...(number(s.restSec)!==null&&number(s.restSec)>0&&number(s.restSec)<36000?{restSec:Math.round(number(s.restSec))}:{}),...(n=>n?{note:n}:{})(String(s.note||'').trim().slice(0,60)),completedAt:String(s.completedAt||'')}));
  if(kind==='strength'&&!sets.length)throw Error('세트를 하나 이상 입력해 주세요.');
  for(const s of sets){if(s.originalWeight===null&&!s.easy||s.originalWeight<0||!UNITS.includes(s.originalUnit))throw Error('원래 중량과 단위를 확인해 주세요.');if(!UNITS.includes(s.targetUnit)||s.targetWeight!==null&&s.targetWeight<0||s.targetReps!==null&&(s.targetReps<0||!Number.isInteger(s.targetReps)))throw Error('목표 중량·반복·단위를 확인해 주세요.');if(!UNITS.includes(s.unit))throw Error('중량 단위는 kg·lb·숫자 단계 중 하나여야 해요.');if((s.weight===null||s.reps===null)&&!s.easy||s.weight<0||s.reps<0||s.reps!==null&&!Number.isInteger(s.reps))throw Error('중량과 반복 횟수를 확인해 주세요.');if(s.rpe!==null&&(s.rpe<0||s.rpe>10))throw Error('RPE는 0~10 사이여야 해요.')}
  const moves=kind==='cardio'?cleanMoves(raw.moves):[];
@@ -220,3 +220,9 @@ export function moveOwnMachines(db){
  return n?{...db,workouts}:db;
 }
 export const moveFrontRow=moveOwnMachines;
+// 6.15.0 일정이 그 날짜에 있는지(매주 반복·끝나는 날 until·하루 뺀 날 skip) — 달력·메잇 요약·남은 칼로리가 같이 쓴다
+export function eventHits(e, date){
+ if(e.date === date) return !(e.skip||[]).includes(date);
+ if(e.repeat !== 'week' || !(date > e.date) || (e.until && date > e.until) || (e.skip||[]).includes(date)) return false;
+ return Math.round((new Date(`${date}T12:00:00`) - new Date(`${e.date}T12:00:00`)) / 864e5) % 7 === 0;
+}

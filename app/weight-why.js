@@ -1,4 +1,4 @@
-import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
+import {kg1, eventHits} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 // 4.17.0 흔들림 설명기: 오늘 아침 체중이 어제와 0.3kg 넘게 달라졌을 때, 어제 기록에서 원인 후보를 찾아 설명한다.
 // 원칙: 확실하지 않으면 '아마'로, 살이 아니라 물·음식 무게일 가능성을 먼저. 꾸짖지 않는다.
 const DAY = 86400000;
@@ -26,7 +26,7 @@ export function weightWhy(db, today) {
     const ac = avg('carbs'); if (ac && s.carbs > ac * 1.3) reasons.push(`어제 탄수화물이 평소보다 많았어요(${Math.round(s.carbs)}g). 탄수화물은 물과 함께 저장돼요.`);
     if (s.workout) reasons.push('어제 근력 운동을 했어요. 근육이 회복하면서 물을 잠깐 머금어요.');
     if (s.sleep && s.sleep <= 2) reasons.push('어젯밤 잠을 설쳤어요. 잠이 부족하면 몸이 물을 더 붙잡기도 해요.');
-    /* 2026-11-27 대표님: 일정의 식사 약속에 '술 마셔요'면 다음 날 체중 해석에 씀 */if ((db.settings?.schedule?.events || []).some(e => e.kind === 'meal' && e.alcohol && e.date === y)) reasons.unshift('어제 약속에서 술을 마셨어요. 술과 안주는 물을 잠깐 붙잡아 다음 날 체중이 오르기 쉬워요.');
+    /* 2026-11-27 대표님: 일정의 식사 약속에 '술 마셔요'면 다음 날 체중 해석에 씀 */if ((db.settings?.schedule?.events || []).some(e => e.kind === 'meal' && e.alcohol && eventHits(e, y))) reasons.unshift('어제 약속에서 술을 마셨어요. 술과 안주는 물을 잠깐 붙잡아 다음 날 체중이 오르기 쉬워요.');
     const ak = avg('kcal'); if (!reasons.length && ak && s.kcal > ak + 500) reasons.push(`어제 평소보다 ${Math.round(s.kcal - ak)}kcal쯤 더 먹었어요. 하루치로는 대부분 음식·물 무게예요.`);
   } else {
     const ak = avg('kcal'); if (ak && s.n >= 2 && s.kcal < ak - 400) reasons.push('어제 평소보다 적게 먹었어요. 음식 무게가 줄어든 몫이 커요.');

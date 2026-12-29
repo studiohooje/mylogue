@@ -167,3 +167,17 @@ test('6.10.5 덱스 5차 07: 같은 기기에 다른 계정이 로그인하면 �
   await t.fetch(new Request('https://x/set', {method: 'POST', body: JSON.stringify({hash: 'h1', uid: 'A', at: 1000, meal: 'lunch', body: '점심'})}));
   await t.alarm(); assert.equal(sent, 1);
 });
+
+test('6.15.0 일정 알림: 맡긴 시각마다 한 번씩, 주인이 바뀌면 멈춤, 남의 기기는 거절', async () => {
+  const k = await keys(), db = fakeDB(), stores = new Map(), fetchImpl = async () => ({ok: true, status: 201});
+  const env = {DB: db, VAPID_JWK: k.text, REST_TIMER: {idFromName: n => n, get: n => { if (!stores.has(n)) { const m = new Map(), box = {m, alarm: 0}; box.t = new RestTimer({storage: {put: async (a, v) => m.set(a, v), get: async a => m.get(a), delete: async a => m.delete(a), deleteAll: async () => m.clear(), setAlarm: async a => { box.alarm = a; }, deleteAlarm: async () => { box.alarm = 0; }}}, env); stores.set(n, box); } const b = stores.get(n); return {fetch: (u, o) => b.t.fetch(new Request(u, o))}; }}};
+  const call = (path, uid, body) => pushRoute(path, new Request('https://w/x', {method: 'POST', body: JSON.stringify(body)}), {env, user: {uid}, token: 't', fetchImpl, now: 1000});
+  const {hash} = await call('push/subscribe', 'u1', {endpoint: 'https://fcm.googleapis.com/fcm/send/ev'});
+  await assert.rejects(call('push/event', 'u2', {hash, id: 'e1', ats: [5000]}), /이 기기 알림이 아니에요/);
+  await assert.rejects(call('push/event', 'u1', {hash, id: 'e1', ats: [500]}), /알림 시각/);
+  await call('push/event', 'u1', {hash, id: 'e1', ats: [9000, 5000, 500], body: 'GLP-1 주사'});
+  const b = stores.get(`${hash}:event:e1`); assert.equal(b.alarm, 5000);
+  globalThis.fetch = fetchImpl; await b.t.alarm(); assert.equal(b.alarm, 9000); assert.equal(db.inbox.at(-1).body, 'GLP-1 주사'); assert.equal(db.inbox.at(-1).url, './#calendar');
+  db.subs.get(hash).uid = 'u2'; await b.t.alarm(); assert.equal(db.inbox.length, 1); assert.equal(b.m.has('job'), false);
+  db.subs.get(hash).uid = 'u1'; await call('push/event', 'u1', {hash, id: 'e1', ats: [5000]}); await call('push/forget', 'u1', {hash, events: ['e1']}); assert.equal(b.m.has('job'), false);
+});

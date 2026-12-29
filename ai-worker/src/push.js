@@ -66,7 +66,7 @@ export class RestTimer {
     const j = await this.state.storage.get('job'); if (!j) return;
     if (j.test) { await this.state.storage.delete('job'); await deliver(this.env, j.hash, {id: `test-${j.at}`, title: '알림 시험 · 마이로그', body: j.body, tag: 'mylogue-test', url: './#settings', ttl: 300}); return; }
     /* 6.10.5 덱스 5차 07: 같은 폰에 다른 계정이 로그인하면(앱 알림 표가 그대로라 같은 기기 표시) 앞 사람의 영양제·식사 알림이 가지 않게 — 맡긴 사람과 지금 주인이 다르면 예약을 지운다 */
-    if (j.uid && (j.supp || j.meal)) { const r = await this.env.DB?.prepare('SELECT uid FROM push_subs WHERE hash = ?1').bind(j.hash).first(); if (r?.uid !== j.uid) { await this.state.storage.delete('job'); return; } }
+    if (j.uid && (j.supp || j.meal || j.event)) { const r = await this.env.DB?.prepare('SELECT uid FROM push_subs WHERE hash = ?1').bind(j.hash).first(); if (r?.uid !== j.uid) { await this.state.storage.delete('job'); return; } }
     if (j.supp) { /* 5.13.45 대표님: 영양제 묶음 — 그 시각에 한 번, '먹었어요'를 안 눌렀으면 30분 뒤 한 번 더, 그 뒤로는 울리지 않음. 매일 반복 */
       if (j.phase !== 'follow') {
         /* 5.13.51 대표님: 그 시각 전에 이미 '먹었어요'를 눌렀으면(doneAt = 오늘 그 회차) 알림을 아예 안 보냄 — 30분 뒤 알림도 같은 표시로 건너뜀 */
@@ -75,6 +75,11 @@ export class RestTimer {
       }
       if (Number(j.doneAt) !== Number(j.base)) await deliver(this.env, j.hash, {id: `supp-${j.supp}-${j.at}`, title: '영양제 · 마이로그', body: `아직이에요 · ${j.body}`, tag: `mylogue-supp-${j.supp}`, url: `./#supp-${j.supp}`, ttl: 1800});
       const next = {...j, phase: 'main', at: Number(j.base) + 864e5, doneAt: 0}; delete next.base; await this.state.storage.put('job', next); await this.state.storage.setAlarm(next.at); return;
+    }
+    if (j.event) { /* 6.15.0 일정 알림: 앱이 맡긴 시각마다 한 번씩, 다 울리면 끝 */
+      await deliver(this.env, j.hash, {id: `event-${j.event}-${j.at}`, title: '일정 · 마이로그', body: j.body, tag: `mylogue-event-${j.event}`, url: './#calendar', ttl: 3600});
+      const [at, ...ats] = j.ats; if (!at) { await this.state.storage.delete('job'); return; }
+      await this.state.storage.put('job', {...j, at, ats}); await this.state.storage.setAlarm(at); return;
     }
     if (j.meal) { /* 5.13.36 식사 기록 알림: 매일 같은 시각(앱이 그 끼니를 적으면 다음 날로 다시 맡김) */
       await deliver(this.env, j.hash, {id: `meal-${j.meal}-${j.at}`, title: '식사 기록 · 마이로그', body: j.body, tag: `mylogue-meal-${j.meal}`, url: './#food', ttl: 3600});
@@ -146,6 +151,17 @@ export async function pushRoute(path, request, {env, user, token, fetchImpl = fe
     await stub.fetch('https://supp/set', {method: 'POST', body: JSON.stringify({hash: body.hash, uid: user.uid, at, supp: id, phase: 'main', body: String(body.body || '영양제 먹을 시간이에요').slice(0, 120)})});
     return {ok: true};
   }
+  if (path === 'push/event') { /* 6.15.0 일정 알림(일정마다 기기당 하나, 시각 최대 8개) */
+    await mine(body.hash);
+    const id = String(body.id || ''); if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) throw new HttpError(400, '일정을 확인해 주세요.');
+    if (!env.REST_TIMER) throw new HttpError(503, '알림 예약이 아직 연결되지 않았어요.');
+    const stub = env.REST_TIMER.get(env.REST_TIMER.idFromName(`${body.hash}:event:${id}`));
+    if (body.cancel) { await stub.fetch('https://event/cancel', {method: 'POST', body: JSON.stringify({cancel: true})}); return {ok: true}; }
+    const [at, ...ats] = (Array.isArray(body.ats) ? body.ats : []).map(Number).filter(t => t > now && t < now + 62 * 864e5).sort((a, b) => a - b).slice(0, 8);
+    if (!at) throw new HttpError(400, '알림 시각을 확인해 주세요.');
+    await stub.fetch('https://event/set', {method: 'POST', body: JSON.stringify({hash: body.hash, uid: user.uid, at, ats, event: id, body: String(body.body || '일정이 있어요').slice(0, 120)})});
+    return {ok: true};
+  }
   if (path === 'push/mute') {
     const room = String(body.roomId || ''); await roomOf(room, token, {projectId: env.FIREBASE_PROJECT_ID, fetchImpl});
     if (body.off) await db.prepare('INSERT OR IGNORE INTO push_mutes (uid, room) VALUES (?1, ?2)').bind(user.uid, room).run();
@@ -154,9 +170,9 @@ export async function pushRoute(path, request, {env, user, token, fetchImpl = fe
   }
   if (path === 'push/forget') { /* 5.13.59 F-01·F-22: 계정 삭제·로그아웃 — 이 사람(또는 이 기기)의 알림 구독·끄기·받은 알림함을 지운다 */
     const hs = body.hash ? [String(body.hash)] : ((await db.prepare('SELECT hash FROM push_subs WHERE uid = ?1').bind(user.uid).all())?.results || []).map(r => r.hash);
-    const supps = (Array.isArray(body.supps) ? body.supps : []).map(String).filter(x => /^[A-Za-z0-9_-]{1,40}$/.test(x)).slice(0, 50);
+    const ids = l => (Array.isArray(l) ? l : []).map(String).filter(x => /^[A-Za-z0-9_-]{1,40}$/.test(x)).slice(0, 50), supps = ids(body.supps), events = ids(body.events);
     for (const h of hs) { const r = await db.prepare('SELECT uid FROM push_subs WHERE hash = ?1').bind(h).first(); if (r && r.uid !== user.uid) continue;
-      /* 6.10.5 덱스 5차 07: 이 기기에 맡긴 식사·영양제 알림 예약도 취소 */if (env.REST_TIMER) for (const name of [...['breakfast', 'lunch', 'dinner'].map(m => `meal:${m}`), ...supps.map(x => `supp:${x}`)]) { try { await env.REST_TIMER.get(env.REST_TIMER.idFromName(`${h}:${name}`)).fetch('https://x/cancel', {method: 'POST', body: JSON.stringify({cancel: true})}); } catch {} }
+      /* 6.10.5 덱스 5차 07: 이 기기에 맡긴 식사·영양제 알림 예약도 취소 */if (env.REST_TIMER) for (const name of [...['breakfast', 'lunch', 'dinner'].map(m => `meal:${m}`), ...supps.map(x => `supp:${x}`), ...events.map(x => `event:${x}`)]) { try { await env.REST_TIMER.get(env.REST_TIMER.idFromName(`${h}:${name}`)).fetch('https://x/cancel', {method: 'POST', body: JSON.stringify({cancel: true})}); } catch {} }
       await db.prepare('DELETE FROM push_inbox WHERE hash = ?1').bind(h).run(); await db.prepare('DELETE FROM push_subs WHERE hash = ?1').bind(h).run(); }
     if (!body.hash) { await db.prepare('DELETE FROM push_mutes WHERE uid = ?1').bind(user.uid).run(); await db.prepare('DELETE FROM photo_seen WHERE uid = ?1').bind(user.uid).run(); await db.prepare('DELETE FROM recent_req WHERE uid = ?1').bind(user.uid).run(); }
     return {ok: true, n: hs.length};

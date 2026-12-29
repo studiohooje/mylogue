@@ -4,7 +4,7 @@
 // - 일정 종류: 운동 계획·식사 약속(술)·약·주사·센터 휴관·인바디·눈바디·D-day·생리 주기(여성 설정만)·기타. 색·이름은 바꿀 수 있고 처음엔 추천 색.
 // - 이모지 반응·여러 달력 겹치기는 넣지 않음(대표님 결정). 데이터는 settings.schedule(계정 설정과 함께 동기화).
 import {dayTone} from './kr-holidays.js';
-import {mealTotals} from './domain.js';
+import {mealTotals, eventHits} from './domain.js';
 import {daySummary, mealGroups, evTitle, slotAbout, shortParts} from './timeline-view.js';
 import {setsByPart} from './workout-name.js';
 import {isInbody} from './body-series.js';
@@ -58,6 +58,8 @@ export function cleanEvent(raw = {}) {
   const out = {id: raw.id || uid(), kind, date, title, time, repeat, color, note: String(raw.note || '').trim().slice(0, 120), updatedAt: new Date().toISOString()};
   if (kind === 'meal') { out.slot = ['아침', '점심', '저녁', '야식'].includes(raw.slot) ? raw.slot : '저녁'; out.alcohol = raw.alcohol === true || raw.alcohol === 'yes'; }
   if (kind === 'med') { const dose = cleanDose(raw.dose); if (dose) out.dose = dose; }
+  if (repeat === 'week') { /* 6.15.0 끝나는 날·하루만 뺀 날 */ if (/^\d{4}-\d{2}-\d{2}$/.test(String(raw.until || '')) && raw.until >= date) out.until = raw.until; const skip = (Array.isArray(raw.skip) ? raw.skip : []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d))).slice(-60); if (skip.length) out.skip = skip; }
+  /* 6.15.0 알림: 시각이 있는 일정만, 몇 분 전(0·60·1440) */ if (time && kind !== 'period' && [0, 60, 1440].includes(raw.remind)) out.remind = raw.remind;
   if (kind === 'coach') out.routineId = String(raw.routineId || '').slice(0, 40);
   if (kind === 'workout') out.parts = (Array.isArray(raw.parts) ? raw.parts : []).map(String).filter(Boolean).slice(0, 6);
   return out;
@@ -74,8 +76,7 @@ export function eventsOn(db, date) {
       else if (g >= periodCycle && (g % periodCycle) < periodLen && g < periodCycle * 3 && !events.some(x => x.kind === 'period' && x.date > e.date && x.date <= date)) out.push({...e, predicted: true, day: (g % periodCycle) + 1});
       continue;
     }
-    if (e.date === date) out.push(e);
-    else if (e.repeat === 'week' && date > e.date && Math.round((new Date(`${date}T12:00:00`) - new Date(`${e.date}T12:00:00`)) / 86400000) % 7 === 0) out.push({...e, repeated: true});
+    if (eventHits(e, date)) out.push(e.date === date ? e : {...e, repeated: true});
   }
   return out.sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
 }
@@ -234,7 +235,7 @@ export function weekViewHTML(db, start, today) {
 const legend = '<div class="sc-leg"><span class="lg-dots"><s class="b"></s>체중<s class="m"></s>식사<s class="w"></s>운동</span><span><i class="lg-d"></i>한 것</span><span><i class="lg-f"></i>고정</span><span><i class="lg-p"></i>예정</span></div>';/* 5.13.44 전수검사: 날짜 옆 점 뜻 */
 export function schedulePageHTML(db, selected, today, {coachHTML = '', view = 'm', weekStart = ''} = {}) {
   const glp = db.settings?.preferences?.glp1 && !schedOf(db).events.some(e => e.kind === 'med') ? `<section class="section card sk-ask"><span>💉 GLP-1 주사일을 일정에도 등록할까요?</span><button type="button" class="sk-btn" data-sched-glp>등록</button></section>` : '';
-  const tools = `<span class="sc-tools"><button type="button" class="tl-filter${calOff(db).size ? ' on' : ''}" data-modal="cal-filter" aria-label="일정에 보일 것 고르기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>필터</button><span class="sc-seg" role="group" aria-label="보기">${[['m', '월'], ['w', '주']].map(([k, l]) => `<button type="button" class="${view === k ? 'on' : ''}" aria-pressed="${view === k}" data-sched-view="${k}">${l}</button>`).join('')}</span></span>`;
+  const tools = `<span class="sc-tools"><button type="button" class="tl-filter sc-find" data-rf-open aria-label="기록 찾기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button type="button" class="tl-filter${calOff(db).size ? ' on' : ''}" data-modal="cal-filter" aria-label="일정에 보일 것 고르기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>필터</button><span class="sc-seg" role="group" aria-label="보기">${[['m', '월'], ['w', '주']].map(([k, l]) => `<button type="button" class="${view === k ? 'on' : ''}" aria-pressed="${view === k}" data-sched-view="${k}">${l}</button>`).join('')}</span></span>`;
   const cal = view === 'w' ? weekViewHTML(db, weekStart || selected, today) : monthCalendarHTML(db, selected, today, selected).replace('<div class="card mc">', `${legend}<div class="card mc">`);
   return `${glp}<div class="sc-body"><div class="sc-side">${schedMenuHTML(db, today)}${coachHTML}</div><div class="sc-main">${cal.replace(/(<div class="section-title mc-head">.*?)<\/div>/s, (_, a) => `${a}${tools}</div>`)}</div></div>`;
 }
@@ -253,8 +254,19 @@ function schedTimeHTML(e){
  <div class="tm-row">${chips.map(([l, v]) => `<button type="button" class="${t === v ? 'on' : ''}" data-sched-tset="${v}">${l} ${ampm(v).replace(/<[^>]+>/g, '').replace(/^(오전|오후)/, '')}</button>`).join('')}</div>
  ${t ? `<div class="tm-row step">${[[-60, '−1시간'], [-30, '−30분'], [30, '+30분'], [60, '+1시간']].map(([m, l]) => `<button type="button" data-sched-tstep="${m}">${l}</button>`).join('')}</div>` : ''}</div>`;
 }
+export const REMIND = [['없음', null], ['정각', 0], ['1시간 전', 60], ['하루 전', 1440]];
+export const copyDays = e => (e.copy || []).filter(d => d !== e.date);
+const DAYS_KO = ['', '하루', '두 날', '세 날', '네 날', '다섯 날', '여섯 날', '일곱 날'];
+// 6.15.0 이 일정이 앞으로 울릴 시각들(ms, 최대 8번). shortcut: 60일 안까지만 맡긴다 — 앱을 두 달 넘게 안 열면 매주 알림이 멈춤
+export function remindTimes(db, e, now = Date.now()) {
+  if (e.remind == null || !e.time) return [];
+  const out = [], shots = shotsOf(db).filter(x => x.ev === e.id).map(x => x.date);
+  for (let i = 0, d = ymd(new Date(now)); i <= 60 && out.length < 8; i++, d = addDays(d, 1)) if (eventHits(e, d) && !shots.includes(d)) { const at = new Date(`${d}T${e.time}:00`).getTime() - e.remind * 60000; if (at > now + 5000) out.push(at); }
+  return out;
+}
+export const remindList = (db, now) => schedOf(db).events.filter(e => e.remind != null).map(e => ({id: e.id, ats: remindTimes(db, e, now), body: `${e.remind === 1440 ? `내일 ${e.time} ` : e.remind === 60 ? `1시간 뒤 ` : ''}${evTitle(e)}`})).filter(x => x.ats.length);
 export function addSheetHTML(db, st = {}) {
-  if (!st.kind) return `<div class="ad-grid">${kindsFor(db).filter(x => x.k !== 'workout').map(x => `<button type="button" class="ad-t" data-sched-kind="${x.k}"><i style="background:${x.color}22;color:${x.color}">${x.icon}</i>${x.k === 'med' && db.settings?.preferences?.glp1 ? 'GLP-1·약' : x.name}</button>`).join('')}</div>`;
+  if (!st.kind) return `<div class="ad-grid">${kindsFor(db).filter(x => x.k !== 'workout').map(x => `<button type="button" class="ad-t" data-sched-kind="${x.k}"><i style="background:${x.color}22;color:${x.color}">${x.icon}</i>${x.k === 'med' && db.settings?.preferences?.glp1 ? 'GLP-1·약' : x.name}</button>`).join('')}</div>${futureCounts(db, today0()).length ? '<button type="button" class="text-button sched-clear-open" data-sched-clear="open">앞으로 일정 비우기</button>' : ''}`;
   const e = st, k = kindOf(e.kind), today = ymd(new Date()), d = new Date(`${e.date}T12:00:00`), g = Math.round((d - new Date(`${today}T12:00:00`)) / 86400000), rel = g === 0 ? '오늘' : g === 1 ? '내일' : g === -1 ? '어제' : g > 0 ? `${g}일 뒤` : `${-g}일 전`;
   const chips = (name, opts, cur) => `<div class="ad-chips">${opts.map(o => `<button type="button" class="${o === cur ? 'on' : ''}" data-sched-set="${name}:${o}">${o}</button>`).join('')}</div>`;
   const parts = ['하체', '가슴', '등', '어깨', '이두', '삼두', '전완', '복근', '전신'];
@@ -265,14 +277,43 @@ export function addSheetHTML(db, st = {}) {
  ${e.kind === 'workout' ? `<div><div class="lab">부위</div><div class="ad-chips">${parts.map(p => `<button type="button" class="${(e.parts || []).includes(p) ? 'on' : ''}" data-sched-part="${p}">${p}</button>`).join('')}</div></div>` : ''}
  ${e.kind === 'meal' ? `<div><div class="lab">끼니</div>${chips('slot', ['아침', '점심', '저녁', '야식'], e.slot || '저녁')}</div><div><div class="lab">술</div><div class="ad-seg"><button type="button" class="${e.alcohol ? 'on' : ''}" data-sched-set="alcohol:yes">🍺 마셔요</button><button type="button" class="${e.alcohol ? '' : 'on'}" data-sched-set="alcohol:no">안 마셔요</button></div></div>` : ''}
  ${['period', 'closed', 'dday'].includes(e.kind) ? '' : schedTimeHTML(e)}
- ${['med', 'closed', 'workout', 'etc'].includes(e.kind) ? `<div><div class="lab">반복</div>${chips('repeat', ['한 번', '매주'], e.repeat === 'week' ? '매주' : '한 번')}</div>` : ''}
+ ${['med', 'closed', 'workout', 'etc'].includes(e.kind) ? `<div><div class="lab">반복</div>${chips('repeat', ['한 번', '매주'], e.repeat === 'week' ? '매주' : '한 번')}</div>${e.repeat === 'week' ? `<label class="field">끝나는 날 (비우면 계속)<input type="date" name="until" min="${esc(e.date)}" value="${esc(e.until || '')}"></label>` : ''}` : ''}
+ ${['period', 'closed', 'dday'].includes(e.kind) ? '' : `<div class="sc-rem"><div class="lab">알림</div><div class="ad-chips">${REMIND.map(([t, v]) => `<button type="button" class="${(e.time ? e.remind ?? null : null) === v ? 'on' : ''}" data-sched-remind="${v ?? ''}"${e.time ? '' : ' disabled'}>${t}</button>`).join('')}</div>${e.time ? '' : '<p class="hint">시각을 정하면 고를 수 있어요.</p>'}</div>`}
  ${e.kind === 'period' ? `<p class="hint" style="margin:0">시작한 날을 넣으면 ${schedOf(db).periodLen}일 동안 표시하고, 다음 예상일도 보여 줘요.</p>` : `<label class="field">메모 (선택)<input name="note" maxlength="120" value="${esc(e.note || '')}" placeholder="${e.kind === 'meal' ? '어디서 · 누구와' : ''}"></label>`}
  <div class="ad-col"><span>색${(e.color || k.color) === k.color ? ' · 추천' : ''}</span><span class="sw">${COLORS.map(c => `<button type="button" class="${(e.color || k.color) === c ? 'on' : ''}" style="background:${c}" data-sched-set="color:${c}" aria-label="색 ${c}"></button>`).join('')}</span></div>
- <button class="button">${e.id ? '저장' : '일정에 넣기'}</button>${e.id ? `<button type="button" class="text-button sched-del" data-sched-del="${esc(e.id)}">이 일정 지우기</button>` : ''}${e.shotDate && shotsOf(db).some(x => x.date === e.shotDate && x.ev === e.id) ? `<button type="button" class="text-button sched-del" data-shot-del>${md(e.shotDate)} 맞은 기록 지우기</button>` : ''}</form>`;
+ ${['period', 'coach'].includes(e.kind) || e.repeat === 'week' ? '' : (cp => { const near = [1, 2, 3, 4].map(n => addDays(e.date, n)), chip = x => `<button type="button" class="${cp.includes(x) ? 'on' : ''}" aria-pressed="${cp.includes(x)}" data-sched-copy="${x}">${WD[new Date(`${x}T12:00:00`).getDay()]} ${cp.includes(x) && !near.includes(x) ? md(x) : Number(x.slice(8))}</button>`; return `<div><div class="lab">다른 날에도 복사</div><div class="ad-chips">${[...near, ...cp.filter(x => !near.includes(x))].map(chip).join('')}<label class="sc-pick">날짜 고르기<input type="date" data-no-when data-sched-copyday aria-label="복사할 날짜 고르기"></label></div></div>`; })(copyDays(e))}
+ <button class="button">${(n => n ? `${e.id ? '저장하고' : '넣고'} ${n === 1 ? '하루 더' : `${DAYS_KO[n] || `${n}일`}에`} 복사` : e.id ? '저장' : '일정에 넣기')(e.repeat === 'week' ? 0 : copyDays(e).length)}</button>${e.id ? `${e.on ? `<div class="ad-del"><button type="button" class="text-button sched-del" data-sched-skip="${esc(e.on)}">${md(e.on)}만 빼기</button><button type="button" class="text-button sched-del" data-sched-stop="${esc(e.on)}">${md(e.on)}부터 그만</button></div>` : ''}<button type="button" class="text-button sched-del" data-sched-del="${esc(e.id)}">${e.on ? '모두 지우기' : '이 일정 지우기'}</button>` : ''}${e.shotDate && shotsOf(db).some(x => x.date === e.shotDate && x.ev === e.id) ? `<button type="button" class="text-button sched-del" data-shot-del>${md(e.shotDate)} 맞은 기록 지우기</button>` : ''}</form>`;
 }
 export function weekSheetHTML(st = {}) {
   const order = [1, 2, 3, 4, 5, 6, 0], parts = ['하체', '가슴', '등', '어깨', '이두', '삼두', '전완', '복근', '전신'];
   return `<div class="wk-ed">${order.map(d => { const p = st[d] || {}; return `<div class="wk-r"><b>${WD[d]}</b><div class="ad-chips">${parts.map(x => `<button type="button" class="${(p.parts || []).includes(x) ? 'on' : ''}" data-week-part="${d}:${x}">${x}</button>`).join('')}<button type="button" class="${p.rest ? 'on rest' : ''}" data-week-rest="${d}">휴식</button></div></div>`; }).join('')}<div class="actions"><button type="button" class="button" data-week-save>저장</button><button type="button" class="button secondary" data-week-clear>모두 비우기</button></div></div>`;
+}
+// 6.15.0 앞으로 일정 비우기(대표님·테스터 요청): 고른 종류의 오늘부터 예정만 지운다. 지난 기록·지난 일정은 그대로
+const today0 = () => ymd(new Date());
+const CLEAR = [['work', '운동 계획'], ['items', '미리 등록한 운동'], ['food', '식단 예정'], ['meal', '식사 약속'], ['med', '약·주사'], ['inbody', '인바디'], ['closed', '센터 휴관'], ['dday', 'D-day'], ['etc', '기타']];
+const clearKey = e => e.kind === 'workout' ? 'work' : ['period', 'coach'].includes(e.kind) ? '' : evKey(e);
+const ahead = (e, today) => e.date >= today || (e.repeat === 'week' && (!e.until || e.until >= today));
+const isPlanW = (w, today) => (w.planned || w.status === 'planned') && w.date >= today;
+export function futureCounts(db, today) {
+  const n = {}, add = (k, c = 1) => { if (k && c) n[k] = (n[k] || 0) + c; };
+  add('work', (rotOf(db) ? 1 : 0) + actsOf(db).length + (Object.keys(schedOf(db).weekPlan).length ? 1 : 0) + (db.workouts || []).filter(w => isPlanW(w, today)).length);
+  add('items', Object.keys(db.settings?.schedule?.dayItems || {}).filter(d => d >= today).length);
+  add('food', new Set((db.meals || []).filter(m => m.planned && m.date >= today).map(m => `${m.date}|${m.mealGroupId || m.slot}`)).size);
+  for (const e of schedOf(db).events) if (ahead(e, today)) add(clearKey(e));
+  return CLEAR.filter(([k]) => n[k]).map(([k, t]) => [k, t, n[k]]);
+}
+export function clearFuture(db, today, keys) {
+  const on = new Set(keys), sc = db.settings?.schedule || {}, patch = {};
+  if (on.has('work')) Object.assign(patch, {acts: [], weekPlan: {}, ...(sc.rot ? {rot: {...sc.rot, on: false, days: {}}} : {})});
+  if (on.has('items')) patch.dayItems = Object.fromEntries(Object.entries(sc.dayItems || {}).filter(([d]) => d < today));
+  patch.events = schedOf(db).events.flatMap(e => !on.has(clearKey(e)) || !ahead(e, today) ? [e] : e.date >= today ? [] : [{...e, until: addDays(today, -1), updatedAt: new Date().toISOString()}]);
+  const out = withSched(db, patch);
+  if (on.has('work')) out.workouts = (db.workouts || []).filter(w => !isPlanW(w, today));
+  if (on.has('food')) out.meals = (db.meals || []).filter(m => !(m.planned && m.date >= today));
+  return out;
+}
+export function clearSheetHTML(db, today, picked = []) {
+  return `<div class="xs-body"><div class="xs-chips">${futureCounts(db, today).map(([k, t, n]) => `<button type="button" class="${picked.includes(k) ? 'on' : ''}" aria-pressed="${picked.includes(k)}" data-sched-clear="${k}">${t}${k === 'work' ? '' : ` ${n}`}</button>`).join('')}</div><button type="button" class="button" data-sched-clear="go"${picked.length ? '' : ' disabled'}>${md(today)}부터 비우기</button><p class="hint">지난 기록은 그대로 남아요.</p></div>`;
 }
 export const weekTitle = p => p?.rest ? '휴식' : (p?.parts || []).join('·');
 

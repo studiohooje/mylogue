@@ -1,6 +1,7 @@
 // 4.17.0 '오늘 남은 걸로 뭐 먹지'(대표님: 컨셉별로). 기분(보상·균형·타이트) × 장소(외식·배달·편의점·집밥)로 고르면
 // 오늘 남은 칼로리·단백질에 맞는 메뉴를 음식 DB에서 찾아 '양까지' 제안한다. 보상이어도 꾸짖지 않고, 남은 양 대비 차이를 숫자로 보여 준다.
 import {foodRows, rowToFood, rowId} from './food-db.js';
+import {eventHits} from './domain.js';
 
 export const MOODS = [['reward', '보상', '오늘은 맛있게, 선은 지키면서'], ['balance', '균형', '남은 양에 맞춘 무난한 한 끼'], ['tight', '타이트', '단백질은 채우고 칼로리는 아끼기']];
 /* 5.18.11 대표님: 뜬금없는 메뉴 말고 평소 먹던 것·쉽게 사 먹을 수 있는 것 — '자주 먹던'을 맨 앞(기본)에, 다른 장소에서도 먹어 본 브랜드·체인점을 먼저 */
@@ -28,8 +29,7 @@ export function usualMeals(meals = [], remain = {}, {mood = 'balance', today = '
 const SLOT_H = {아침: 8, 점심: 12, 저녁: 19, 야식: 22};
 export function planReserve(db, today, hour = new Date().getHours()){
   const evs = Array.isArray(db?.settings?.schedule?.events) ? db.settings.schedule.events : [], plannedSlots = new Set((db?.meals || []).filter(m => m.planned && m.date === today).map(m => m.slot));
-  const gap = d => Math.round((new Date(`${today}T12:00:00`) - new Date(`${d}T12:00:00`)) / 864e5);
-  const list = evs.filter(e => e.kind === 'meal' && (e.date === today || (e.repeat === 'week' && gap(e.date) > 0 && gap(e.date) % 7 === 0)))
+  const list = evs.filter(e => e.kind === 'meal' && eventHits(e, today))
     .filter(e => { const h = e.time ? Number(String(e.time).slice(0, 2)) : SLOT_H[e.slot] ?? 19; return h >= hour && !(e.slot && plannedSlots.has(e.slot)); });
   const kcal = list.reduce((a, e) => a + 800 + (e.alcohol ? 400 : 0), 0); // shortcut: 약속 한 끼 800 + 술 400kcal 어림, 약속에 메뉴를 적는 칸이 생기면 그 값으로
   return {kcal, labels: list.map(e => (e.kind === 'meal' && (!e.title || e.title === '식사 약속') && e.slot ? `${e.slot} 약속` : e.title || '약속') + (e.alcohol ? '🍺' : ''))};

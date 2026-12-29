@@ -54,7 +54,7 @@ function capOf(input){ return input.type==='date' ? relDate(input.value) : input
 export function enhanceWhenInputs(root = document){
  if(typeof root?.querySelectorAll!=='function' || typeof document==='undefined' || typeof document.createElement!=='function') return;
  const usable = el => el && !el.dataset.whenDone && el.dataset.noWhen===undefined;
- for(const dateInput of root.querySelectorAll('.sheet input[type=date], .sheet input[type=datetime-local]')){
+ for(const dateInput of root.querySelectorAll('.sheet input[type=date]:not([name=until]), .sheet input[type=datetime-local]')){
   if(!usable(dateInput)) continue;
   const scope = dateInput.closest('form') || dateInput.closest('.sheet');
   const timeInput = dateInput.type==='date' ? [...scope.querySelectorAll('input[type=time]')].find(usable) : null;

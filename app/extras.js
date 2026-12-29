@@ -32,6 +32,9 @@ const DK = d => `xlog:${d}`;
 export function dayLog(db, d){ const v = db?.settings?.[DK(d)] || {}; return {supp: {...(v.supp || {})}, drink: [...(v.drink || [])], bowel: [...(v.bowel || [])]}; }
 function putDay(d, log){ const s = {...$s.db.settings}; if(!Object.keys(log.supp).length && !log.drink.length && !log.bowel.length) delete s[DK(d)]; else s[DK(d)] = log; $s.db = $f.save({...$s.db, settings: s}); }
 
+/* 6.15.0 작은 기록도 지운 뒤 되돌리기 */
+function undoLog(kind, date, old){ $f.toastUndo('지웠어요.', () => { const log = dayLog($s.db, date); if(old) log[kind] = [...log[kind], old].sort((a, b) => a.time.localeCompare(b.time)); putDay(date, log); $f.render(); }); }
+
 // ── 약·영양제 묶음 ──
 export function supps(db){ const s = db?.settings?.supps || {}; return {items: Array.isArray(s.items) ? s.items : [], combos: (Array.isArray(s.combos) ? s.combos : []).slice().sort((a, b) => String(a.time).localeCompare(String(b.time)))}; }
 const itemName = (sp, id) => sp.items.find(x => x.id === id)?.name || '';
@@ -161,7 +164,7 @@ export async function extrasClick(t){
   if(d.xsNewitem !== undefined){ const name = String(document.getElementById('xs-newitem')?.value || '').trim().slice(0, 30); if(!name){ $f.toast('이름을 적어 주세요.'); return true; } const sp = supps(db); let it = sp.items.find(i => i.name === name); const items = it ? sp.items : [...sp.items, it = {id: uid('i'), name}]; setSettings({supps: {...sp, items}}); $s.xs = {...x, time: document.getElementById('xs-ctime')?.value || x.time, items: [...new Set([...(x.items || []), it.id])]}; $f.render(); return true; }
   if(d.xsRemind !== undefined){ const on = !x.remind; if(on){ try{ const h = await ensurePush({ask: true}); if(!h){ $f.toast('알림을 허용해야 받을 수 있어요. 휴대폰 설정 › 크롬 › 알림을 켜 주세요.'); return true; } }catch(e){ $f.toast(e.message || '알림을 켜지 못했어요.'); return true; } } $s.xs = {...x, time: document.getElementById('xs-ctime')?.value || x.time, remind: on}; $f.render(); return true; }
   if(d.xsCsave !== undefined){ const time = document.getElementById('xs-ctime')?.value || x.time; if(!/^\d\d:\d\d$/.test(time || '')){ $f.toast('시각을 골라 주세요.'); return true; } if(!(x.items || []).length){ $f.toast('들어갈 것을 하나 이상 골라 주세요.'); return true; } const sp = supps(db), c = {id: x.id || uid('c'), time, items: x.items, remind: !!x.remind}; setSettings({supps: {...sp, combos: [...sp.combos.filter(k => k.id !== c.id), c]}}); syncSupps(); $s.xs = {kind: 'supps'}; $f.render(); $f.toast('묶음을 저장했어요.'); return true; }
-  if(d.xsCdel !== undefined){ const sp = supps(db); setSettings({supps: {...sp, combos: sp.combos.filter(k => k.id !== x.id)}}); syncSupps(); $s.xs = {kind: 'supps'}; $f.render(); $f.toast('묶음을 지웠어요.'); return true; }
+  if(d.xsCdel !== undefined){ const sp = supps(db); setSettings({supps: {...sp, combos: sp.combos.filter(k => k.id !== x.id)}}); syncSupps(); $s.xs = {kind: 'supps'}; $f.render(); $f.toastUndo('묶음을 지웠어요.', () => { const c = sp.combos.find(k => k.id === x.id), now = supps($s.db); if(c) setSettings({supps: {...now, combos: [...now.combos, c]}}); syncSupps(); $f.render(); }); return true; }
   // 일부만 먹었을 때(⋯에서)
   if(d.xsTick){ const sp = supps(db), c = sp.combos.find(k => k.id === x.id), done = dayLog(db, x.date).supp[x.id], cur = x.taken || done?.taken || c?.items || []; $s.xs = {...x, taken: cur.includes(d.xsTick) ? cur.filter(i => i !== d.xsTick) : [...cur, d.xsTick]}; $f.render(); return true; }
   if(d.xsTakesave !== undefined){ const sp = supps(db), c = sp.combos.find(k => k.id === x.id); if(!c) return true; const log = dayLog(db, x.date), prev = log.supp[c.id], taken = x.taken || prev?.taken || c.items; if(!taken.length){ delete log.supp[c.id]; } else { const dec = prev ? null : eatDecide(x.date, c.time, today); if(dec?.ask){ openEat({what: 'supp', id: c.id, date: x.date, planned: c.time, label: `${c.time} 영양제`, taken: [...taken]}); return true; } log.supp[c.id] = {at: prev?.at || dec?.at || c.time, taken}; } putDay(x.date, log); if(x.date === today && taken.length) suppDonePush(c.id, nextAt(c.time, new Date(new Date().setHours(0, 0, 0, 0)))).catch(() => {}); $s.modal = null; $s.xs = null; $f.render(); $f.toast(taken.length ? '저장했어요.' : '먹은 걸로 하지 않았어요.'); return true; }
@@ -173,13 +176,13 @@ export async function extrasClick(t){
   if(d.xsDa){ $s.xs = {...x, amount: Math.max(0.5, Math.min(30, Math.round(((x.amount || 1) + Number(d.xsDa) * (x.unit === '병' ? 0.5 : 1)) * 2) / 2)), time: readTime() || x.time}; $f.render(); return true; }
   if(d.xsDu){ $s.xs = {...x, unit: d.xsDu, time: readTime() || x.time}; $f.render(); return true; }
   if(d.xsDsave !== undefined){ const time = readTime() || x.time, log = dayLog(db, x.date), r = {id: x.id || uid('d'), time, kind: x.dk, amount: x.amount, unit: x.unit}; log.drink = [...log.drink.filter(k => k.id !== r.id), r].sort((a, b) => a.time.localeCompare(b.time)); putDay(x.date, log); $s.modal = null; $s.xs = null; $f.render(); $f.toast('남겼어요.'); return true; }
-  if(d.xsDdel !== undefined){ const log = dayLog(db, x.date); log.drink = log.drink.filter(k => k.id !== x.id); putDay(x.date, log); $s.modal = null; $s.xs = null; $f.render(); $f.toast('지웠어요.'); return true; }
+  if(d.xsDdel !== undefined){ const log = dayLog(db, x.date); const old = log.drink.find(k => k.id === x.id); log.drink = log.drink.filter(k => k.id !== x.id); putDay(x.date, log); $s.modal = null; $s.xs = null; $f.render(); undoLog('drink', x.date, old); return true; }
   // 비우기
   if(d.xsBa){ $s.xs = {...x, amount: d.xsBa, time: readTime() || x.time}; $f.render(); return true; }
   if(d.xsBh){ $s.xs = {...x, help: d.xsBh, time: readTime() || x.time}; $f.render(); return true; }
   if(d.xsBn){ const n = x.notes || []; $s.xs = {...x, notes: n.includes(d.xsBn) ? n.filter(k => k !== d.xsBn) : [...n, d.xsBn], time: readTime() || x.time}; $f.render(); return true; }
   if(d.xsBsave !== undefined){ const time = readTime() || x.time, log = dayLog(db, x.date), r = {id: x.id || uid('b'), time, amount: x.amount, help: x.help, notes: x.notes || []}; log.bowel = [...log.bowel.filter(k => k.id !== r.id), r].sort((a, b) => a.time.localeCompare(b.time)); putDay(x.date, log); $s.modal = null; $s.xs = null; $f.render(); $f.toast('남겼어요.'); return true; }
-  if(d.xsBdel !== undefined){ const log = dayLog(db, x.date); log.bowel = log.bowel.filter(k => k.id !== x.id); putDay(x.date, log); $s.modal = null; $s.xs = null; $f.render(); $f.toast('지웠어요.'); return true; }
+  if(d.xsBdel !== undefined){ const log = dayLog(db, x.date); const old = log.bowel.find(k => k.id === x.id); log.bowel = log.bowel.filter(k => k.id !== x.id); putDay(x.date, log); $s.modal = null; $s.xs = null; $f.render(); undoLog('bowel', x.date, old); return true; }
   return false;
 }
 // 시각 칸을 직접 바꾸면 '지금' 표시를 풀기

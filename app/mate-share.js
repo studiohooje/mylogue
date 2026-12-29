@@ -3,6 +3,7 @@
 // 이 파일은 app.js를 import하지 않는다(순수 함수, 시험 가능).
 import {dayScore, dayStatus} from './diet-trends.js';
 import {goalsOn} from './macro-plan.js';
+import {eventHits} from './domain.js';
 import {longRestOn} from './rest-rules.js';
 import {forecast, slotTitle, actPlan} from './workout-rotation.js';
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -52,8 +53,8 @@ export function mealSummary(db, today){
 export const MATE_EV_KINDS = ['meal', 'dday', 'etc'];
 export function mateEvents(db, date){
   if(db?.settings?.preferences?.mateEvents === false) return [];
-  const evs = Array.isArray(db?.settings?.schedule?.events) ? db.settings.schedule.events : [], gap = d => Math.round((new Date(`${date}T12:00:00`) - new Date(`${d}T12:00:00`)) / 864e5);
-  return evs.filter(e => MATE_EV_KINDS.includes(e.kind) && (e.date === date || (e.repeat === 'week' && gap(e.date) > 0 && gap(e.date) % 7 === 0)))
+  const evs = Array.isArray(db?.settings?.schedule?.events) ? db.settings.schedule.events : [];
+  return evs.filter(e => MATE_EV_KINDS.includes(e.kind) && eventHits(e, date))
     .sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).slice(0, 8)
     .map(e => ({t: String(e.kind === 'meal' && (!e.title || e.title === '식사 약속') && e.slot ? `${e.slot} 약속` : e.title || '').slice(0, 20), ...(e.kind === 'meal' && e.alcohol ? {a: true} : {})})).filter(e => e.t);
 }

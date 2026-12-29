@@ -96,11 +96,24 @@ export async function syncSuppPush(list = []){
 // '먹었어요'를 누르면 그 회차(오늘 그 시각)의 30분 뒤 알림은 보내지 않게
 export async function suppDonePush(id, doneAt){ if(!pushOn()) return; let prev = {}; try{ prev = JSON.parse(localStorage.getItem(SKEY) || '{}') || {}; }catch{} if(!prev[id]) return; await call('push/supp', {hash: st().hash, id, done: true, doneAt}); }
 
+// 6.15.0 일정 알림: 울릴 시각 목록을 맡긴다(바뀔 때만). list = [{id, ats:[ms], body}]
+const EKEY = 'mylogue.push.event';
+let evJob = Promise.resolve();
+export const syncEventPush = list => evJob = evJob.then(async () => {
+  if(!pushOn()) return;
+  let prev = {}; try{ prev = JSON.parse(localStorage.getItem(EKEY) || '{}') || {}; }catch{}
+  const h = st().hash, out = {...prev}, want = new Map(list.map(x => [x.id, x]));
+  for(const [id, x] of want){ const sig = `${x.ats.join()}|${x.body}`; if(prev[id] !== sig){ try{ await call('push/event', {hash: h, id, ats: x.ats, body: x.body}); out[id] = sig; }catch(e){ console.warn(e?.message || e); } } }
+  for(const id of Object.keys(prev)) if(!want.has(id)){ try{ await call('push/event', {hash: h, id, cancel: true}); delete out[id]; }catch{} }
+  try{ localStorage.setItem(EKEY, JSON.stringify(out)); }catch{}
+}).catch(() => {});
+
 // 5.13.59 F-01·F-22: 계정 삭제(all) 또는 로그아웃(이 기기만) — 서버의 알림 구독·받은 알림함을 지우고 이 기기 구독도 푼다
 export async function forgetPush({all = false} = {}) {
   const s = st();
   let supps = []; try { supps = Object.keys(JSON.parse(localStorage.getItem(SKEY) || '{}') || {}); } catch {} // 6.10.5 덱스 5차 07: 맡긴 영양제 알림도 같이 취소
-  try { if (all || s.hash) await call('push/forget', all ? {supps} : {hash: s.hash, supps}); } catch (e) { console.warn('알림 구독 지우기 실패', e?.message || e); }
+  let events = []; try { events = Object.keys(JSON.parse(localStorage.getItem(EKEY) || '{}') || {}); } catch {}
+  try { if (all || s.hash) await call('push/forget', all ? {supps, events} : {hash: s.hash, supps, events}); } catch (e) { console.warn('알림 구독 지우기 실패', e?.message || e); }
   try { const reg = await navigator.serviceWorker?.getRegistration?.(); const sub = await reg?.pushManager?.getSubscription?.(); await sub?.unsubscribe?.(); } catch {}
-  try { localStorage.removeItem(KEY); localStorage.removeItem(MKEY); localStorage.removeItem(SKEY); } catch {}
+  try { localStorage.removeItem(KEY); localStorage.removeItem(MKEY); localStorage.removeItem(SKEY); localStorage.removeItem(EKEY); } catch {}
 }

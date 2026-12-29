@@ -3,7 +3,7 @@
 import {daySummary, workoutTitle} from './timeline-view.js';
 import {workoutMenuHTML} from './workout-menu.js';
 import {REST_ICON} from './quick-entry.js';
-import {partSummary} from './reports.js';
+import {setsByPart} from './workout-name.js';
 import {isBlankSet, blankText} from './domain.js';
 
 const esc = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -36,11 +36,18 @@ export function plannedWorkoutsHTML(db){
  return `<section class="section wp-planned"><h3 class="section-title">예정된 운동 <small>세트를 마칠 때마다 완료를 누르고 확정해요</small></h3>${list.map(w => { const ex = w.exercises||[]; return `<article class="card plan-workout"><div class="plan-head"><div><span class="plan-badge">예정</span> <b>${esc(w.date.slice(5).replace('-','/'))} · ${esc(workoutTitle(w))}</b></div><div class="plan-actions">${ex.length?`<button type="button" class="button small" data-plan-confirm="workout:${esc(w.id)}">했어요</button>`:`<button type="button" class="button small" data-plan-record="${esc(w.id)}">기록하기</button>`}<button type="button" class="text-button" data-delete="workouts:${esc(w.id)}">지우기</button></div></div>${ex.length?ex.map((e, i) => `<div class="plan-ex"><span>${esc(e.name)}</span><div class="plan-sets">${e.kind==='cardio'?`<small>${e.durationMin?`${e.durationMin}분`:''}${e.distanceKm?` · ${e.distanceKm}km`:''}</small>`:(e.sets||[]).map((s, j) => `<button type="button" class="set-pill${s.done?' on':''}" data-set-done="${esc(w.id)}:${i}:${j}" aria-pressed="${!!s.done}">${isBlankSet(s)?blankText(s):`${s.weight??''}${s.unit||'kg'}×${s.reps??''}`}</button>`).join('')}</div></div>`).join(''):'<p class="hint">종목은 아직 정하지 않았어요. 운동을 시작하면 ‘기록하기’를 눌러요.</p>'}</article>`; }).join('')}</section>`;
 }
 
-// 이번 주 부위 균형(최근 7일 세트)
-export function partBalanceHTML(db, now=new Date()){
- const parts = partSummary(db, 7, now).filter(p => p.sets>0 && p.part!=='유산소');
- const max = Math.max(1, ...parts.map(p => p.sets));
- return `<section class="section card wp-balance"><h3>이번 주 부위 균형</h3>${parts.length?`<div class="bal-list">${parts.map(p => `<div class="bal-row"><span>${esc(p.part)}</span><i><b style="width:${Math.round(p.sets/max*100)}%"></b></i><em>${p.sets}세트</em></div>`).join('')}</div><p class="hint">부위별 주 10~20세트가 일반적인 기준이에요.</p>`:'<p class="hint">이번 주 근력 운동을 기록하면 부위별 세트가 보여요.</p>'}</section>`;
+// 6.15.0 이번 주(월~일) 부위별 세트와 내가 정한 목표. 웜업은 세지 않고, 팔은 이두·삼두·전완을 합친다
+export const PART_GOALS = [['하체', 12], ['등', 12], ['가슴', 12], ['어깨', 10], ['팔', 6], ['복근', 6]];
+export const partGoal = (db, p) => db.settings?.partGoals?.[p] ?? PART_GOALS.find(x => x[0] === p)[1];
+export function weekParts(db, now=new Date()){
+ const day = i => { const d = new Date(now); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + i); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }, a = day(0), b = day(6), n = {};
+ for(const [p, c] of setsByPart((db.workouts||[]).filter(w => !w.planned && !w.rest && w.date>=a && w.date<=b).flatMap(w => w.exercises||[]))){ const k = /^(이두|삼두|전완)$/.test(p) ? '팔' : p; n[k] = (n[k]||0) + c; }
+ return n;
 }
+export function partBalanceHTML(db, now=new Date(), pick='하체'){
+ const n = weekParts(db, now), etc = Object.entries(n).filter(([p]) => !PART_GOALS.some(x => x[0]===p));
+ return `<section class="section card wp-balance"><h3>이번 주 부위별 세트</h3><div class="bal-list">${PART_GOALS.map(([p]) => { const c = n[p]||0, g = partGoal(db, p); return `<button type="button" class="bal-row${p===pick?' on':''}" data-pg-pick="${p}" aria-pressed="${p===pick}"><span>${p}</span><i><b style="width:${Math.min(100, Math.round(c/g*100))}%"></b></i><em>${c>=g?`✓ ${c}`:`${c} / ${g}`}</em></button>`; }).join('')}${etc.map(([p, c]) => `<div class="bal-row"><span>${esc(p)}</span><i></i><em>${c}</em></div>`).join('')}</div><div class="iv-row"><b>${pick} 목표</b><span><button type="button" data-pg-step="${pick}|-1" aria-label="${pick} 목표 줄이기">−</button><em>${partGoal(db, pick)}세트</em><button type="button" data-pg-step="${pick}|1" aria-label="${pick} 목표 늘리기">+</button></span></div></section>`;
+}
+export const stepPartGoal = (db, p, by) => ({...db, settings: {...db.settings, partGoals: {...db.settings?.partGoals, [p]: Math.max(1, Math.min(40, partGoal(db, p) + by))}}});
 
 // 4.2.0 날짜 바로 고른 날의 운동(카드에서 바로 수정)

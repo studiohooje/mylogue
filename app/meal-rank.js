@@ -27,7 +27,7 @@ export function foodUsage(meals = [], date = '', time = '12:00', {days = 60, hal
  return out;
 }
 // '이 시간에 자주': 이 시간대에 최근 여러 번 먹은 음식
-export const isTimeHabit = u => !!u && u.count >= 2 && u.timeScore >= 1.2;
+export const isTimeHabit = u => !!u && u.days >= 2 && u.timeScore >= 1.2; // 6.15.0 하루에 두 번 적은 것은 습관이 아니다
 // 5.15.0 대표님: 딱 하루 먹은(이벤트성) 음식이 어제 이 시간에 먹었다는 이유로 맨 앞에 오지 않게, 여러 날 먹은 것을 먼저.
 export const isRepeat = u => !!u && u.days >= 2;
 // 이 시간에 자주 먹은 것 먼저, 그다음 여러 날 먹은 것, 그다음 기록 점수 순, 기록 없는 건 원래 순서대로 뒤에.
@@ -40,8 +40,10 @@ export function rankByUsage(list = [], usage = new Map()){
 export function mealLabel(iso){ const m = minsOf(iso); if (m == null) return '식사'; const h = m / 60; return h >= 5 && h < 10 ? '아침' : h < 11 && h >= 10 ? '아점' : h >= 11 && h < 15 ? '점심' : h >= 15 && h < 17 ? '간식' : h >= 17 && h < 21 ? '저녁' : '야식'; }
 export function dayLabel(d, today){ const n = Math.round((noon(today) - noon(d)) / DAY); return n === 1 ? '어제' : n > 1 && n <= 6 ? `${n}일 전` : `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`; }
 
-// 지난 식사 그대로: 오늘 이전 N일의 끼니 묶음. 같은 구성은 가장 최근 하나만. 지금 시각에 가까운 끼니 → 최근 순.
-export function pastMeals(meals = [], date, time = '12:00', {days = 7, limit = 8} = {}){
+// 지난 식사 그대로: 오늘 이전 N일의 끼니 묶음. 같은 구성은 가장 최근 하나만.
+// 6.15.0 대표님: 딱 한 번 먹은 것이 자리를 차지해 자주 먹던 것이 안 보임 — 7일만 보던 것을 60일로 넓히고,
+// ① 자주 먹던 음식 끼니(이미 위에 나온 음식뿐이면 뒤로) → ② 하루만 먹은 끼니(최근 7일 것만) 순.
+export function pastMeals(meals = [], date, time = '12:00', {days = 60, onceDays = 7, limit = 8} = {}){
  const d0 = noon(date), target = hmMins(time), groups = new Map(), usage = foodUsage(meals, date, time);
  for (const m of meals) {
   if (m.planned || !m.date || m.date >= date) continue;
@@ -50,14 +52,23 @@ export function pastMeals(meals = [], date, time = '12:00', {days = 7, limit = 8
   if (!groups.has(k)) groups.set(k, {key: k, date: m.date, at: m.loggedAt || `${m.date}T12:00:00`, items: []});
   groups.get(k).items.push(m);
  }
- const seen = new Set(), list = [];
+ const seen = new Set(), list = [], use = x => usage.get(usageKey(x));
  for (const g of [...groups.values()].sort((a, b) => String(b.at).localeCompare(String(a.at)))) {
   const sig = g.items.map(x => x.name).sort().join('|'); if (!g.items.length || seen.has(sig)) continue; seen.add(sig);
   const at = minsOf(g.at), gap = at == null ? 720 : clockGap(at, target), age = (d0 - noon(g.date)) / DAY;
-  const often = g.items.filter(x => isRepeat(usage.get(usageKey(x)))).length * 2 >= g.items.length ? 1 : 0; // 절반 이상이 여러 날 먹던 음식인 끼니
-  list.push({...g, often, label: `${dayLabel(g.date, date)} ${mealLabel(g.at)}`, kcal: g.items.reduce((a, x) => a + (Number(x.calories) || 0), 0), score: Math.exp(-Math.pow(gap / 120, 2)) * 2 + Math.pow(0.5, age / 3)});
+  const often = g.items.filter(x => isRepeat(use(x))).length * 2 >= g.items.length ? 1 : 0; // 절반 이상이 여러 날 먹던 음식인 끼니
+  if (!often && age > onceDays) continue;
+  const habit = g.items.reduce((a, x) => a + (isRepeat(use(x)) ? Math.log2(1 + use(x).score) : 0), 0) / g.items.length; // 한 번 먹은 음식은 0점
+  list.push({...g, often, label: `${dayLabel(g.date, date)} ${mealLabel(g.at)}`, kcal: g.items.reduce((a, x) => a + (Number(x.calories) || 0), 0), score: Math.exp(-Math.pow(gap / 120, 2)) * 2 + (often ? habit : Math.pow(0.5, age / 3))});
  }
- return list.sort((a, b) => b.often - a.often || b.score - a.score || String(b.at).localeCompare(String(a.at))).slice(0, limit);
+ list.sort((a, b) => b.often - a.often || b.score - a.score || String(b.at).localeCompare(String(a.at)));
+ const shown = new Set(), fresh = [], same = [], once = [];
+ for (const g of list) {
+  if (!g.often) { once.push(g); continue; }
+  const news = g.items.filter(x => isRepeat(use(x)) && !shown.has(usageKey(x)));
+  (news.length ? fresh : same).push(g); news.forEach(x => shown.add(usageKey(x)));
+ }
+ return [...fresh, ...same, ...once].slice(0, limit);
 }
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 5.1.0 대표님(식사 창 목업 확정): '지난 식사에서 · 메잇로그에서 · 직접 입력하기' 세 갈래, 지난 식사는 좁은 카드(한 줄에 한 음식 · 앞부분… + 양, 3개 + 외 N, 총 칼로리)

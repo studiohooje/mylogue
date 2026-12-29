@@ -40,6 +40,9 @@ const P = {
  sobbread: [46, 7.5, 14, 130], buchubread: [32, 8, 12, 115], baguette: [58, 9.5, 2, 110], mrbutter: [3, 5, 22, 45], pastry: [32, 5, 13, 70],
  ginkgo: [24, 3, 1.5, 65], heart: [1, 24, 11, 150], gizzard: [2, 30, 6, 160], kimchi: [5, 2, .5, 100], beer: [14, 1.5, 0, 500, 155], squidmouth: [8, 34, 14, 170], pineapple: [39, 1.5, .3, 300],
  bonestew: [12, 34, 26, 750], boneribs: [10, 38, 28, 350], ricenoodle: [68, 5, .8, 270], springroll: [9, 3, 6, 45], hongsand: [19, 7, 12, 74],
+ // 6.15.0 (홍대개미 스테이크·연어, 요아정 토핑 g는 공식 메뉴 페이지)
+ cube: [6, 32, 18, 150], salmon: [2, 24, 17, 130], hangjung: [4, 24, 32, 140], donsal: [8, 1, 3, 50], yogice: [42, 6, 6, 200], greek: [8, 16, 12, 200], comb: [20, .1, 0, 25], shell: [16, 1, 14, 30], granola: [11, 1.5, 2.5, 15],
+ kong: [6, 5, 1, 450], banhxeo: [46, 16, 26, 260], yukhoe: [8, 32, 9, 180], spam: [2, 6, 14, 50], gim: [34, 4, 2, 110],
 };
 const DK = '돈까스 돈가스 돈카츠';
 // 가게: [별칭, [[이름, 단위, '재료 재료*배수 …', 별칭], …]]
@@ -125,6 +128,35 @@ const SHOPS = {
  '또봉이통닭': ['또봉이 통닭 치킨', [['옛날통닭', '마리', 'fried*2.4', '후라이드 한마리'], ['양념통닭', '마리', 'fried*2.4 fsauce*2.4', '양념치킨 한마리']]],
  '이차돌': ['이차돌고깃집 차돌박이 고깃집', [['차돌박이', '인분', 'brisket', '차돌'], ['돌초밥 (1개)', '개', 'mrice*.25 brisket*.12', '차돌초밥'], ['차돌박이 된장찌개', '그릇', 'broth tofu brisket*.3', '된장찌개 된찌'], ['차돌박이 된장찌개 + 밥', '인분', 'broth tofu brisket*.3 rice', '된장찌개 된찌']]],
  '홍루이젠': ['홍루이젠샌드위치 대만샌드위치', [['햄치즈샌드위치', '개', 'hongsand', '햄 치즈 샌드'], ['햄샌드위치', '개', 'hongsand*.95', '오리지널 햄'], ['치즈샌드위치', '개', 'hongsand', '치즈']]],
+ // 6.15.0 메뉴 이름을 매장 안내·기사·후기에서 확인한 곳만. 값은 재료 무게 추정(x)
+ '홍익돈까스': [`홍익 ${DK}`, [
+  ['홍익돈까스', '인분', 'cut*1.5 sauce*2 rice salad', '왕돈까스 대왕돈까스'], ['치즈돈까스', '인분', 'cheesecut*1.2 sauce rice salad', ''], ['더블치즈돈까스', '인분', 'cheesecut*1.5 sauce rice salad', ''], ['로제돈까스', '인분', 'cut*1.3 cream rice salad', '크림']]],
+ '연돈볼카츠': [`연돈 볼카츠 더본 ${DK}`, [
+  ['연돈볼카츠', '개', 'minicut', ''], ['치즈볼카츠', '개', 'minicut cheese*.7', '치즈'], ['청양볼카츠', '개', 'minicut', '매운']]],
+ '짬뽕지존': ['짬뽕 지존 중국집', [
+  ['지옥짬뽕', '그릇', 'knoodle jjamppong spicy', '매운짬뽕'], ['순두부짬뽕', '그릇', 'jjamppong tofu*1.5 rice', '순두부짬뽕밥'], ['짬짜면', '그릇', 'knoodle jjamppong*.5 jajang*.6', '짬뽕 짜장'], ['게살볶음밥', '접시', 'friedrice*1.4 crabmeat*.4', '볶음밥']]],
+ '이비가짬뽕': ['이비가 중국집', [
+  ['이비가짬뽕', '그릇', 'knoodle jjamppong', '짬뽕'], ['백짬뽕', '그릇', 'knoodle jjamppong', '하얀짬뽕'], ['한우짜장', '그릇', 'knoodle jajang beefmeat*.4', '짜장면']]],
+ '이화수전통육개장': ['이화수 이화수육개장', [
+  ['전통육개장', '그릇', 'broth beefmeat veg spicy rice', '육개장'], ['육개장칼국수', '그릇', 'broth beefmeat veg spicy knoodle*.8', '육칼'], ['차돌육개장', '그릇', 'broth beefmeat brisket*.6 veg spicy rice', '육개장'], ['부대육개장', '그릇', 'broth beefmeat sausage bacon veg spicy rice', '부대찌개'], ['버섯육개장', '그릇', 'broth beefmeat mush veg spicy rice', '']]],
+ '신선설농탕': ['신선 설농탕 설렁탕', [
+  ['설농탕', '그릇', 'seolleong somyeon rice', '설렁탕'], ['순사골국', '그릇', 'seolleong somyeon rice', '사골국'], ['도가니탕', '그릇', 'seolleong tendon rice', '']]],
+ '현대옥': ['전주현대옥 콩나물국밥', [
+  ['전주남부시장식 콩나물국밥', '그릇', 'kong rice egg', '토렴 콩나물국밥'], ['전주끓이는식 콩나물국밥', '그릇', 'kong rice egg', '콩나물국밥'], ['오징어사리', '접시', 'squidmouth*.3', '사이드']]],
+ '스쿨푸드': ['스쿨 푸드 school food 분식', [
+  ['스팸마리', '인분', 'gim*2 spam', '김밥 스팸'], ['모짜렐라 스팸계란마리', '인분', 'gim*2 spam egg cheese', '김밥 계란말이'], ['길거리 떡볶이', '인분', 'tteok', '떡볶이'], ['까르보나라 파스타 떡볶이', '인분', 'tteok*.6 pasta*.4 pasc', '크림떡볶이'], ['오리지널 로제 떡볶이', '인분', 'tteok rose', '로제떡볶이']]],
+ '에머이': ['에머이쌀국수 emoi 베트남 쌀국수', [
+  ['양지쌀국수', '그릇', 'ricenoodle broth beefmeat*1.2', '소고기 pho'], ['하얀쌀국수', '그릇', 'ricenoodle broth beefmeat', 'pho'], ['분짜', '인분', 'ricenoodle*.8 bulgogi*.8 salad salsa', ''], ['반쎄오', '접시', 'banhxeo', '반세오'], ['소고기볶음밥', '접시', 'friedrice*1.4 beefmeat', '볶음밥'], ['넴', '개', 'springroll', '짜조 튀김']]],
+ '핵밥': ['덮밥', [
+  ['큐브스테이크덮밥', '그릇', 'cube donsal rice*1.2', '스테이크'], ['연어덮밥', '그릇', 'salmon donsal rice*1.2', '사케동'], ['한우대창덮밥', '그릇', 'daechang donsal egg rice*1.2', '대창덮밥 호르몬동'], ['항정살덮밥', '그릇', 'hangjung donsal rice*1.2', '']]],
+ '홍대개미': ['덮밥', [
+  ['스테이크덮밥', '그릇', 'cube donsal rice*1.2', ''], ['큐브스테이크덮밥', '그릇', 'cube donsal rice*1.2', '스테이크'], ['연어덮밥', '그릇', 'salmon donsal rice*1.2', '사케동']]],
+ '아비꼬': ['아비꼬카레 abiko 카레', [
+  ['버섯카레', '그릇', 'curry*1.2 mush rice*1.2', ''], ['돈까스카레', '그릇', 'curry*1.2 cut rice*1.2', DK], ['모짜치즈돈까스 카레', '그릇', 'curry*1.2 cheesecut rice*1.2', DK], ['치킨가라아게 카레', '그릇', 'curry*1.2 kara rice*1.2', '카라아게'], ['왕새우튀김 카레', '그릇', 'curry*1.2 shrimp1*3 rice*1.2', '새우카레']]],
+ '육회바른연어': ['육회 바른 연어 육바연', [
+  ['육회한접시', '접시', 'yukhoe', '육회'], ['연어한접시', '접시', 'salmon*1.4', '연어회'], ['육회비빔밥', '그릇', 'yukhoe*.5 bibimsauce*.5 veg*.5 rice', ''], ['육회초밥 (6피스)', '인분', 'sushi1*6', '초밥'], ['연어초밥 (6피스)', '인분', 'sushi1*6', '초밥']]],
+ '요아정': ['요거트아이스크림의정석 요거트 아이스크림 yoajung', [
+  ['요거트 아이스크림', '컵', 'yogice', ''], ['벌집꿀 요거트 아이스크림', '컵', 'yogice comb', '벌꿀'], ['초코쉘 요거트 아이스크림', '컵', 'yogice shell', '초콜릿'], ['벌집꿀 그래놀라 요거트 아이스크림', '컵', 'yogice comb granola', '벌꿀'], ['벌집꿀 그릭요거트', '컵', 'greek comb', '그릭 벌꿀'], ['벌집꿀 (토핑)', '인분', 'comb', '벌꿀 추가'], ['초코쉘 (토핑)', '인분', 'shell', '초콜릿 추가'], ['그래놀라 (토핑)', '인분', 'granola', '추가']]],
 };
 const r1 = v => Math.round(v * 10) / 10;
 const est = Object.entries(SHOPS).flatMap(([shop, [sa, menu]]) => menu.map(([n, u, recipe, al]) => {
