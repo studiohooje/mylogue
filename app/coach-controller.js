@@ -24,7 +24,7 @@ import {cleanEvent, schedOf, withSched} from './schedule-plan.js';
 import {scopedKey} from './storage-scope.js';
 
 const MODE_KEY = 'mylogue.coachMode';
-export function createCoachController({getDB, save, render, toast, setPage, getPage, today, user, profileName}){
+export function createCoachController({getDB, save, render, toast, setPage, getPage, today, user, profileName, download}){
  let on = false; try{ on = localStorage.getItem(MODE_KEY)==='on'; }catch{}
  let links = [], acks = [], loaded = false, busy = false, sharedPushed = new Set();
  const st = {diet:null, plan:null, mplan:'', open:'', form:'', send:null, week:0, book:null, assess:'', tab:'', day:'', passEdit:'', holdOpen:'', report:'', reportNote:'', mcSched:''};
@@ -71,7 +71,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  const trainerName = () => coachTagText(getDB()) || profileName() || '코치';
  const sendState = () => st.send || (st.send = emptySend(today()));
  // 코치로그 v2(시제품): 오늘·회원·일정·코치 설정은 coach2.js가 그린다. 샘플은 로컬 ?coach=demo 에서만 넣는다.
- const v2 = createV2({data, put, render, toast, setPage, getPage, demo: () => !user() && coachDemo(), startLive: ctx => startCoachLive(ctx), links: () => links, trainerName: () => trainerName(),
+ const v2 = createV2({data, put, render, toast, setPage, getPage, demo: () => !user() && coachDemo(), startLive: ctx => startCoachLive(ctx), links: () => links, trainerName: () => trainerName(), download,
   cloud: {createInvite: cloud.createInvite, updateLink: cloud.updateLink, sendSessionTo: cloud.sendSessionTo, syncSchedule: () => syncSchedule(), postToRoom: async (l, text) => { const mc = await import('./mate-cloud.js'); const rid = await mc.ensureCoachRoom(l); await mc.addPost(rid, {kind:'text', text:String(text).slice(0, 500)}); }}});
 
  /* 5.4.0 D15: 연동된 회원에게는 연동 문서(links.mealPlans)로 보낸다. 회원은 식사 창 '코치 제안'에서 쓴다 */
@@ -98,7 +98,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
    if(changed){ put({clients}); d = data(); }
    if(mineAsTrainer.length){ acks = await cloud.listAcks(); const r = applyAcks(d, acks); if(r.changed){ put({clients:r.clients, sessions:r.sessions}); syncPT(r.clients).catch(() => {}); } { d = data(); const r2 = applyAcks2(d, acks); if(r2.changed) put({clients:r2.clients, sessions:r2.sessions}); } if(r.changed){ const n = acks.filter(a => !d.seen[a.id]).length; if(n && !quiet) toast(`회원 회신 ${n}건이 도착했어요.`); } }
    // 회원: 동의한 범위의 요약만 올린다(한 세션에 한 번)
-   for(const l of links.filter(x => x.memberMine && x.status==='active')){ const sc = l.scope||{}; if(!(sc.workouts||sc.diet||sc.body) || sharedPushed.has(l.id)) continue; sharedPushed.add(l.id); cloud.updateLink(l.id, {shared:sharedSummary(getDB(), sc, today())}).catch(() => {}); }
+   for(const l of links.filter(x => x.memberMine && x.status==='active')){ const sc = l.scope||{}; if(!(sc.workouts||sc.diet||sc.body||sc.notes) || sharedPushed.has(l.id)) continue; sharedPushed.add(l.id); cloud.updateLink(l.id, {shared:sharedSummary(getDB(), sc, today())}).catch(() => {}); }
    markLinked(links.some(x => x.memberMine && x.status==='active'));
    /* 5.16.1 끊긴 연동의 루틴·식단 제안을 내 기록의 보관함으로(한 번만) */{ const db0 = getDB(), a0 = db0.settings?.coachArchive || [], a1 = withArchives(a0, links); if(a1 !== a0) save({...db0, settings:{...db0.settings, coachArchive:a1}}); }
    loaded = true;
@@ -275,7 +275,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
   if(!(visible() || memberOK())) return false; // 5.13.59 F-02: 회원 일(연결·공유 범위·끊기)은 코치 권한 없이도
   if(active() && v2.submit(form)) return true;
   if(form.id==='member-coach-form'){
-   member.code = String(f.code||'').toUpperCase(); member.scope = {workouts:!!f['scope-workouts'], diet:!!f['scope-diet'], body:!!f['scope-body']}; member.agree = !!f.agree;
+   member.code = String(f.code||'').toUpperCase(); member.scope = {workouts:!!f['scope-workouts'], diet:!!f['scope-diet'], body:!!f['scope-body'], notes:!!f['scope-notes']}; member.agree = !!f.agree;
    if(!member.agree){ member.msg = '안내를 읽고 ‘이해했어요’에 표시해 주세요.'; render(); return true; }
    member.busy = true; member.msg = ''; render();
    try{ await cloud.acceptInvite(member.code, {scope:member.scope, memberName:profileName()}); member.code = ''; member.agree = false; toast('코치님과 연동됐어요. 수업이 오면 검토함으로 들어와요.'); await refresh(); }
@@ -329,7 +329,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
   if(!(visible() || memberOK())) return false; // 5.13.59 F-02: 회원 일(연결·공유 범위·끊기)은 코치 권한 없이도
   const ds = t.dataset||{};
   if(ds.push){ const d = data(); put({push:{...d.push, [ds.push]:t.checked}}); toast('알림 설정을 저장했어요.'); return true; }
-  if(ds.mcScope){ const [id, k] = ds.mcScope.split(':'); const l = links.find(x => x.id===id); if(!l) return true; const scope = {sessions:true, workouts:!!l.scope?.workouts, diet:!!l.scope?.diet, body:!!l.scope?.body, [k]:t.checked};
+  if(ds.mcScope){ const [id, k] = ds.mcScope.split(':'); const l = links.find(x => x.id===id); if(!l) return true; const scope = {sessions:true, workouts:!!l.scope?.workouts, diet:!!l.scope?.diet, body:!!l.scope?.body, ...(l.scope?.notes ? {notes:true} : {}), [k]:t.checked};
    try{ await cloud.updateLink(id, {scope, shared:sharedSummary(getDB(), scope, today())}); l.scope = scope; toast(t.checked ? '공유를 켰어요. 언제든 끌 수 있어요.' : '공유를 껐어요. 코치님은 이제 이 기록을 볼 수 없어요.'); }catch(e){ t.checked = !t.checked; toast(e.message||'바꾸지 못했어요.'); }
    render(); return true; }
   return false;

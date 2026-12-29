@@ -4888,7 +4888,7 @@ html.t-mate.t-mate:has(.demo-banner) .md-bar2{top:var(--dbh,56px)}
  .lift-tracks{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}.lift-tracks>.lt-row:nth-child(2){border-top:0}}
 .pref-seg button{min-height:44px!important}
 /* 6.3.1 마일로 한 줄(운동 입력 자세히·간편): 테두리 상자 없이 한 줄 */
-.q-goal{margin:8px 0 0;font-size:13px;line-height:1.5;color:#dbe5f0;font-variant-numeric:tabular-nums;word-break:keep-all}
+.q-goal{display:grid;grid-template-columns:auto 1fr;align-items:start;margin:8px 0 0;overflow-wrap:anywhere;font-size:13px;line-height:1.5;color:#dbe5f0;font-variant-numeric:tabular-nums;word-break:keep-all}
 .q-goal b{color:#ffd84d;font-weight:700;margin-right:8px}
 .ez-lv .q-goal{margin:8px 0}
 
@@ -5056,7 +5056,7 @@ html[data-theme="light"] .set-cmp .sc2-c{color:#1d2635}html[data-theme="light"] 
 .db-ticks button b{font-size:16px}.db-ticks button small{font-size:12px;color:var(--muted)}.db-ticks button.on{background:#5eead424;border-color:#5eead4;color:var(--text)}.db-ticks button:not(.on) b{opacity:.55}
 .db-tkadd{display:flex;gap:8px;margin-bottom:8px}.db-tkadd input{flex:1;min-width:0;font-size:16px}
 .db-add{display:grid;gap:10px}.db-add input{font-size:16px}.db-add3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.db-unit{justify-self:start}
-html[data-theme="light"] .hero-bloom .hb-garden button.td text{fill:#10131c}html[data-theme="light"] .db-ticks button.on{background:#0f766e1a;border-color:#0f766e}
+html[data-theme="light"] .hero-bloom .hb-garden button.td text{fill:#fff}html[data-theme="light"] .db-ticks button.on{background:#0f766e1a;border-color:#0f766e}
 /* 6.10.1 메잇로그 대화 필터(누구·기록) */
 .mf-row{order:9;flex-basis:100%;display:flex;align-items:center;gap:8px;padding:10px 0;overflow-x:auto;scrollbar-width:none}.mf-row::-webkit-scrollbar{display:none}
 @media(max-width:999px){.mf-row.t-dash .mf-kind,.mf-row.t-dash .mf-album,.mf-row.t-dash .mf-konly{display:none}}/* 6.10.2 대시보드에서는 '누구'만 */
@@ -5256,3 +5256,18 @@ button.q-way.off{background:#ffffff14;color:#9fb0c8}
 @media print{body:has(#print-doc)>*{display:none!important}body:has(#print-doc)>#print-doc{display:block!important;color:#000;background:#fff;font-size:11px}html:has(#print-doc),body:has(#print-doc){background:#fff!important;color-scheme:light!important}#print-doc h1{font-size:18px}#print-doc h2{font-size:14px;margin:18px 0 6px;color:#000}#print-doc table{width:100%;border-collapse:collapse}#print-doc :is(th,td){border:1px solid #bbb;padding:4px 6px;text-align:left;color:#000}#print-doc thead{display:table-header-group}#print-doc tr{break-inside:avoid}}
 .q-setmemo.on{border-color:#8ce4e0;color:#bff3ef}@media(max-width:380px){.quick-overlay-head:has(.q-setmemo){gap:6px}.quick-overlay-head .q-warm{padding:0 9px}}
 .rx-days .xs-input{flex:1 1 0;min-width:0;width:0;padding-inline:8px}
+
+/* 6.16.0 한 주 운동 · 코치 인계 */
+.ww-g{grid-template-columns:34px minmax(0,1fr)}
+.ww-g>.ww-c{flex-direction:row;justify-content:space-between;gap:10px;min-height:46px;padding:4px 14px;text-align:left}
+.ww-g>.ww-c.add,.ww-g>.ww-c.no{justify-content:center;gap:6px}.ww-c b{font-weight:600}.ww-c small{flex:none}
+.ww-c.draft{background:#b8aaf238}
+.ww-pick{grid-column:2;padding:2px 0 8px}
+.c2-ho.text-button{display:block;width:max-content;margin:18px auto 0;padding:10px;color:#8d9aab;font-size:13px;text-align:center;cursor:pointer}
+.c2-snote{margin:4px 0 0;font-size:13px}
+main .c2 .c2-fcard.c2-log:has(.c2-mini){padding-right:72px!important}
+.c2-parts{margin:14px 0}.c2-parts h3{margin:0 0 10px;font-size:14px}
+html[data-theme="light"] body .toast-undo button{color:#8fe3d9}
+/* 6.16.0 전수조사: 밝은 화면에서 'AI로 입력' 글자가 배경에 묻힘, 360 폭에서 회복 % 가 상자 밖으로 걸림 */
+html[data-theme="light"] body .ai-magic .ai-magic-text b{background:none;color:#10131c;-webkit-text-fill-color:currentColor}
+@media(max-width:380px){.muscle-row .mr-r{grid-template-columns:3em max-content;column-gap:4px}}

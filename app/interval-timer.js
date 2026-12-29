@@ -33,6 +33,8 @@ function run(){
   else if(!a.done && a.left <= 3 && s.sec !== `${key}${a.left}`){ s.sec = `${key}${a.left}`; cues?.play({beep: 1}); }
   if(a.done){ stop(s); s.ms = a.total; $f.render(); }
 }
+// 6.16.0 다른 앱에 갔다 오면 폰이 '화면 켜 두기'를 풀고 소리를 멈춘다 → 돌아오면 다시
+globalThis.document?.addEventListener?.('visibilitychange', () => { if(document.visibilityState === 'visible' && $s.iv?.at){ cues?.keepAwake(prefsOf($s.db).keepAwake); cues?.unlock(); } });
 export function intervalClick(t){
   const d = t.dataset || {}; if(!Object.keys(d).some(k => /^iv[A-Z]/.test(k))) return false;
   const s = st();

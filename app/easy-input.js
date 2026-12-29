@@ -6,8 +6,7 @@ import {$s,$f} from './app-state.js';
 import {prefsOf,withPrefs,guessSlot} from './prefs.js';
 import {uid,josa,MASS,FEEL,feelText,isBlankSet,cleanWorkout,isFuture} from './domain.js';
 import {HOME,isDumbbellEx,defaultDumbbell,tickMove} from './dumbbells.js';
-import {useCombos,quickTime,quickWorkoutRecord,lastMachineId,lastSession,lastSessions,pastOrNear,setCompareHTML,findMachine,foodValues,mealToRow,gymAddHTML} from './quick-entry.js';
-import {goalLine} from './insight-engine.js';
+import {useCombos,quickTime,quickWorkoutRecord,lastMachineId,lastSession,miloLine,pastOrNear,setCompareHTML,findMachine,foodValues,mealToRow,gymAddHTML} from './quick-entry.js';
 import {scaleEstimate} from './nutrition.js';
 import {prefillFor} from './set-prefill.js';
 import {planGroups} from './day-plan.js';
@@ -191,8 +190,8 @@ function workoutHTML(s){
  ${ez.dup?`<p class="ez-ask" role="alert">오늘 ${esc(ez.dup.name)} 기록이 이미 있어요</p><div class="ez-g2"><button type="button" class="ez-go" data-ez-save="join">이어서 더하기</button>${pill('따로 남기기','data-ez-save="new"')}</div>`:`<button type="button" class="ez-go ez-save" ${after?'data-ez-save=""':'data-ez-start'}${ez.items.length?'':' disabled'}>${after?'저장':'운동 시작'}</button>`}
  <button type="button" class="ez-t ez-mid" id="q-rest">오늘은 의도적 휴식</button>`);
 }
-/* 6.3.1 간편에도 같은 마일로 한 줄(자세히와 같은 계산, 첫 세트 전에만, 플러스) */
-function ezGoal(s,x){if(!isPlus())return '';const ps={...s,exerciseId:x.exerciseId,machineId:x.machineId||'',name:x.name},t=goalLine($s.db,ps,lastSessions($s.db,ps,1)[0]);return t?`<p class="q-goal"><b>마일로</b><span>${esc(t)}</span></p>`:''}
+/* 6.3.1 간편에도 같은 마일로 한 줄(자세히와 같은 계산, 첫 세트 전에만) */
+const ezGoal=(s,x)=>miloLine($s.db,{...s,exerciseId:x.exerciseId,machineId:x.machineId||'',name:x.name});
 const ssTag=(s,x)=>{const k=ssActive(s.ss).findIndex(m=>m.exerciseId===x.exerciseId);return k<0?'':`<span class="ss-tag">${LETTERS[k]}${x.ssLabel?` ${x.ssLabel}`:''}</span>`};
 /* 6.14.0 지난 운동에서 묶은 종목: ssKey 같은 줄끼리 한 묶음, ssOn은 같이 한 세트 자리 */
 const ssKin=(ez,it)=>it.ssKey?ez.items.filter(x=>x!==it&&x.ssKey===it.ssKey):[];

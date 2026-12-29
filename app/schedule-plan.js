@@ -95,7 +95,7 @@ export function planFor(db, date) {
 function planForBase(db, date) {
   const pw = (db.workouts || []).find(w => w.date === date && (w.planned || w.status === 'planned'));
   if (pw) return {title: pw.title || '운동', parts: (pw.targets || []).filter(t => String(t).startsWith('웨이트:')).map(t => t.slice(4)), from: 'plan'};
-  const ev = eventsOn(db, date).find(e => e.kind === 'workout');
+  const evs = eventsOn(db, date).filter(e => e.kind === 'workout'), ev = evs.find(e => e.repeat !== 'week') || evs[0]; /* 6.16.0 그날만 잡은 계획이 매주 반복보다 먼저 */
   if (ev) return {title: ev.title, parts: ev.parts || [], from: 'event'};
   /* 2026-11-29 운동 미리 입력(로테이션)이 켜져 있으면 그것이 요일 계획을 대신한다 */
   if (rotOf(db) || actsOf(db).length) {

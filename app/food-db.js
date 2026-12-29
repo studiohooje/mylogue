@@ -7,6 +7,7 @@ import {MASS} from './domain.js';
 const TAG = {
  k:{label:'한식 대표', rank:0, source:'한식 대표 1회분(식약처·농진청 근거)'},
  e:{label:'한식 추정', rank:1, source:'한식 대표(밀도 1.0 g/ml 환산 추정)'},
+ b:{label:'식약처 평균', rank:1.5, source:'식약처 식품영양성분DB(가공식품) — 같은 이름 제품들의 중앙값'},
  p:{label:'제품 라벨', rank:2, source:'제조사 라벨'},
  d:{label:'식약처', rank:3, source:'식약처 식품영양성분DB(음식)'},
  r:{label:'원재료', rank:4, source:'국가표준식품성분표(원재료)'},
@@ -164,14 +165,16 @@ function searchOne(q, limit){
  if(!rows || !q) return [];
  const qp = plain(q), qk = keystrokes(q), qh = /[a-z]/i.test(q) ? keystrokes(q, {latinAsHangul:true}) : '', qc = q.replace(/\s/g,'');
  const onlyCons = /^[ㄱ-ㅎ]+$/.test(qc), words = q.split(/\s+/).map(plain).filter(Boolean);
- const hits = [];
- for(let i = 0; i < rows.length && hits.length < 300; i++){
+ const front = [], rest = []; // 6.16.0 앞에서 300개만 모으고 멈춰 뒤쪽 기본 식재료(양파·버터…)가 빠졌다 → 끝까지 보고 이름이 그 말로 시작하는 줄을 먼저
+ const base = i => !rows[i][1] && (plain(rows[i][0]) === qp || 'rb'.includes(rows[i][8])) && plain(String(rows[i][0]).split('(')[0]) === qp;
+ for(let i = 0; i < rows.length; i++){
   const x = index[i];
-  if((qp && x.p.includes(qp)) || (qk.length >= 2 && x.k.includes(qk)) || (qh.length >= 2 && x.k.includes(qh)) || (onlyCons && x.c.includes(qc)) || (words.length > 1 && words.every(w => x.p.includes(w)))) hits.push(i);
+  if((qp && x.p.includes(qp)) || (qk.length >= 2 && x.k.includes(qk)) || (qh.length >= 2 && x.k.includes(qh)) || (onlyCons && x.c.includes(qc)) || (words.length > 1 && words.every(w => x.p.includes(w)))){ if(qp && x.p.startsWith(qp)) base(i) ? front.unshift(i) : front.push(i); else if(rest.length < 300) rest.push(i); }
  }
+ const hits = front.slice(0, 300).concat(rest).slice(0, 400);
  // 여러 낱말('bhc 뿌링클', '기영이 저당 양념')은 순서와 상관없이 낱말마다 맞으면 찾는다(가장 약한 낱말 점수 × 0.9)
  const score = i => { const s = matchScore(q, index[i].names); if(s > 0 || words.length < 2) return s; const each = words.map(w => matchScore(w, index[i].names)); return Math.min(...each) > 0 ? Math.round(Math.min(...each) * 0.9) : 0; };
- return hits.map(i => ({i, s:score(i)})).filter(h => h.s > 0)
+ return hits.map(i => { const s = score(i); /* 이름이 그 말과 같으면 별칭이 같은 다른 음식(연어→사케동)보다 앞, 괄호 종류는 그다음(생것 먼저) */return {i, s: s < 92 || !base(i) ? s : !String(rows[i][0]).includes('(') ? 103 : /생것/.test(rows[i][0]) ? 102 : 101}; }).filter(h => h.s > 0)
   .sort((a, b) => b.s - a.s || (rows[a.i][10] ? 1 : 0) - (rows[b.i][10] ? 1 : 0) || (TAG[rows[a.i][8]]?.rank ?? 9) - (TAG[rows[b.i][8]]?.rank ?? 9) || rows[a.i][0].length - rows[b.i][0].length)
   .slice(0, limit).map(h => rowToFood(rows[h.i]));
 }

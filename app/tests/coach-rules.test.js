@@ -40,6 +40,10 @@ test('4.0.0 코치 모드 규칙: 마스터끼리만, 연동·범위·초안·�
   await assertFails(getDocs(collection(a,'links')));
   // 범위: 회원만, '보낸 수업'은 항상 켜짐. 코치는 회차·예약만
   await assertSucceeds(updateDoc(doc(b,'links',linkId),{scope:{sessions:true,workouts:true,diet:false,body:false},updatedAt:serverTimestamp()}));
+  /* 6.16.0 세트 메모·부위별 세트: 회원만, 켬/끔 값만 */
+  await assertSucceeds(updateDoc(doc(b,'links',linkId),{scope:{sessions:true,workouts:true,diet:false,body:false,notes:true},updatedAt:serverTimestamp()}));
+  await assertFails(updateDoc(doc(b,'links',linkId),{scope:{sessions:true,workouts:true,diet:false,body:false,notes:'yes'},updatedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(b,'links',linkId),{scope:{sessions:true,workouts:true,diet:false,body:false},updatedAt:serverTimestamp()}));
   await assertFails(updateDoc(doc(b,'links',linkId),{scope:{sessions:false,workouts:true,diet:false,body:false},updatedAt:serverTimestamp()}));
   await assertFails(updateDoc(doc(a,'links',linkId),{scope:{sessions:true,workouts:true,diet:true,body:true},updatedAt:serverTimestamp()}));
   await assertSucceeds(updateDoc(doc(a,'links',linkId),{pt:{total:10,used:1},warnedTrainerAt:serverTimestamp(),updatedAt:serverTimestamp()}));

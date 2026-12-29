@@ -30,7 +30,7 @@ export async function acceptInvite(code, {scope={}, memberName=''}={}){
  const linkId = `${d.trainerUid}_${ctx.user.uid}`, now = ctx.fs.serverTimestamp();
  const batch = ctx.fs.writeBatch(ctx.db);
  batch.update(inv, {usedBy:ctx.user.uid});
- batch.set(ctx.fs.doc(ctx.db, 'links', linkId), {trainerUid:d.trainerUid, memberUid:ctx.user.uid, trainerName:d.trainerName||'코치', memberName:String(memberName||ctx.user.displayName||'회원').slice(0,60), clientId:d.clientId||'', inviteCode:c, status:'active', scope:{sessions:true, workouts:!!scope.workouts, diet:!!scope.diet, body:!!scope.body}, shared:{}, pt:{}, schedule:[], consentAt:now, warnedMemberAt:now, createdAt:now, updatedAt:now});
+ batch.set(ctx.fs.doc(ctx.db, 'links', linkId), {trainerUid:d.trainerUid, memberUid:ctx.user.uid, trainerName:d.trainerName||'코치', memberName:String(memberName||ctx.user.displayName||'회원').slice(0,60), clientId:d.clientId||'', inviteCode:c, status:'active', scope:{sessions:true, workouts:!!scope.workouts, diet:!!scope.diet, body:!!scope.body, ...(scope.notes ? {notes:true} : {})}, shared:{}, pt:{}, schedule:[], consentAt:now, warnedMemberAt:now, createdAt:now, updatedAt:now});
  await batch.commit();
  return linkId;
 }

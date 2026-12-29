@@ -84,8 +84,8 @@ test('AA-07: 원격 공지는 형식·기간·링크를 검사하고, 확인하�
  dismissNotice('n1');
  assert.equal(await loadNotice(f, '2026-11-25'), null);
  assert.equal(await loadNotice(async () => { throw Error('offline'); }), null);
- const empty = JSON.parse(src('notice.json'));
- assert.equal(cleanNotice(empty), null); // 기본 파일은 아무것도 띄우지 않는다
+ const now = JSON.parse(src('notice.json')); // 비었거나, 띄울 거면 글이 잘리지 않고 끝나는 날이 있어야 한다
+ if (now.id || now.text) { const n = cleanNotice(now, '2026-01-01'); assert.equal(n.text, now.text); assert.equal(n.link, now.link); assert.match(now.until, /^\d{4}-\d{2}-\d{2}$/); assert.equal(now.minApp, ''); } else assert.equal(cleanNotice(now), null);
  assert.match(src('build.mjs'), /'error-log\.js','notice\.json'/);
 });
 test('식단 점수 완화(대표님 2026-11-24): 칼로리 +11%·탄수 +18% 날이 98점, 크게 넘친 날은 여전히 낮게', async () => {

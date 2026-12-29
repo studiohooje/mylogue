@@ -196,7 +196,7 @@ export function aiInputHTML(state={}, {pending=0, ready=true, server=false}={}){
   ${photos.length?`${state.asking?scanHTML(photos.map(d=>`data:image/jpeg;base64,${d}`),{alt:'AI가 보는 사진'}):`<div class="ai-photo-thumbs">${photos.slice(0,4).map((d,i)=>`<img src="data:image/jpeg;base64,${h(d)}" alt="넣은 사진 ${i+1}">`).join('')}</div>`}<p class="hint">사진만 보내도 되지만, '반 공기', '둘이 나눠 먹음'처럼 한 줄 적어 주면 양을 훨씬 잘 맞혀요.</p>`:`<p class="hint ai-photo-tip">음식 사진은 <b>위에서 한 장</b>, 밝은 곳에서, 수저나 손이 같이 나오면 양을 더 잘 맞혀요. 여럿이 먹은 상이면 '몇 명이서'를 적어 주세요.</p>`}
   <button type="button" class="button ai-ask" id="ai-ask" ${ready&&!state.asking?'':'disabled'}>${state.asking?'AI가 정리하는 중…':'✦ AI에게 정리 맡기'}</button>
   ${state.left!=null&&!state.plus?`<p class="hint">오늘 AI 정리 ${state.left}번 남았어요.</p>`:''}
-  ${ready?'':'<p class="hint">앱 안 AI 정리는 계정 이용 승인 후 쓸 수 있어요. 그 전에는 아래 ‘다른 AI의 답 붙여넣기’로 기록할 수 있고, 이 기기 검토함에 모여요.</p>'}
+  ${ready?'':'<p class="hint">앱 안 AI 정리는 로그인하면 쓸 수 있어요. 그 전에는 아래 ‘다른 AI의 답 붙여넣기’로 기록할 수 있고, 이 기기 검토함에 모여요.</p>'}
  </section>` : '';
  return `<div class="ai-in">${say}${server?`<details class="ai-in-alt" ${state.altOpen?'open':''}><summary>다른 AI(ChatGPT 등)의 답 붙여넣기</summary>`:''}
  <div class="ai-in-how"><p><b>이렇게 쓰세요</b></p><ol>
@@ -210,7 +210,7 @@ export function aiInputHTML(state={}, {pending=0, ready=true, server=false}={}){
  ${server?'</details>':''}
  <div id="ai-in-preview" aria-live="polite">${aiPreviewHTML(state.text)}${unitIssueHTML(state.text)}${uncertainHTML(state.text)}</div>
  ${state.msg?`<p class="ai-in-msg">${h(state.msg)}</p>`:''}
- ${ready?'':'<p class="ai-in-err">AI 입력은 로그인하고 이용 승인된 계정에서 쓸 수 있어요.</p>'}
+ ${ready?'':'<p class="ai-in-err">AI 입력은 로그인한 계정에서 쓸 수 있어요.</p>'}
  <div class="actions ai-in-actions"><button type="button" class="button" id="ai-send" ${ready&&!state.busy?'':'disabled'}>${state.busy?'넣는 중…':'검토함에 넣기'}</button><button type="button" class="button secondary" id="ai-go-inbox" data-page="ai-inbox">AI 검토함 열기${pending?` <span class="ai-in-count">${pending}</span>`:''}</button></div>
  <aside class="ai-pc-card" aria-label="PC의 AI와 직접 연결"><div class="ai-pc-glow" aria-hidden="true"></div><span class="ai-pc-tag">✦ 더 간편한 방법</span><b>하지만 이렇게 하면 더 간편해요</b><p>PC에서 Codex·Claude Code 같은 AI 도구를 쓴다면, 복사·붙여넣기 없이 말만 하면 기록이 바로 검토함에 들어와요. 한 번 연결해 두면 위 과정은 필요 없어요.</p><button type="button" class="button ai-pc-btn" data-page="settings" data-scroll-to="ai-connect">PC의 AI와 직접 연결하기 →</button></aside>
 </div>`;

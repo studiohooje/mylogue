@@ -217,6 +217,9 @@ export function weekKey(date) { const d = at(date, '12:00'); const day = (d.getD
 
 // ---------- 마이로그 요약(연동·동의 범위 안) ----------
 // 본 앱: links.shared.days[](회원 기기가 올림). 시제품: client.shared.days 샘플.
+// 받은 요약은 회원 기기가 쓴 것이라 날짜 모양을 보고, 지금 동의한 범위 밖(다른 기기가 늦게 올린 메모)은 버린다
+export const sharedOf = l => { const on = l.scope?.notes === true, days = Array.isArray(l.shared?.days) ? l.shared.days : [];
+  return {scope: l.scope || {}, days: days.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d?.date))).map(({notes, ...d}) => on && notes ? {...d, notes} : d), parts: on && Array.isArray(l.shared?.parts) ? l.shared.parts : [], updatedAt: l.shared?.updatedAt || ''}; };
 export const sharedDays = c => (c?.shared?.days || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
 export const hasNewLog = (c, today = ymd()) => sharedDays(c).some(d => d.date >= addDays(today, -1) && !(c.seenLog >= d.date));
 

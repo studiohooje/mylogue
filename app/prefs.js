@@ -108,23 +108,26 @@ export function onboardingHTML(state){
  const {step, answers} = state;
  if(step >= QUESTIONS.length){
   const p = {...PREF_DEFAULTS, ...answers};
-  const ez = p.inputMode==='easy', rows = [['기록할 것', prefLabel('tracks', p.tracks)], ez ? ['입력 방식', '간편'] : ['운동 기록', prefLabel('workoutMode', p.workoutMode)], ['운동 설명', p.level==='new'?'사용 근육 함께 보기':p.level==='pro'?'접어 두기':'필요할 때 펼치기'], ...(ez?[]:[['식단 입력', prefLabel('mealMode', p.mealMode)]]), ['운동 장소', prefLabel('place', p.place)], ['평소 하는 운동', sportsLabel(p.sports)], ...((p.tracks||[]).includes('meal')&&(p.usualFoods||[]).length?[['자주 먹는 것', p.usualFoods.join(' · ')]]:[])];
-  return `<div class="onb"><p class="onb-q">이렇게 시작할게요</p><p class="onb-s">${state.skipped?'기본값으로 시작해요':'답에 맞춰 기본값을 정했어요'}. 언제든 바꿀 수 있어요.</p><div class="onb-sum">${rows.map(([k,v])=>`<div class="onb-row"><span>${k}</span><b>${h(v)}</b></div>`).join('')}</div>${changeGuideHTML()}<div class="onb-btns"><button type="button" class="button" id="onb-finish">시작하기</button></div></div>`;
+  const ez = p.inputMode==='easy', rows = [['기록할 것', prefLabel('tracks', p.tracks)], ez ? ['입력 방식', '간편'] : ['운동 기록', prefLabel('workoutMode', p.workoutMode)], ['운동 설명', p.level==='new'?'사용 근육 함께 보기':p.level==='pro'?'접어 두기':'필요할 때 펼치기'], ...(ez?[]:[['식단 입력', prefLabel('mealMode', p.mealMode)]]), ...(state.more?[['운동 장소', prefLabel('place', p.place)]]:[]), ...(state.more||(p.sports||[]).length?[['평소 하는 운동', sportsLabel(p.sports)]]:[]), ...((p.tracks||[]).includes('meal')&&(p.usualFoods||[]).length?[['자주 먹는 것', p.usualFoods.join(' · ')]]:[])];
+  return `<div class="onb"><p class="onb-q">이렇게 시작할게요</p><p class="onb-s">${state.skipped?'기본값으로 시작해요':'답에 맞춰 기본값을 정했어요'}. 언제든 바꿀 수 있어요.</p><div class="onb-sum">${rows.map(([k,v])=>`<div class="onb-row"><span>${k}</span><b>${h(v)}</b></div>`).join('')}</div>${changeGuideHTML()}<div class="onb-btns"><button type="button" class="button" id="onb-finish">시작하기</button>${state.more?'':'<button type="button" class="button secondary" id="onb-more">더 맞추기</button>'}</div></div>`;
  }
- const Q = QUESTIONS[step], cur = answers[Q.key];
+ const Q = QUESTIONS[step], cur = answers[Q.key], seen = QUESTIONS.map((_,i)=>i).filter(i=>i===step||!hiddenQ(state,i));
  const on = v => Q.multi ? (cur||[]).includes(v) : cur===v;
  /* 5.20.0 대표님(필라이즈 비교 C1): 대화처럼 — 바로 앞에서 고른 답을 내 말풍선으로 */
- const prev = (()=>{ for(let i=step-1;i>=0;i--){ const P=QUESTIONS[i], v=answers[P.key]; if(v==null||v===''||(Array.isArray(v)&&!v.length)) continue; const lab=x=>{const o=P.o.find(o=>String(o[0])===String(x));return o?o[2]:''}; const t=(Array.isArray(v)?v.map(lab):[lab(v)]).filter(Boolean).join(' · '); return t||''; } return ''; })();
- return `<div class="onb"><div class="onb-top"><div class="onb-dots" aria-label="${step+1} / ${QUESTIONS.length}">${QUESTIONS.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><button type="button" class="text-button" id="onb-skip">건너뛰기</button></div>${prev?`<p class="onb-me">${h(prev)}</p>`:''}<p class="onb-q">${Q.q}</p>${Q.s?`<p class="onb-s">${Q.s}</p>`:''}${Q.cards?`<div class="onb-cards" role="group">${Q.o.map(([v,ic,t])=>`<button type="button" class="onb-card ${on(v)?'on':''}" data-onb-pick="${h(v)}" aria-pressed="${on(v)}"><i aria-hidden="true">${ic}</i>${h(t)}</button>`).join('')}</div>`:Q.chips?`<div class="onb-chips" role="group">${Q.o.map(([v,,t])=>`<button type="button" class="onb-chip ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}">${t}</button>`).join('')}</div>`:`<div class="onb-opts" role="${Q.multi?'group':'radiogroup'}">${Q.o.map(([v,ic,t,d])=>`<button type="button" class="onb-opt ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}"><span class="onb-ic" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`}<div class="onb-btns">${step?'<button type="button" class="button secondary" id="onb-prev">이전</button>':''}${Q.optional&&!Q.multi?'<button type="button" class="button secondary" id="onb-later">나중에 입력할게요</button>':''}<button type="button" class="button" id="onb-next">${step===QUESTIONS.length-1?'완료':'다음'}</button></div></div>`;
+ const prev = (()=>{ for(let i=step-1;i>=0;i--){ if(hiddenQ(state,i)) continue; const P=QUESTIONS[i], v=answers[P.key]; if(v==null||v===''||(Array.isArray(v)&&!v.length)) continue; const lab=x=>{const o=P.o.find(o=>String(o[0])===String(x));return o?o[2]:''}; const t=(Array.isArray(v)?v.map(lab):[lab(v)]).filter(Boolean).join(' · '); return t||''; } return ''; })();
+ return `<div class="onb"><div class="onb-top"><div class="onb-dots" aria-label="${seen.indexOf(step)+1} / ${seen.length}">${seen.map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><button type="button" class="text-button" id="onb-skip">건너뛰기</button></div>${prev?`<p class="onb-me">${h(prev)}</p>`:''}<p class="onb-q">${Q.q}</p>${Q.s?`<p class="onb-s">${Q.s}</p>`:''}${Q.cards?`<div class="onb-cards" role="group">${Q.o.map(([v,ic,t])=>`<button type="button" class="onb-card ${on(v)?'on':''}" data-onb-pick="${h(v)}" aria-pressed="${on(v)}"><i aria-hidden="true">${ic}</i>${h(t)}</button>`).join('')}</div>`:Q.chips?`<div class="onb-chips" role="group">${Q.o.map(([v,,t])=>`<button type="button" class="onb-chip ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}">${t}</button>`).join('')}</div>`:`<div class="onb-opts" role="${Q.multi?'group':'radiogroup'}">${Q.o.map(([v,ic,t,d])=>`<button type="button" class="onb-opt ${on(v)?'on':''}" data-onb-pick="${v}" aria-pressed="${on(v)}"><span class="onb-ic" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`}<div class="onb-btns">${step?'<button type="button" class="button secondary" id="onb-prev">이전</button>':''}${Q.optional&&!Q.multi?'<button type="button" class="button secondary" id="onb-later">나중에 입력할게요</button>':''}<button type="button" class="button" id="onb-next">${step===QUESTIONS.length-1?'완료':'다음'}</button></div></div>`;
 }
 
 // 4.7.0 식단을 기록하지 않으면 식단 질문(입력 방식·끼니 부르는 법·GLP-1)은 건너뛴다
 const MEAL_Q = new Set(['mealMode','mealLabel','glp1','usualFoods']);
+// 6.16.0 전수조사: 처음엔 꼭 필요한 다섯 개만 묻고, 나머지는 결과 화면의 '더 맞추기'에서
+const CORE_Q = new Set(['inputMode','tracks','level','workoutMode','mealMode']);
+const hiddenQ = (state, i) => CORE_Q.has(QUESTIONS[i].key)===!!state.more || ((state.answers.inputMode==='easy' && ['workoutMode','mealMode'].includes(QUESTIONS[i].key)) || (MEAL_Q.has(QUESTIONS[i].key) && !(state.answers.tracks||PREF_DEFAULTS.tracks).includes('meal')) || (['wake','sleepAt'].includes(QUESTIONS[i].key) && state.answers.life!=='regular'));
+export function onboardingMore(state){ state.more = true; state.skipped = false; state.step = -1; return onboardingMove(state, 1); }
 export function onboardingMove(state, dir = 1){
  let s = state.step + dir;
- const skip = i => i>=0 && i<QUESTIONS.length && ((state.answers.inputMode==='easy' && ['workoutMode','mealMode'].includes(QUESTIONS[i].key)) || (MEAL_Q.has(QUESTIONS[i].key) && !(state.answers.tracks||PREF_DEFAULTS.tracks).includes('meal')) || (['wake','sleepAt'].includes(QUESTIONS[i].key) && state.answers.life!=='regular'));
- while(skip(s)) s += dir;
- state.step = Math.max(0, s);
+ while(s>=0 && s<QUESTIONS.length && hiddenQ(state, s)) s += dir;
+ state.step = s<0 ? (state.more ? QUESTIONS.length : 0) : s;
  return state;
 }
 export function onboardingPick(state, value){
@@ -156,7 +159,7 @@ export function finishOnboarding(db, answers){
 export const skipOnboarding = db => withPrefs(db, {onboarded:true});
 
 export function changeGuideHTML(){
- return `<div class="pref-guide"><b>나중에 바꾸려면</b><div class="pref-crumb"><span>하단 설정</span><i aria-hidden="true">›</i><span>기록 항목·목표</span><i aria-hidden="true">›</i><span>바꿀 항목 누르기</span></div><p>운동·식단 화면 맨 아래 <b>‘더 보기 › 기록 방식’</b>에서도 바꿀 수 있어요.</p></div>`;
+ return `<div class="pref-guide"><b>나중에 바꾸려면</b><div class="pref-crumb"><span>설정</span><i aria-hidden="true">›</i><span>기록 항목·목표</span><i aria-hidden="true">›</i><span>바꿀 항목 누르기</span></div><p>운동·식단 화면 맨 아래 <b>‘더 보기 › 기록 방식’</b>에서도 바꿀 수 있어요.</p></div>`;
 }
 
 // 설정 화면: 나의 기록 방식

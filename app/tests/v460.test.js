@@ -28,7 +28,7 @@ import {QUESTIONS,onboardingMove,newOnboarding} from '../prefs.js';
 import {quickMealHTML,emptyQuickMeal} from '../quick-entry.js';
 import {macroMiniHTML} from '../nutrition-goals.js';
 test('4.7.0 식단을 안 하면 식단 질문은 건너뛰고, GLP-1이면 고단백 탭·홈 단백질 먼저',()=>{
- const st=newOnboarding({settings:{}});st.answers.tracks=['workout'];const i=QUESTIONS.findIndex(q=>q.key==='mealMode');st.step=i-1;onboardingMove(st,1);assert.ok(!['mealMode','mealLabel','glp1'].includes(QUESTIONS[st.step].key));
+ const st=newOnboarding({settings:{}});st.answers.tracks=['workout'];const i=QUESTIONS.findIndex(q=>q.key==='mealMode');st.step=i-1;onboardingMove(st,1);assert.ok(!['mealMode','mealLabel','glp1'].includes(QUESTIONS[st.step]?.key));
  const db={settings:{preferences:{glp1:true},proteinGoal:100},foods:[{name:'닭가슴살',servingQty:100,servingUnit:'g',calories:110,protein:23},{name:'밥',servingQty:100,servingUnit:'g',calories:150,protein:3}],meals:[]};
  const s=emptyQuickMeal('2026-11-22','12:00');s.tab='protein';const h=quickMealHTML(db,s);assert.match(h,/고단백/);assert.match(h,/닭가슴살/);assert.doesNotMatch(h.slice(h.indexOf('quick-choices')),/data-q-food="밥/);
  assert.match(macroMiniHTML({protein:40},{proteinGoal:100},{proteinFirst:true}),/단백질 40\/100g/);

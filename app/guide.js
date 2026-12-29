@@ -126,7 +126,7 @@ function logHTML(s){
 
 // ── 안내 장치(브라우저·기기) ──
 export function createCues(mode='voice'){
- let ctx = null, lock = null;
+ let ctx = null, lock = null, awake = false;
  const canSound = mode==='voice'||mode==='sound', canVoice = mode==='voice', canVibe = mode!=='silent';
  const api = {
   unlock(){ // 첫 터치에서 오디오를 깨운다(브라우저 정책)
@@ -138,7 +138,8 @@ export function createCues(mode='voice'){
   vibrate(p=[120]){ if(!canVibe) return; try{ globalThis.navigator?.vibrate?.(p); }catch{} },
   play(cue){ if(cue.beep) api.beep(cue.go?1175:880, cue.go?260:140); if(cue.say) api.say(cue.say); api.vibrate(cue.go?[200,80,200]:[90]); },
   async keepAwake(on){
-   try{ if(on && globalThis.navigator?.wakeLock && document.visibilityState==='visible'){ if(!lock||lock.released) lock = await navigator.wakeLock.request('screen'); }
+   awake = on; // 켜 달라는 요청이 끝나기 전에 타이머가 끝나면 바로 푼다
+   try{ if(on && globalThis.navigator?.wakeLock && document.visibilityState==='visible'){ if(!lock||lock.released){ lock = await navigator.wakeLock.request('screen'); if(!awake){ await lock.release(); lock = null; } } }
         if(!on && lock){ await lock.release(); lock = null; } }catch{}
   }
  };

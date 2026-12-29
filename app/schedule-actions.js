@@ -97,7 +97,8 @@ export function schedClick(t){
     if(d.diClear !== undefined){ di.groups = []; $f.render(); return true; }
     if(d.diSave !== undefined){ const all = {...($s.db.settings?.schedule?.dayItems || {})}; if(di.groups.length) all[di.date] = di.groups; else delete all[di.date];
       const t = $f.today(); for(const k of Object.keys(all)) if(k < addDays(t, -60)) delete all[k]; /* 지난 날 것은 두 달만 */
-      $s.db = $f.save(withSched($s.db, {dayItems: all})); const q = $s.quickWorkout; if(q && q.date === di.date){ q.planGroups = null; q.planNext = ''; }
+      const free = di.back === 'week-work' && di.groups.length && !eventsOn($s.db, di.date).some(e => e.kind === 'workout'); /* 6.16.0 한 주 운동에서 종목만 골라도 일정에 */
+      $s.db = $f.save(withSched($s.db, {dayItems: all, ...(free ? {events: [...schedOf($s.db).events, cleanEvent({kind: 'workout', date: di.date, title: '운동'})]} : {})})); const q = $s.quickWorkout; if(q && q.date === di.date){ q.planGroups = null; q.planNext = ''; }
       $s.modal = di.back || null; $s.diEdit = null; $f.render(); $f.toast(di.groups.length ? `${Number(di.date.slice(5, 7))}/${Number(di.date.slice(8))} 운동 ${di.groups.length}개를 미리 등록했어요.` : '미리 등록한 운동을 비웠어요.'); return true; }
   }
   if(d.calOff){ /* 5.18.14 일정 필터 */ const k = d.calOff, cur = $s.db.settings?.schedule?.calOff || [], next = cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k]; $s.db = $f.save(withSched($s.db, {calOff: next})); $f.render(); return true; }

@@ -11,7 +11,7 @@ export const tagsHTML = list => {
 
 // 음식 분류(위 칩과 같은 넷): 요리·브랜드·마트·재료
 export const FOOD_CATS = ['요리', '브랜드', '마트', '재료'];
-const CAT = {k: '요리', e: '요리', h: '요리', d: '요리', f: '브랜드', s: '브랜드', m: '마트', p: '마트', r: '재료'};
+const CAT = {k: '요리', e: '요리', h: '요리', d: '요리', f: '브랜드', s: '브랜드', m: '마트', p: '마트', r: '재료', b: '재료'};
 export const foodCat = x => CAT[x?.dbTag] || (x?.brand ? '브랜드' : '요리');
 const trust = x => x.macroEst || x.dbTag === 'x' || x.dbTag === 'e' ? '추정' : x.dbDoubt ? '확인 필요' : x.dbMaybeGone ? '단종?' : 'pfsd'.includes(x.dbTag || '-') ? '공식' : '';
 export const foodTags = (x, {mine = false, often = false} = {}) => [...(x?.dbTag ? [foodCat(x), trust(x)] : []), mine && '내 음식', often && '자주'];

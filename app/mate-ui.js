@@ -458,7 +458,7 @@ function settingsView(){
   const s = st(), r = roomById(s.roomId); if(!r) return roomsView();
   if(r.type === 'coach'){ const l = linkOfRoom(r), mine = l?.memberUid === me();
     return `${head('코치방 설정', r.name, {back: 'room'})}<div class="mate-card"><b>${mine ? '코치님이 볼 수 있는 기록' : '회원이 공유한 기록'}</b>
-    <label class="check-row disabled"><input type="checkbox" checked disabled> 코치님이 보낸 수업(항상)</label>${[['diet', '식단'], ['body', '수치'], ['workouts', '내가 따로 한 운동']].map(([k, t]) => `<label class="check-row${mine ? '' : ' disabled'}"><input type="checkbox" ${mine ? `data-mc-scope="${esc(l?.id || '')}:${k}"` : 'disabled'} ${l?.scope?.[k] ? 'checked' : ''}> ${t}</label>`).join('')}
+    <label class="check-row disabled"><input type="checkbox" checked disabled> 코치님이 보낸 수업(항상)</label>${[['diet', '식단'], ['body', '수치'], ['workouts', '내가 따로 한 운동'], ['notes', '세트 메모·부위별 세트']].map(([k, t]) => `<label class="check-row${mine ? '' : ' disabled'}"><input type="checkbox" ${mine ? `data-mc-scope="${esc(l?.id || '')}:${k}"` : 'disabled'} ${l?.scope?.[k] ? 'checked' : ''}> ${t}</label>`).join('')}
     <p class="hint">${mine ? '여기서 한 번만 정하면 돼요. 코치 연동 공유 범위와 같은 설정이에요. 끄면 코치님은 바로 못 봐요.' : '회원이 켠 것만 보여요. 공유를 강요해선 안 돼요.'}</p></div>
     ${l?.pt?.total ? `<div class="mate-card"><b>수강권 · 회차 장부</b>${passCardHTML(passOf({pt: {...l.pt, agreedAt: l.ptAgreedAt || l.pt.agreedAt}}), {who: mine ? 'member' : 'view', linkId: l.id})}<details class="cl-ledger-fold"><summary>회차 장부 보기 <small>코치님과 같은 장부</small></summary>${ledgerHTML(passOf({pt: l.pt}))}</details></div>` : ''}
     <p class="mate-foot">연동을 끊으면 이 방도 더는 쓸 수 없어요</p>`; }
@@ -556,7 +556,7 @@ export function matePageHTML(){
   const s = st();
   if(s.view === 'join') return `<section class="mate-page">${joinView()}</section>`;
   if($s.DEMO) return demoRoomHTML();
-  if(!ready()) return `<section class="mate-page"><div class="mate-card"><b>${cloudState.user ? '이용 승인 후 쓸 수 있어요' : '로그인하면 쓸 수 있어요'}</b><p class="hint">메이트는 사진과 기록 요약을 서버에 올려 메이트와 나누는 기능이라 로그인과 이용 승인이 필요해요.</p>${cloudState.user ? '' : '<button type="button" class="button" data-mate-login>로그인</button>'}</div></section>`;
+  if(!ready()) return `<section class="mate-page"><div class="mate-card"><b>${cloudState.user ? '계정에 기록 저장을 켜면 쓸 수 있어요' : '로그인하면 쓸 수 있어요'}</b><p class="hint">메이트는 사진과 기록 요약을 서버에 올려 메이트와 나누는 기능이라 로그인과 '계정에 기록 저장' 동의가 필요해요.</p>${cloudState.user ? '' : '<button type="button" class="button" data-mate-login>로그인</button>'}</div></section>`;
   if(s.tagState === undefined){ s.tagState = 'loading'; loadMyTag().then(t => { s.tagState = t ? 'set' : 'none'; $f.render(); }).catch(() => { s.tagState = 'set'; $f.render(); }); listDirectInvites().then(x => { s.direct = x; $f.render(); }).catch(() => {}); }
   if(s.rooms === null && s.loading !== 'rooms') queueMicrotask(() => loadRooms());
   const v = s.view;
@@ -609,7 +609,7 @@ function openFood(post, roomName = '', roomId = ''){
 // 식사 기록 쪽에서 부르는 '메잇로그에서 가져오기'
 export async function openMatePicker(){
   const s = st();
-  if(!ready()){ $f.toast('메이트는 로그인·이용 승인 후 쓸 수 있어요.'); return; }
+  if(!ready()){ $f.toast('메잇로그는 로그인하고 계정에 기록 저장을 켜면 쓸 수 있어요.'); return; }
   s.picker = {loading: true, items: []}; $f.render();
   try{
     if(!s.rooms) s.rooms = await listRooms();
@@ -751,7 +751,7 @@ export async function mateClick(t){
   if(d.mateUp || d.mateDown){ const ids = orderRooms(s.rooms || []).map(r => r.id), id = d.mateUp || d.mateDown, i = ids.indexOf(id), k = d.mateUp ? i - 1 : i + 1; if(i < 0 || k < 0 || k >= ids.length) return true; [ids[i], ids[k]] = [ids[k], ids[i]]; saveOrder(ids); $f.render(); return true; }
   if(d.mateCover && s.roomId){ $s.db = $f.save({...$s.db, settings: {...$s.db.settings, mateCovers: {...($s.db.settings?.mateCovers || {}), [s.roomId]: d.mateCover}}}); $f.render(); return true; }
   if(d.matePicker !== undefined){ openMatePicker(); return true; }
-  if(d.mateLogin !== undefined){ openAuth('pick', {reason: '메이트는 로그인하고 이용 승인을 받으면 쓸 수 있어요.'}); return true; }
+  if(d.mateLogin !== undefined){ openAuth('pick', {reason: '메잇로그는 로그인하면 쓸 수 있어요.'}); return true; }
   if(d.mateGo){ if(d.mateGo === 'create' && roomsFull()){ $f.toast(FULL_WHY); return true; } if(s.view === 'cam') stopCam(); go(d.mateGo); return true; }
   if(d.mateSeenjump !== undefined){ s.seenJumped = {...(s.seenJumped || {}), [s.roomId]: true}; t.remove(); jumpSel('.mate-seen'); return true; }
   if(d.mateDayjump !== undefined){ const i = document.getElementById('mate-dayin'); if(!i) return true; i.value = t.closest('.mate-day')?.dataset.ymd || ''; i.onchange = async () => { const v = i.value, id = s.roomId, days = () => [...document.querySelectorAll('.mate-day[data-ymd]')]; if(!v || !days().length) return;

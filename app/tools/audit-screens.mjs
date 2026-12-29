@@ -57,9 +57,11 @@ try {
     for (const width of WIDTHS) {
       await c.send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: width < 650});
       await c.send('Page.navigate', {url: base}); await wait(1200);
-      await c.run(`(()=>{localStorage.clear();sessionStorage.clear();localStorage.setItem('mylogue.landing.skip','1');sessionStorage.setItem('mylogue.demo','1');${persona ? `sessionStorage.setItem('mylogue.demo.persona','${persona}');` : ''}return 1})()`);
+      await c.run(`(()=>{localStorage.clear();sessionStorage.clear();localStorage.setItem('mylogue.landing.skip','1');${args.includes('--light') ? "localStorage.setItem('mylogue.theme','light');" : ''}sessionStorage.setItem('mylogue.demo','1');${persona ? `sessionStorage.setItem('mylogue.demo.persona','${persona}');` : ''}return 1})()`);
       await c.send('Page.navigate', {url: base});
       for (let i = 0; i < 60; i++) { await wait(300); if (await c.run(`import('/app-state.js').then(m => typeof m.$f.render === 'function')`).catch(() => false)) break; } await wait(1500);
+      // 6.16.0 --easy 간편 입력으로, --light 밝은 화면으로
+      if (args.includes('--easy')) { await c.run(`(async()=>{const m=await import('/app-state.js');const p=m.$s.db.settings.preferences||={};p.inputMode='easy';m.$f.render();return 1})()`); await wait(400); }
       // 열 화면 목록: 페이지, 페이지 타일, 입력 창
       const screens = [];
       for (const pg of pages) screens.push({pg});

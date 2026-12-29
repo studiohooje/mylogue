@@ -3,6 +3,7 @@ import * as D from './coach2-data.js';
 import {todayHTML, clientsHTML, detailHTML, scheduleHTML, settingsHTML} from './coach2-ui.js';
 import {dateBarClick} from './date-bar.js';
 import * as S from './coach2-sheets.js';
+import {handoverFile, handoverHTML, readHandover, handinHTML} from './coach2-handover.js';
 import {demoPT, demoPilates} from './coach2-demo.js';
 import * as P from './pilates-coach.js';
 import {moveInfo} from './pilates.js';
@@ -21,14 +22,14 @@ function readPrefs(form, d) {
 }
 export const V2_NAV = [['coach-dash', '메인', 'home'], ['coach-clients', '회원', 'mate'], ['coach-schedule', '일정', 'calendar']];
 
-export function createV2({data: rawData, put: rawPut, render, toast, setPage, getPage, demo, startLive, links = () => [], cloud = null, trainerName = () => '코치'}) {
+export function createV2({data: rawData, put: rawPut, render, toast, setPage, getPage, demo, startLive, links = () => [], cloud = null, download = () => {}, trainerName = () => '코치'}) {
   // 본 앱: 연동 문서(회원이 동의한 요약·출석 응답)를 화면용으로만 덧붙이고, 저장할 때는 떼어 낸다.
   const linkOf = c => c?.linkId ? links().find(l => l.id === c.linkId && l.status === 'active') || null : null;
   const ATT = {yes: 'yes', change: 'change', no: 'no'};
   function data() {
     const d = rawData(); if (demo()) return d;
     const ls = links(); if (!ls.length) return {...d, clients: d.clients.map(c => ({...c, linked: false}))};
-    const clients = d.clients.map(c => { const l = linkOf(c); return l ? {...c, linked: true, shared: {scope: l.scope || {}, days: l.shared?.days || []}} : {...c, linked: false}; });
+    const clients = d.clients.map(c => { const l = linkOf(c); return l ? {...c, linked: true, shared: D.sharedOf(l)} : {...c, linked: false}; });
     const schedules = (d.schedules || []).map(x => { /* 6.7.1 여러 명 수업: 회원마다 응답 */const replies = {}; for (const id of x.clientIds || []) { const v = linkOf(clients.find(c => c.id === id))?.attend?.[x.id]; if (ATT[v]) replies[id] = ATT[v]; } const y = Object.keys(replies).length ? {...x, replies} : x; if (x.reply?.state) return y; const first = Object.values(replies)[0]; return first ? {...y, reply: {state: first, at: ''}} : y; });
     return {...d, clients, schedules};
   }
@@ -106,6 +107,8 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (s.kind === 'report' && c) return S.reportSheet(d, c, D.changeReport(d, c, {today: today()}), st, role());
     if (s.kind === 'react' && c) return S.reactSheet(d, c, s.date);
     if (s.kind === 'more' && c) return S.moreSheet(c);
+    if (s.kind === 'handover' && c) return S.sheet(`${c.name} 님 인계`, handoverHTML(c));
+    if (s.kind === 'handin' && s.h) return S.sheet('인계 받기', handinHTML(s.h));
     if (s.kind === 'invite' && c && c.inviteCode) return S.inviteSheet(c, s);
     if (s.kind === 'preview' && c) return S.memberPreview(d, c, n);
     return '';
@@ -221,6 +224,9 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
     if (has('c2Copy')) { try { await navigator.clipboard.writeText(ds.c2Copy); toast('링크를 복사했어요.'); } catch { toast(ds.c2Copy); } return true; }
     if (has('c2Share')) { const text = `${trainerName()} 코치예요. 마이로그에서 이 링크를 열면 저와 연결돼요.`; try { if (navigator.share) { await navigator.share({title: '마이로그 코치 연결', text, url: ds.c2Share}); return true; } } catch { return true; } try { await navigator.clipboard.writeText(`${text} ${ds.c2Share}`); toast('보낼 글을 복사했어요. 카톡에 붙여 넣어 주세요.'); } catch { toast(ds.c2Share); } return true; }
     if (has('c2Preview')) { open('preview', {clientId: ds.c2Preview}); return true; }
+    if (has('c2Handover')) { open('handover', {clientId: ds.c2Handover}); return true; }
+    if (has('c2Handin')) { const h = st.sheet?.h; if (!h) return true; if (h.client.handoverId && d.clients.some(c => c.handoverId === h.client.handoverId)) { toast('이미 받은 인계예요.'); return true; }
+      const c = {...h.client, placeId: D.prefs2(d).places[0]?.id || ''}; put({clients: [...d.clients, c], sessions: [...(d.sessions || []), ...h.sessions]}); st.open = c.id; st.tab = 'flow'; st.sheet = null; toast(`${c.name} 님을 인계받았어요.`); setPage('coach-clients'); return true; }
     if (has('c2End')) { const id = ds.c2End; put({clients: d.clients.map(c => c.id === id ? {...c, stage: c.stage === 'ended' ? 'active' : 'ended'} : c)}); close(); return true; }
     if (has('c2Report')) { st.repNote = ''; open('report', {clientId: ds.c2Report}); return true; }
     if (has('c2Repsend')) { syncInputs(); if (!st.repNote.trim()) { toast('코치 코멘트를 먼저 써 주세요.'); return true; } const id = ds.c2Repsend; put({clients: d.clients.map(c => c.id === id ? {...c, reports: [...(c.reports || []), {date: today(), note: st.repNote}]} : c)}); const cc = d.clients.find(x => x.id === id), rr = D.changeReport(d, cc, {today: today()});
@@ -265,6 +271,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
 
   // ---------- 입력·바꿈 ----------
   function input(t) {
+    if (t?.matches?.('[data-c2-handfile]')) { const file = t.files?.[0]; if (!file) return true; if (file.size > 3e6) { toast('인계 파일이 아니에요.'); return true; } file.text().then(x => { st.sheet = {kind: 'handin', h: readHandover(x)}; setPage('coach-clients'); }).catch(e => toast(e.message)); return true; }
     if (t?.matches?.('[data-c2-q]')) { st.q = t.value; const pos = t.selectionStart; render(); const n = document.querySelector('[data-c2-q]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } return true; }
     if (t?.matches?.('[data-c2-tpl]') && t.value) { const tp = (data().templates || []).find(x => x.id === t.value), f = cur(); if (tp?.moves && f) { syncInputs(); f.undoMoves = f.moves.map(m => ({...m})); const br = D.placeOf(data(), f.placeId)?.apparatus?.brand; f.moves = tp.moves.map(m => ({...m, on: true, obs: '', springs: D.normSprings(m.springs, br)})); f.from = tp.title; f.spEdit = -1; render(); } return true; }
     if (t?.matches?.('input[name="seqlen"],input[name="seqsec"],[data-c2-secmin]') && st.sq) { syncInputs(); if (!t.matches('[data-c2-secmin]')) render(); else { const el = document.querySelector('.c2-seq .c2-stat span'); if (el) el.textContent = `합계 ${P.SECS.reduce((a, k) => a + (Number(st.sq.mins?.[k]) || 0), 0)}분 / ${st.sq.len || 50}분`; } return true; }
@@ -301,6 +308,7 @@ export function createV2({data: rawData, put: rawPut, render, toast, setPage, ge
         const c = {id: D.cid('c'), stage: 'active', linked: false, ...patch, injuries: inj ? [{date: today(), text: `${inj}(회원 진술)`}] : [], passes: total ? [{id: D.cid('p'), name: `${role() === 'pt' ? 'PT' : ({'1:1': '개인', 듀엣: '듀엣', 그룹: '그룹'})[v('format') || '1:1']} ${total}회권`, kind: 'count', format: v('format') || '1:1', total, start: today(), expiresAt: D.addMonths(today(), months), price: Number(v('price')) || null, paidAt: today(), log: []}] : []};
         put({clients: [...d.clients, c]}); st.open = c.id; toast(`${c.name} 님을 추가했어요.`); }
       st.sheet = null; render(); return true; }
+    if (form.id === 'c2-handover') { const c = d.clients.find(x => x.id === sheetC); if (!c || !v('agree')) return true; download(`마이로그_인계_${c.name.replace(/[\\/:*?"<>|]/g, '')}_${today()}.json`, new Blob([JSON.stringify(handoverFile(d, c, fd.getAll('k')))], {type: 'application/json'})); toast('인계 파일을 만들었어요. 새 코치에게 보내 주세요.'); st.sheet = null; render(); return true; }
     if (form.id === 'c2-newpass') { const total = Number(v('total')) || 10, months = Number(v('months')) || 3; const fmt = v('format') || '1:1';
       const p = {id: D.cid('p'), name: `${role() === 'pt' ? 'PT' : ({'1:1': '개인', 듀엣: '듀엣', 그룹: '그룹'})[fmt]} ${total}회권`, kind: 'count', format: fmt, total, start: today(), expiresAt: D.addMonths(today(), months), price: Number(v('price')) || null, discount: Number(v('discount')) || null, paidAt: today(), ruleFrom: v('own') ? 'own' : 'place', log: []};
       put({clients: d.clients.map(c => c.id === sheetC ? {...c, passes: [...D.passesOf(c), p]} : c)}); toast('새 수강권을 만들었어요.'); st.sheet = null; render(); return true; }

@@ -202,8 +202,7 @@ export function reactSheet(data, c, date) {
 export function moreSheet(c) {
   return sheet(c.name, `<button type="button" class="cl-ghost c2-wide" data-c2-preview="${c.id}">회원 화면 미리보기</button>
   ${c.linked ? '<p class="c2-grey">마이로그와 연결돼 있어요</p>' : `<button type="button" class="cl-ghost c2-wide c2-on" data-c2-invite="${c.id}">회원 초대하기</button><p class="c2-grey">회원이 마이로그에서 코드를 넣으면 기록이 이어져요</p>`}
-  <button type="button" class="cl-ghost c2-wide" disabled>다른 코치에게 인계</button><p class="c2-grey">곧 열려요</p>
-  <button type="button" class="text-button c2-danger" data-c2-end="${c.id}">${c.stage === 'ended' ? '다시 활성' : '수업 끝난 회원으로'}</button>`);
+  <button type="button" class="text-button c2-danger" data-c2-end="${c.id}">${c.stage === 'ended' ? '다시 활성' : '수업 끝난 회원으로'}</button><button type="button" class="text-button c2-ho" data-c2-handover="${c.id}">다른 코치에게 인계</button>`);
 }
 
 // ---------- 5.13.44 대표님(목업 확정): 회원 초대 — 코드·링크·보내기·QR ----------
@@ -230,5 +229,5 @@ export function memberPreview(data, c, now) {
   return sheet(`회원 화면 · ${c.name}`, `<div class="c2-mcard"><b>${esc(coach)} 코치</b>${n ? `<p>다음 수업 ${D.md(String(n.startAt).slice(0, 10))} (${D.wd(String(n.startAt).slice(0, 10))}) ${String(n.startAt).slice(11, 16)}</p><div class="c2-qchips"><button type="button" class="chip${n.reply?.state === 'yes' ? ' on' : ''}" data-c2-mreply="${n.id}:yes">갈게요</button><button type="button" class="chip${n.reply?.state === 'change' ? ' on' : ''}" data-c2-mreply="${n.id}:change">시간 변경 요청</button></div>` : '<p>예정된 수업 없음</p>'}${showLeft ? passes.map(p => `<p>${esc(p.name)} 남은 <b>${D.passLeft(p)}</b>회${pl?.ledger === 'center' ? ' · 코치 기록 기준' : ''}</p>`).join('') : ''}</div>
   ${last && t ? `<div class="c2-mcard"><b>${D.md(last.date)} 수업 기록</b><p>${last.title ? `${esc(last.title)} · ` : ''}${last.exercises?.length ? D.exSummary(last.exercises) : last.moves?.length ? `${last.moves.filter(m => m.on !== false).length}동작` : ''}</p>${t.note ? `<p class="c2-quote">“${esc(t.note)}”</p>` : ''}<div class="c2-qchips"><button type="button" class="chip${t.confirmedAt ? ' on' : ''}" data-c2-mconf="${last.id}">확인</button><button type="button" class="chip${t.disputedAt ? ' on' : ''}" data-c2-mdisp="${last.id}">이의 있어요</button></div></div>` : ''}
   ${showLeft ? `<div class="c2-mcard"><b>내 장부</b>${log.map(e => `<div class="c2-lrow"><span>${e.at ? D.md(String(e.at).slice(0, 10)) : ''}</span><span>${esc(e.reason)}${e.pn ? ` · ${esc(e.pn)}` : ''}${e.note ? ` · ${esc(e.note)}` : ''}</span><b>${e.delta > 0 ? `+${e.delta}` : e.delta < 0 ? `−${-e.delta}` : '0'}</b></div>`).join('')}</div>` : `<div class="c2-mcard"><b>남은 회차</b><p class="c2-grey">센터에서 확인해요</p></div>`}
-  <div class="c2-mcard"><b>코치님이 보는 것</b><p>${c.linked ? esc(['체중·인바디', '식단 기록', '운동'].filter((_, i) => [c.shared?.scope?.body, c.shared?.scope?.diet, c.shared?.scope?.workouts][i]).join(' · ') || '없음') : '연동 전'}</p><button type="button" class="text-button" disabled>범위 바꾸기 · 회원 앱에서</button></div>`, 'c2-member');
+  <div class="c2-mcard"><b>코치님이 보는 것</b><p>${c.linked ? esc(['체중·인바디', '식단 기록', '운동', '세트 메모·부위별 세트'].filter((_, i) => [c.shared?.scope?.body, c.shared?.scope?.diet, c.shared?.scope?.workouts, c.shared?.scope?.notes][i]).join(' · ') || '없음') : '연동 전'}</p><button type="button" class="text-button" disabled>범위 바꾸기 · 회원 앱에서</button></div>`, 'c2-member');
 }

@@ -323,7 +323,7 @@ service cloud.firestore {
       allow delete: if coachMaster() && resource.data.trainerUid == request.auth.uid;
     }
     match /links/{linkId} {
-      function scopeOk(sc) { return sc is map && sc.keys().hasOnly(['sessions','workouts','diet','body']) && sc.sessions == true && sc.workouts is bool && sc.diet is bool && sc.body is bool; }
+      function scopeOk(sc) { return sc is map && sc.keys().hasOnly(['sessions','workouts','diet','body','notes']) && sc.sessions == true && sc.workouts is bool && sc.diet is bool && sc.body is bool && sc.get('notes', false) is bool; }
       allow get: if approved() && (resource == null || resource.data.trainerUid == request.auth.uid || resource.data.memberUid == request.auth.uid);
       // 6.2.8: 이용이 제한된 계정도 계정 삭제 때 자기 연동·회신을 찾아 지울 수 있게(당사자만)
       allow list: if signedIn() && (resource.data.trainerUid == request.auth.uid || resource.data.memberUid == request.auth.uid);

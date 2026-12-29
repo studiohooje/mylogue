@@ -96,15 +96,17 @@ function flowTabHTML(data, c, st, today) {
     const what = s.exercises?.length ? D.exSummary(s.exercises) : s.moves?.length ? `${s.moves.filter(m => m.on !== false).length}동작` : '';
     const conf = t.disputedAt ? '<span class="c2-chip warn">이의</span>' : t.confirmedAt ? '<span class="c2-chip ok">회원 확인</span>' : '';
     return `<div class="c2-fcard c2-class"><b>${esc(s.title || '수업')} ${st2}${conf}</b><small>${esc([what, s.time].filter(Boolean).join(' · '))}</small>${t.note ? `<p>“${esc(t.note)}”</p>` : ''}</div>`; };
-  const dayCard = d => { const bits = [d.weight ? `체중 ${(+d.weight).toFixed(1)}kg` : '', d.meals ? `식사 ${d.meals}끼${d.kcal ? ` · ${Number(d.kcal).toLocaleString('ko-KR')}kcal` : ''}${d.protein ? ` · 단백질 ${d.protein}g` : ''}` : '', d.workout || ''].filter(Boolean);
-    if (!bits.length) return '';
+  const dayCard = d => { const bits = [d.weight ? `체중 ${(+d.weight).toFixed(1)}kg` : '', d.meals ? `식사 ${d.meals}끼${d.kcal ? ` · ${Number(d.kcal).toLocaleString('ko-KR')}kcal` : ''}${d.protein ? ` · 단백질 ${d.protein}g` : ''}` : '', d.workout || ''].filter(Boolean), notes = (Array.isArray(d.notes) ? d.notes : []).map(n => `<p class="c2-snote">${esc(n)}</p>`).join('');
+    if (!bits.length && !notes) return '';
     const r = reacted[d.date];
-    return `<div class="c2-fcard c2-log"><b>마이로그</b><small>${esc(bits.join(' · '))}</small>${r ? `<p>“${esc(r)}”</p>` : canMsg ? `<button type="button" class="cl-ghost c2-mini" data-c2-react="${c.id}:${d.date}">한 줄</button>` : ''}</div>`; };
+    return `<div class="c2-fcard c2-log"><b>마이로그</b><small>${esc(bits.join(' · '))}</small>${notes}${r ? `<p>“${esc(r)}”</p>` : canMsg ? `<button type="button" class="cl-ghost c2-mini" data-c2-react="${c.id}:${d.date}">한 줄</button>` : ''}</div>`; };
   const items = dates.map(dt => { const cards = [...ss.filter(s => s.date === dt).map(sessCard), ...days.filter(d => d.date === dt).map(dayCard)].filter(Boolean).join('');
     return cards ? `<p class="c2-day">${dt === today ? '오늘' : `${D.md(dt)} (${D.wd(dt)})`}</p>${cards}` : ''; }).join('');
   const note = !c.linked ? '<p class="c2-grey">마이로그 연동 전 · 회원 기록은 연동 뒤 보여요</p>' : '';
-  const all = new Set([...ss.map(s => s.date), ...days.map(d => d.date)]).size;
-  return `<section class="section card c2-flow"><button type="button" class="cl-ghost c2-report-btn" data-c2-report="${c.id}">변화 리포트</button>${note}${items || '<p class="c2-empty">아직 기록이 없어요</p>'}${!st.more && all > 10 ? '<button type="button" class="text-button c2-wide" data-c2-moreflow>지난 기록 더 보기</button>' : ''}</section>`;
+  const all = new Set([...ss.map(s => s.date), ...days.map(d => d.date)]).size, up = Date.parse(c.shared?.updatedAt || ''), parts = Array.isArray(c.shared?.parts) ? c.shared.parts : [];
+  /* 6.16.0 회원이 켠 때만, 이번 주에 올라온 숫자만 */
+  const ps = parts.length && up && D.weekKey(D.ymd(new Date(up))) === D.weekKey(today) ? `<div class="wp-balance c2-parts"><h3>이번 주 부위별 세트</h3><div class="bal-list">${parts.map(x => { const n = Number(x.n) || 0, g = Number(x.g) || 1; return `<div class="bal-row"><span>${esc(x.p)}</span><i><b style="width:${Math.min(100, Math.round(n / g * 100))}%"></b></i><em>${n >= g ? `✓ ${n}` : `${n} / ${g}`}</em></div>`; }).join('')}</div></div>` : '';
+  return `<section class="section card c2-flow"><button type="button" class="cl-ghost c2-report-btn" data-c2-report="${c.id}">변화 리포트</button>${note}${ps}${items || '<p class="c2-empty">아직 기록이 없어요</p>'}${!st.more && all > 10 ? '<button type="button" class="text-button c2-wide" data-c2-moreflow>지난 기록 더 보기</button>' : ''}</section>`;
 }
 
 function passTabHTML(data, c, today, st) {
@@ -127,7 +129,7 @@ function infoTabHTML(data, c, role) {
   const sc = c.shared?.scope;
   return `<section class="section card">${row('목표', esc(c.goal))}${row('부상·통증', (c.injuries || []).map(i => `${i.date ? `${D.md(i.date)} ` : ''}${esc(i.text)}`).join('<br>'))}${row('생일', c.birthday ? D.md(c.birthday) : '')}${row('장소', esc(D.placeOf(data, c.placeId)?.name))}
   ${role === 'pt' ? row('프로그램', c.program?.split ? esc(`${c.program.split.join(' → ')}${c.program.week ? ` · ${c.program.week}주 차` : ''}`) : '') : row('기구 기본 세팅', c.setup ? esc(Object.entries({footbar: '풋바', headrest: '헤드레스트', stopper: '스토퍼'}).filter(([k]) => c.setup[k]).map(([k, l]) => `${l} ${c.setup[k]}`).join(' · ')) : '')}
-  ${row('마이로그 공유', c.linked ? esc(sc ? ['체중·인바디', '식단 기록', '운동'].filter((_, i) => [sc.body, sc.diet, sc.workouts][i]).join(' · ') || '없음' : '—') : '<span class="c2-grey">연동 전</span>')}${row('메모', esc(c.memo))}
+  ${row('마이로그 공유', c.linked ? esc(sc ? ['체중·인바디', '식단 기록', '운동', '세트 메모·부위별 세트'].filter((_, i) => [sc.body, sc.diet, sc.workouts, sc.notes][i]).join(' · ') || '없음' : '—') : '<span class="c2-grey">연동 전</span>')}${row('메모', esc(c.memo))}
   <button type="button" class="cl-ghost c2-wide" data-c2-editclient="${c.id}">정보 고치기</button></section>`;
 }
 
@@ -176,6 +178,6 @@ export function settingsHTML(data) {
   <h3>할 일 기준</h3><div class="c2-rule"><label>남은<input type="number" name="w-left" min="0" max="10" value="${p.watch.left}">회 이하</label><label>만료<input type="number" name="w-exp" min="1" max="30" value="${p.watch.expireDays}">일 이내</label><label>수업 없이<input type="number" name="w-idle" min="3" max="60" value="${p.watch.idleDays}">일</label></div>
   <label class="c2-sw"><input type="checkbox" name="ask" ${p.askDayBefore ? 'checked' : ''}><span>전날 저녁 출석 묻기</span>${tip('마이로그 연동 회원 + 직접 메시지 허용 장소만. 밤 9시~아침 8시 회원 알림은 아침에 모아 보내요.')}</label>
   <label class="field">자주 쓰는 한 줄<textarea name="quick" rows="2">${esc(p.quickNotes.join(', '))}</textarea></label>
-  <button type="submit" class="cl-go c2-wide">저장</button></form>
+  <button type="submit" class="cl-go c2-wide">저장</button></form><label class="text-button c2-ho">인계 파일 열기<input type="file" class="sr-only" accept=".json,application/json" data-c2-handfile></label>
   ${/[?&]coach=demo/.test(globalThis.location?.search||'') ? '<button type="button" class="text-button" data-c2-reseed>샘플 다시 넣기</button>' : ''}</section>`;
 }

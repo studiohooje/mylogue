@@ -10,6 +10,7 @@ import {liveActive,liveHeadHTML,idleHTML,askHTML} from './live-session.js';
 import {findHTML} from './rec-find.js';
 import {exportHTML} from './rec-export.js';
 import {weekMealsHTML} from './week-meals.js';
+import {weekWorkHTML} from './week-work.js';
 import {summaryHTML,aiReviewHTML} from './session-summary.js';
 import {timeEditHTML} from './workout-menu.js';
 import {searchFoodDB} from './food-db.js';
@@ -100,6 +101,7 @@ function detailModalHTML(){if(!$s.modal)return '';const wrap=(title,content,kind
  if($s.modal==='day-items'&&$s.diEdit){const dt=$s.diEdit.date;return wrap(`${Number(dt.slice(5,7))}/${Number(dt.slice(8))} 운동 미리 등록`,dayItemsHTML($s.diEdit),'xs-sheet')}
  if($s.modal==='rec-find')return wrap('기록 찾기',findHTML($s.rf),'xs-sheet');
  if($s.modal==='rec-export')return wrap('기록 내보내기',exportHTML($s.rx),'xs-sheet');
+ if($s.modal==='week-work'&&$s.ww)return wrap('한 주 운동',weekWorkHTML($s.ww),'xs-sheet');
  if($s.modal==='week-meals'&&$s.wm)return wrap('한 주 식단',weekMealsHTML($s.wm),'xs-sheet');
  if($s.modal==='sched-clear')return wrap('앞으로 일정 비우기',clearSheetHTML($s.db,$f.today(),$s.schedClr||[]),'xs-sheet');
  if($s.modal==='cal-filter')return wrap('일정에 보일 것',calFilterHTML($s.db),'xs-sheet');

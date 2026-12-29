@@ -3,7 +3,7 @@
 // 지금 실제로 되는 기능만 적는다(준비 중인 것은 준비 중이라고). 미리보기 숫자는 모두 예시.
 import {PRICE, FEATURES} from './plan.js';
 
-const won = PRICE.monthly.toLocaleString('ko-KR');
+const won = PRICE.monthly.toLocaleString('ko-KR'), year = PRICE.yearly.toLocaleString('ko-KR');
 const card = (title, rows, act = '') => `<div class="li-eg" aria-hidden="true"><small>예시</small>${title ? `<b>${title}</b>` : ''}${rows.map(([a, b]) => `<p><span>${a}</span><strong>${b}</strong></p>`).join('')}${act ? `<em>${act}</em>` : ''}</div>`;
 const talk = (me, ai) => `<div class="li-eg li-talk" aria-hidden="true"><small>예시</small><p class="me">${me}</p><p class="ai">${ai}</p></div>`;
 const point = ([h, d, eg = '', pic = '']) => `<section class="li-pt">${pic ? `<div class="li-h"><div><h3>${h}</h3><p>${d}</p></div><img src="art/milo-${pic}.webp" alt="" width="96" height="96" loading="lazy"></div>` : `<h3>${h}</h3><p>${d}</p>`}${eg}</section>`;
@@ -39,7 +39,7 @@ const sumHTML = () => `<nav class="li-sum" aria-label="마일로 코치가 하�
 export function dialIntroHTML({meals = 0, workouts = 0, login = false, plus = false} = {}) {
   const has = [meals && `식사 ${meals.toLocaleString('ko-KR')}끼`, workouts && `운동 ${workouts.toLocaleString('ko-KR')}번`].filter(Boolean).join(' · ');
   const go = plus ? '' : `<button type="button" class="button li-go" ${login ? 'id="cloud-login"' : 'data-dial-try'}>${login ? '로그인하고 무료로 써 보기' : '무료로 먼저 써 보기'}</button>`;
-  const price = `<p class="li-price"><b>월 ${won}원</b><span>하루 ${Math.round(PRICE.monthly / 30)}원꼴</span></p>`;
+  const price = `<p class="li-price"><b>월 ${won}원</b><span>연 ${year}원</span></p>`;
   const rows = [['사진으로 식사 기록', ...per('ai-photo')], ['말로 기록', ...per('ai-input')], ['내 기록에 묻기', '—', '됨'], ['AI 주간 리뷰', ...per('ai-review')], ['레시피 영양 계산', ...per('ai-recipe')], ['운동 프로그램 자동 설계', '—', '됨'], ['목표 시뮬레이터', '—', '됨'], ['영양 심화 리포트', '—', '됨']];
   const pts = [
     ['마일로 코치는 내 점심을 알아요', '똑같이 물어도 답이 달라요. 내 기록을 보고 말하니까요.', `<div class="li-eg li-talk" aria-hidden="true"><small>예시</small><p class="me">저녁 뭐 먹지?</p><b>다른 AI</b><p class="ai dim">닭가슴살이나 샐러드처럼 단백질이 많은 음식을 추천해요.</p><b class="on">마일로 코치</b><p class="ai hit">점심까지 1,240kcal 드셨고 단백질이 52g 남았어요. 연어 덮밥이나 닭가슴살 쌈밥이면 딱 맞아요.</p></div>`, 'food'],

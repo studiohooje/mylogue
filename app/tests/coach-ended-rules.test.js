@@ -42,7 +42,7 @@ test('5.16.1 끊은 코치방·다시 연결 규칙', {skip: !host}, async () =>
     await assertSucceeds(setDoc(doc(t, 'rooms', FID, 'posts', 'post-f-1'), post(T)));
     await assertSucceeds(getDocs(collection(m, 'rooms', FID, 'posts')));
     // 다시 연결: 만들 때와 같은 모양으로, 새 초대 코드로만
-    const link = (code, extra = {}) => ({trainerUid: T, memberUid: M, trainerName: '코치', memberName: '회원', clientId: 'c1', inviteCode: code, status: 'active', scope: {sessions: true, workouts: true, diet: false, body: false}, shared: {}, pt: {}, schedule: [], consentAt: serverTimestamp(), warnedMemberAt: serverTimestamp(), createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra});
+    const link = (code, extra = {}) => ({trainerUid: T, memberUid: M, trainerName: '코치', memberName: '회원', clientId: 'c1', inviteCode: code, status: 'active', scope: {sessions: true, workouts: true, diet: false, body: false, notes: true}, shared: {}, pt: {}, schedule: [], consentAt: serverTimestamp(), warnedMemberAt: serverTimestamp(), createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra});
     const join = (db, code, data) => { const b = writeBatch(db); if (code) b.update(doc(db, 'invites', code), {usedBy: M}); b.set(doc(db, 'links', linkId), data); return b.commit(); };
     await assertFails(join(m, '', link('ABCD2345')));                          // 예전에 쓴 코드로는 안 됨
     await assertFails(setDoc(doc(m, 'links', linkId), link('NEWC2345')));      // 초대를 쓰지 않고는 안 됨

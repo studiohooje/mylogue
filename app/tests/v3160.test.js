@@ -65,7 +65,7 @@ test('지시문은 무료·휴대폰 AI에서도 쓰도록 형식과 중복 방�
  assert.match(html, /무료 버전·휴대폰 앱 모두 괜찮아요/);
  assert.match(html, /id="ai-copy-prompt"/);
  assert.match(html, /data-page="ai-inbox"/);
- assert.match(aiInputHTML({}, {ready:false}), /승인된 계정/);
+ assert.match(aiInputHTML({}, {ready:false}), /로그인한 계정/);
 });
 
 test('AI로 확정한 음식은 오래돼도 내 값으로 하나만 남고, 내 목록 복사에 들어간다', () => {

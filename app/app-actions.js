@@ -23,7 +23,7 @@ import {$s,$f} from './app-state.js';
 import {openAuth} from './auth-ui.js';
 import {myTagCached,loadMyTag,tagAvailable,setMyTag} from './mytag.js';
 import {syncMateName,closeReport} from './mate-cloud.js';
-import {QUESTIONS,prefsOf,withPrefs,onboardingPick,onboardingMove,newOnboarding,finishOnboarding,skipOnboarding,applyPrefClick,emptyAfterWorkout,afterWorkoutFromLast,readAfterWorkoutForm} from './prefs.js';
+import {QUESTIONS,prefsOf,withPrefs,onboardingPick,onboardingMove,onboardingMore,newOnboarding,finishOnboarding,skipOnboarding,applyPrefClick,emptyAfterWorkout,afterWorkoutFromLast,readAfterWorkoutForm} from './prefs.js';
 import {emptyPlan,planFromWorkout,planFromRoutine,readPlanForm,completeSet,skipExercise,finishRun,addRest,endRest,editCurrent,current as guideCurrent,scheduleRestAlert,cancelRestAlert} from './guide.js';
 import {addGymPlace,removeGym,centerFor,homePlace} from './places.js';
 import {cloudState,cloudLogin,cloudLogout,synchronize,refreshApproval,applyForAccess,reviewApplicant,reviewApplicants,setAccountPlan,setAccountCoach,setAccountTester,deleteAccount} from './cloud-sync.js';
@@ -478,6 +478,7 @@ export function prefsClick(t){
  if(t.dataset.onbPick&&$s.onb){onboardingPick($s.onb,t.dataset.onbPick);$f.render();return true}
  if(t.id==='onb-next'&&$s.onb){onboardingMove($s.onb,1);$f.render();return true}
  if(t.id==='onb-later'&&$s.onb){/* 5.13.12 선택 질문: 나중에 입력할게요 */const Q=QUESTIONS[$s.onb.step];if(Q)$s.onb.answers[Q.key]=null;onboardingMove($s.onb,1);$f.render();return true}
+ if(t.id==='onb-more'&&$s.onb){onboardingMore($s.onb);$f.render();return true}
  if(t.id==='onb-prev'&&$s.onb){onboardingMove($s.onb,-1);$f.render();return true}
  if(t.id==='onb-skip'&&$s.onb){$s.onb.step=QUESTIONS.length;$s.onb.skipped=true;$f.render();return true}
  if(t.id==='onb-finish'&&$s.onb){$s.db=$f.save(finishOnboarding($s.db,$s.onb.answers));$s.onb=null;$s.modal=null;$s.page='home';if(prefsOf($s.db).tracks.includes('meal')&&!$s.db.settings.nutritionProfile){$s.goalWiz=newGoalWizard($s.db);$s.modal='goal-wizard';$f.render();$f.toast('이어서 식단 목표를 정해 볼게요. 건너뛰어도 돼요.');return true}$f.render();$f.toast('나에게 맞춘 설정으로 시작해요.');return true}

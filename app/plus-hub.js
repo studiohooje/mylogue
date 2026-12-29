@@ -40,9 +40,9 @@ export function weekCard(db, today){
 
 // 7.0.0 준비: store = 'app'(구독 가능) · 'soon'(앱인데 결제 준비 전) · 'web'(앱에서 구독 안내)
 export function buyHTML(store = 'web'){
-  const won = `월 ${PRICE.monthly.toLocaleString('ko-KR')}원`;
-  if (store === 'app') return `<div class="ph-buy"><button type="button" class="button" data-plus-buy>${won}으로 시작</button><button type="button" class="button secondary" data-plus-restore>구매 복원</button></div><p class="hint">매달 자동으로 갱신돼요. 스토어 구독 설정에서 언제든 해지할 수 있어요. <a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>`;
-  return `<p class="hint">${won} · ${store === 'soon' ? '결제는 곧 열려요' : '구독은 마이로그 앱(플레이스토어·앱스토어)에서 할 수 있어요'}</p>`;
+  const won = `월 ${PRICE.monthly.toLocaleString('ko-KR')}원`, year = `연 ${PRICE.yearly.toLocaleString('ko-KR')}원`;
+  if (store === 'app') return `<div class="ph-buy"><button type="button" class="button" data-plus-buy="monthly">${won}으로 시작</button><button type="button" class="button" data-plus-buy="yearly">${year}으로 시작</button><button type="button" class="button secondary" data-plus-restore>구매 복원</button></div><p class="hint">고른 기간마다 자동으로 갱신돼요. 스토어 구독 설정에서 언제든 해지할 수 있어요. 계정을 지워도 구독은 스토어에서 따로 해지해야 해요. <a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>`;
+  return `<p class="hint">${won} · ${year} · ${store === 'soon' ? '결제는 곧 열려요' : '구독은 마이로그 앱(플레이스토어·앱스토어)에서 할 수 있어요'}</p>`;
 }
 export function plusHubHTML({db = {}, today = '', plus = false, open = false, info = false, prev = null, can = () => true, store = 'web'} = {}){
   /* 5.13.41 대표님: '지난주 한 가지 → 결과'와 '이번 주 한 가지'는 여기 한 곳(식사 기록·단백질·운동·늦은 식사 중 하나, 기록만으로 정해져 기기마다 같음) */
