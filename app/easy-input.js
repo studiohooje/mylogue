@@ -4,7 +4,7 @@
 // - 이 파일은 app.js를 import하지 않는다.
 import {$s,$f} from './app-state.js';
 import {prefsOf,withPrefs,guessSlot} from './prefs.js';
-import {uid,MASS,FEEL,feelText,isBlankSet,cleanWorkout,isFuture} from './domain.js';
+import {uid,josa,MASS,FEEL,feelText,isBlankSet,cleanWorkout,isFuture} from './domain.js';
 import {HOME,isDumbbellEx,defaultDumbbell,tickMove} from './dumbbells.js';
 import {useCombos,quickTime,quickWorkoutRecord,lastMachineId,lastSession,lastSessions,pastOrNear,setCompareHTML,findMachine,foodValues,mealToRow,gymAddHTML} from './quick-entry.js';
 import {goalLine} from './insight-engine.js';
@@ -15,7 +15,8 @@ import {partOf} from './body-part.js';
 import {knowHTML} from './exercise-knowledge.js';
 import {exArtHTML} from './exercise-art-ui.js';
 import {defaultNext,restMode,restTimerHTML,askRestNoticePermission} from './rest-screen.js';
-import {ssStart,ssAfterSet,ssEnd,ssActive,ssGroupsWith,SS_MAX,LETTERS} from './superset.js';
+import {ssAfterSet,ssEnd,ssActive,ssGroupsWith,ssSpan,ssDid,ssPlan,ssPlanLabel,ssGridHTML,ssBegin,ssRange,SS_MAX,LETTERS} from './superset.js';
+import {tapSpan} from './superset-ui.js';
 import {liveActive,liveHeadHTML} from './live-session.js';
 import {perSideFor,pairLever} from './machines-catalog.js';
 import {levelToKg} from './gym-machines.js';
@@ -180,18 +181,23 @@ const weightRow=(it,i)=>`<div class="ez-g2">${stepper(it.w,unitT(it.u),`w="${i}`
 const feels=(attr,cur)=>FEEL.map(([v,l])=>pill(l,`${attr}${v}"`,cur===v)).join('');
 function workoutHTML(s){
  const ez=ezOf(s);
+ if(ez.add?.ss&&!ez.add.span)ez.add=null; // 6.13 때 고르던 중이던 창
  if(ez.add)return addHTML(s,ez);
  if(ez.going||liveActive(s,$s.db))return liveHTML(s,ez);
  const past=s.date!==$f.today(),tab=past?'after':ez.tab,after=tab==='after',ps=picks(s);
  return sheet(past?`${Number(s.date.slice(5,7))}/${Number(s.date.slice(8))} 운동 기록`:'운동 기록',`${/* 6.7.1 대표님 목업: 자세히처럼 날짜·헬스장 줄(헬스장은 바로 바꾸기) */(()=>{const gyms=$s.db.settings?.gyms||[],dt=`<span>${past?'':'오늘 '}${Number(s.date.slice(5,7))}/${Number(s.date.slice(8))}</span>`;if(s.gymAdding)return `<div class="ez-when">${dt}</div>${gymAddHTML(s)}`;return gyms.length?`<label class="ez-when ez-gym">${dt}<select data-q-work="gymName" aria-label="헬스장"><option value="">헬스장 미지정</option>${gyms.map(g=>`<option ${g===s.gymName?'selected':''}>${esc(g)}</option>`).join('')}<option value="__new__">＋ 새 헬스장 추가</option></select></label>`:`<div class="ez-when">${dt}<button type="button" class="ez-t" id="q-gym-add-open">＋ 헬스장 추가</button></div>`})()}${past?'':`<div class="ez-g2">${pill('지금 하는 중','data-ez-tab="live"',!after)}${pill('끝난 운동','data-ez-tab="after"',after)}</div>`}
  ${ps.length?`<section><h3>지난번처럼</h3><div class="ez-g3">${ps.map(p=>pill(esc(p.label),`data-ez-from="${esc(p.key)}"`,ez.from===p.key)).join('')}</div></section>`:''}
- <section><h3>${after?'종목':'오늘 할 종목'}</h3><div class="ez-list">${ez.items.map((it,i)=>`<div class="ez-ex"><div class="ez-ex1">${exArtHTML(exOf(it.exerciseId)||it,'ex-art-md',{fallback:true})}<button type="button" class="ez-name" data-ez-know="${i}" aria-expanded="${!!it.know}">${esc(it.name)}${it.km?` ${fmt(it.km)}km`:''}</button>${it.cardio?stepper(it.min,'분',`min="${i}`,'시간'):stepper(it.sets,'세트',`sets="${i}`,'세트')}</div>${/* 6.8.0 대표님: 간편에서도 이름을 누르면 사용법·영상·바꿔 할 운동 */it.know?knowHTML(exOf(it.exerciseId)||it.exerciseId,esc).replace('<details class="ex-know">','<details class="ex-know" open>').replace(/data-q-ex="/g,`data-ez-swap="${i}|`):''}${after&&!it.cardio?`${it.open?it.said?saidRow(it,i):weightRow(it,i):''}<div class="${it.open?'ez-g3':'ez-g4'}">${feels(`data-ez-feel="${i}|`,it.feel)}${it.open?'':pill('＋ 중량',`data-ez-open="${i}"`)}</div>`:''}</div>`).join('')}<div class="vo-s vo-add"><button type="button" class="ez-row ez-plus" data-ez-add><i aria-hidden="true">＋</i><b>종목 추가</b></button>${micHTML('workout')}</div></div></section>
+ <section><h3>${after?'종목':'오늘 할 종목'}</h3><div class="ez-list">${ez.items.map((it,i)=>`<div class="ez-ex"><div class="ez-ex1">${exArtHTML(exOf(it.exerciseId)||it,'ex-art-md',{fallback:true})}<button type="button" class="ez-name" data-ez-know="${i}" aria-expanded="${!!it.know}">${esc(it.name)}${it.km?` ${fmt(it.km)}km`:''}${after?ssPastTag(ez,it):''}</button>${it.cardio?stepper(it.min,'분',`min="${i}`,'시간'):stepper(it.sets,'세트',`sets="${i}`,'세트')}</div>${/* 6.8.0 대표님: 간편에서도 이름을 누르면 사용법·영상·바꿔 할 운동 */it.know?knowHTML(exOf(it.exerciseId)||it.exerciseId,esc).replace('<details class="ex-know">','<details class="ex-know" open>').replace(/data-q-ex="/g,`data-ez-swap="${i}|`):''}${after&&!it.cardio?`${it.open?it.said?saidRow(it,i):weightRow(it,i):''}<div class="${it.open?'ez-g4':'ez-g5'}">${feels(`data-ez-feel="${i}|`,it.feel)}${it.open?'':pill('＋ 중량',`data-ez-open="${i}"`)}${ssKin(ez,it).length?pill('풀기',`data-ez-sscut="${i}"`,false,'ez-ssp'):pill('슈퍼세트',`data-ez-ss="${i}"`,false,'ez-ssp')}</div>`:''}</div>`).join('')}<div class="vo-s vo-add"><button type="button" class="ez-row ez-plus" data-ez-add><i aria-hidden="true">＋</i><b>종목 추가</b></button>${micHTML('workout')}</div></div></section>
  ${ez.dup?`<p class="ez-ask" role="alert">오늘 ${esc(ez.dup.name)} 기록이 이미 있어요</p><div class="ez-g2"><button type="button" class="ez-go" data-ez-save="join">이어서 더하기</button>${pill('따로 남기기','data-ez-save="new"')}</div>`:`<button type="button" class="ez-go ez-save" ${after?'data-ez-save=""':'data-ez-start'}${ez.items.length?'':' disabled'}>${after?'저장':'운동 시작'}</button>`}
  <button type="button" class="ez-t ez-mid" id="q-rest">오늘은 의도적 휴식</button>`);
 }
 /* 6.3.1 간편에도 같은 마일로 한 줄(자세히와 같은 계산, 첫 세트 전에만, 플러스) */
 function ezGoal(s,x){if(!isPlus())return '';const ps={...s,exerciseId:x.exerciseId,machineId:x.machineId||'',name:x.name},t=goalLine($s.db,ps,lastSessions($s.db,ps,1)[0]);return t?`<p class="q-goal"><b>마일로</b><span>${esc(t)}</span></p>`:''}
-const ssTag=(s,x)=>{const k=ssActive(s.ss).findIndex(m=>m.exerciseId===x.exerciseId);return k<0?'':`<span class="ss-tag">${LETTERS[k]}</span>`};
+const ssTag=(s,x)=>{const k=ssActive(s.ss).findIndex(m=>m.exerciseId===x.exerciseId);return k<0?'':`<span class="ss-tag">${LETTERS[k]}${x.ssLabel?` ${x.ssLabel}`:''}</span>`};
+/* 6.14.0 지난 운동에서 묶은 종목: ssKey 같은 줄끼리 한 묶음, ssOn은 같이 한 세트 자리 */
+const ssKin=(ez,it)=>it.ssKey?ez.items.filter(x=>x!==it&&x.ssKey===it.ssKey):[];
+const ssOnOf=it=>(it.ssOn||[]).filter(k=>k<it.sets);
+const ssPastTag=(ez,it)=>{const kin=ssKin(ez,it),base=kin.find(x=>x.ssBase);return kin.length?`<span class="ss-tag">⇄ ${it.ssBase?ssRange(ssOnOf(it)):esc(josa((base||kin[0]).name,'과','와'))}</span>`:''};
 function liveHTML(s,ez){
  const it=ez.items[ez.cur];saidNow(s,it);const n=it?doneOf(s,it).length:0,full=!it||n>=it.sets,allDone=ez.items.every(x=>doneOf(s,x).length>=x.sets),md=restMode($s.db),t=s.rest?restTimerHTML(s,md,s.restCfg||''):null;
  const cell=(x,i,k,done)=>{const d=done[k];return `<button type="button" class="ez-c${d?' d':i===ez.cur&&k===done.length?' n':''}" data-ez-cell="${i}|${k}" aria-label="${esc(x.name)} ${k+1}세트${d?' 고치기':''}">${d?d.timed?minT(d):isBlankSet(d)?feelText(d.rpe):`${fmt(d.weight)}×${d.reps}`:x.cardio?minT(x):k+1}</button>`};
@@ -211,11 +217,13 @@ function addList(s){
  return all.filter(x=>a.part==='유산소'?x.kind==='cardio'&&x.part==='유산소':x.kind!=='cardio'&&(a.part==='팔'?ARM.has(x.part):x.part===a.part||(x.alsoParts||[]).includes(a.part))).sort((x,y)=>cnt(y)-cnt(x)||first(x)-first(y)).slice(0,40);
 }
 /* 슈퍼세트로 묶을 때: 오늘 할 종목을 맨 앞에, 하던 종목·유산소는 빼고 */
-const ssList=s=>{const ez=s.ez,cur=ez.items[ez.cur]?.exerciseId,today=!ez.add.q&&ez.add.part==='자주'?ez.items.map(i=>exOf(i.exerciseId)).filter(Boolean):[];return [...new Set([...today,...addList(s)])].filter(x=>x.kind!=='cardio'&&(x.id||x.name)!==cur)};
+const ssBaseOf=ez=>ez.items[ez.add.base],ssSpanOf=(s,ez,it)=>{const live=ez.going||liveActive(s,$s.db),done=live?doneOf(s,it).length:it.sets;return {done,live,total:Math.max(it.sets,done),more:false,rest:live&&!!s.rest&&s.sets.at(-1)?.exerciseId===it.exerciseId}};
+const ssPicked=ez=>[...new Set(ez.add.pick.map(k=>k.split('\u0001')[0]))];
+const ssList=s=>{const ez=s.ez,cur=ssBaseOf(ez)?.exerciseId,today=!ez.add.q&&ez.add.part==='자주'?ez.items.map(i=>exOf(i.exerciseId)).filter(Boolean):[];return [...new Set([...today,...addList(s)])].filter(x=>x.kind!=='cardio'&&(x.id||x.name)!==cur)};
 const addRows=s=>{const use=new Map();for(const w of $s.db.workouts||[])if(!w.planned)for(const e of w.exercises||[])if(e.exerciseId)use.set(e.exerciseId,(use.get(e.exerciseId)||0)+1);
  /* 6.9.4 대표님: 이 헬스장에서 같은 운동을 여러 기구로 했으면 기구별로 따로 줄(간편엔 방식 칸이 없어 기구만) */const cb=useCombos($s.db,s.gymName,$s.sharedCatalog?.machineAlias||{});
  return (s.ez.add.ss?ssList(s):addList(s)).flatMap(x=>{const id=x.id||x.name,ms=x.kind==='cardio'?[]:[...new Set([...(cb.get(id)?.values()||[])].map(c=>c.mid))].slice(0,3);return ms.length>1?ms.map(mid=>({x,id,mid,key:`${id}\u0001${mid}`,split:true})):[{x,id,mid:x.kind==='cardio'?'':lastMachineId($s.db.workouts,id,s.gymName)||homeDb(x),key:id}]}).map(({x,id,mid,key,split})=>{const on=s.ez.add.pick.includes(key),m=mid?findMachine($s.db,$s.sharedCatalog,mid,{...s,exerciseId:id,machineId:mid}):null;return `<button type="button" class="ez-row ez-pick${on?' on':''}" data-ez-pick="${esc(key)}" aria-pressed="${on}">${exArtHTML(x,'ex-art-md',{fallback:true})}<span class="ez-nm"><b>${esc(x.name)}</b>${/* 6.9.4 자세히와 같은 태그(머신은 쓰던 기구의 제조사) */tagsHTML(exerciseTags(x,{machine:m,often:(use.get(id)||0)>=3,split}))}</span><i aria-hidden="true">${on?'✓':''}</i></button>`}).join('')||'<p class="ez-wait">찾는 종목이 없어요</p>'};
-const addHTML=(s,ez)=>sheet(ez.add.ss?'함께 할 종목':'종목 추가',`${txt('‹ 돌아가기','data-ez-addx')}<input type="search" id="ez-ex-q" autocomplete="off" placeholder="종목 검색" aria-label="종목 검색" value="${esc(ez.add.q||'')}"><div class="ez-g4">${PARTS.filter(p=>!ez.add.ss||p!=='유산소').map(p=>pill(p,`data-ez-part="${p}"`,!ez.add.q&&ez.add.part===p)).join('')}</div><div class="ez-list" id="ez-ex-hits">${addRows(s)}</div><button type="button" class="ez-go ez-save" data-ez-addok${ez.add.pick.length?'':' disabled'}>${ez.add.pick.length?ez.add.ss?'슈퍼세트로 묶기':`${ez.add.pick.length}개 추가`:'종목을 골라 주세요'}</button>`,{sw:false});
+const addHTML=(s,ez)=>sheet(ez.add.ss?'함께 할 종목':'종목 추가',`${txt('‹ 돌아가기','data-ez-addx')}${ez.add.ss?ssGridHTML(ez.add.span,ssSpanOf(s,ez,ssBaseOf(ez)),ssBaseOf(ez).name,ssPicked(ez).map(id=>({id,name:exOf(id)?.name||''}))):''}<input type="search" id="ez-ex-q" autocomplete="off" placeholder="종목 검색" aria-label="종목 검색" value="${esc(ez.add.q||'')}"><div class="ez-g4">${PARTS.filter(p=>!ez.add.ss||p!=='유산소').map(p=>pill(p,`data-ez-part="${p}"`,!ez.add.q&&ez.add.part===p)).join('')}</div><div class="ez-list" id="ez-ex-hits">${addRows(s)}</div><button type="button" class="ez-go ez-save" data-ez-addok${ez.add.pick.length&&(!ez.add.ss||ez.add.span.sel.some(Boolean))?'':' disabled'}>${ez.add.pick.length?ez.add.ss?ssPlanLabel(ez.add.span,ssSpanOf(s,ez,ssBaseOf(ez))):`${ez.add.pick.length}개 추가`:'종목을 골라 주세요'}</button>`,{sw:false});
 
 function setRow(s,it,k=doneOf(s,it).length,feel=it.feel){
  const item=exOf(it.exerciseId);if(!item)throw Error('종목을 다시 선택해 주세요.');
@@ -225,31 +233,37 @@ function setRow(s,it,k=doneOf(s,it).length,feel=it.feel){
  return {...base,exercise:{...structuredClone(item),...(perSideFor(m,item)?{weightBasis:'per-hand',handCount:2,...(pairLever(m)?{oneLever:true}:{})}:{})},weight:w,reps:r,unit:u,type:p?.warm?'웜업':'본세트',easy:true,rpe:feel,...(lv?{levelKg:lv.kg,...(lv.est?{levelEst:true}:{})}:{})};
 }
 const storeLive=s=>{if(!s.sets.length){$s.db=$f.save({...$s.db,workouts:$s.db.workouts.filter(w=>w.id!==s.workoutId)});s.workoutId=null;s.rest=null;s.next=null;$f.syncRestNotice(s);return}const w=quickWorkoutRecord(s,$s.db);$s.db=$f.save({...$s.db,workouts:s.workoutId?$s.db.workouts.map(x=>x.id===s.workoutId?w:x):[...$s.db.workouts,w]});s.workoutId=w.id};
-/* 6.13.2 간편 슈퍼세트: 방금 한 종목(쉬는 중)이면 바로 짝 종목으로, 아직 안 했으면 하던 종목부터 */
+/* 6.13.2 간편 슈퍼세트. 6.14.0 몇 번째 세트부터 같이 했는지 골라서(지난 운동은 표시만, 실시간은 이미 한 짝을 적고 남은 차례로) */
 function ssPair(s,ez,it){
- const just=!!s.rest&&s.sets.at(-1)?.exerciseId===it.exerciseId,left=Math.max(1,it.sets-doneOf(s,it).length+(just?1:0)),pair=[];
+ const o=ssSpanOf(s,ez,it),{span}=ez.add,plan=ssPlan(span,ssPicked(ez),o),rows=doneOf(s,it),pair=[],n=plan.on.length;
  for(const k of ez.add.pick){const [id,mid]=k.split('\u0001');if(id===it.exerciseId||pair.some(x=>x.exerciseId===id))continue;
-  let x=ez.items.find(i=>i.exerciseId===id&&(mid==null||i.machineId===mid));
-  if(!x){x=itemOf(id,{machineId:mid,sets:left});if(!x)continue;ez.items.splice(ez.items.indexOf(it)+1+pair.length,0,x)}
-  else if(doneOf(s,x).length>=x.sets)x.sets=Math.min(20,doneOf(s,x).length+left);
+  const left=o.live?(plan.now.includes(id)?1:0)+plan.future.length:n,did=n-left;
+  let x=ez.items.find(i=>i.exerciseId===id&&(mid==null||i.machineId===mid));const old=!!x;
+  if(!x){x=itemOf(id,{machineId:mid,sets:n});if(!x)continue;ez.items.splice(ez.items.indexOf(it)+1+pair.length,0,x)}
+  if(o.live)for(const k of plan.past.slice(0,did)){const at=rows[k];s.sets.splice(s.sets.indexOf(at)+1+pair.length,0,{...setRow(s,x,0),completedAt:at.completedAt,ss:true})}
+  if(old)x.sets=Math.min(20,Math.max(x.sets,o.live?doneOf(s,x).length+left:n));
   pair.push(x)}
- ez.add=null;ez.fix=null;s.ss=ssStart([it,...pair].map(x=>({exerciseId:x.exerciseId,machineId:x.machineId})));if(!s.ss)return;
- s.ssGroups=ssGroupsWith(s.ssGroups||{},s.ss);s.ssRoundEnd=false;ez.cur=ez.items.indexOf(it);
- if(just){s.ss=ssAfterSet(s.ss,it.exerciseId).ss;ez.cur=ez.items.indexOf(pair[0]);s.rest=null;s.next=null;$f.syncRestNotice(s)}
+ ez.add=null;ez.fix=null;ez.cur=ez.items.indexOf(it);if(!pair.length||!n)return;
+ if(!o.live){const used=new Set(ez.items.map(x=>x.ssKey)),key='ABCDEFGHIJKLMNOPQRST'.split('').find(c=>!used.has(c));[it,...pair].forEach((x,i)=>Object.assign(x,{ssKey:key,ssBase:!i,ssOn:i?plan.on.map((_,q)=>q):plan.on}));return}
+ for(const k of plan.past)rows[k].ss=true;
+ it.ssLabel=n<o.total?ssRange(plan.on):'';const members=[it,...pair].map(x=>({exerciseId:x.exerciseId,machineId:x.machineId}));
+ s.ssGroups=ssGroupsWith(s.ssGroups||{},{members});s.ssRoundEnd=false;if(plan.past.length)storeLive(s);
+ if(plan.now.length||plan.future.length){const r=ssBegin(members,plan);s.ss=r.ss;if(plan.now.length){ez.cur=ez.items.findIndex(x=>x.exerciseId===r.next);s.rest=null;s.next=null;$f.syncRestNotice(s)}}
+ nextOf(s,ez);
 }
 /* 묶은 종목의 세트를 마친 뒤: 이번 라운드에 남은 종목이 있으면 쉬지 않고 그 종목으로. 세트를 다 한 종목은 묶음에서 빠진다 */
 function ssTurn(s,ez,it,full){
  const ss=s.ss;if(!ssActive(ss).some(m=>m.exerciseId===it.exerciseId))return null;
  const left=ssActive(ss).some(m=>m.exerciseId!==it.exerciseId&&!ss.done.includes(m.exerciseId)&&!ss.skip.includes(m.exerciseId)),r=(full?ssEnd:ssAfterSet)(ss,it.exerciseId),j=ez.items.findIndex(x=>x.exerciseId===r.next&&doneOf(s,x).length<x.sets);
- s.ss=r.ss;s.ssRoundEnd=r.roundEnd;if(j>=0)ez.cur=j;return left&&j>=0?{gap:ss.gap}:null;
+ s.ss=r.ss;s.ssRoundEnd=r.roundEnd&&!!r.ss;/* 묶음이 끝나도 이번 라운드에 남은 짝 세트까지는 같이 한 것 */s.ssTail=r.single&&left?r.next:'';if(j>=0)ez.cur=j;return left&&j>=0?{gap:ss.gap}:null;
 }
 const nextOf=(s,ez)=>{const it=ez.items[ez.cur];if(s.rest)s.next=it?{exerciseId:it.exerciseId,machineId:it.machineId||'',weight:null,reps:null,unit:'kg',kind:'main',side:'both',easy:true}:null};
 function saveAfter(s,how){
- const ez=s.ez,rows=ez.items.flatMap(it=>Array.from({length:it.cardio?1:it.sets},(_,k)=>setRow(s,it,k)));if(!rows.length)throw Error('종목을 하나 이상 골라 주세요.');
+ const ez=s.ez,rows=ez.items.flatMap(it=>Array.from({length:it.cardio?1:it.sets},(_,k)=>({...setRow(s,it,k),...(ssKin(ez,it).length&&ssOnOf(it).includes(k)?{ss:true}:{})}))),ssGroups=Object.fromEntries(ez.items.filter(it=>ssKin(ez,it).length).map(it=>[it.exerciseId,it.ssKey]));if(!rows.length)throw Error('종목을 하나 이상 골라 주세요.');
  const day=($s.db.workouts||[]).filter(w=>w.date===s.date&&!w.planned&&!w.rest),old=day.find(w=>(w.exercises||[]).some(e=>ez.items.some(it=>it.exerciseId===e.exerciseId)));
  if(old&&!how){ez.dup={id:old.id,name:old.exercises.find(e=>ez.items.some(it=>it.exerciseId===e.exerciseId)).name};$f.render();return}
- const now=new Date().toISOString(),rec=quickWorkoutRecord({...s,workoutId:null,sets:rows},$s.db),join=how==='join'&&day.find(w=>w.id===ez.dup?.id);
- if(join){const ex=structuredClone(join.exercises);for(const e of rec.exercises){const o=e.kind!=='cardio'&&ex.find(x=>x.kind!=='cardio'&&x.exerciseId===e.exerciseId&&(x.machineId||'')===(e.machineId||'')&&(x.variant||'')===(e.variant||''))/* 6.10.5 덱스 5차 12: 방식(그립)이 다른 줄에는 합치지 않음 */;if(o)o.sets=[...o.sets,...e.sets];else ex.push(e)}
+ const now=new Date().toISOString(),rec=quickWorkoutRecord({...s,workoutId:null,sets:rows,ssGroups},$s.db),join=how==='join'&&day.find(w=>w.id===ez.dup?.id);
+ if(join){const ex=structuredClone(join.exercises);/* 이어 붙일 때 원래 있던 묶음 글자와 겹치지 않게 */const letters={},twin=e=>ex.find(x=>x.kind!=='cardio'&&x.exerciseId===e.exerciseId&&(x.machineId||'')===(e.machineId||'')&&(x.variant||'')===(e.variant||''));for(const e of rec.exercises)if(e.supersetGroup)letters[e.supersetGroup]||=twin(e)?.supersetGroup;for(const g in letters)letters[g]||='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(c=>!ex.some(x=>x.supersetGroup===c)&&!Object.values(letters).includes(c));for(const e of rec.exercises){if(e.supersetGroup)e.supersetGroup=letters[e.supersetGroup];const o=e.kind!=='cardio'&&ex.find(x=>x.kind!=='cardio'&&x.exerciseId===e.exerciseId&&(x.machineId||'')===(e.machineId||'')&&(x.variant||'')===(e.variant||''))/* 6.10.5 덱스 5차 12: 방식(그립)이 다른 줄에는 합치지 않음 */;if(o){if(e.supersetGroup){if(o.supersetGroup&&!o.sets.some(x=>x.ss))o.sets.forEach(x=>{x.ss=true});o.supersetGroup=e.supersetGroup}o.sets=[...o.sets,...e.sets]}else ex.push(e)}
   const w=cleanWorkout({...join,exercises:ex,updatedAt:now});$s.db=$f.save({...$s.db,workouts:$s.db.workouts.map(x=>x.id===w.id?w:x)})}
  else $s.db=$f.save({...$s.db,workouts:[...$s.db.workouts,rec.planned?rec:{...rec,finishedAt:now}]});
  $s.quickWorkout=null;$s.sheetDirty=false;$s.modal=null;$f.render();$f.recordHint();$f.toast(rec.planned?'예정으로 넣었어요.':'운동을 기록했어요. 잘했어요!');
@@ -318,11 +332,14 @@ function workoutClick(t,d,s){
  if(d.ezW){const [i,v]=ix(d.ezW),x=ez.items[i],dm=x.machineId&&$s.db.machines.find(m=>m.id===x.machineId&&m.ticks?.length&&m.unit===x.u)/* 6.10.0 덤벨 눈금 */;x.w=dm?tickMove(dm,x.w??0,Math.sign(v)):x.w==null?20:Math.max(0,Math.round((x.w+v*step(x.u))*100)/100);saidSet(s,x);return again()}
  if(d.ezReps){const [i,v]=ix(d.ezReps),x=ez.items[i];x.r=x.r==null?10:Math.max(1,Math.min(999,x.r+v));saidSet(s,x);return again()}
  if(d.ezAdd!==undefined){ez.add={part:'자주',q:'',pick:[]};$f.render();document.querySelector('.sheet')?.scrollTo?.({top:0});return true}
- if(d.ezSs!==undefined){ez.add={part:'자주',q:'',pick:[],ss:true};$f.render();document.querySelector('.sheet')?.scrollTo?.({top:0});return true}
+ if(d.ezSscut!==undefined){const x=ez.items[Number(d.ezSscut)];for(const y of [...ssKin(ez,x),x]){delete y.ssKey;delete y.ssOn;delete y.ssBase}clear();return again()}
+ if(d.ssCell!==undefined&&ez.add?.ss){tapSpan(ez.add,Number(d.ssCell),ssSpanOf(s,ez,ssBaseOf(ez)));return again()}
+ if(d.ssDid&&ez.add?.ss){const v=ez.add.span;ez.add.span={...v,did:{...v.did,[d.ssDid]:!ssDid(v,d.ssDid,ssSpanOf(s,ez,ssBaseOf(ez)))}};return again()}
+ if(d.ezSs!==undefined){const b=d.ezSs===''?ez.cur:Number(d.ezSs);if(!ez.items[b])return true;clear();ez.add={part:'자주',q:'',pick:[],ss:true,base:b,span:ssSpan(ssSpanOf(s,ez,ez.items[b]))};$f.render();document.querySelector('.sheet')?.scrollTo?.({top:0});return true}
  if(d.ezAddx!==undefined){ez.add=null;return again()}
  if(d.ezPart){ez.add.part=d.ezPart;ez.add.q='';return again()}
  if(d.ezPick){const p=ez.add.pick,i=p.indexOf(d.ezPick);if(i<0&&ez.add.ss&&p.length>=SS_MAX-1){$f.toast(`최대 ${SS_MAX}종목까지 묶을 수 있어요.`);return true}i<0?p.push(d.ezPick):p.splice(i,1);return again()}
- if(d.ezAddok!==undefined&&ez.add.ss){ssPair(s,ez,it);return again()}
+ if(d.ezAddok!==undefined&&ez.add.ss){ssPair(s,ez,ssBaseOf(ez));return again()}
  if(d.ezAddok!==undefined){const add=ez.add.pick.map(k=>{const [id,mid]=k.split('\u0001');return itemOf(id,mid!=null?{machineId:mid}:{})}).filter(x=>x&&!ez.items.some(i=>same(x,i)));ez.items.push(...add);ez.add=null;ez.dup=null;if(add.length&&ez.going&&(!it||doneOf(s,it).length>=it.sets)){ez.cur=ez.items.indexOf(add[0]);nextOf(s,ez)}return again()}
  if(d.ezSave!==undefined){saveAfter(s,d.ezSave);return true}
  if(d.ezStart!==undefined){if(!ez.items.length)return true;ez.going=true;ez.cur=0;s.live=true;return again()}
@@ -336,6 +353,7 @@ function workoutClick(t,d,s){
  if(t.id==='ez-done'){
   if(tooSoon($s.lastSetSave)||!it)return true;
   const row=setRow(s,it);if(s.rest&&!it.cardio&&restMode($s.db)!=='off'){const sec=Math.round(((s.rest.stop||Date.now())-s.rest.at)/1000);if(sec>0)row.restSec=sec}
+  if(ssActive(s.ss).some(m=>m.exerciseId===it.exerciseId)||s.ssTail===it.exerciseId)row.ss=true;s.ssTail='';
   s.sets.push(row);ez.going=true;s.exerciseId=it.exerciseId;s.machineId=it.machineId||'';storeLive(s);ez.fix=null;
   const n=doneOf(s,it).length;if(n>=it.sets){const j=ez.items.findIndex(x=>doneOf(s,x).length<x.sets);if(j>=0)ez.cur=j}
   const turn=ssTurn(s,ez,it,n>=it.sets);s.rest=turn&&!turn.gap?null:{at:Date.now(),target:turn?.gap||prefsOf($s.db).restSec};if(!s.rest)s.next=null;s.restPanel='main';s.restCfg='';nextOf(s,ez);$s.restAlarmed=false;if(!$s.restAsked){$s.restAsked=true;askRestNoticePermission()}$f.syncRestNotice(s);

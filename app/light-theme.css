@@ -2333,6 +2333,11 @@ html[data-theme="light"] .ez-said{color:hsl(207.3 38.5% 32.0%);}
 html[data-theme="light"] .mate-atepick{background:hsl(0.0 0.0% 0.0% / 0.043);color:hsl(215.2 33.5% 32.0%);}
 html[data-theme="light"] .mate-pic .mate-rec.mate-cap{color:hsl(211.8 54.4% 10.0%);}
 html[data-theme="light"] button.q-way.off{background:hsl(0.0 0.0% 0.0% / 0.043);color:hsl(215.1 21.7% 31.6%);}
+html[data-theme="light"] .ss-gn b{color:hsl(0.0 0.0% 10.0%);}
+html[data-theme="light"] .ss-gn small{color:hsl(215.1 21.7% 31.6%);}
+html[data-theme="light"] .ss-gc>:not(.on,.now,i){background:hsl(0.0 0.0% 0.0% / 0.039);color:hsl(214.6 32.5% 32.0%);}
+html[data-theme="light"] .ss-gc>.now{color:hsl(253.5 100.0% 32.0%);}
+html[data-theme="light"] .ez .ez-ssp{color:hsl(252.8 100.0% 32.0%) !important;}
 /* aurora-motion.css */
 html[data-theme="light"] .mlg-ghost.mlg-sheet-out{background:hsl(225.0 32.7% 94.5% / 0.71);}
 html[data-theme="light"].mlg-lock body{background:hsl(0.0 0.0% 100.0%);}

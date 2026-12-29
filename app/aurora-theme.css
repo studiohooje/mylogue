@@ -5329,3 +5329,11 @@ button.q-way.off{background:#ffffff14;color:#9fb0c8}
 .quick-palette .quick-flow>.qp-fold{padding-block:6px}.quick-palette .quick-flow>.qp-fold:has(.qp-rows){padding-bottom:15px}
 .rt-head:has(>.ss-chip){gap:6px}.rt-head>.ss-chip{flex:none;margin-left:auto;white-space:nowrap}.rt-head>.ss-chip+.rt-corner{flex-shrink:99999;min-width:96px}
 .ez-lh>.ss-chip{flex:none;margin-left:auto;white-space:nowrap}
+/* 6.14.0 몇 세트부터 같이 했는지 고르기(간편·자세히 공통) */
+.ss-grid{display:grid;gap:10px;min-width:0}.ss-gn{display:flex;align-items:baseline;gap:8px;min-width:0;margin-bottom:6px}.ss-gn b{font-size:15px;font-weight:700;color:#fff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ss-gn small{flex:none;font-size:13px;font-weight:500;color:#9fb0c8}
+.ss-gc{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}.ss-gc>*{height:44px;min-height:44px;min-width:0;padding:0;display:grid;place-items:center;border:0;border-radius:12px;font:inherit;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ss-gc>:not(.on,.now,i){background:#ffffff12;color:#c8d3e2}.ss-gc>.on{background:#b9a6ff;color:#1b1436}.ss-gc>.now{background:none;box-shadow:inset 0 0 0 2px #b9a6ff;color:#d9ceff}
+.ez-g5{display:grid;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}.ez-g5>*,.ez-g4>.ez-ssp{padding-inline:0!important;white-space:nowrap}
+.ez .ez-ssp{color:#b9a6ff!important;background:#b9a6ff1f!important}
+.ez-name>.ss-tag{display:block;width:fit-content;margin:3px 0 0}
+.ss-with{max-width:100%;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;vertical-align:middle}
