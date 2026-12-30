@@ -44,7 +44,7 @@ test('분석 중엔 보낸 사진에 스캔, 답이 오면 번호 이름표·카
  st.pin = '1|0|0';
  const pop = chatHTML(st, esc, {connected: true});
  assert.match(pop, /chat-pinpop/);
- assert.match(pop, /data-chat-alt="1\|0\|0\|0">송어구이/);
+ assert.match(pop, /data-chat-alt="1\|0\|0\|0"[^>]*>송어구이/);
  assert.match(pop, /data-chat-swap="1\|0\|0"/);
  assert.match(pop, /data-chat-drop="1\|0\|0"/);
  st.msgs[1].cards[0].status = 'saved';

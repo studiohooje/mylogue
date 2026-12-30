@@ -5298,3 +5298,15 @@ html[data-theme="light"] body .live-head .tip-sw.on,html[data-theme="light"] bod
 main:has(.md-bar2)>.remote-notice{display:none}
 html[data-theme="light"] body .pa-ax{fill:#5a6b85;opacity:1}
 /* 6.17.2 쉬는 시간 설정을 펼치면 칸이 커져 아래 무게·횟수를 가리던 것 → 펼친 동안은 같이 스크롤 */.sheet .rt-stick.rt-stick:has(.rt-cfg){position:static!important}
+/* 6.18.0 사진·말로 적은 음식: 빨간 점(아직 고를 것), 줄을 누르면 펼쳐지는 양·종류 */
+.pick-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:#ff4d5e;margin-left:8px;vertical-align:middle}
+.chat-pin .pick-dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;margin:0;box-shadow:0 0 0 2px #17181d}
+.chat-item .chat-row{display:grid;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;align-content:center}
+.chat-rowpick{grid-column:1/-1;padding:4px 0 8px}
+.chat-rowpick .chips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0}.chat-rowpick .chips+.chips{margin-top:6px}
+.chat-rowpick .chip{min-width:0;min-height:44px;justify-content:center;padding:0 6px;font-size:14px}.chat-rowpick .chat-pindrop{color:#ff8a8a}
+.chat-pinpop .chat-pinalts .chip,.chat-rowpick .chip{white-space:normal;overflow-wrap:anywhere;line-height:1.25;text-align:center;padding-block:4px}
+.ez button.ez-l1{width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px;align-items:center}.ez-l1 b>small{display:block;margin-top:2px;font-size:13px;font-weight:500;opacity:.7}
+.chat-pinalts .chip.active:disabled{opacity:1}
+/* 밝은 테마 아일로그 카드가 옛 상자 바탕으로 보이던 것 → 어두운 테마처럼 바탕 없이 */
+html[data-theme="light"].t-dial .chat-card{background:none;border-inline:0}

@@ -25,7 +25,7 @@ test('나눈 몫은 한 번만: 사람 수를 바꿔도 되돌려도 맞다', ()
 test('확실하지 않으면 값을 바꾸지 않는다', () => {
   for (const n of ['김치찌개', '아이스 아메리카노', '페퍼로니 피자', '엽기떡볶이', '달콤 티라미수', '버거킹 세상에없는버거', '와퍼']) assert.equal(toDB(it(n, 1, '인분', 500)).dbWas, undefined, n);
   const far = toDB(it('버거킹 와퍼', 1, '개', 1500)); assert.equal(far.calories, 1500); assert.equal(far.alts[0].calories, 706); // 크게 다르면 후보로만
-  assert.equal(toDB(it('교촌 허니콤보', 1, '마리', 1900)).dbWas, undefined); // 무게를 모름
+  const b = toDB(it('교촌 허니콤보', 1, '마리', 1900)); assert.equal(b.servingQty, 695); assert.equal(b.from, '브랜드 값'); // 6.18.0 무게를 안 적어도 그 가게 한 마리 무게로
   assert.equal(matchFood(it('버거킹 와퍼', 1, '개', 650, {fromMine: true})), null);
   assert.equal(matchFood(it('버거킹 와퍼', 1, '개', 650, {options: [{}]})), null);
   assert.ok(saidKcal('와퍼 700kcal 먹었어')); assert.ok(!saidKcal('와퍼 먹었어'));

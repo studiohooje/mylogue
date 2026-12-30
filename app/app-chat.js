@@ -2,6 +2,8 @@
 // 이 파일은 app.js를 import하지 않는다($s·$f로 앱 상태와 공용 함수를 쓴다).
 import {openSnapCamera, cameraSupported} from './snap-camera.js';
 import {$s, $f} from './app-state.js';
+import {pickAmount, pickKind, rememberPick} from './food-pick.js';
+import {cloudState} from './cloud-sync.js';
 import {newChat, replyToMsg, historyForServer, scaleItem, swapItem, altSwap, undoDB, saidKcal, carryChatSpots, CHAT_MAX, CHAT_PHOTO_MAX, reshare, pickOption, dropPhotoDrinks, looksLikeQuestion} from './ai-chat.js';
 import {aiRequest} from './ai-client.js';
 import {TOPICS, assignTopics, cardTopic, trimChat, machineMsg, gripMsg, gripOptions, nextMealSlot, mealFacts, PLACES} from './dial-topic.js';
@@ -66,6 +68,7 @@ export async function fullDB() {
  if (foodDBFull() || !globalThis.addEventListener) return;
  await new Promise(ok => { const t = setTimeout(ok, 3000); globalThis.addEventListener('mylogue-fooddb-more', () => { clearTimeout(t); ok(); }, {once: true}); });
 }
+const who = () => cloudState.user?.uid || '';
 async function send({text = null, withPhotos = false, facts = '', suggest = null} = {}) {
  const s = st(); if (s.asking) return;
  const say = String(text ?? s.input ?? '').trim(), photos = withPhotos ? s.photos : [];
@@ -79,11 +82,11 @@ async function send({text = null, withPhotos = false, facts = '', suggest = null
   await fullDB();
   const mealSession = images.length || topic === 'meal' ? sessionFor(s, say, images.length > 0) : '', word = TOPICS.find(t => t[0] === topic)[1];
   const r = await aiRequest('converse', {messages: historyForServer({...s, topic}), images, ...(mealSession ? {mealSession} : {}), context: `지금은 ${word} 대화예요.\n${fix ? `지금 ${fix.date} ${fix.slot} ${fix.time} 식사 기록을 고치는 중이에요. 날짜·시각·끼니는 그대로 두고, 바뀐 음식만 고쳐 식사 전체를 다시 주세요. 왜 바뀌었는지 한 줄로 말해 주세요.\n` : ''}${facts ? `<facts>\n${facts}\n</facts>\n` : ''}${aiContextText($s.db)}\n${chatContext($s.db, today)}`.slice(0, 6000), /* 5.18.23 AI에는 실제 달력 날짜·시각(새벽이면 다음 날) — 앱이 기록할 때 하루 기준으로 바꾼다 */today: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, now: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`});
-  const msg = replyToMsg(r.text, $s.db, {match: !fix && !saidKcal(say), skip: s.noDB || []});
+  const msg = replyToMsg(r.text, $s.db, {match: !fix && !saidKcal(say), skip: s.noDB || [], who: who()});
   if (suggest) for (const c of msg.cards || []) if (c.type === 'meal') { c.suggest = true; const at = new Date(`${suggest.date}T${suggest.time}:00`).toISOString(); c.parsedData.items = (c.parsedData.items || []).map(it => ({...it, date: suggest.date, loggedAt: at})); } if (s.mateDrinks) msg.cards = dropPhotoDrinks(msg.cards, s.mateDrinks); /* 5.18.25 메이트 사진에서 온 식사 카드: 같이 먹은 사람에게도 보낼 수 있게 출처를 붙임 */ if (s.mateFrom) for (const c of msg.cards || []) if (c.type === 'meal') c.mate = s.mateFrom;
   /* 다른 주제의 기록이면(식단 칸에서 체중을 말함) 물은 말과 답을 그 칸에 남기고 따라간다 */const to = cardTopic(msg.cards) || topic; mine.topic = msg.topic = to; if (to !== topic && s.topic === topic) { s.topic = to; s.all = false; $f.toast(`${TOPICS.find(t => t[0] === to)[1]} 대화에 남겼어요.`); }
   if (!images.length) carryChatSpots(s.msgs, msg.cards);
-  fixCards(msg.cards, $s.db, fix); /* 6.6.0 저장한 식사 고치기 */
+  fixCards(msg.cards, $s.db, fix, say); /* 6.6.0 저장한 식사 고치기 */
   s.msgs.push(msg); if (r.left != null) s.left = r.left; s.freeLeft = r.freeLeft ?? (images.length ? null : s.freeLeft);
  } catch (e) { s.msgs.push({id: `n${Date.now().toString(36)}`, role: 'note', topic, text: e.message || 'AI에게 보내지 못했어요.'}); }
  s.asking = false; s.msgs = trimChat(s.msgs, CHAT_MAX); persist(); $f.render(); scrollEnd();
@@ -242,7 +245,9 @@ export function chatClick(t) {
  if (ds.chatShare) { const [mi, ci, n] = ds.chatShare.split('|'); const d = card(`${mi}|${ci}`); if (d?.parsedData?.items) { d.parsedData.items = d.parsedData.items.map(it => reshare(it, Number(n))); persist(); $f.render(); } return true; }
  if (ds.chatOpt) { const [mi, ci, ii, ...rest] = ds.chatOpt.split('|'); const d = card(`${mi}|${ci}`); const it = d?.parsedData?.items?.[ii]; if (it) { d.parsedData.items[ii] = pickOption(it, rest.join('|')); persist(); $f.render(); } return true; }
  /* 6.9.0 사진 이름표: 누르면 '이 음식은' 창, 후보를 누르면 그 이름으로 찾기(값은 음식 DB에서), 음식 아님은 빼기, 빠진 음식은 말로 */
- if (ds.chatPin) { s.pin = s.pin === ds.chatPin ? null : ds.chatPin; s.search = null; $f.render(); return true; }
+ /* 6.18.0 목록의 음식 이름(chatRow)은 그 줄 아래, 사진 이름표(chatPin)는 사진 아래에 펼친다. 보고 닫으면 빨간 점도 지운다 */
+ if (ds.chatPin || ds.chatRow) { const k = ds.chatPin || ds.chatRow, row = !!ds.chatRow, shut = s.pin === k && !!s.pinRow === row; if (s.pin) { const [a, b, c] = s.pin.split('|'), it = card(`${a}|${b}`)?.parsedData?.items?.[c]; if (it?.ask) { it.ask = false; persist(); } } s.pin = shut ? null : k; s.pinRow = row; s.search = null; $f.render(); return true; }
+ if (ds.chatAmt || ds.chatKind) { const [mi, ci, ii, i] = (ds.chatAmt || ds.chatKind).split('|'), d = card(`${mi}|${ci}`), it = d?.status === 'open' && d.parsedData?.items?.[ii]; if (it) { const nx = (ds.chatAmt ? pickAmount : pickKind)(it, Number(i)); d.parsedData.items[ii] = nx; rememberPick(nx, who()); persist(); $f.render(); } return true; }
  if (ds.chatAlt) { const [mi, ci, ii, j] = ds.chatAlt.split('|'), d = card(`${mi}|${ci}`), it = d?.status === 'open' && d.parsedData?.items?.[ii], a = it?.alts?.[j]; if (!a) return true; const sw = altSwap(it, a); if (sw) { d.parsedData.items[ii] = sw; s.search = null; persist(); $f.render(); $f.toast(`'${a.name}'로 바꿨어요.`); return true; } s.pin = null; s.search = {key: `${mi}|${ci}|${ii}`, q: a.name, results: []}; runSearch(a.name); $f.render(); return true; }
  if (ds.chatDrop) { const [mi, ci, ii] = ds.chatDrop.split('|'), m = s.msgs[Number(mi)], d = card(`${mi}|${ci}`); if (d?.status === 'open' && d.parsedData?.items?.[ii]) { const [gone] = d.parsedData.items.splice(Number(ii), 1); if (!d.parsedData.items.length) m.cards.splice(Number(ci), 1); s.pin = null; s.search = null; persist(); $f.render(); $f.toast(`'${String(gone.name || '').split(' · ')[0]}'를 뺐어요.`); } return true; }
  if (ds.chatMissing != null) { s.pin = null; s.input = '빠진 음식: '; $f.render(); globalThis.requestAnimationFrame?.(() => { const i = document.getElementById('chat-text'); i?.focus(); i?.setSelectionRange?.(s.input.length, s.input.length); }); return true; }

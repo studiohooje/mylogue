@@ -76,14 +76,14 @@ const baseName = n => norm(String(n||'').replace(/\s*·.*$/, ''));
 function myFoodIndex(db){
  if(!db) return null; const m = new Map(), put = (k, v) => { if(k && !m.has(k)) m.set(k, v); };
  for(const f of db.foods||[]) if(f && f.name){ const v = {name:f.name, unit:f.servingUnit, qty:/^(g|ml)$/i.test(f.servingUnit||'') ? 100 : 1, unitGrams:f.unitGrams, kcal:f.calories, carbs:f.carbs, protein:f.protein, fat:f.fat, sodium:f.sodium}; put(norm(f.name), v); put(baseName(f.name), v); }
- for(const x of [...(db.meals||[])].filter(x => !x.planned).sort((a, b) => String(b.date).localeCompare(String(a.date)))) if(x.name && Number(x.servingQty) > 0){ const v = {name:x.name, unit:x.servingUnit, qty:Number(x.servingQty), unitGrams:x.unitGrams, kcal:x.calories, carbs:x.carbs, protein:x.protein, fat:x.fat, sodium:x.sodium}; put(norm(x.name), v); put(baseName(x.name), v); }
+ for(const x of [...(db.meals||[])].filter(x => !x.planned).sort((a, b) => String(b.date).localeCompare(String(a.date)))) if(x.name && Number(x.servingQty) > 0){ const v = {name:x.name, unit:x.servingUnit, qty:Number(x.servingQty), unitGrams:x.unitGrams, kcal:x.calories, carbs:x.carbs, protein:x.protein, fat:x.fat, sodium:x.sodium, past:/^ai/.test(x.source||'')}; put(norm(x.name), v); put(baseName(x.name), v); }
  return m;
 }
 function applyMyFood(item, idx){
  const hit = idx && (idx.get(norm(item.name)) || idx.get(baseName(item.name))); if(!hit) return item;
  const out = {...item, name:hit.name};
  const same = String(hit.unit||'').toLowerCase() === String(item.servingUnit||'').toLowerCase();
- if(same && hit.qty > 0 && hit.kcal != null){ const f = (Number(item.servingQty)||1) / hit.qty, r = v => v == null ? null : Math.round(v * f * 10) / 10; Object.assign(out, {calories:r(hit.kcal), carbs:r(hit.carbs), protein:r(hit.protein), fat:r(hit.fat), ...(hit.sodium != null ? {sodium:r(hit.sodium)} : {}), ...(Number(hit.unitGrams) > 0 && !/^(g|ml)$/i.test(hit.unit||'') ? {unitGrams:hit.unitGrams} : {})}); delete out.aiEstimate; out.fromMine = true; if(item.calories != null) out.aiVals = {calories:item.calories, carbs:item.carbs, protein:item.protein, fat:item.fat}; } /* 6.6.0 저장한 식사 고치기에서 AI가 고친 값으로 되돌릴 수 있게 잠깐 남김 */
+ if(same && hit.qty > 0 && hit.kcal != null){ const f = (Number(item.servingQty)||1) / hit.qty, r = v => v == null ? null : Math.round(v * f * 10) / 10; Object.assign(out, {calories:r(hit.kcal), carbs:r(hit.carbs), protein:r(hit.protein), fat:r(hit.fat), ...(hit.sodium != null ? {sodium:r(hit.sodium)} : {}), ...(Number(hit.unitGrams) > 0 && !/^(g|ml)$/i.test(hit.unit||'') ? {unitGrams:hit.unitGrams} : {})}); delete out.aiEstimate; out.fromMine = true; if(hit.past) out.minePast = true;/* 6.18.0 예전에 AI가 어림한 기록 값은 음식 DB 값이 있으면 그쪽이 먼저 */ if(item.calories != null) out.aiVals = {calories:item.calories, carbs:item.carbs, protein:item.protein, fat:item.fat}; } /* 6.6.0 저장한 식사 고치기에서 AI가 고친 값으로 되돌릴 수 있게 잠깐 남김 */
  return out;
 }
 function myExerciseIndex(db){ const m = new Map(); for(const w of [...(db?.workouts||[])].sort((a, b) => String(b.date).localeCompare(String(a.date)))) for(const e of w.exercises||[]) if(e.name && e.exerciseId && !m.has(norm(e.name))) m.set(norm(e.name), {name:e.name, id:e.exerciseId, part:e.part, kind:e.kind}); return m; }
@@ -103,6 +103,8 @@ function mealDraft(r, said, ctx = {}){
   /* 5.18.21 대표님: 나눠 먹은 음식(share=인원)·내가 고른 술·음료(mine)·사진만으로 모르는 것의 선택지(options+pick, 값은 내 몫 기준) */
   const share = Math.round(num(it.share) ?? 0); if(share >= 2 && share <= 20){ fixed.share = share; fixed.note = `${share}명이서 나눔`; }
   if(it.mine === true) fixed.mine = true;
+  /* 6.18.0 가장 가까운 흔한 음식(near)·양이나 종류를 모름(ask)·사용자가 양을 말함(said) — 값은 앱이 음식 DB에서 찾는다 */
+  const near = String(it.near ?? '').trim().slice(0, 20); if(near) fixed.near = near; if(typeof it.ask === 'boolean') fixed.ask = it.ask; if(it.said === true) fixed.qtySaid = true;
   const opts = (Array.isArray(it.options) ? it.options : []).slice(0, 4).map(o => ({label:String(o?.label||'').trim().slice(0, 12), calories:num(o?.kcal ?? o?.calories), carbs:num(o?.carbs), protein:num(o?.protein), fat:num(o?.fat)})).filter(o => o.label && o.calories != null && o.calories >= 0);
   /* 6.9.0 사진 이름표: 음식 위치(spot [x,y,사진 번호], 0~100%)와 헷갈릴 만한 다른 이름(alts). 저장 기록에는 안 들어감(cleanMeal이 거름) */
   const sp = Array.isArray(it.spot) ? it.spot.map(Number) : [];

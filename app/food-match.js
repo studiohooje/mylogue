@@ -1,7 +1,7 @@
 // 6.10.10 대표님: 사진·말로 온 AI 답을 외식·제품 DB 값에 맞춘다 — 가게와 메뉴가 둘 다 확실할 때만.
 // 확실하지 않으면 값은 그대로 두고 후보(alts)로만 보탠다. AI를 다시 부르지 않는다(비용 0).
 import {foodRows, rowToFood, sizeOf, doughOf, brandedName} from './food-db.js';
-import {pizzaSlices} from './serving-size.js';
+import {pizzaSlices, servingChips} from './serving-size.js';
 import {MASS} from './domain.js';
 
 const SHORT = {도미노:'도미노피자', 교촌:'교촌치킨', 굽네치킨:'굽네', 비비큐:'BBQ', bbq치킨:'BBQ', bhc치킨:'bhc', 비에이치씨:'bhc', 네네:'네네치킨', 처갓집:'처갓집양념치킨', 푸라닭치킨:'푸라닭', '60계':'60계치킨', 맘터:'맘스터치', 버커킹:'버거킹', 맥날:'맥도날드', 써브웨이:'서브웨이', 스벅:'스타벅스', 투썸:'투썸플레이스', 메가커피:'메가MGC커피', 메가엠지씨커피:'메가MGC커피', 컴포즈:'컴포즈커피', 빽다방커피:'빽다방', 이디야커피:'이디야', 할리스커피:'할리스', 배라:'배스킨라빈스', 파바:'파리바게뜨', 던킨도너츠:'던킨', 엽떡:'동대문엽기떡볶이', 엽기떡볶이:'동대문엽기떡볶이', 신전:'신전떡볶이', 아웃백:'아웃백스테이크하우스', 홍콩반점:'홍콩반점0410', 역전우동:'역전우동0410', 한솥도시락:'한솥', 노브랜드:'노브랜드버거', 알볼로:'피자알볼로', 피자알볼로:'피자알볼로', 쉑쉑:'쉐이크쉑', 쉑쉑버거:'쉐이크쉑', kfc치킨:'KFC'};
@@ -25,13 +25,15 @@ export function splitBrand(name){
   return null;
 }
 const cut = (s, head) => { let i = 0; for(const h of head) i = s.indexOf(h, i) + h.length; return i; };
-const parts = (name, brand) => { const n = String(name).startsWith(brand) ? String(name).slice(brand.length).trim() : String(name), z = sizeOf(n), d = doughOf(brand, z ? z.base : n); return {size:z?.label || '', dough:d?.dough || '', k:key(d ? d.menu : z ? z.base : n)}; };
+const parts = (name, brand) => { const n = (String(name).startsWith(brand) ? String(name).slice(brand.length).trim() : String(name)).replace(/\s*한 마리(\s*\([^)]*\))?$/, ''), z = sizeOf(n), d = doughOf(brand, z ? z.base : n); return {size:z?.label || '', dough:d?.dough || '', k:key(d ? d.menu : z ? z.base : n)}; };
 const COUNT = new Set(['개', '인분', '회', '회분', '세트', '접시', '그릇', '잔', '컵', '줄', '봉', '팩', '캔', '병', '공기']);
 // AI가 적은 양(내 몫)을 DB 음식 단위로. 못 바꾸면 null
 export function qtyFor(item, f){
   const q = Number(item.servingQty) || 1, u = item.servingUnit || '', g = MASS.has(u) ? q : (Number(item.unitGrams) || 0) * q;
+  /* 6.18.0 '반 마리'인데 무게를 안 적었으면 그 가게 한 마리 무게로 */const bird = u === '마리' && !(g > 0) && MASS.has(f.servingUnit) && servingChips(f).find(c => c.label === '1마리'); if(bird) return bird.qty * q;
   if(MASS.has(f.servingUnit)) return g > 0 ? g : null;
   if(u === f.servingUnit) return q;
+  if(/한 마리/.test(f.name) && u !== '회') return u === '마리' ? q : u === '조각' ? q / 8 : null;
   if(u === '조각' && f.servingUnit === '판'){ const n = pizzaSlices(f); return n ? q / n : null; }
   if(u === '판' && f.servingUnit === '조각'){ const n = pizzaSlices({...f, servingUnit:'판'}); return n ? q * n : null; }
   if(MASS.has(u)) return f.unitGrams > 0 ? g / f.unitGrams : null;
@@ -42,7 +44,7 @@ const kcalAt = (f, q) => f.calories * (MASS.has(f.servingUnit) ? q / 100 : q);
 const near = (a, b) => { const x = Math.max(a, 15), y = Math.max(b, 15); return x / y >= 0.6 && x / y <= 1.67; };
 // → {food, qty} (확실) | {alt} (후보) | null
 export function matchFood(item){
-  if(!foodRows().length || item.calories == null || item.fromMine || item.mine || item.options) return null;
+  if(!foodRows().length || item.calories == null || (item.fromMine && !item.minePast) || item.mine || item.options) return null;
   const at = splitBrand(item.name); if(!at) return null;
   const me = parts(at.menu, at.brand); if(me.k.replace('ice ', '').length < 2) return null;
   const all = index.get(at.brand).map(r => ({r, ...parts(r[0], at.brand)}));

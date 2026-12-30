@@ -1,6 +1,7 @@
 // 6.6.0 대표님: 이미 저장한 식사를 마일로 코치에게 말로 고치기("돈까스 튀김옷 벗겨 먹었어").
 // 저장된 식사를 마이로그 코드로 대화에 넣어 두면, AI는 '방금 만든 기록 고치기' 규칙대로 식사 전체를 다시 준다.
 // 이 파일은 app.js를 import하지 않는다.
+import {PICK_KEYS} from './food-pick.js';
 import {mealGroups} from './timeline-view.js';
 
 const hhmm = iso => { const d = new Date(iso); return Number.isNaN(+d) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -40,12 +41,13 @@ export function guessTarget(db, card) {
 }
 // AI 답 카드에 고칠 대상을 붙인다: 같은 끼니 카드만(버튼으로 연 식사 먼저, 아니면 말로 짐작).
 // 대상 카드는 앱이 내 지난 값으로 맞춘 열량을 AI가 고친 값(aiVals)으로 되돌린다. aiVals는 모든 카드에서 지운다.
-export function fixCards(cards, db, fix) {
+const ADJUST = /벗|빼|뺐|뺀|남기|남겼|남긴|덜 |적게|많이|반만|없이|국물|소스|튀김옷/; // 6.18.0 짐작으로 고치기가 됐을 땐 이런 말이 있을 때만 AI 값, 아니면 음식 DB 값 그대로
+export function fixCards(cards, db, fix, say = null) {
  const meals = (cards || []).filter(c => c.type === 'meal' && !c.suggest);
  for (const c of cards || []) {
   /* 버튼으로 연 식사: 같은 끼니 카드, 또는 답에 식사 카드가 하나뿐이면 그 카드 */
   const t = c.type !== 'meal' || c.suggest ? null : fix && ((c.parsedData?.items?.[0]?.slot || '') === fix.slot || meals.length === 1) ? fix : guessTarget(db, c);
-  for (const it of c.parsedData?.items || []) { if (t && it.aiVals) Object.assign(it, it.aiVals); delete it.aiVals; }
+  for (const it of c.parsedData?.items || []) { if (t && it.aiVals && !(it.amts && !fix && say != null && !ADJUST.test(say))) { Object.assign(it, it.aiVals); if (it.amts) for (const k of PICK_KEYS) delete it[k]; } delete it.aiVals; }
   if (t) { c.fixOf = t; markChanges(c, db, t); }
  }
  return cards;

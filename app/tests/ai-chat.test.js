@@ -65,8 +65,9 @@ test('대화창 화면: 카드·양 버튼·사진 갈래·입력칸이 그려�
  st.msgs.push({role: 'user', text: '점심 <b>'}, replyToMsg(rec([meal])));
  const html = chatHTML(st, esc, {plus: true, left: 17, connected: true});
  assert.match(html, /data-chat-save="1\|0"/);
- assert.match(html, /data-chat-qty="1\|0\|0\|0.5"/);
- assert.match(html, /data-chat-swap="1\|0\|1"/);
+ assert.match(html, /data-chat-row="1\|0\|0" aria-expanded="false"/); assert.doesNotMatch(html, /data-chat-(qty|amt|swap)=/, '6.18.0 양·다른 음식은 음식을 눌러야 펼쳐진다');
+ st.pin = '1|0|1'; st.pinRow = true; const openRow = chatHTML(st, esc, {plus: true, connected: true});
+ assert.match(openRow, /data-chat-qty="1\|0\|1\|/, "음식 DB를 아직 못 받았으면 예전 양 버튼"); assert.match(openRow, /data-chat-swap="1\|0\|1"/); st.pin = null;
  assert.match(html, /id="chat-text"/);
  assert.ok(!html.includes('점심 <b>'), '사람이 쓴 글은 이스케이프');
  st.thumbs = ['data:image/jpeg;base64,AA']; st.photos = ['AA'];
