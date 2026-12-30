@@ -6,6 +6,7 @@ import {isShot} from './shots.js';
 import {extraRows, homeTracksHTML, fastCardHTML, tlFilter, schedShown, headerExtrasHTML, headerAddHTML, slimRow} from './extras.js';
 import {dayTone} from './kr-holidays.js';
 import {partOf} from './body-part.js';
+import {pickParts} from './workout-name.js';
 import {workoutMenuHTML} from './workout-menu.js';
 import {mealMenuHTML} from './meal-more.js';
 import {REST_ICON,catOf} from './quick-entry.js';
@@ -141,11 +142,11 @@ function weightStatHTML(db,date){
 }
 // 3.18.3 그날 운동 요약: 웨이트는 부위를 괄호로, 나머지는 대분류 이름. 예) 웨이트(하체·가슴) + 필라테스
 const CAT_LABEL={'러닝·유산소':'러닝·유산소','필라테스':'필라테스','요가':'요가','기타':'기타'};
-// 4.2.0 부위는 완료한 세트가 많은 순서로, 가장 많이 한 부위의 40% 이상만 최대 3개(대표님 승인 제안 5)
+// 4.2.0 부위는 완료한 세트가 많은 순서로 · 6.17.2 몇 개까지 적을지는 운동 이름과 같은 규칙(pickParts)
 export function daySummary(workouts=[]){
  const sets=new Map(),cats=[];
  for(const w of workouts)for(const e of w.exercises||[]){const c=catOf(e);if(c==='웨이트'){const p0=partOf(e),p=p0&&p0!=='기타'?p0:'';const n=(e.sets||[]).filter(x=>x.completed!==false).length||((e.sets||[]).length?0:1);if(p)sets.set(p,(sets.get(p)||0)+n);if(!cats.includes('웨이트'))cats.push('웨이트')}else if(!cats.includes(c))cats.push(c)}
- const top=Math.max(0,...sets.values()),parts=[...sets.entries()].filter(([,n])=>n>0&&n>=top*0.4).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([p])=>p);
+ const parts=pickParts([...sets.entries()].filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]));
  return cats.map(c=>c==='웨이트'?`웨이트${parts.length?`(${parts.join('·')})`:''}`:CAT_LABEL[c]||c).join(' + ');
 }
 // 3.11.0 홈 운동 칸: 오늘 많이 쓴 부위를 작은 앞·뒤 그림에 색으로.
@@ -164,8 +165,9 @@ export const recoveryLeft=loadRecoveryLeft;
 const PART_WORDS=new Set(['가슴','등','하체','어깨','팔','이두','삼두','전완','복근','코어','전신','상체','엉덩이','둔근','허벅지','종아리','광배','후면','전면','측면','승모','유산소']);
 export const splitTitle=t=>String(t||'').split(/\s*[·\/,+]\s*/).flatMap(x=>{x=x.replace(/\s*(데이|day)$/i,'');const w=x.split(/\s+/);return w.length>1&&w.every(y=>PART_WORDS.has(y))?w:[x]}).filter(Boolean);
 export function dayParts(real=[]){
- const parts=[],cats=[];const add=(a,x)=>{x=String(x||'').trim();if(x&&!a.includes(x))a.push(x)};
- for(const w of real){const hasW=(w.exercises||[]).some(e=>catOf(e)==='웨이트'),t0=hasW?String(w.title||'').trim():'',t=t0==='오늘의 운동'||t0==='운동 기록'?'':t0;if(t)for(const x of splitTitle(t))add(parts,x.replace(/\s*(데이|day)$/i,''));for(const e of w.exercises||[]){const c=catOf(e);if(c==='웨이트'){add(cats,'웨이트');if(!t&&e.part&&e.part!=='기타')add(parts,e.part)}else add(cats,c==='러닝·유산소'?'유산소':c)}}
+ const parts=[],cats=[],by=new Map();const add=(a,x)=>{x=String(x||'').trim();if(x&&!a.includes(x))a.push(x)};
+ for(const w of real){const hasW=(w.exercises||[]).some(e=>catOf(e)==='웨이트'),t0=hasW?String(w.title||'').trim():'',t=t0==='오늘의 운동'||t0==='운동 기록'?'':t0;if(t)for(const x of splitTitle(t))add(parts,x.replace(/\s*(데이|day)$/i,''));for(const e of w.exercises||[]){const c=catOf(e);if(c==='웨이트'){add(cats,'웨이트');/* 6.17.2 이름 없는 날: 한 순서가 아니라 이름과 같은 규칙으로 */if(!t&&e.part&&e.part!=='기타')by.set(e.part,(by.get(e.part)||0)+((e.sets||[]).filter(x=>x.completed!==false).length||1))}else add(cats,c==='러닝·유산소'?'유산소':c)}}
+ for(const p of pickParts([...by].sort((a,b)=>b[1]-a[1])))add(parts,p);
  const extra=cats.filter(c=>c!=='웨이트'&&!parts.includes(c)),items=[...parts,...extra];
  return {cats,parts,items,head:cats.includes('웨이트')?`웨이트 ${parts.join('·')}${extra.length?` + ${extra.join(' + ')}`:''}`.trim():items.join(' + ')};
 }

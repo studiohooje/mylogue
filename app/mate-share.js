@@ -3,6 +3,7 @@
 // 이 파일은 app.js를 import하지 않는다(순수 함수, 시험 가능).
 import {dayScore, dayStatus} from './diet-trends.js';
 import {goalsOn} from './macro-plan.js';
+import {pickParts} from './workout-name.js';
 import {eventHits} from './domain.js';
 import {longRestOn} from './rest-rules.js';
 import {forecast, slotTitle, actPlan} from './workout-rotation.js';
@@ -62,7 +63,8 @@ const doneSets = ex => (ex.sets || []).filter(x => x && x.completed !== false &&
 export function workSummary(db, today){
   const ws = (db.workouts || []).filter(real).filter(w => w.date <= today);
   const on = d => ws.filter(w => w.date === d);
-  const partsOf = list => [...new Set(list.flatMap(w => (w.exercises || []).filter(e => e.kind !== 'cardio' ? doneSets(e) > 0 : true).map(e => String(partOf(e) || '').trim()).filter(Boolean)))];
+  /* 6.17.2 운동 이름과 같은 규칙(많이 한 두 부위). 유산소는 세트가 없어 뒤에 따로 */
+  const partsOf = list => { const by = new Map(), etc = new Set(); for(const e of list.flatMap(w => w.exercises || [])){ const p = String(partOf(e) || '').trim(); if(!p) continue; if(e.kind === 'cardio') etc.add(p); else if(doneSets(e)) by.set(p, (by.get(p) || 0) + doneSets(e)); } return [...new Set([...pickParts([...by].sort((a, b) => b[1] - a[1])), ...etc])]; };
   const t = on(today);
   const days = Array.from({length: 7}, (_, i) => addDays(today, i - 6)).map(d => { const p = partsOf(on(d)), did = on(d).some(w => !w.rest); /* 5.13.11 유산소만 한 날도 '한 날'(부위가 없어도) */ return {d: DAYS[new Date(`${d}T12:00:00`).getDay()], date: d, parts: (p.length ? p : did ? ['유산소'] : []).slice(0, 3).join('·'), rest: !did}; });
   const sessions = ws.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6).map(w => ({date: w.date, title: String(w.title || '운동').slice(0, 30), items: (w.exercises || []).slice(0, 12).map(e => ({name: String(e.name || '').slice(0, 40), sets: e.kind === 'cardio' ? null : doneSets(e), min: e.kind === 'cardio' ? num(e.durationMin) : null}))}));

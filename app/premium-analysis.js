@@ -60,7 +60,7 @@ export function planEta(db, today){
 }
 export function forecastHTML(f, {today, db = null} = {}){
   if(!f) return `<section class="section ttl-sec"><div class="section-title"><h3>목표 도달 예측<i class="i-tip" tabindex="0" title="최근 4주 흐름을 그대로 이어 그린 거예요. 범위는 넓게 잡았고 확정이 아니에요.">ⓘ</i></h3></div><div class="card pa-card">${planEta(db, today)}<p class="hint">체중을 4주에 8번 넘게 재면, 지금 흐름으로 앞으로 5주를 그려 드려요.</p></div></section>`;
-  const W = 360, H = 150, ahead = 35, n = f.series.length + ahead, X = i => 6 + i * (W - 12) / (n - 1);
+  const W = 360, H = 150, ahead = 35, n = f.series.length + ahead, X = i => 30 + i * (W - 36) / (n - 1); /* 6.17.2 왼쪽 30은 눈금 글자 자리(선이 글자 위로 지나가던 것) */
   const futEnd = f.now + f.slope * ahead, spread = Math.max(0.6, Math.abs(f.slope) * ahead * 0.5);
   const vals = [...f.series.map(p => p.v).filter(v => v != null), futEnd - spread, futEnd + spread, ...(f.goal ? [f.goal] : [])];
   let lo = Math.min(...vals), hi = Math.max(...vals); const padv = (hi - lo) * 0.12 || 0.5; lo -= padv; hi += padv;

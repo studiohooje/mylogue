@@ -5290,3 +5290,11 @@ html[data-theme="light"] body .ai-magic .ai-magic-text b{background:none;color:#
 html[data-theme="light"] .milo-tip img,html[data-theme="light"] .tip-sw.on img{filter:brightness(.6)}
 html[data-theme="light"] body .live-head .tip-sw.on,html[data-theme="light"] body .milo-tip .chip{color:#7a5a00;border-color:#b08a1c}
 @media(max-width:380px){.live-head .live-status h2 small{white-space:normal;word-break:keep-all;font-size:12px;line-height:1.25}}
+/* 6.17.2 좁은 폰에서 볼륨·소모 숫자가 칸을 넘던 것 */@media(max-width:400px){.ss-stats{gap:6px}.ss-stats div{padding:10px 2px}.ss-stats b{font-size:15px;letter-spacing:-.02em;white-space:nowrap}.ss-stats b small{font-size:11px}}
+/* 6.17.2 출시 전 점검: 꽃 그림이 '목표 정하기'를 덮어 안 눌리던 것 · 작은 버튼은 보이는 크기 그대로 눌리는 자리만 넓게 */
+.hero-bloom .hb-center>.hb-flower{pointer-events:none}.hero-bloom .hb-ph{position:relative}.hero-bloom .hb-ph::after{content:"";position:absolute;inset:-8px 0}
+.wmenu-btn{position:relative}.wmenu-btn::after{content:"";position:absolute;inset:-6px}
+/* 메잇로그 방은 위에 붙는 제목 줄이 공지를 덮는다 → 공지는 방 밖에서 보여 준다 */
+main:has(.md-bar2)>.remote-notice{display:none}
+html[data-theme="light"] body .pa-ax{fill:#5a6b85;opacity:1}
+/* 6.17.2 쉬는 시간 설정을 펼치면 칸이 커져 아래 무게·횟수를 가리던 것 → 펼친 동안은 같이 스크롤 */.sheet .rt-stick.rt-stick:has(.rt-cfg){position:static!important}
