@@ -25,7 +25,6 @@ import {exArtHTML} from './exercise-art-ui.js';
 import {firstTimes} from './exercise-knowledge.js';
 import {analyze as analyzeCoach} from './coach-engine.js';
 import {cloudSettingsHTML,accountAdminHTML,deleteAccountHTML} from './cloud-ui.js';
-import {mytagSettingsHTML} from './mate-ui.js';
 import {statusBadge} from './admin-panel.js';
 import {scopedKey} from './storage-scope.js';
 import {rawSession} from './session.js';
@@ -206,7 +205,7 @@ function settingsSections(){
  const admin=!!(adminPlanCardHTML($s.esc,{serverInfo:$s.aiMe,aiConnected:aiConnected()})||accountAdminHTML($s.adminJust)||isCatalogAdmin(cloudState.user));
  const coach=`${$s.coach.settingsTop()}${$s.coach.settingsMember()}`;
  return [
-  ['account','account','계정·마이태그',cloudState.user?'로그인·동기화·마이태그·계정 삭제':'로그인하고 기록을 서버에 보관',()=>`${testerRowHTML()}${cloudSettingsHTML()}${mytagSettingsHTML()}${deleteAccountHTML()}`],
+  ['account','account','계정',cloudState.user?'로그인·동기화·계정 삭제':'로그인하고 기록을 서버에 보관',()=>`${testerRowHTML()}${cloudSettingsHTML()}${deleteAccountHTML()}`],
   ['record','record','기록 항목·목표','무엇을 기록할지, 식단 목표, 목표 페이즈',()=>`${prefsSettingsHTML($s.db).replace('<div class="pref-item pref-sports">',extraPrefHTML($s.db)+'<div class="pref-item pref-sports">')/* 5.13.45 더 기록하기 · 선택 */}${goalSummaryHTML($s.db.settings)}${phaseSettingsHTML($s.db,$f.today())}`],
   ['screen','screen','화면','홈 모드·어두운 화면·밝은 화면·글자 크기·타임라인 표시',()=>`${/* 5.20.0 대표님(필라이즈 비교 C2): 심플 모드 — 홈에 기록 버튼과 한눈에 보기만 */(m=>`<section class="section card"><h3>홈 모드</h3><div class="chip-row">${[['','기본'],['simple','요약만']].map(([k,l])=>`<button type="button" class="chip ${m===k?'active':''}" data-home-mode="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div></section>`)($s.db.settings?.homeMode||'')}<section class="section card theme-card"><h3>화면 모드</h3><p class="hint">지금 화면은 ${$s.themePref()==='light'?'밝은':'어두운'} 모드예요.</p><div class="chip-row">${[['dark','어두운 화면'],['light','밝은 화면']].map(([k,l])=>`<button type="button" class="chip ${$s.themePref()===k?'active':''}" data-theme-set="${k}">${l}</button>`).join('')}</div></section>${(f=>`<section class="section card"><h3>글자 크기</h3><div class="chip-row">${[['','보통'],['l','크게'],['xl','아주 크게']].map(([k,l])=>`<button type="button" class="chip ${f===k?'active':''}" data-font-set="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div></section>`)((()=>{try{return localStorage.getItem('mylogue.fontScale')||''}catch{return ''}})())}${/* 5.13.40 타임라인에서 숨긴 생리 주기 다시 보이기 */$s.db.settings?.nutritionProfile?.sex==='female'||$s.db.settings?.schedule?.hidePeriod?`<section class="section card"><h3>타임라인</h3>${(on=>`<button type="button" class="plan-toggle ${on?'on':''}" data-period-show aria-pressed="${on}"><span class="plan-switch" aria-hidden="true"></span>생리 주기 보이기</button>`)(!$s.db.settings?.schedule?.hidePeriod)}</section>`:''}`],
   ['bell','bell','알림','이 기기 알림·식사 기록 알림·기록 알림 시각',()=>`${notifySettingsHTML()}${reminderSettingsHTML($s.db)}`],
@@ -220,7 +219,7 @@ function settingsSections(){
   ['book','book','음식·운동 도감','내 음식·내 종목, 도감 요청',()=>catalogSettingsHTML()],
   ...(coach.trim()?[['coach','coach','코치','코치로그 연결·회원',()=>coach]]:[]),
   ['help','help','도움말·소개','앱 설치, 자주 묻는 질문, 마이로그 이야기',()=>`${installChip()?'<section class="section card help-entry"><div><h3>앱으로 설치</h3></div><button type="button" class="button secondary" data-modal="install">설치 방법 보기</button></section>':''}<section class="section card help-entry"><div><h3>도움말</h3></div><button type="button" class="button secondary" data-modal="help">도움말 보기</button></section><a class="section card story-link" href="story.html"><span class="story-word">My<b>logue</b></span><span class="story-text"><b>마이로그 이야기</b><small>기록(log)이 모이면 이야기(logue)가 돼요</small></span><span aria-hidden="true">›</span></a>${cloudState.user?'':'<button type="button" class="section card story-link landing-again" id="landing-view"><span class="story-word">처음</span><span class="story-text"><b>첫 화면 다시 보기</b><small>마이로그 소개와 예시 기록</small></span><span aria-hidden="true">›</span></button>'}`],
-  ...(admin?[['admin','admin','관리자','가입자·플러스·코치 권한, AI 비용, 도감',()=>`${adminPlanCardHTML($s.esc,{serverInfo:$s.aiMe,aiConnected:aiConnected()})}${accountAdminHTML($s.adminJust)}${isCatalogAdmin(cloudState.user)?promoteHTML(promoteCandidates($s.db,{sharedFoods:$s.sharedCatalog.foods||[],sharedExercises:$s.sharedCatalog.exercises||[],baseExercises:PROMOTE_BASE_EX}),$s.esc,$s.promotePicked||null):''}`]]:[]),
+  ...(admin?[['admin','admin','관리자','가입자·플러스·코치 권한, AI 비용, 도감',()=>`${$s.adminLogOK()?'<button type="button" class="button secondary" data-page="adminlog">관리 화면 열기</button>':''}${adminPlanCardHTML($s.esc,{serverInfo:$s.aiMe,aiConnected:aiConnected()})}${accountAdminHTML($s.adminJust)}${isCatalogAdmin(cloudState.user)?promoteHTML(promoteCandidates($s.db,{sharedFoods:$s.sharedCatalog.foods||[],sharedExercises:$s.sharedCatalog.exercises||[],baseExercises:PROMOTE_BASE_EX}),$s.esc,$s.promotePicked||null):''}`]]:[]),
  ];
 }
 export function settingsSectionHTML(key){const x=settingsSections().find(s=>s[0]===key);return x?{title:x[2],html:`<div class="set-pop">${x[4]()}</div>`}:null}

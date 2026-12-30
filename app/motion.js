@@ -33,7 +33,9 @@ function ghost(el, cls, kind){
   /* 6.8.2 떠 있는 마일로도 복사본 안 같은 자리에(복사본과 한 장으로 움직이게) */
   const gm = mf && g.querySelector(':scope > .milo-float'); if (gm) Object.assign(gm.style, {position: 'absolute', top: `${Math.round(mf.top - r.top)}px`, left: `${Math.round(mf.left - r.left)}px`, right: 'auto', bottom: 'auto', width: `${Math.round(mf.width)}px`});
   g.classList.add('mlg-ghost', cls); g.dataset.g = kind; g.setAttribute('aria-hidden', 'true'); g.inert = true;
-  Object.assign(g.style, {position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0'});
+  Object.assign(g.style, {position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${kind === 'page' ? Math.max(r.height, vh - r.top) : r.height}px`, margin: '0'});
+  /* 로그를 옮기면 html의 색이 먼저 바뀐다 — 떠나는 화면은 원래 바탕·강조색 그대로 나가게 */
+  if (kind === 'page') { const cs = getComputedStyle(document.documentElement); for (const v of ['--bg', '--t-bg', '--t-a', '--surface', '--line']) { const x = cs.getPropertyValue(v); if (x) g.style.setProperty(v, x); } }
   document.body.append(g); if (kind === 'page') pageGhost = g;
   if (kind === 'sheet') { const a = el.querySelector('.sheet'), b = g.querySelector('.sheet'); if (a && b) b.scrollTop = a.scrollTop; }
   const done = () => g.remove();

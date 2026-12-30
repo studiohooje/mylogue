@@ -1,34 +1,30 @@
-// 5.0.1 마이태그: 고유 닉네임(대표님 2026-11-25). 중복 불가(대소문자 무시), 언제든 바꾸기, 바꾸면 이전 태그는 풀려 다른 사람이 쓸 수 있다.
+// 5.0.1 마이태그: 고유 닉네임(대표님 2026-11-25). 중복 불가, 언제든 바꾸기, 바꾸면 이전 태그는 풀려 다른 사람이 쓸 수 있다.
 // 태그로 방 초대(받은 사람의 '받은 초대'에 뜸). 친구 추가·랭킹은 이 태그 위에 붙일 다음 단계.
 // 이 파일은 app.js를 import하지 않는다.
 import {firestoreContext} from './ai-drafts.js';
 import {meterSnap, meterDoc} from './read-meter.js';
 
-export const TAG_RE = /^[가-힣A-Za-z0-9_]{2,16}$/;
-export const RESERVED = ['admin', 'mylogue', '마이로그', '운영자', '관리자', 'root', 'system', 'support'];
+/* 대표님 2026-12-30: 이름은 겹쳐도 되고, 마이태그만 고유. 영어 소문자·숫자만(대문자로 쳐도 소문자로 바꿔 받는다). 그 전에 정한 한글·대문자 태그는 바꾸기 전까지 그대로 쓴다 */
+export const TAG_RE = /^[a-z0-9]{3,16}$/;
+export const RESERVED = ['root', 'system'];
 // 5.0.6 보안 감사: 이 말이 '들어간' 태그도 막는다(서버 규칙 tagOk와 같은 목록)
-export const RESERVED_PART = /(admin|mylogue|마이로그|운영|관리자|official|support|staff)/;
+export const RESERVED_PART = /(admin|mylogue|official|support|staff)/;
 export const tagKey = t => String(t || '').trim().replace(/^@/, '');
-// 영어 대소문자 꼴: 전부 소문자 · 전부 대문자 · 첫 글자만 대문자(그 뒤는 소문자)
-export const caseOk = t => /^[^A-Z]*$/.test(t) || /^[^a-z]*$/.test(t) || /^[A-Z][^A-Z]*$/.test(t);
-const hasLatin = t => /[A-Za-z]/.test(t);
+// 이름은 겹쳐도 되지만 불건전한 말·운영자 흉내는 안 된다. shortcut: 짧은 낱말 목록이라 돌려 쓴 말은 못 막음, 신고가 늘면 서버 검사로
+const RUDE = /(씨발|시발|씨팔|시팔|ㅅㅂ|병신|ㅂㅅ|좆|섹스|야동|보지|자지|창녀|니애미|느금마|강간|fuck|bitch|porn|pussy|nigger|penis|vagina)/;
+export const nameProblem = n => { const v = String(n || '').toLowerCase().replace(/[^0-9a-z가-힣ㄱ-ㅎ]/g, ''); return RUDE.test(v) ? '쓸 수 없는 말이 들어 있어요.' : /(운영자|관리자|마이로그|mylogue|admin)/.test(v) ? '운영자처럼 보이는 이름은 쓸 수 없어요.' : ''; };
+export const newTag = t => tagKey(t).toLowerCase();
 export function tagProblem(t){
-  const v = tagKey(t);
+  const v = newTag(t);
   if(!v) return '마이태그를 적어 주세요.';
-  if(!/^[가-힣A-Za-z0-9_]+$/.test(v)) return '한글·영문·숫자·밑줄(_)만 쓸 수 있어요(띄어쓰기 안 돼요).';
-  if(v.length > 16) return '마이태그는 16자까지예요.';
-  if(hasLatin(v) ? v.length < 3 : v.length < 2) return hasLatin(v) ? '영어가 들어가면 3자 이상이어야 해요.' : '한글은 2자 이상이어야 해요.';
-  if(!caseOk(v)) return 'case';
-  if(RESERVED.includes(v.toLowerCase()) || RESERVED_PART.test(v.toLowerCase())) return '쓸 수 없는 마이태그예요(운영자·공식 계정처럼 보이는 말은 못 써요).';
+  if(!/^[a-z0-9]+$/.test(v)) return '영어 소문자와 숫자만 쓸 수 있어요.';
+  if(!TAG_RE.test(v)) return v.length > 16 ? '마이태그는 16자까지예요.' : '3자 이상 적어 주세요.';
+  if(RESERVED.includes(v) || RESERVED_PART.test(v)) return '쓸 수 없는 마이태그예요(운영자·공식 계정처럼 보이는 말은 못 써요).';
+  if(RUDE.test(v)) return '쓸 수 없는 말이 들어 있어요.';
   return '';
 }
-// 대소문자 꼴이 안 맞을 때 고를 수 있는 꼴(aaAaa → Aaaaa · aaaaa · AAAAA)
-export function tagVariants(t){
-  const v = tagKey(t), lower = v.toLowerCase(), upper = v.toUpperCase();
-  const cap = lower.replace(/[a-z]/, ch => ch.toUpperCase());
-  const first = /^[A-Za-z]/.test(lower) ? lower[0].toUpperCase() + lower.slice(1) : cap;
-  return [...new Set([first, lower, upper])].filter(x => !tagProblem(x));
-}
+// 예전에 정한 Moon·MOON이 있으면 moon도 남이 못 쓴다(헷갈리지 않게)
+const sameTags = v => [...new Set([v, v.toUpperCase(), v.replace(/^[a-z]/, c => c.toUpperCase())])];
 let mine = null; // {tag} | {tag:''} 확인 끝, null 아직 모름
 export const myTagCached = () => mine?.tag || '';
 export async function loadMyTag(force = false){
@@ -38,21 +34,15 @@ export async function loadMyTag(force = false){
   return mine.tag;
 }
 export async function tagAvailable(t){
-  const p = tagProblem(t);
-  if(p === 'case'){
-    const vs = tagVariants(t), c = await firestoreContext(), free = [];
-    for(const x of vs){ const s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'tags', x)),'tag'); if(!s.exists() || s.data().uid === c.user.uid) free.push(x); }
-    return {ok: false, msg: free.length ? `쓸 수 있는 꼴: ${free.join(', ')}` : '이 글자로는 쓸 수 있는 꼴이 없어요. 다른 태그를 적어 주세요.', options: free};
-  }
-  if(p) return {ok: false, msg: p};
-  const c = await firestoreContext(), s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'tags', tagKey(t))),'tag');
-  if(!s.exists()) return {ok: true, msg: '쓸 수 있어요.'};
-  return s.data().uid === c.user.uid ? {ok: true, msg: '지금 내 마이태그예요.'} : {ok: false, msg: '이미 누가 쓰고 있어요.'};
+  const p = tagProblem(t); if(p) return {ok: false, msg: p};
+  const v = newTag(t), c = await firestoreContext(), all = await Promise.all(sameTags(v).map(async x => meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'tags', x)),'tag')));
+  if(all.some(s => s.exists() && s.data().uid !== c.user.uid)) return {ok: false, msg: '이미 누가 쓰고 있어요.'};
+  return {ok: true, msg: all[0].exists() ? '지금 내 마이태그예요.' : '쓸 수 있어요.'};
 }
 // 새 태그 잡기 + 이전 태그 놓기 + 프로필을 한 묶음으로(규칙이 중복·하나만 가지기를 강제)
 export async function setMyTag(t, {rooms = []} = {}){
-  const p = tagProblem(t); if(p) throw Error(p === 'case' ? '영어는 전부 소문자·전부 대문자·첫 글자만 대문자로만 쓸 수 있어요.' : p);
-  const tag = tagKey(t), c = await firestoreContext(), fs = c.fs, uid = c.user.uid;
+  const free = await tagAvailable(t); if(!free.ok) throw Error(free.msg);
+  const tag = newTag(t), c = await firestoreContext(), fs = c.fs, uid = c.user.uid;
   const old = mine?.tag ?? await loadMyTag();
   const b = fs.writeBatch(c.db), now = fs.serverTimestamp();
   b.set(fs.doc(c.db, 'tags', tagKey(tag)), {uid, tag, updatedAt: now});
@@ -64,8 +54,9 @@ export async function setMyTag(t, {rooms = []} = {}){
   return tag;
 }
 export async function uidOfTag(t){
-  const c = await firestoreContext(), s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'tags', tagKey(t))),'tag');
-  return s.exists() ? {uid: s.data().uid, tag: s.data().tag} : null;
+  const c = await firestoreContext(); /* 예전 대문자 태그는 친 그대로, 새 태그는 소문자로 */
+  for(const k of new Set([tagKey(t), newTag(t)])){ const s = meterDoc(await c.fs.getDoc(c.fs.doc(c.db, 'tags', k)),'tag'); if(s.exists()) return {uid: s.data().uid, tag: s.data().tag}; }
+  return null;
 }
 // 태그로 방 초대: 초대 코드를 만들고 받는 사람 앞으로 '받은 초대'를 남긴다
 export async function inviteByTag(room, t, makeCode){

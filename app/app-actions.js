@@ -21,7 +21,6 @@ import {markCostSeen} from './cost-alert.js';
 import {aiRequest} from './ai-client.js';
 import {$s,$f} from './app-state.js';
 import {openAuth} from './auth-ui.js';
-import {myTagCached,loadMyTag,tagAvailable,setMyTag} from './mytag.js';
 import {syncMateName,closeReport} from './mate-cloud.js';
 import {QUESTIONS,prefsOf,withPrefs,onboardingPick,onboardingMove,onboardingMore,newOnboarding,finishOnboarding,skipOnboarding,applyPrefClick,emptyAfterWorkout,afterWorkoutFromLast,readAfterWorkoutForm} from './prefs.js';
 import {emptyPlan,planFromWorkout,planFromRoutine,readPlanForm,completeSet,skipExercise,finishRun,addRest,endRest,editCurrent,current as guideCurrent,scheduleRestAlert,cancelRestAlert} from './guide.js';
@@ -42,7 +41,7 @@ import {foodSuggestHTML,exerciseSuggestHTML} from './suggest-ui.js';
 import {otherUnit,genericMachine,machineTargets,isoMachine,exSnap} from './machines-catalog.js';
 import {mealGroups} from './timeline-view.js';
 import {qtyLine,convertQty,pickUnit,askedOf,quickMealState,readQuickMeal,applyQuickMeal,stepFor,quickWorkoutState,readQuickWorkout,applyQuickWorkout} from './quick-edit.js';
-import {newProfileEdit,applyProfile} from './profile.js';
+import {profileClick} from './profile-ui.js';
 import {newGoalWizard,applyGoalWizard,WIZ_STEPS,estimate as estimateEnergy} from './nutrition-plan.js';
 import {pairLocalAgent,unpairLocalAgent,resolveAIDraft} from './ai-drafts.js';
 import {classOf as pmClassOf,addPickedMove} from './pilates-pick.js';
@@ -371,15 +370,7 @@ export async function adminClick(t){
  return true;
 }
 export function quickEditClick(t){
- if(t.id==='profile-open'){$s.pfEdit=newProfileEdit($s.db,cloudState.user,myTagCached());if(cloudState.approval==='approved')loadMyTag().then(tg=>{if($s.pfEdit&&!$s.pfEdit.tag){$s.pfEdit.tag=tg;$f.render()}}).catch(()=>{});$s.modal='profile-edit';$f.render();return true}
- if($s.pfEdit&&$s.modal==='profile-edit'){
-  const keepName=()=>{const v=document.getElementById('pf-name');if(v)$s.pfEdit.nickname=v.value;const cn=document.getElementById('pf-cname');if(cn)$s.pfEdit.coachName=cn.value;const ct=document.getElementById('pf-ctitle');if(ct)$s.pfEdit.coachCustom=ct.value};
-  if(t.dataset.pfCtitle!==undefined){keepName();const tg=document.getElementById('pf-tag');if(tg)$s.pfEdit.tag=tg.value;$s.pfEdit.coachTitle=t.dataset.pfCtitle;$f.render();if(t.dataset.pfCtitle==='@custom')setTimeout(()=>document.getElementById('pf-ctitle')?.focus(),30);return true}
-  if(t.dataset.pfAvatar){keepName();const tg=document.getElementById('pf-tag');if(tg)$s.pfEdit.tag=tg.value;$s.pfEdit.id=t.dataset.pfAvatar;$f.render();return true}
-  if(t.id==='pf-tagcheck'){const v=document.getElementById('pf-tag')?.value||'';$s.pfEdit.tag=v;$s.pfEdit.tagMsg='확인하는 중…';$s.pfEdit.tagOptions=[];$f.render();tagAvailable(v).then(r=>{if(!$s.pfEdit)return;$s.pfEdit.tagMsg=r.msg;$s.pfEdit.tagOk=r.ok;$s.pfEdit.tagOptions=r.options||[];$f.render()}).catch(e=>{if($s.pfEdit){$s.pfEdit.tagMsg=e.message;$f.render()}});return true}
- if(t.dataset.pfTagpick){$s.pfEdit.tag=t.dataset.pfTagpick;$s.pfEdit.tagOptions=[];$s.pfEdit.tagMsg='';$f.render();document.getElementById('pf-tagcheck')?.click();return true}
- if(t.id==='pf-save'){keepName();const tagIn=document.getElementById('pf-tag');const finish=()=>{$s.db=$f.save(applyProfile($s.db,$s.pfEdit));syncMateName($s.mate?.rooms||[]);$s.pfEdit=null;$s.modal=null;$f.render();$f.toast('프로필을 저장했어요.')};const v=tagIn?tagIn.value.trim().replace(/^@/,''):'';if(tagIn&&v!==myTagCached()){if($s.pfEdit.busy)return true;$s.pfEdit.busy=true;setMyTag(v,{rooms:$s.mate?.rooms||[]}).then(()=>{$s.pfEdit.busy=false;finish()}).catch(e=>{$s.pfEdit.busy=false;$s.pfEdit.tag=v;$s.pfEdit.tagMsg=e.message;$s.pfEdit.tagOk=false;$f.render()});return true}finish();return true}
- }
+ if(profileClick(t))return true;
  if(t.dataset.qm!==undefined){$s.qmSend=null;$s.qm=quickMealState($s.db,t.dataset.qmDate||$s.selectedDate,t.dataset.qm);if(!$s.qm){$f.toast('식사를 찾지 못했어요.');return true}$s.modal='quick-meal-edit';$f.render();return true}
  if(t.dataset.qw!==undefined){$s.wmenu=null;/* ⋯ 메뉴가 고치기 창 위에 남던 것 */$s.qw=quickWorkoutState($s.db.workouts.find(x=>x.id===t.dataset.qw),$s.db.settings.gyms||[]);if(!$s.qw){$f.toast('운동을 찾지 못했어요.');return true}$s.modal='quick-work-edit';$f.render();return true}
  const sheet=document.querySelector('.sheet');

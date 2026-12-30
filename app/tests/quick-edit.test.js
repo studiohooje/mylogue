@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {quickMealState, applyQuickMeal, mealDiff, rowTotals, stepFor, quickMealHTML, quickWorkoutState, applyQuickWorkout, quickWorkoutHTML} from '../quick-edit.js';
-import {profileOf, avatarHTML, applyProfile, profileEditHTML, newProfileEdit} from '../profile.js';
+import {profileOf, avatarHTML, setProfile, profileEditHTML, coachTagText} from '../profile.js';
+import {newCrop, moveCrop, cropBox} from '../profile-ui.js';
 import {cleanMeal, cleanWorkout} from '../domain.js';
 
 const d = '2026-11-20';
@@ -45,23 +46,27 @@ test('운동 빠른 수정: 세트 무게·횟수·삭제, 빈 종목은 막음'
  assert.match(quickWorkoutHTML(quickWorkoutState(db.workouts[0])), /자세히 고치기/);
 });
 
-test('5.0.4 프로필: 기본 아이콘 10개 중에서만, 성별로 기본값, 테두리는 플러스면 자동 플러스', () => {
- const user = {displayName:'Moon', email:'m@x.com', photoURL:'https://p/x.jpg'};
- assert.equal(profileOf({settings:{}}, user).name, 'Moon');
- assert.equal(profileOf({settings:{}}, user).id, 'm1');
+test('프로필: 기본 그림 10개나 내 사진, 테두리는 플러스만, 다른 값은 지우지 않는다', () => {
+ const user = {displayName:'Moon', email:'m@x.com', photoURL:'https://p/x.jpg'}, pic = 'data:image/jpeg;base64,AAAA';
+ assert.equal(profileOf({settings:{}}, user).name, 'Moon'); assert.equal(profileOf({settings:{}}, user).id, 'm1');
  assert.equal(profileOf({settings:{nutritionProfile:{sex:'female'}}}, user).id, 'f1');
- const st = newProfileEdit({settings:{}}, user); st.nickname = '문'; st.id = 'f3';
- const db2 = applyProfile({settings:{}}, st);
- const pr = profileOf(db2, user);
- assert.equal(pr.name, '문'); assert.equal(pr.id, 'f3');
- assert.match(avatarHTML(pr), /art\/avatar\/f3\.webp/); assert.match(avatarHTML(pr), /av-basic/);
- assert.match(avatarHTML(pr, 'x', {plus:true}), /av-plus/);
- assert.doesNotMatch(avatarHTML(pr), /googleusercontent|p\/x\.jpg/, '구글 사진은 쓰지 않음');
- assert.equal(profileOf(applyProfile({settings:{}}, {...st, id:'evil'}), user).id, 'm1', '목록 밖 아이콘은 기본으로');
- const html = profileEditHTML(st, {email:'m@x.com'});
- assert.match(html, /id="pf-save"/); assert.equal((html.match(/data-pf-avatar=/g) || []).length, 10);
- assert.doesNotMatch(html, /pf-photo|Google 사진|data-pf-color/);
- assert.doesNotMatch(profileEditHTML(st, {email:'m@x.com', statusText:''}), /승인됨/);
+ let db = setProfile({settings:{profile:{coachTag:{title:'코치'}}}}, {nickname:'문', avatar:{id:'f3'}});
+ assert.equal(profileOf(db, user).name, '문'); assert.equal(coachTagText(db, '문'), '문 코치', '칭호는 그대로');
+ assert.equal(coachTagText({settings:{profile:{coachTag:{name:'이준호', title:'코치'}}}}, '문'), '이준호 코치', '전에 따로 적은 이름 유지');
+ assert.match(avatarHTML(profileOf(db)), /art\/avatar\/f3\.webp/); assert.doesNotMatch(avatarHTML(profileOf(db)), /ring-|p\/x\.jpg/);
+ assert.match(avatarHTML(profileOf(db), 'x', {plus:true}), /ring-aurora/);
+ db = setProfile(db, {photo:pic, ring:'star'}); assert.match(avatarHTML(profileOf(db), 'x', {plus:true}), /base64,AAAA.*ring-star/);
+ for(const bad of ['https://x/a.jpg', 'data:image/svg+xml;base64,AAAA', pic+'"onerror=1', pic+'A'.repeat(40000)]) assert.equal(profileOf(setProfile(db, {photo:bad})).photo, '');
+ assert.equal(profileOf(setProfile(db, {avatar:{id:'evil'}, ring:'evil'})).id, 'm1'); assert.equal(profileOf(setProfile(db, {ring:'evil'})).ring, '');
+ const free = profileEditHTML({view:'main'}, db, {user}), plus = profileEditHTML({view:'main'}, db, {user, plus:true, coach:true, tagReady:true, tag:'moon'});
+ assert.equal((free.match(/data-pf-avatar=/g) || []).length, 10); assert.equal((free.match(/aria-disabled/g) || []).length, 3); assert.doesNotMatch(free, /@moon|회원에게는/);
+ assert.doesNotMatch(plus, /aria-disabled/); assert.match(plus, /@moon/); assert.match(plus, /회원에게는 문 코치/);
+});
+test('사진 자르기: 사진 밖으로 나가지 않고, 키우면 잘리는 칸이 작아진다', () => {
+ const c = newCrop('u', 800, 400); assert.deepEqual(cropBox(c), {x:200, y:0, side:400});
+ moveCrop(c, 9999, 9999); let b = cropBox(c); assert.ok(Math.abs(b.x) < 1e-6 && Math.abs(b.y) < 1e-6);
+ moveCrop(c, -9999, 0, 2); b = cropBox(c); assert.ok(Math.abs(b.side-200) < 1e-6 && Math.abs(b.x-600) < 1e-6 && b.y >= 0);
+ moveCrop(c, 0, 0, 99); assert.equal(c.z, 4);
 });
 
 test('4.11.0 R-6 단위와 양을 함께 바꾸면 원래 저장 음식은 지키고 새 단위 음식만 추가',async()=>{const {quickMealState,applyQuickMeal}=await import('../quick-edit.js');const db={meals:[{id:'m1',date:'2026-11-22',mealGroupId:'G',slot:'식사',name:'현미밥',servingQty:210,servingUnit:'g',calories:300,loggedAt:'2026-11-22T10:00:00'}],foods:[{id:'f1',name:'현미밥',servingQty:100,servingUnit:'g',calories:143}]};const st=quickMealState(db,'2026-11-22','G');st.rows[0].unit='공기';st.rows[0].qty=2;const out=applyQuickMeal(db,st);const g=out.foods.find(f=>f.servingUnit==='g'),b=out.foods.find(f=>f.servingUnit==='공기');assert.equal(g.calories,143);assert.ok(b);assert.equal(out.foods.length,2)});

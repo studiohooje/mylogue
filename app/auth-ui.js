@@ -3,6 +3,7 @@
 // 이 파일은 app.js를 import하지 않는다.
 import {$s, $f} from './app-state.js';
 import {cloudState, cloudLogin, cloudAppleLogin, emailSignIn, emailSignUp, emailReset, resendVerification, signInWithKakaoToken} from './cloud-sync.js';
+import {nameProblem} from './mytag.js';
 import {aiWorkerUrl} from './ai-config.js';
 import {isNative,isIOS} from './native-auth.js';
 
@@ -104,6 +105,7 @@ export async function authSubmit(form){
   a.email = v('auth-email'); a.msg = ''; a.ok = false;
   // 다시 그리면 칸이 새로 만들어져 값이 사라지므로 먼저 읽어 둔다
   const pw = v('auth-pw'), pw2 = v('auth-pw2'), name = v('auth-name');
+  const bad = kind === 'up' ? nameProblem(name) : ''; if(bad){ a.msg = bad; $f.render(); return true; }
   if(kind === 'up' && pw !== pw2){ a.msg = '비밀번호가 서로 달라요.'; $f.render(); return true; }
   a.busy = true; $f.render();
   try {

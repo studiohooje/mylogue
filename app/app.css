@@ -166,3 +166,8 @@ details.section.card[open]>h3{margin:20px 0 12px}
 .ai-review-form>.actions>.button{min-width:0}
 @media(max-width:650px){.ai-draft{padding:20px;gap:18px}.ai-item{padding:16px}.ai-review-form>.actions{grid-template-columns:minmax(0,1fr)}}
 
+
+/* 폰에서 글씨를 누르면 블록이 잡히고 '복사하기'가 뜨던 것 막기. 입력칸은 그대로, PC는 드래그 가능 */
+@media (pointer:coarse){html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}}
+/* 대표님: 메뉴를 누를 때 폰이 칠하는 파란 네모 없애기(살짝 눌리는 움직임은 그대로) */
+html{-webkit-tap-highlight-color:transparent}

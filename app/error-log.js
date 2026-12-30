@@ -81,6 +81,12 @@ export function showForceUpdate(n, doc = globalThis.document) {
  doc.body.append(el);
 }
 export const dismissNotice = id => ls.set(SEEN, String(id || ''));
+// 약관이 바뀐다는 안내는 그 전부터 쓰던 사람에게만(새로 온 사람은 바뀐 내용에 바로 동의한다). id 앞 날짜가 알린 날
+export function noticeForMe(n, {signedIn = false, consentAt = '', db = {}} = {}) {
+ const day = String(n?.id || '').match(/^(\d{4}-\d{2}-\d{2})-terms/)?.[1]; if (!n || !day) return n;
+ if (signedIn) return consentAt && String(consentAt).slice(0, 10) >= day ? null : n;
+ return ['body', 'meals', 'workouts'].some(k => (db[k] || []).some(x => x.date && x.date < day)) ? n : null;
+}
 export function noticeHTML(n, esc) {
  if (!n) return '';
  return `<section class="card remote-notice ${n.level}" role="status"><p>${esc(n.text)}${n.link ? ` <a href="${esc(n.link)}" target="_blank" rel="noopener">자세히</a>` : ''}</p><button type="button" class="chip" id="notice-dismiss" data-notice-id="${esc(n.id)}">확인했어요</button></section>`;

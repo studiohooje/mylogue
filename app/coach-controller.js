@@ -68,7 +68,7 @@ export function createCoachController({getDB, save, render, toast, setPage, getP
  const data = () => coachData(getDB());
  const put = patch => save(withCoach(getDB(), patch));
  const demo = () => !user();   // 로컬 화면 확인(?coach=demo)일 때는 서버 호출을 하지 않는다
- const trainerName = () => coachTagText(getDB()) || profileName() || '코치';
+ const trainerName = () => coachTagText(getDB(), profileName()) || profileName() || '코치';
  const sendState = () => st.send || (st.send = emptySend(today()));
  // 코치로그 v2(시제품): 오늘·회원·일정·코치 설정은 coach2.js가 그린다. 샘플은 로컬 ?coach=demo 에서만 넣는다.
  const v2 = createV2({data, put, render, toast, setPage, getPage, demo: () => !user() && coachDemo(), startLive: ctx => startCoachLive(ctx), links: () => links, trainerName: () => trainerName(), download,

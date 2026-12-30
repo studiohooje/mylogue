@@ -1,6 +1,8 @@
 // 5.0.0 로그메이트 서버 연결: Firestore(방·초대·글·요약·공개 범위 요청) + AI 서버의 사진 저장소(R2).
 // 규칙(firestore.rules)이 멤버 확인·공개 범위·전원 동의를 강제하고, 이 파일은 그 모양대로 읽고 쓴다.
 // 이 파일은 app.js를 import하지 않는다.
+import {cleanFace, sharedFace} from './profile.js';
+import {isPlus} from './plan.js';
 import {firestoreContext} from './ai-drafts.js';
 import {meterSnap, meterDoc} from './read-meter.js';
 import {aiWorkerUrl} from './ai-config.js';
@@ -28,7 +30,7 @@ export async function syncMateName(rooms = []){
   try{ const c = await firestoreContext(), fs = c.fs, uid = c.user?.uid, n = myMateName(c.user); if(!uid) return;
     for(const r of rooms){ if(!r?.id || (r.memberNames || {})[uid] === n) continue; try{ await fs.updateDoc(fs.doc(c.db, 'rooms', r.id), {[`memberNames.${uid}`]: n, updatedAt: fs.serverTimestamp()}); r.memberNames = {...r.memberNames, [uid]: n}; }catch{} } }catch{}
 }
-/* 같은 방에 같은 이름이 둘 이상일 때만 그 사람들의 마이태그를 읽어 둔다(profiles/{uid}.tag) */
+/* 방 사람들의 마이태그를 한 번 읽어 둔다(profiles/{uid}.tag) — 이름 옆에 흐리게 */
 const tagOfUid = new Map();
 export const cachedTagOf = uid => tagOfUid.get(uid) || '';
 export async function loadDupTags(uids = []){
@@ -38,6 +40,8 @@ export async function loadDupTags(uids = []){
 }
 export const dupUids = names => { const by = {}; for(const [u, n] of Object.entries(names || {})) (by[n] ||= []).push(u); return Object.values(by).filter(a => a.length > 1).flat(); };
 export const nameWithTag = (names, uid) => { const n = (names || {})[uid] || ''; return dupUids(names).includes(uid) && cachedTagOf(uid) ? `${n} · @${cachedTagOf(uid)}` : n; };
+/* 이름은 겹쳐도 되니 이름 옆에 고유한 마이태그를 작고 흐리게(대표님 2026-12-30) */
+export const tagHTML = tag => tag ? `<small class="nm-tag">@${String(tag).replace(/[&<>"']/g, '')}</small>` : '';
 const ms = t => t?.toMillis ? t.toMillis() : (typeof t === 'number' ? t : Date.parse(t || '') || 0);
 const roomOf = snap => { const d = snap.data() || {}; return {id: snap.id, name: d.name, type: d.type, ownerUid: d.ownerUid, memberIds: d.memberIds || [], memberNames: d.memberNames || {}, banned: Array.isArray(d.banned) ? d.banned : [], scope: {body: false, meal: false, work: false, ...(d.scope || {})}, appliedProposal: d.appliedProposal || '', lastPostAt: ms(d.lastPostAt) || 0, lastPost: d.lastPost || null, linkId: d.linkId || '', updatedAt: ms(d.updatedAt)}; };
 
@@ -90,6 +94,8 @@ export async function leaveRoom(room){
   const c = await firestoreContext(), fs = c.fs, uid = c.user.uid;
   if(room.ownerUid === uid && room.memberIds.length > 1) throw Error('방장은 먼저 다른 메이트에게 방장을 넘겨야 나갈 수 있어요.');
   for(const k of MATE_KINDS) await fs.deleteDoc(fs.doc(c.db, 'rooms', room.id, 'shares', `${uid}_${k}`)); // 6.2.8: 요약을 못 지우면 방을 나가지 않는다(없는 문서 지우기는 오류가 아님)
+  await fs.deleteDoc(fs.doc(c.db, 'rooms', room.id, 'faces', uid));
+  loadLast(uid); for(const k of [...lastShare.keys()]) if(k.startsWith(`${room.id}|`)) lastShare.delete(k); saveLast(uid); /* 다시 들어오면 새로 보낸다 */
   if(room.memberIds.length <= 1){ await fs.deleteDoc(fs.doc(c.db, 'rooms', room.id)); return; }
   const names = {...room.memberNames}; delete names[uid];
   await fs.updateDoc(fs.doc(c.db, 'rooms', room.id), {memberIds: room.memberIds.filter(x => x !== uid), memberNames: names, updatedAt: fs.serverTimestamp()});
@@ -255,7 +261,28 @@ const lastShare = new Map();
 let lastShareUid = '';
 const loadLast = uid => { if(lastShareUid === uid) return; lastShareUid = uid; lastShare.clear(); try{ for(const [k, v] of Object.entries(JSON.parse(globalThis.localStorage?.getItem(LS_KEY(uid)) || '{}'))) lastShare.set(k, v); }catch{} };
 const saveLast = uid => { try{ globalThis.localStorage?.setItem(LS_KEY(uid), JSON.stringify(Object.fromEntries(lastShare))); }catch{} };
+/* 대표님: 메이트에게도 첫 글자 대신 프로필 사진·그림·테두리 — 방마다 rooms/{방}/faces/{uid} 한 장. 공개 범위(체중·식단·운동)와 상관없이 방 사람만 본다 */
+const faces = new Map(), facesAt = new Map();
+export const faceOf = uid => faces.get(uid) || {};
+const faceKey = f => { let n = 0; for(const ch of JSON.stringify(f)) n = (n * 31 + ch.charCodeAt(0)) | 0; return `f${n}`; };
+export async function syncFaces(rooms, db){
+  const c = await firestoreContext(), fs = c.fs, uid = c.user.uid, f = sharedFace(db, isPlus()), any = f.av || f.ring || f.photo, key = any ? faceKey(f) : 'off'; loadLast(uid);
+  for(const room of rooms){
+    const mk = `${room.id}|face`, was = lastShare.get(mk); if(room.type === 'mine' || was === key || (!any && !was)) continue;
+    const ref = fs.doc(c.db, 'rooms', room.id, 'faces', uid);
+    try{ if(any) await fs.setDoc(ref, {uid, ...f, updatedAt: fs.serverTimestamp()}); else await fs.deleteDoc(ref); lastShare.set(mk, key); }catch(e){ console.warn('프로필 사진을 방에 못 보냈어요', e?.message || e); }
+  }
+  saveLast(uid);
+}
+export async function loadFaces(room){
+  if(!room || room.type === 'mine' || Date.now() - (facesAt.get(room.id) || 0) < 600_000) return false;
+  const c = await firestoreContext(), snap = meterSnap(await c.fs.getDocs(c.fs.collection(c.db, 'rooms', room.id, 'faces')), 'mate'); facesAt.set(room.id, Date.now());
+  const got = new Map(snap.docs.map(d => [d.id, cleanFace(d.data())]));
+  for(const u of room.memberIds) if(got.has(u)) faces.set(u, got.get(u)); else faces.delete(u);
+  return true;
+}
 export async function syncMyShares(rooms, db, today, live = null){
+  await syncFaces(rooms, db);
   const c = await firestoreContext(), fs = c.fs, uid = c.user.uid; loadLast(uid);
   for(const room of rooms){
     if(room.type === 'mine') continue;
@@ -344,5 +371,6 @@ export async function cleanKicked(roomId, uid){
     if(!gone) break;
   }
   for(const k of MATE_KINDS){ try{ await fs.deleteDoc(fs.doc(c.db, 'rooms', room.id, 'shares', `${uid}_${k}`)); }catch{ failed.add(k); } }
+  try{ await fs.deleteDoc(fs.doc(c.db, 'rooms', room.id, 'faces', uid)); }catch{ failed.add('face'); }
   return failed.size;
 }

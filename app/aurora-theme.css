@@ -363,21 +363,7 @@ input,select,textarea{background:#17263e;border:1px solid #57728e;border-radius:
 .qe-add{align-self:flex-start;min-height:36px;font-size:14px}
 .qe-cardio{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:420px){.qe-meta{grid-template-columns:1fr 1fr}.qe-meta label:first-child{grid-column:1/-1}}
-.pf{display:flex;flex-direction:column;gap:12px}
-.pf-preview{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;background:#1b2741}
-.pf-preview b{display:block;font-size:18px}.pf-preview small{font-size:13px;color:#a9bbce;word-break:break-all}
-.pf-avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-size:26px;flex:none}
-.pf-label{margin:4px 0 0;font-size:14px;font-weight:600;color:#c9d6e6}
-.pf-opt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:14px;border:1px solid #33506d;background:#16223a;color:#edf4f8;font:inherit;cursor:pointer}
-.pf-opt.on{border-color:#8ce4e0;background:#1d3a48}.pf-opt:disabled{opacity:.45;cursor:not-allowed}
-.pf-opt small{font-size:13px;color:#c9d6e6}
 /* 3.10.0 프로필 창: 기록 방식 포함 */
-.pf input{font-size:16px}
-.pf-prefs{display:flex;flex-direction:column;gap:10px;margin-top:8px;padding-top:12px;border-top:1px solid #33506d}
-.pf-prefs .pref-card{margin:0;padding:0;background:none;border:none;box-shadow:none}
-.pf-wide{width:100%}
-.pf-more{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;margin-top:6px}
-.pf-more small{font-size:12px;font-weight:400;color:#a9bbce}
 @media(max-width:420px){.qe-meta.two{grid-template-columns:1fr}.qe-meta.two label{grid-column:auto}}
 .qe-actions .button{flex:1 1 auto}
 /* 3.11.0 홈 요약 3칸: 같은 크기, 식단은 작은 막대, 운동은 작은 부위 그림 */
@@ -1553,8 +1539,6 @@ button.sc-cell small,button.sc-cell span{display:block;max-width:100%;overflow:h
 .mt-use .onb-opt[disabled]{opacity:.55}
 .phase-badge.ph-peak{border-color:#ff9f9f99}.phase-badge.ph-gainweight{border-color:#ffd58a99}.phase-badge.ph-reverse{border-color:#8ce4e099}.phase-badge.ph-dietbreak{border-color:#c9d1e099}
 /* 4.18.0 프로필의 작은 '관리' 버튼(관리자만) */
-.pf-preview{position:relative}
-.pf-admin{margin-left:auto;min-height:32px;padding:4px 12px;font-size:13px;align-self:center}
 /* 4.18.0 운동 카드: 한 운동 그림을 차례대로(넘치면 줄바꿈) */
 .tl-art{flex-wrap:wrap;align-items:center}
 .tl-art-more{font-size:12px;color:var(--muted);margin-left:2px;font-variant-numeric:tabular-nums}
@@ -1809,7 +1793,7 @@ button.sc-cell small,button.sc-cell span{display:block;max-width:100%;overflow:h
 .nav.nav6{--mg:linear-gradient(90deg,#8ce4e0 0%,#9fd2ee 22%,#b8aaf2 50%,#d4a6dc 74%,#f2a98a 100%);--nb:#26324a}
 .nav.nav6 .nav-inner{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
 .nav.nav6 button.nv6-b{min-width:0;min-height:54px;font-size:12px;font-weight:700;color:#b8c6d8;padding:4px 0}
-.nav.nav6 button.nv6-b b{width:min(46px,100%);height:32px;border-radius:12px;display:grid;place-items:center;color:#b8c6d8;background:var(--nb);border:0!important;box-shadow:none!important;margin:0 auto!important;transition:opacity .15s,transform .15s,box-shadow .15s}
+.nav.nav6 button.nv6-b b{width:min(46px,100%);height:32px;border-radius:12px;display:grid;place-items:center;color:#b8c6d8;background:var(--nb);border:0!important;box-shadow:none!important;margin:0 auto!important;transition:opacity .15s,transform .15s}
 .nav.nav6 button.nv6-b .mlg-icon{width:20px;height:20px}
 .nav.nav6 button.nv6-b:hover b{background-color:#2e3c58}
 .nav.nav6 button.nv6-b.active{color:#fff}
@@ -1926,9 +1910,6 @@ button.sc-cell small,button.sc-cell span{display:block;max-width:100%;overflow:h
 .mate-direct{border-color:#4a4f86;background:#1b2440}
 .mate-top .mate-ib + .mate-ib{margin-left:-2px}
 
-.pf-tagrow{display:flex;gap:8px;align-items:center}.pf-tagrow input{flex:1;min-width:0;min-height:48px;font-size:16px}.pf-at{font-size:20px;font-weight:800;color:#8ce4e0}
-.pf-tag{display:grid;gap:6px}.pf-tag label{font-size:14px;color:#c9d6e6}
-.pf-tagopts{display:flex;flex-wrap:wrap;gap:6px}.pf-tagopts .chip{min-height:40px}
 
 /* 5.0.1 AI 입력: 뒤로 가서 다른 방법으로(지워짐 경고), 사진 넣기 메뉴 */
 .ai-back{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 12px 0 8px;margin-bottom:8px;border-radius:12px;border:1px solid var(--t-l);background:var(--t-s);color:#cdd8e6;font-weight:700;font-size:14px;cursor:pointer}
@@ -1958,17 +1939,9 @@ button.chat-cam{border:0;cursor:pointer}
 .coach .coach-week{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:4px 0 8px}
 .coach .coach-week span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#8796b3}
 .coach-live .coach-when{margin:6px 0 0}
-/* 5.0.4 프로필 아이콘(기본 10개) + 테두리 2종: 일반 / 플러스면 자동으로 마이로그 그라데이션 플러스 테두리 */
-/* 5.0.4 대표님: 일반 테두리는 바탕과 어울리는 단색, 플러스만 마이로그 그라데이션 */
+/* 5.0.4 프로필 아이콘(기본 10개) */
 .mlg-avatar{position:relative;display:inline-grid;place-items:center;flex:none;border-radius:50%!important;padding:2px;background:#2c3c5c;box-shadow:0 0 0 1px #ffffff0d;overflow:visible!important}
 .mlg-avatar img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#16223b}
-.mlg-avatar.av-plus{padding:2.5px;background:conic-gradient(from 210deg,#8ce4e0,#9fd2ee,#b8aaf2,#d4a6dc,#f2a98a,#8ce4e0);box-shadow:0 0 0 1px #ffffff22,0 0 12px #b8aaf266}
-.mlg-avatar.av-plus::after{content:"";position:absolute;right:-1px;bottom:-1px;width:30%;height:30%;min-width:10px;min-height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#f2a98a 45%,#b8aaf2);box-shadow:0 0 0 2px #101625}
-.pf-avatars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:4px 0 6px}
-.pf-av{aspect-ratio:1/1;border-radius:50%;padding:3px;border:2px solid transparent;background:#17223a;cursor:pointer;display:grid;place-items:center}
-.pf-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
-.pf-av.on{border-color:#8ce4e0;box-shadow:0 0 0 3px #8ce4e033}
-.pf-av:focus-visible{outline:3px solid #8ce4e0;outline-offset:2px}
 
 /* 5.0.4 대표님: 식단·운동 날짜는 머리글 안에 작게 */
 .db-mini{gap:8px;margin:6px 0 0}
@@ -2287,12 +2260,6 @@ html.coach-theme .header .account-chip,html.coach-theme .header .install-chip,ht
 html.coach-theme a{color:#ffb48f}
 
 /* 5.4.2 코치태그 */
-.pf-ctag{display:grid;gap:8px;margin-top:4px;padding:12px;border-radius:16px;border:1px solid #ff946655;background:linear-gradient(135deg,#ff94661a,#f0566e14)}
-.pf-ctag label{display:flex;align-items:center;gap:8px}
-.pf-ctag-badge{font-size:12px;font-weight:800;color:#ffb48f;background:#ff946626;border-radius:999px;padding:2px 8px}
-.pf-ctitles{flex-wrap:wrap}
-.pf-ctag-prev{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:#00000026}
-.pf-ctag-prev small{color:var(--muted);font-size:12px}.pf-ctag-prev b{font-size:16px;color:#ffc59a}
 
 /* 5.4.2 코치 시트(운동·식단 입력 창처럼) */
 .coach-sheet{z-index:60}
@@ -4471,7 +4438,6 @@ html:has(.log-tabs){--lt:color-mix(in srgb,var(--t-a) 30%,var(--bg));--lt-fade:l
 .log-tabs{position:relative;display:flex;align-items:flex-end;height:58px;margin:0 -16px}
 .log-tabs::after{content:"";position:absolute;z-index:0;top:100%;left:50%;width:100vw;height:190px;margin-left:-50vw;background:var(--lt-fade);pointer-events:none}
 .log-tabs+main{position:relative;padding-top:16px}
-.log-tabs+main:is(.mlg-in-fwd,.mlg-in-back),html:has(.log-tabs) .mlg-ghost[data-g=page]{background:var(--lt-fade),var(--bg)}
 .log-tabs button{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;flex:1 1 0;min-width:0;height:58px;padding:0;border:0;background:none;color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;cursor:pointer}
 .log-tabs button.on{flex:0 0 auto;min-width:104px;height:58px;padding:0 18px;border-radius:20px 20px 0 0;background:var(--lt);color:#fff;font-weight:700;transform-origin:50% 100%}
 .log-tabs .on .mlg-icon{width:14px;height:14px;flex:none;color:var(--t-a)}
@@ -5310,3 +5276,39 @@ html[data-theme="light"] body .pa-ax{fill:#5a6b85;opacity:1}
 .chat-pinalts .chip.active:disabled{opacity:1}
 /* 밝은 테마 아일로그 카드가 옛 상자 바탕으로 보이던 것 → 어두운 테마처럼 바탕 없이 */
 html[data-theme="light"].t-dial .chat-card{background:none;border-inline:0}
+/* 대표님: 메잇로그 얼굴은 첫 글자 대신 프로필 그림. 그래프에서 쓰는 사람 색은 둘레로 남긴다 */
+:is(.md-av,.mate-av,.mf-av):has(>img){padding:2px;overflow:hidden}
+:is(.md-av,.mate-av,.mf-av)>img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#16223b}
+
+/* 밝은 화면: 대시보드의 기록한 날 색·오늘 점이 빈칸 회색에 덮이던 것 */
+html[data-theme="light"] .md-sts i.on{background:#2bb3ac}
+html[data-theme="light"] :is(.md-dt,.md-cells) s.w{background:#b8aaf2}
+html[data-theme="light"] :is(.md-dt,.md-cells) s.rs{background:transparent}
+html[data-theme="light"] :is(.md-dt,.md-cells) s.lr{background:#5d6b82}
+html[data-theme="light"] :is(.md-dt,.md-cells) s.s-p-art{background:#e5cc80}html[data-theme="light"] :is(.md-dt,.md-cells) s.s-p-ast{background:#e268a8}html[data-theme="light"] :is(.md-dt,.md-cells) s.s-p-leg{background:#ff8000}html[data-theme="light"] :is(.md-dt,.md-cells) s.s-p-epi{background:#a335ee}html[data-theme="light"] :is(.md-dt,.md-cells) s.s-p-rar{background:#0070ff}html[data-theme="light"] :is(.md-dt,.md-cells) s.s-p-unc{background:#1eff00}html[data-theme="light"] :is(.md-dt,.md-cells) s.s-p-com{background:#9b9a9a}
+
+/* 간편 초심자: 운동 그림 고르기·먹은 양만 */
+.ez-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 6px}.ez .ez-quick button{display:grid;justify-items:center;gap:8px;min-width:0;padding:0;border:0;background:none;color:#e6eef6;font-size:14px;font-weight:700;word-break:keep-all}.ez-quick i{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#ffffff12}.ez-quick i>*{width:46px!important;height:46px!important;background:none!important;border:0!important}
+.ez-ex1>.ez-t{margin-left:auto;flex:none}.ez .ez-shot{display:grid;place-items:center;color:#8ce4e0}.ez-shot svg{width:22px;height:22px}.ez .ez-shot.off{opacity:.45}.ez .vo-add:has(>.ez-shot){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-right:52px}.ez-lh h3{margin:0}
+.ez:has(#ez-food-q:not(:placeholder-shown)) .ez-hideq,.ez-hideq:empty{display:none}
+.day1-k{display:block;padding:26px 0 30px;text-align:center;font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}.day1-k small{margin-left:4px;font-size:18px;font-weight:600;color:var(--muted)}.ez.day1-cam{padding:0}.day1-list .ml-bar{display:none}
+/* 이름 옆 마이태그 */
+.nm-tag{margin-left:5px;font-size:12px!important;font-weight:500;letter-spacing:0;color:var(--muted);opacity:.75;text-decoration:none}
+
+/* 내 프로필(2026-12-30 목업): 플러스 테두리 그림의 안쪽 구멍이 70%라 얼굴 82% + 테두리 117% */
+:is(.mlg-avatar,.md-av,.mate-av,.mf-av,.pfx-face):has(>.rg){position:relative;padding:0!important;overflow:visible!important;background:none!important;box-shadow:none}
+:is(.mlg-avatar,.md-av,.mate-av,.mf-av,.pfx-face):has(>.rg)>.fc{width:82%!important;height:82%!important}
+:is(.mlg-avatar,.md-av,.mate-av,.mf-av,.pfx-face)>.rg{position:absolute;left:50%;top:50%;width:117%!important;height:117%!important;max-width:none;transform:translate(-50%,-50%);background:none!important;border-radius:0!important;pointer-events:none}
+.pfx{display:grid;gap:26px;padding:4px 16px 22px}.pfx h3{margin:0 0 14px!important;font-size:16px;font-weight:700}.pfx h3 small{margin-left:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.pfx button,.pfx-add label{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}
+.pfx-face{position:relative;display:grid;place-items:center;flex:none;width:var(--z,59px);height:var(--z,59px)}.pfx-face>.fc{width:82%;height:82%;border-radius:50%;object-fit:cover;background:#16223b}.pfx-face:not(:has(>.rg))>.fc{box-shadow:0 0 0 2px #3a4d70}
+.pfx-big{--z:137px;display:grid;justify-items:center;padding-top:18px}.pfx-big>.pfx-face{margin-bottom:12px}
+.pfx-id{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 12px}
+.pfx .pfx-nm{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:24px;font-weight:800;overflow-wrap:anywhere}.pfx-nm svg{flex:none;width:17px;height:17px;color:var(--muted)}.pfx .pfx-nm.t{font-size:14px;font-weight:500;color:var(--muted)}.pfx .pfx-nm.c{font-size:15px;font-weight:600;color:#ffb48f;margin-top:-6px}.pfx-nm:is(.t,.c) svg{width:14px;height:14px}
+.pfx-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.pfx .pfx-add>*{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:24px;background:#ffffff12;font-size:15px;font-weight:700}.pfx-add svg{width:20px;height:20px}.pfx-add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pfx-avs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.pfx-avs button{border-radius:50%;aspect-ratio:1;max-width:84px;width:100%;justify-self:center}.pfx-avs img{display:block;width:100%;height:100%;border-radius:50%;background:#16223b}.pfx-avs .on{box-shadow:0 0 0 3px #8ce4e0}
+.pfx-rings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pfx .pfx-rings button{display:grid;justify-items:center;gap:10px;min-height:44px;font-size:14px;font-weight:600;color:var(--muted)}.pfx .pfx-rings .on{color:var(--text);font-weight:800}.pfx-rings .off{opacity:.4;filter:grayscale(.8)}
+.pfx :is(button,label):focus-visible,.pfx-add label:focus-within{outline:3px solid #8ce4e0;outline-offset:2px}
+.pfx-ed{display:grid;gap:14px;padding:18px 16px 22px}.pfx-ed input:not([type=range]){width:100%;min-height:54px;margin:0;border:0;border-radius:14px;background:#0f1a2e;color:#fff;font-size:18px;padding:0 16px;box-sizing:border-box}.pfx-ed p{margin:0;font-size:14px;color:var(--muted)}.pfx-ed p:empty{display:none}.pfx-ed p.ok{color:#8ce4e0}.pfx-ed p.bad{color:#f2b49b}.pfx-ed .button{width:100%;min-height:54px}.pfx-ed .chip-row{display:flex;flex-wrap:wrap;gap:8px}.pfx-ed .chip{min-height:44px;font-size:15px}.pfx-pv{padding:14px 0;text-align:center;font-size:24px;font-weight:800;overflow-wrap:anywhere}
+.pfx-crop{position:relative;width:260px;height:260px;margin:6px auto 0;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #8ce4e0;touch-action:none;cursor:grab}.pfx-crop img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-drag:none}.pfx-ed input[type=range]{width:100%;min-height:44px;margin:0;padding:0;background:none}
+.pfx-ed input[type=range]{accent-color:#8ce4e0}html[data-theme="light"] .pfx-ed input[type=range]{color-scheme:light}

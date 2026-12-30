@@ -19,7 +19,7 @@ main.mlg-in-back{animation:mlgInL 360ms var(--ios) backwards}
 @keyframes mlgInR{from{transform:translateX(100%)}}
 @keyframes mlgInL{from{transform:translateX(-28%);opacity:.55}}
 @keyframes mlgOutL{to{transform:translateX(-28%);opacity:.55}}
-@keyframes mlgOutR{to{transform:translateX(100%)}}
+@keyframes mlgOutR{to{transform:translateX(100vw)}}
 /* 창(시트): 아래에서 올라오고 아래로 내려감. 뒤는 어두워지기만(창은 처음부터 또렷) */
 .mlg-modal-enter{animation:mlgDim 320ms ease-out backwards}
 @keyframes mlgDim{from{background-color:transparent}}

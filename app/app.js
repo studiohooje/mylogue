@@ -12,7 +12,7 @@ import {gymsWithMachines} from './gym-browse.js';
 import './intl-cache.js';
 import {nativeAuthAvailable} from './native-auth.js';
 import {APP_VERSION,installModalBody,installClick,initInstall} from './install.js';
-import {installErrorLog,loadNotice,dismissNotice,noticeHTML,clearErrors,showForceUpdate} from './error-log.js';
+import {installErrorLog,loadNotice,dismissNotice,noticeHTML,noticeForMe,clearErrors,showForceUpdate} from './error-log.js';
 import {mountHalo,dayRecords} from './halo.js';
 import {motionBefore,motionAfter} from './motion.js';
 import {bindSheetDrag} from './gesture.js';
@@ -78,7 +78,8 @@ import {foodSuggestHTML,exerciseSuggestHTML} from './suggest-ui.js';
 import {otherUnit,brandModelId,gymMachineId,genericMachine,machineTargets,dedupeMachines,findSameMachines,canonicalModelId,GENERIC_MACHINES,machineKey,genericMachinesFor,inferBaseId,orphanMachines,onBrandsReady,rememberBrands} from './machines-catalog.js';
 import {isInbody,scaleRecords,inbodyRecords,bodyChartHTML,smoothWeights} from './body-series.js';
 import {qeDateBar,quickMealState,quickMealHTML as qmHTML,readQuickMeal,applyQuickMeal,mealDiff,stepFor,quickWorkoutState,quickWorkoutHTML as qwHTML,readQuickWorkout,applyQuickWorkout} from './quick-edit.js';
-import {profileOf,avatarHTML,newProfileEdit,profileEditHTML,applyProfile,shrinkPhoto} from './profile.js';
+import {profileOf} from './profile.js';
+import {profileClose} from './profile-ui.js';
 import {newGoalWizard,goalWizardHTML,applyGoalWizard,calorieOptions,presetOrder,WIZ_STEPS,estimate as estimateEnergy} from './nutrition-plan.js';
 import {setGap} from './workout-times.js';
 import {dietTrend,exerciseTrend,partSummary,fatigueProxy,weeklyReport,monthlyReport,comparePeriods} from './reports.js';
@@ -360,10 +361,9 @@ function gwEnter(){const st=$s.goalWiz,step=WIZ_STEPS[st.step];if(step==='calori
 
 
 $s.root.addEventListener('change',event=>{if(extrasChange(event.target)||exportChange(event.target)||schedChange(event.target))return;const t=event.target;/* 2026-12 화면 통일: 식사 수정에서 단위를 바꾸면 바로 양을 환산해 다시 그림(값 버튼이 옛 단위로 남지 않게) */if(t.classList?.contains('qe-unit-sel')&&$s.qm){readQuickMeal($s.qm,document.querySelector('.sheet'));$s.sheetDirty=true;$s.dirtyModal=$s.modal;render();return}if(t.name==='measure'&&t.closest('#body-form')){/* 5.0.4 인바디를 고르면 체성분 칸을 펼친다 */const d=document.querySelector('#body-form .b-more');if(d&&t.value==='inbody')d.open=true}});
-$s.root.addEventListener('change',async event=>{if(event.target.id!=='pf-photo'||!$s.pfEdit)return;const file=event.target.files?.[0];if(!file)return;try{const v=document.getElementById('pf-name');if(v)$s.pfEdit.nickname=v.value;$s.pfEdit.photo=await shrinkPhoto(file);$s.pfEdit.type='photo';render()}catch(e){toast(e.message)}});
 globalThis.addEventListener?.('mylogue-fooddb-more',()=>{/* 4.17.0 브랜드 메뉴가 뒤이어 붙으면 열린 검색 결과를 다시 계산 */const inp=document.getElementById('q-food-search')||document.getElementById('batch-db-search');if(inp&&inp.value.trim())inp.dispatchEvent(new Event('input',{bubbles:true}))});
 $s.root.addEventListener('input',event=>{if(event.target.dataset?.rangeOut!==undefined&&event.target.nextElementSibling)event.target.nextElementSibling.textContent=event.target.value});/* 4.17.0 CSP: 인라인 oninput 대신 */
-$s.root.addEventListener('input',event=>{if(event.target.id==='pf-name'&&$s.pfEdit)$s.pfEdit.nickname=event.target.value});$s.root.addEventListener('input',event=>{try{$s.coach?.formInput?.(event.target)}catch{}});$s.root.addEventListener('change',event=>{try{$s.coach?.formInput?.(event.target)}catch{}});
+$s.root.addEventListener('input',event=>{try{$s.coach?.formInput?.(event.target)}catch{}});$s.root.addEventListener('change',event=>{try{$s.coach?.formInput?.(event.target)}catch{}});
 $s.root.addEventListener('input',event=>{if(event.target.id!=='applicant-search')return;const q=event.target.value.trim().toLowerCase();document.querySelectorAll('[data-applicant]').forEach(r=>{r.hidden=!!q&&!r.dataset.applicant.includes(q)})});
 $s.root.addEventListener('input',event=>{if(event.target.id==='gm-search'&&$s.gymPick){$s.gymPick.q=event.target.value;const l=document.getElementById('gm-list');if(l)l.innerHTML=gymListHTML($s.gymPick,$s.sharedCatalog,{admin:isCatalogAdmin(cloudState.user)});return}});
 $s.root.addEventListener('input',event=>{if(event.target.id==='help-search'){const l=document.getElementById('help-list');if(l)l.innerHTML=helpListHTML(event.target.value);return}});
@@ -589,6 +589,7 @@ $s.root.addEventListener('click',async event=>{
   /* 창 위에 연 작은 창(양 고치기·내 음식)은 저장 확인을 묻지 않고 앞 창으로 */
   if((target.id==='close'||target.id==='backdrop')&&$s.voice){voiceClose();render();return}
   if((target.id==='close'||target.id==='backdrop')&&$s.mq){const back=!$s.mq.solo;$s.mq=null;if(!back)$s.qm=null;$s.modal=back?'quick-meal-edit':null;render();return}
+  if((target.id==='close'||target.id==='backdrop')&&!$s.navFromPop&&profileClose())return;
   if((target.id==='close'||target.id==='backdrop')&&$s.modal==='my-book'){$s.modal=$s.bookReturn||null;$s.bookReturn=null;render();return}
   /* 5.15.0 대표님 확인(목업 ③): 음식을 담다 닫으면 버리지 않고 홈에 '이어서 입력하기' */if(target.id==='close'&&$s.modal==='quick-meal'&&$s.quickMeal?.rows?.length){$s.sheetDirty=false;$s.modal=null;render();toast('담아 둔 음식은 그대로예요. 홈의 ‘이어서 입력하기’를 누르세요.');return}
   /* 6.16.0 한 주 운동에서 연 종목 고르기도 닫으면 그 주로 */if(target.id==='close'&&$s.modal==='day-items'&&$s.diEdit?.back==='week-work'){$s.diEdit=null;$s.modal='week-work';render();return}
@@ -909,7 +910,7 @@ function previousExercise(ex){return $s.recent($s.db.workouts).flatMap(w=>w.exer
 function persistDraft(){if($s.modal!=='workout'||getStorageStatus().blocked||$s.draftWarning)return;try{writeSession({exercises:$s.workDraft,meta:$s.workMeta,editId:$s.workEditId,timerEnds:$s.timerEnds});$s.savedDraft=readSession()}catch(e){$s.draftWarning='임시 저장 실패: '+e.message;toast($s.draftWarning)}}
 function resumeSession(){const x=readSession();if(!x)return;if($s.db.workouts.some(w=>w.sourceDraftId===x.id)){$s.savedDraft=null;try{clearSession()}catch{}toast('이미 저장된 운동이에요. 운동 일지에서 고쳐 주세요.');render();return}$s.workDraft=structuredClone(x.exercises);$s.workMeta={...x.meta};$s.workEditId=x.editId||null;$s.timerEnds=x.timerEnds||0;$s.modal='workout';render();toast('임시 운동 기록을 복구했어요.')}
 
-function recoveryBanner(){return `${noticeHTML($s.notice,$s.esc)}${cloudState.user&&$s.page==='home'?operatorNoticeHTML($s.db.settings?.consent):''}${storageBanner()}`}
+function recoveryBanner(){return `${noticeHTML(noticeForMe($s.notice,{signedIn:!!cloudState.user,consentAt:(cloudState.consent||$s.db.settings?.consent)?.at,db:$s.db}),$s.esc)}${cloudState.user&&$s.page==='home'?operatorNoticeHTML($s.db.settings?.consent):''}${storageBanner()}`}
 function storageBanner(){const state=getStorageStatus();return state.blocked?`<section class="card" role="alert"><h2>저장소 복구가 필요해요</h2><p>기존 원본은 보존했으며 덮어쓰기를 차단했어요. ${$s.esc(state.reason||'')}</p><div class="actions"><button class="button" id="recovery-export">손상 원본 내려받기</button><button class="button secondary" data-modal="restore">정상 백업으로 복구</button><button class="button secondary" id="retry-recovery">중단된 복원 다시 복구</button></div></section>`:(q=>q.length&&($s.db.settings?.quarantineSeen||0)<q.length?`<section class="card quarantine-note" role="status"><h3>읽지 못한 기록 ${q.length}건을 따로 보관했어요</h3><p class="hint">형식이 맞지 않는 기록이 있어 그것만 옆에 두고 나머지는 그대로 열었어요. 이 기기와 서버 어디에서도 지우지 않았고, 동기화도 그 기록은 건드리지 않아요. 백업 파일에도 함께 담겨요.</p><div class="actions"><button class="button secondary" id="quarantine-export">보관한 기록 내려받기</button><button class="button secondary" id="quarantine-seen">확인했어요</button></div></section>`:'')($s.db.quarantine||[])}
 
 

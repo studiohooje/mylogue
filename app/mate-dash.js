@@ -1,6 +1,8 @@
 // 2026-11-29 대표님(목업 3차 확정): 메이트 방 '대시보드' — 한눈에(멤버 카드) → 모아 보기(체중·식단·운동) → 누르면 자세히.
 // 방에서 공개한 종류만 보인다(안 한 종류는 회색 + 이유 한 줄). 운동은 했다·안 했다·의도적 휴식(·장기 휴식)만, 점수·순위 없음.
 // 이 파일은 app.js를 import하지 않는다.
+import {faceHTML} from './profile.js';
+import {tagHTML} from './mate-cloud.js';
 import {anatomySvg} from './exercise-ui.js';
 import {kg1} from './domain.js'; // 5.13.53 몸 수치는 늘 소수 한 자리(83.0)
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -66,7 +68,7 @@ function card(p, n, today, headOnly = false){
   const x = p.x, kg = x.body.kg, tw = x.k30.slice(-7), ts = x.s30.slice(-7);
   const stamps = [!x.lock.body && x.body.date === today, !x.lock.meal && (x.meal.date === today && (x.meal.kcal || 0) > 0), !x.lock.work && ['w', 'r'].includes(x.k30[29])];
   return `<button type="button" class="md-c${p.open ? ' on' : ''}" data-mate-dopen="${esc(p.uid)}" aria-expanded="${!!p.open}">
-  <span class="md-ch"><span class="md-av" style="background:${p.color}">${esc(ini(p.name))}</span><b>${esc(p.name)}</b><span class="md-sts" aria-label="오늘 기록">${stamps.map(v => `<i class="${v ? 'on' : ''}"></i>`).join('')}</span></span>
+  <span class="md-ch"><span class="md-av" style="background:${p.color}">${faceHTML(p.face, p.name)}</span><b>${esc(p.nick || p.name)}${tagHTML(p.tag)}</b><span class="md-sts" aria-label="오늘 기록">${stamps.map(v => `<i class="${v ? 'on' : ''}"></i>`).join('')}</span></span>
   ${headOnly ? '' : `${x.lock.body ? off('체중 비공개') : kg == null ? off('체중 기록 없음') : `<span class="md-kg"><strong>${kg1(kg)}<small>kg</small></strong>${chg(x.w30, n)}</span>`}
   ${x.lock.meal ? off('식단 비공개') : `<span class="md-food"><span class="md-kc"><b>${x.meal.kcal == null ? '–' : x.meal.kcal.toLocaleString()}</b>${x.meal.goal ? ` / ${x.meal.goal.toLocaleString()}` : ''}kcal</span>${kbar(x.meal)}${mbars(x.meal)}</span>`}
   <span class="md-strips">${x.lock.meal ? '' : `<span class="md-lb">식단${strip(ts, v => `<s class="${scoreTone(v)}"></s>`)}</span>`}${x.lock.work ? off('운동 비공개') : `<span class="md-lb">운동${strip(tw, (v, i) => `<s class="${workTone(v, i === 6)}"></s>`)}</span>${upcoming(x.work.next, 3)}`}</span>`}
