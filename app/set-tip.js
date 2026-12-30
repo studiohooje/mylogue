@@ -1,4 +1,4 @@
-// 6.17.0 대표님(목업 '마일로 훈수'): 실시간 운동에서 세트를 끝낼 때마다 마일로가 한마디. AI를 부르지 않고 기록만 보고 고른다(비용 0, 인터넷 없이도).
+// 6.17.0 대표님(목업 '마일로 코칭'): 실시간 운동에서 세트를 끝낼 때마다 마일로가 한마디. AI를 부르지 않고 기록만 보고 고른다(비용 0, 인터넷 없이도).
 // 윗줄 = 방금 어땠는지(WHAT), 아랫줄 = 다음에 뭘 할지(NEXT). 위에서부터 처음 맞는 규칙 하나씩, 같은 규칙이라도 세트마다 다른 문장.
 // 비교는 같은 종목·기구·방식·한쪽씩 여부·단위로 한 세트끼리만(다른 기구 무게를 끌어오지 않음). 이 파일은 app.js를 import하지 않는다.
 import {isAssisted, isBlankSet} from './domain.js';
@@ -216,7 +216,8 @@ const say = (list, f) => { const r = list.find(x => x[1](f)), t = r[2](f); retur
 export function setTip(db, s, opt){ const f = tipFacts(db, s, opt); return f && {what: say(WHAT, f), next: say(NEXT, f), f}; }
 
 const FACE = [[/^(a-top|top|rep|e1|vol|reps-over)/, 'yay'], [/^(b-heavy|s-m[478]|d-less|u-less)/, 'look'], [/^w-/, 'hi']];
-export const tipChipHTML = on => `<button type="button" class="tip-sw${on ? ' on' : ''}" data-milo-tip aria-pressed="${on}"><img src="art/milo-face.webp" alt="" width="18" height="18">훈수 ${on ? '켬' : '끔'}</button>`;
+// 6.17.1 대표님: '운동 종료' 옆에, 실수로 꺼지지 않게(끌 때만 한 번 묻는다 — app-actions). 글자는 누르면 되는 일
+export const tipChipHTML = on => `<button type="button" class="tip-sw${on ? ' on' : ''}" data-milo-tip aria-label="마일로 코칭 ${on ? '끄기' : '받기'}"><img src="art/milo-face.webp" alt="" width="20" height="20"><small>코칭 ${on ? '끄기' : '받기'}</small></button>`;
 // cur: 다음 세트에 지금 적힌 무게(같으면 버튼을 감춤), mode: 휴식 타이머 방식, canW: 무게를 바꿔 줄 수 있는지
 export function setTipHTML(db, s, {cur = null, mode = 'alarm', canW = true, ...opt} = {}){
   if(!tipOn(db) || !s.rest) return ''; const t = setTip(db, s, {...opt, target: s.rest.target}); if(!t) return '';

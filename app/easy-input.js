@@ -14,7 +14,7 @@ import {partOf} from './body-part.js';
 import {knowHTML} from './exercise-knowledge.js';
 import {exArtHTML} from './exercise-art-ui.js';
 import {defaultNext,restMode,restTimerHTML,askRestNoticePermission} from './rest-screen.js';
-import {setTipHTML,tipOn} from './set-tip.js';
+import {setTipHTML,tipChipHTML,tipOn} from './set-tip.js';
 import {ssAfterSet,ssEnd,ssActive,ssGroupsWith,ssSpan,ssDid,ssPlan,ssPlanLabel,ssGridHTML,ssBegin,ssRange,SS_MAX,LETTERS} from './superset.js';
 import {tapSpan} from './superset-ui.js';
 import {liveActive,liveHeadHTML} from './live-session.js';
@@ -193,7 +193,7 @@ function workoutHTML(s){
 }
 /* 6.3.1 간편에도 같은 마일로 한 줄(자세히와 같은 계산, 첫 세트 전에만) */
 const ezGoal=(s,x)=>miloLine($s.db,{...s,exerciseId:x.exerciseId,machineId:x.machineId||'',name:x.name});
-/* 6.17.0 마일로 훈수: 자세히와 같은 계산. 남은 세트는 이 종목에 정한 세트 수로 */
+/* 6.17.0 마일로 코칭: 자세히와 같은 계산. 남은 세트는 이 종목에 정한 세트 수로 */
 const ezTip=(s,ez,mode)=>{const x=s.sets.at(-1),it=x&&ez.items.find(i=>same(x,i)),cur=ez.items[ez.cur];return it?setTipHTML($s.db,s,{left:it.sets-doneOf(s,it).length,same:cur===it,cur:it.w,mode,canW:!!it.open&&!it.said&&(it.u||'kg')===(x.unit||'kg')}):''};
 const ssTag=(s,x)=>{const k=ssActive(s.ss).findIndex(m=>m.exerciseId===x.exerciseId);return k<0?'':`<span class="ss-tag">${LETTERS[k]}${x.ssLabel?` ${x.ssLabel}`:''}</span>`};
 /* 6.14.0 지난 운동에서 묶은 종목: ssKey 같은 줄끼리 한 묶음, ssOn은 같이 한 세트 자리 */
@@ -201,11 +201,11 @@ const ssKin=(ez,it)=>it.ssKey?ez.items.filter(x=>x!==it&&x.ssKey===it.ssKey):[];
 const ssOnOf=it=>(it.ssOn||[]).filter(k=>k<it.sets);
 const ssPastTag=(ez,it)=>{const kin=ssKin(ez,it),base=kin.find(x=>x.ssBase);return kin.length?`<span class="ss-tag">⇄ ${it.ssBase?ssRange(ssOnOf(it)):esc(josa((base||kin[0]).name,'과','와'))}</span>`:''};
 function liveHTML(s,ez){
- const it=ez.items[ez.cur];saidNow(s,it);const n=it?doneOf(s,it).length:0,full=!it||n>=it.sets,allDone=ez.items.every(x=>doneOf(s,x).length>=x.sets),md=restMode($s.db),t=s.rest?restTimerHTML(s,md,s.restCfg||'',tipOn($s.db)):null;
+ const it=ez.items[ez.cur];saidNow(s,it);const n=it?doneOf(s,it).length:0,full=!it||n>=it.sets,allDone=ez.items.every(x=>doneOf(s,x).length>=x.sets),md=restMode($s.db),t=s.rest?restTimerHTML(s,md,s.restCfg||''):null;
  const cell=(x,i,k,done)=>{const d=done[k];return `<button type="button" class="ez-c${d?' d':i===ez.cur&&k===done.length?' n':''}" data-ez-cell="${i}|${k}" aria-label="${esc(x.name)} ${k+1}세트${d?' 고치기':''}">${d?d.timed?minT(d):isBlankSet(d)?feelText(d.rpe):`${fmt(d.weight)}×${d.reps}`:x.cardio?minT(x):k+1}</button>`};
  const card=(x,i)=>{const done=doneOf(s,x),cur=i===ez.cur,fix=ez.fix?.i===i?done[ez.fix.k]:null;return `<div class="ez-lv${cur?' cur':''}"><div class="ez-ex1" data-ez-cur="${i}">${exArtHTML(exOf(x.exerciseId)||x,'ex-art-md',{fallback:true})}<b>${ssTag(s,x)}${esc(x.name)}</b>${cur&&!x.cardio?txt(x.open?'중량 접기':'＋ 중량 · 횟수',`data-ez-open="${i}"`):''}</div><div class="ez-cells">${Array.from({length:Math.max(x.sets,done.length)},(_,k)=>cell(x,i,k,done)).join('')}${cur&&!x.cardio?`<button type="button" class="ez-c m" data-ez-more="${i}" aria-label="세트 늘리기">+</button>`:''}</div>${fix?`<div class="ez-fix"><b>${ez.fix.k+1}세트 고치기</b>${fix.timed?'':`<div class="ez-g3">${feels('data-ez-fixfeel="',fix.rpe)}</div>`}<input id="ez-memo" class="xs-input" maxlength="60" autocomplete="off" aria-label="이 세트 메모" placeholder="이 세트 메모" value="${esc(fix.note||'')}"><div class="ez-fixb">${txt('지우기','data-ez-fixdel')}${txt('닫기','data-ez-fixx')}</div></div>`:cur&&!full?`${!done.length&&!x.cardio?ezGoal(s,x):''}${x.open&&!x.cardio?weightRow(x,i):''}${x.cardio?stepper(x.min,'분',`min="${i}`,'시간'):`<div class="ez-g3">${feels(`data-ez-feel="${i}|`,x.feel)}</div>`}`:''}</div>`};
  const go=allDone||!it?`<button type="button" class="rt-fire rt-done" id="${(s.sets||[]).length?'q-end':'ez-none'}"><b>운동 종료</b></button>`:`<button type="button" class="rt-fire rt-done" id="ez-done"><b><span aria-hidden="true">💪</span> ${it.cardio?`${minT(it)} 완료`:`${n+1}세트 완료`}</b><span>${esc(it.name)}${it.cardio?'':` · ${it.open&&it.w!=null&&it.r!=null?`${fmt(it.w)}${unitT(it.u)} × ${it.r}회 · `:''}${feelText(it.feel)}`}</span></button>`;
- const LH=(s.sets||[]).length?liveHeadHTML(s):'',E=LH.indexOf('<button type="button" class="live-end-bar"'),head=LH?(E<0?LH:LH.slice(0,E)):'<div class="sheet-head"><h2>운동 중</h2><button class="close" id="close" aria-label="닫기">×</button></div>';
+ const LH=(s.sets||[]).length?liveHeadHTML(s,tipChipHTML(tipOn($s.db))):'',E=LH.indexOf('<button type="button" class="live-end-bar"'),head=LH?(E<0?LH:LH.slice(0,E)):'<div class="sheet-head"><h2>운동 중</h2><button class="close" id="close" aria-label="닫기">×</button></div>';
  return sheet('운동 기록',`<div class="rt-stick"><div class="ez-lh"><b>${esc(it?.name||'')}</b>${/* 6.13.2 대표님: 간편에도 간단한 슈퍼세트 */s.ss?'<button type="button" class="q-pill ss-chip" data-ss-off>⇄ 풀기</button>':it&&!it.cardio&&!full?'<button type="button" class="q-pill ss-chip" data-ez-ss>⇄ 슈퍼세트</button>':''}${modeSeg(true)}</div>${t?`<section class="rt-top rt-top2${md==='off'?' off':''}">${t.bar}${t.timeCfg}</section>${ezTip(s,ez,md)}`:''}</div><div class="ez-lvs">${ez.items.map(card).join('')}<div class="vo-s vo-add"><button type="button" class="ez-row ez-plus" data-ez-add><i aria-hidden="true">＋</i><b>종목 추가</b></button>${micHTML('workout')}</div></div><div class="rt-go-row">${t&&md!=='off'?`<button type="button" class="rt-stop" data-rest-stop><span aria-hidden="true">${s.rest.stop?'▶':'⏹'}</span>${s.rest.stop?'휴식 재개':'휴식 종료'}</button>`:''}${go}<button type="button" class="rt-other2" data-ez-next><span aria-hidden="true">🔄</span>다른 운동</button></div>`,{kind:'live-sheet',head});
 }
 const PARTS=['자주','가슴','등','어깨','하체','팔','복근','유산소'],ARM=new Set(['팔','이두','삼두','전완']);

@@ -1,4 +1,4 @@
-// 6.17.0 마일로 훈수: 기록만 보고 고르는 한마디. 규칙이 모두 쓰이는지, 위험한 권유가 없는지
+// 6.17.0 마일로 코칭: 기록만 보고 고르는 한마디. 규칙이 모두 쓰이는지, 위험한 권유가 없는지
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WHAT, NEXT, setTip, setTipHTML} from '../set-tip.js';

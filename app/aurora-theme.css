@@ -5272,19 +5272,21 @@ html[data-theme="light"] body .toast-undo button{color:#8fe3d9}
 html[data-theme="light"] body .ai-magic .ai-magic-text b{background:none;color:#10131c;-webkit-text-fill-color:currentColor}
 @media(max-width:380px){.muscle-row .mr-r{grid-template-columns:3em max-content;column-gap:4px}}
 
-/* 6.17.0 마일로 훈수: 세트를 끝낼 때마다 쉬는 타이머 아래 한마디 */
-.rt-fb-h{display:flex;align-items:center;gap:10px;height:20px;margin:-4px 0 4px}
-.tip-sw{position:relative;display:inline-flex;align-items:center;gap:5px;height:26px;min-height:0;padding:0 10px;border-radius:999px;border:1px solid #46536b;background:none;color:#a9b8cc;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
-.tip-sw::after{content:"";position:absolute;inset:-9px -4px}
+/* 6.17.0 마일로 코칭: 세트를 끝낼 때마다 쉬는 타이머 아래 한마디 */
+.live-head .tip-sw{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:48px;height:44px;min-height:0;margin-right:6px;padding:0 4px;border:0;border-radius:12px;background:none;color:#a9b8cc;white-space:nowrap;cursor:pointer}
+.tip-sw small{font-size:11px;font-weight:600;line-height:1.2}
 .tip-sw img{filter:grayscale(1);opacity:.6}
-.tip-sw.on{border-color:#ffd84d;color:#ffd84d}.tip-sw.on img{filter:none;opacity:1}
-.rt-bar-t .tip-sw{align-self:flex-start;margin-top:6px}
-.milo-tip{display:flex;align-items:center;gap:10px;padding:10px 4px 2px;word-break:keep-all}
+.live-head .tip-sw.on{color:#ffd84d}.tip-sw.on img{filter:none;opacity:1}
+/* 6.17.1 대표님: 타이머와 따로 놀아 어색 → 한 칸으로 잇고 가는 선으로만 나눔(시간 설정을 펼치면 사이에 끼므로 따로) */
+.milo-tip{display:flex;align-items:center;gap:12px;padding:12px 16px;word-break:keep-all;background:#212e4a;border-top:1px solid #ffffff1f;border-radius:0 0 20px 20px}
+.rt-top:has(+.milo-tip):not(:has(.rt-cfg)) .rt-bar{border-radius:20px 20px 0 0;background:#212e4a}
+.rt-top:has(.rt-cfg)+.milo-tip{margin-top:8px;border-top:0;border-radius:20px}
 .milo-tip img{flex:none;object-fit:contain}
 .milo-tip p{margin:0;flex:1;min-width:0;line-height:1.45}
 .milo-tip b,.milo-tip span{display:block}
 .milo-tip b{font-size:16px;color:#eef4fb}.milo-tip span{font-size:14px;color:#a9b8cc}
 .milo-tip .chip{flex:none;min-height:44px;color:#ffd84d;white-space:nowrap}
-@media(max-width:380px){.milo-tip{gap:8px}.milo-tip img{width:36px;height:36px}.milo-tip b{font-size:14px}.milo-tip span{font-size:13px}}
+@media(max-width:380px){.milo-tip{gap:8px;padding:10px 12px}.milo-tip img{width:36px;height:36px}.milo-tip b{font-size:14px}.milo-tip span{font-size:13px}}
 html[data-theme="light"] .milo-tip img,html[data-theme="light"] .tip-sw.on img{filter:brightness(.6)}
-html[data-theme="light"] body .tip-sw.on,html[data-theme="light"] body .milo-tip .chip{color:#7a5a00;border-color:#b08a1c}
+html[data-theme="light"] body .live-head .tip-sw.on,html[data-theme="light"] body .milo-tip .chip{color:#7a5a00;border-color:#b08a1c}
+@media(max-width:380px){.live-head .live-status h2 small{white-space:normal;word-break:keep-all;font-size:12px;line-height:1.25}}
