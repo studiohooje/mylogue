@@ -17,3 +17,11 @@ test('손가락 아래 스크롤 상자가 내려가 있으면 끌지 않음', (
   const sheet = {scrollTop: 0, parentElement: null}, box = {scrollTop: 40, parentElement: sheet}, el = {scrollTop: 0, parentElement: box};
   assert.equal(scrolledAbove(el, sheet), true); box.scrollTop = 0; assert.equal(scrolledAbove(el, sheet), false);
 });
+test('6.19.1 떠나는 화면 복사본: 흐려지지 않고, 여백·바탕이 그대로이고, 밝은 화면 색 뒤집기에서 빠진다', async () => {
+  const {readFileSync} = await import('node:fs'), rd = f => readFileSync(new URL(f, import.meta.url), 'utf8');
+  assert.match(rd('../motion.js'), /g\.style\.padding = getComputedStyle\(el\)\.padding; g\.style\.opacity = ''/);
+  assert.match(rd('../swipe-motion.js'), /handoff \? 1 :/);
+  const li = rd('../light-inline.js');
+  assert.match(li, /root\.matches\('\.mlg-ghost'\)\) return/);
+  assert.match(li, /e\.closest\('\.mlg-ghost'\)\) continue/);
+});

@@ -17,7 +17,7 @@ const norm = (p, v) => { S ||= document.createElement('i'); S.style.cssText = ''
 
 function fixStyle(e, st) {
   const m = {};
-  const out = st.replace(DECL, (x, a, s1, p, s2, v) => { const n = convDecl(p, v); if (!n) return x; m[p] = [v, n]; return `${a}${s1}${p}${s2}:${n}`; });
+  const out = st.replace(DECL, (x, a, s1, p, s2, v) => { const n = !p.startsWith('--pg') && convDecl(p, v); /* --pg*: motion.js가 이미 밝은 바탕에서 읽은 값 */ if (!n) return x; m[p] = [v, n]; return `${a}${s1}${p}${s2}:${n}`; });
   if (out !== st) { e.setAttribute('data-lt-style', st); convs.set(e, m); mark(e, 'style', out); e.setAttribute('style', out); refs.push(new WeakRef(e)); }
 }
 function fixEl(e) {
@@ -39,7 +39,7 @@ function restyle(e) {
   if (!e.closest('mask')) fixStyle(e, orig);
 }
 function fixTree(root) {
-  if (root.nodeType !== 1) return;
+  if (root.nodeType !== 1 || root.matches('.mlg-ghost')) return;   // 떠나는 화면 복사본은 이미 바뀐 색이라 또 바꾸면 검게 뒤집힘
   if (root.matches(SEL)) fixEl(root);
   for (const e of root.querySelectorAll(SEL)) fixEl(e);
 }
@@ -61,7 +61,7 @@ export function lightInline(on, doc = globalThis.document) {
   if (obs) return;
   obs = new MutationObserver(ms => {
     for (const m of ms) {
-      if (m.type === 'attributes') { const e = m.target, at = m.attributeName; if (wrote.get(e)?.[at] === e.getAttribute(at)) continue; if (at === 'style') restyle(e); else { e.removeAttribute(`data-lt-${at}`); fixEl(e); } }
+      if (m.type === 'attributes') { const e = m.target, at = m.attributeName; if (e.closest('.mlg-ghost')) continue; if (wrote.get(e)?.[at] === e.getAttribute(at)) continue; if (at === 'style') restyle(e); else { e.removeAttribute(`data-lt-${at}`); fixEl(e); } }
       else for (const n of m.addedNodes) fixTree(n);
     }
     if (refs.length > 4000) refs = refs.filter(r => r.deref());  // 사라진 요소는 정리

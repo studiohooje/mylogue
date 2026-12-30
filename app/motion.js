@@ -16,8 +16,12 @@ let pageGhost = null, dragX = 0;
 // 새 화면을 그리고 스크롤 자리를 되찾은 뒤: 떠나는 화면은 새 머리줄 아래만 보이게(머리줄·그 위 띠를 덮지 않게)
 const clipUnderHeader = () => { const g = pageGhost; pageGhost = null; if (!g?.isConnected) return;
   const hb = (document.querySelector('.shell > .log-tabs') || document.querySelector('.shell > header'))?.getBoundingClientRect().bottom || 0, top = parseFloat(g.style.top) || 0;
-  if (hb > top) g.style.clipPath = `inset(${Math.round(hb - top)}px 0 0 0)`; };
-function ghost(el, cls, kind){
+  if (hb > top) g.style.clipPath = `inset(${Math.round(hb - top)}px 0 0 -90px)`; };
+/* 6.19.1 움직이는 동안의 바탕을 실제 화면 바탕(색 + 위쪽 은은한 빛)과 똑같이 — 다르면 다 움직인 순간 색이 바뀐다 */
+const paintBg = (el, x, y) => { const c = getComputedStyle(document.body), b = document.body.getBoundingClientRect();
+  for (const [k, v] of [['--pgc', c.backgroundColor], ['--pgi', c.backgroundImage], ['--pgs', `${b.width}px ${b.height}px`], ['--pgp', `${b.left - x}px ${b.top - y}px`]]) el.style.setProperty(k, v); };
+const logOf = p => Math.floor((ORDER[p] ?? 7) / 10);
+function ghost(el, cls, kind, otherLog = false){
   document.querySelectorAll(`.mlg-ghost[data-g="${kind}"]`).forEach(x => x.remove());
   const tf = el.style.transform; el.style.transform = ''; const r = el.getBoundingClientRect(); el.style.transform = tf;
   const vh = globalThis.innerHeight || 800, kids = kind === 'page' ? [...el.children].map(c => c.getBoundingClientRect()) : null;
@@ -33,9 +37,13 @@ function ghost(el, cls, kind){
   /* 6.8.2 떠 있는 마일로도 복사본 안 같은 자리에(복사본과 한 장으로 움직이게) */
   const gm = mf && g.querySelector(':scope > .milo-float'); if (gm) Object.assign(gm.style, {position: 'absolute', top: `${Math.round(mf.top - r.top)}px`, left: `${Math.round(mf.left - r.left)}px`, right: 'auto', bottom: 'auto', width: `${Math.round(mf.width)}px`});
   g.classList.add('mlg-ghost', cls); g.dataset.g = kind; g.setAttribute('aria-hidden', 'true'); g.inert = true;
-  Object.assign(g.style, {position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${kind === 'page' ? Math.max(r.height, vh - r.top) : r.height}px`, margin: '0'});
+  Object.assign(g.style, {position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${kind === 'page' ? Math.max(r.height, vh - r.top) : r.height}px`, margin: '0'}); g.style.setProperty('--gut', `${-Math.ceil(r.left)}px`); if (kind === 'page') paintBg(g, r.left, r.top);
+  /* 6.19.1 전수검사: 복사본은 머리줄 옆이 아니라 위 여백 규칙이 빠져 16px 튀었고, 반투명한 채 새 화면 위를 지나가 두 화면이 겹쳐 보였다 */
+  if (kind === 'page') { g.style.padding = getComputedStyle(el).padding; g.style.opacity = ''; const hs = g.querySelectorAll('h1,h2,h3'); el.querySelectorAll('h1,h2,h3').forEach((n, i) => { if (hs[i]) hs[i].style.fontSize = getComputedStyle(n).fontSize; }); }
   /* 로그를 옮기면 html의 색이 먼저 바뀐다 — 떠나는 화면은 원래 바탕·강조색 그대로 나가게 */
   if (kind === 'page') { const cs = getComputedStyle(document.documentElement); for (const v of ['--bg', '--t-bg', '--t-a', '--surface', '--line']) { const x = cs.getPropertyValue(v); if (x) g.style.setProperty(v, x); } }
+  if (otherLog) { const to = [g, ...g.querySelectorAll('*')]; [el, ...el.querySelectorAll('*')].forEach((n, i) => { const b = n.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > vh || !to[i]?.style) return;
+    const c = getComputedStyle(n), set = (k, v) => to[i].style.setProperty(k, v, 'important'); /* 밝은 화면 규칙이 !important라 같이 붙여야 원래 색이 남는다 */ set('color', c.color); if (n === el) return; for (const k of ['background-color', 'background-image', 'border-color', 'box-shadow']) set(k, c.getPropertyValue(k)); }); }
   document.body.append(g); if (kind === 'page') pageGhost = g;
   if (kind === 'sheet') { const a = el.querySelector('.sheet'), b = g.querySelector('.sheet'); if (a && b) b.scrollTop = a.scrollTop; }
   const done = () => g.remove();
@@ -51,7 +59,7 @@ export function motionBefore({pageChanged, modalChanged, from, to, hadModal, has
   if (calm()) { if (modalChanged) document.querySelector('.shell')?.classList.remove('mlg-sink', 'mlg-sunk', 'mlg-rise'); return ''; }
   let dir = '';
   if (back && uaDone) { uaDone = false; pageChanged = false; }
-  if (pageChanged && from && !hadModal) { const m = document.querySelector('main'); dir = back ? 'back' : pageDir(from, to); if (m) ghost(m, `mlg-out-${dir}`, 'page'); }
+  if (pageChanged && from && !hadModal) { const m = document.querySelector('main'); dir = back ? 'back' : pageDir(from, to); if (m) ghost(m, `mlg-out-${dir}`, 'page', logOf(from) !== logOf(to)); }
   if (modalChanged && hadModal) { const b = document.querySelector('.modal-backdrop:not(.mlg-ghost)'); if (b) ghost(b, 'mlg-sheet-out', 'sheet'); }
   // 창이 새로 뜨면 뒤 화면이 살짝 작아지고(sink), 창에서 창으로는 그대로(sunk), 창이 모두 닫히면 원래대로(rise)
   if (modalChanged && hasModal) dir += hadModal ? ' sunk' : ' sink';
@@ -66,6 +74,8 @@ export function motionAfter(dir, y = globalThis.scrollY || 0){
     if (/^(sink|sunk|rise)$/.test(d)) continue;
     /* 6.8.2 대표님: 손가락으로 끌다 넘기면 새 화면은 떠나는 화면 바로 오른쪽 끝에서 출발(사이에 빈 띠가 없게) */
     if (d === 'fwd' && dragX < 0) { m.style.setProperty('--in-from', `calc(100% + ${dragX}px)`); m.classList.add('mlg-from-drag'); dragX = 0; }
+    /* 6.19.1 대표님: 넘어갈 때 잔상 — 새 화면이 좌우 여백과 아래 끝까지 덮는다(안 덮으면 그 틈으로 떠나는 화면이 비침) */
+    const r = m.getBoundingClientRect(); paintBg(m, 0, r.top); m.style.setProperty('--gut', `${-Math.ceil(r.left)}px`); m.style.setProperty('--fill', `${Math.max(0, Math.ceil((globalThis.innerHeight || 800) - r.top))}px`);
     m.classList.add(`mlg-in-${d}`); drop(m, ['mlg-in-fwd', 'mlg-in-back', 'mlg-from-drag']);
     (globalThis.requestAnimationFrame || setTimeout)(clipUnderHeader);
   }

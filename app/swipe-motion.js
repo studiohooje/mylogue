@@ -25,7 +25,7 @@ export function swipeDeck(root, {sel, move = el => el, go, can = () => true, aft
     if(!st) return; const t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
     if(!st.dir){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; if(Math.abs(dx) < Math.abs(dy) * 1.2){ st = null; return; } st.dir = 1; }
     st.dx = dx; const d = rubber(dx, can(dx < 0 ? 1 : -1));
-    set(st.el, d, 1 - Math.min(0.35, Math.abs(d) / st.w * 0.5));
+    set(st.el, d, handoff ? 1 : 1 - Math.min(0.35, Math.abs(d) / st.w * 0.5)); /* 6.19.1 화면째 넘길 때는 흐리게 하지 않는다(놓는 순간 밝기가 튐) */
   }, {passive: true});
   const end = () => {
     const s = st; st = null; if(!s || !s.dir) return;
