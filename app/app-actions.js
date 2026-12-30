@@ -175,6 +175,9 @@ export function quickClick(t){
   if(t.dataset.locSwitch){const g=t.dataset.locSwitch,gyms=$s.db.settings.gyms||[];s.gymName=g;s.gymTouched=true;$s.locWarn=null;if(!gyms.includes(g))$s.db=$f.save({...$s.db,settings:{...$s.db.settings,gyms:[...gyms,g]}});$f.render();$f.toast(`장소를 “${g}”(으)로 바꿨어요.`);return true}
   if(t.dataset.locChange!==undefined){$s.locWarn=null;s.planMore=true;$f.render();document.querySelector?.('.sheet')?.scrollTo?.({top:0});return true}
   if(t.dataset.restMode){$s.db=$f.save({...$s.db,settings:{...$s.db.settings,restMode:t.dataset.restMode}});if(t.dataset.restMode==='alarm')askRestNoticePermission();syncRestNotice(s);$f.render();return true}
+  /* 6.17.0 마일로 훈수: 켜고 끄기 · 버튼에 적힌 무게로 바꾸기 · 이번만 30초 더(정해 둔 휴식 시간은 그대로) */if(t.dataset.miloTip!==undefined){restSync(s);$s.db=$f.save({...$s.db,settings:{...$s.db.settings,miloTip:$s.db.settings.miloTip===false}});$f.render();return true}
+  if(t.dataset.tipRest!==undefined&&s.rest){restSync(s);s.rest.target=Math.min(600,(s.rest.target||90)+30);s.rest.plus=true;syncRestNotice(s);$f.render();return true}
+  if(t.dataset.tipW&&s.rest&&s.next){const v=Number(t.dataset.tipW),it=s.next.easy&&s.ez?.items[s.ez.cur];if(it)it.w=v;else{restSync(s);s.next.weight=v;s.next.changed=true}$f.render();return true}
   if(t.dataset.restSet&&s.rest){s.rest.target=Number(t.dataset.restSet);$s.db=withPrefs($s.db,{restSec:s.rest.target});$s.db=$f.save($s.db);syncRestNotice(s);$f.render();return true}
   /* 5.21.5 대표님: 다음 세트에 들어갔는데 휴식이 계속 돌다 울리는 것 → 멈춤(알림 취소), 다시 누르면 멈춘 데서 이어서 */if(t.dataset.restStop!==undefined&&s.rest){if(s.rest.stop){s.rest.at+=Date.now()-s.rest.stop;delete s.rest.stop}else s.rest.stop=Date.now();syncRestNotice(s);$f.render();return true}
   if(t.dataset.restAdd&&s.rest){s.rest.target=Math.max(10,Math.min(600,(s.rest.target||90)+Number(t.dataset.restAdd)));$s.db=$f.save(withPrefs($s.db,{restSec:s.rest.target}));syncRestNotice(s);$f.render();return true}

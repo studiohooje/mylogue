@@ -51,7 +51,7 @@ test('4.5.0 운동 편의: 지난번 세트(같은 머신 우선)·지난 운동
  const db={workouts:[W('a','2026-11-10','m1',100),W('b','2026-11-15','m2',140),{id:'p',date:'2026-11-20',planned:true,exercises:[]}]};
  const s={date:'2026-11-22',exerciseId:'exercise:레그 프레스',machineId:'m1',workoutId:null};
  const p=lastSession(db,s);assert.equal(p.date,'2026-11-10');assert.equal(p.sets.length,1,'완료 안 한 세트 제외');
- assert.equal(lastSession(db,{...s,machineId:'m9'}).date,'2026-11-15','같은 머신이 없으면 가장 최근');
+ assert.equal(lastSession(db,{...s,machineId:'m9'}),null,'2026-12-30 다른 머신 무게는 이어받지 않음');assert.equal(lastSession(db,{...s,machineId:''}).date,'2026-11-15','머신을 안 골랐으면 가장 최근');
  assert.match(lastSessionHTML(p),/지난번 11\/10/);
  assert.match(againHTML(db,{date:'2026-11-22',againOpen:true}),/data-q-ex="exercise:레그 프레스"/);assert.doesNotMatch(againHTML(db,{date:'2026-11-22'}),/data-q-ex=/);
 });

@@ -5271,3 +5271,20 @@ html[data-theme="light"] body .toast-undo button{color:#8fe3d9}
 /* 6.16.0 전수조사: 밝은 화면에서 'AI로 입력' 글자가 배경에 묻힘, 360 폭에서 회복 % 가 상자 밖으로 걸림 */
 html[data-theme="light"] body .ai-magic .ai-magic-text b{background:none;color:#10131c;-webkit-text-fill-color:currentColor}
 @media(max-width:380px){.muscle-row .mr-r{grid-template-columns:3em max-content;column-gap:4px}}
+
+/* 6.17.0 마일로 훈수: 세트를 끝낼 때마다 쉬는 타이머 아래 한마디 */
+.rt-fb-h{display:flex;align-items:center;gap:10px;height:20px;margin:-4px 0 4px}
+.tip-sw{position:relative;display:inline-flex;align-items:center;gap:5px;height:26px;min-height:0;padding:0 10px;border-radius:999px;border:1px solid #46536b;background:none;color:#a9b8cc;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+.tip-sw::after{content:"";position:absolute;inset:-9px -4px}
+.tip-sw img{filter:grayscale(1);opacity:.6}
+.tip-sw.on{border-color:#ffd84d;color:#ffd84d}.tip-sw.on img{filter:none;opacity:1}
+.rt-bar-t .tip-sw{align-self:flex-start;margin-top:6px}
+.milo-tip{display:flex;align-items:center;gap:10px;padding:10px 4px 2px;word-break:keep-all}
+.milo-tip img{flex:none;object-fit:contain}
+.milo-tip p{margin:0;flex:1;min-width:0;line-height:1.45}
+.milo-tip b,.milo-tip span{display:block}
+.milo-tip b{font-size:16px;color:#eef4fb}.milo-tip span{font-size:14px;color:#a9b8cc}
+.milo-tip .chip{flex:none;min-height:44px;color:#ffd84d;white-space:nowrap}
+@media(max-width:380px){.milo-tip{gap:8px}.milo-tip img{width:36px;height:36px}.milo-tip b{font-size:14px}.milo-tip span{font-size:13px}}
+html[data-theme="light"] .milo-tip img,html[data-theme="light"] .tip-sw.on img{filter:brightness(.6)}
+html[data-theme="light"] body .tip-sw.on,html[data-theme="light"] body .milo-tip .chip{color:#7a5a00;border-color:#b08a1c}

@@ -22,7 +22,7 @@ import {pilatesMovesHTML,pickedMovesHTML,classMovesHTML} from './pilates-pick.js
 import {gymKeyOf,levelToKg} from './gym-machines.js';
 import {searchFoodDB,foodDBReady,foodDBSize} from './food-db.js';
 import {exArtHTML,hasExerciseArt} from './exercise-art-ui.js';
-import {knowHTML,familyOf} from './exercise-knowledge.js';
+import {knowHTML,familyOf,patternOf} from './exercise-knowledge.js';
 import {mealTotals,cleanMeal,cleanWorkout,uid,MASS,unitLabel,unitText,isBlankSet,blankText} from './domain.js';
 import {foodSuggestHTML,exerciseSuggestHTML} from './suggest-ui.js';
 import {matchScore} from './suggest.js';
@@ -206,15 +206,16 @@ export function quickWorkoutHTML(db,s,catalog,shared={},pop={}){const mine0=s.qu
 function quickSetEditor(s,selected,machine=null,cmp='',db=null){const load=machine?.load||(['바벨','스미스','원판'].includes(selected?.equipment)?'plate':selected?.equipment==='덤벨'?'smith':'stack');const step=historyStep(db,{exerciseId:s.exerciseId,machineId:s.machineId,unit:s.unit||'kg',equipment:`${selected?.equipment||''} ${selected?.name||''}`,extra:s.sets});const wLabel=weightLabel(machine,selected);return `<div class="quick-overlay${s.editIndex>=0?'':' q-cur'}"><div class="quick-overlay-head"><h3>${s.editIndex>=0?'세트 고치기':`${(s.sets||[]).filter(x=>x.exerciseId===s.exerciseId&&(x.machineId||'')===(s.machineId||'')).length+1}세트`}${wayTagHTML(selected,variantLabel(variantNow(s,db),selected))}</h3><button type="button" class="q-warm q-setmemo${s.memoOpen||s.memo?' on':''}" data-q-memo aria-pressed="${!!(s.memoOpen||s.memo)}">메모</button><button type="button" class="q-warm${s.warm?' on':''}" data-q-warm aria-pressed="${!!s.warm}"><s aria-hidden="true"></s>웜업</button>${s.editIndex>=0?'<button type="button" class="close" id="q-close-picker" aria-label="닫기">×</button>':''}</div>${sideSegHTML(s.editIndex>=0?editModes(s.sets[s.editIndex]?.side,selected,machine):sideModes(selected,machine),(s.editIndex>=0?s.editSide:s.side)||'both','data-q-side')}<div class="qs-steppers"><div class="qs-field"><span class="qs-label">${wLabel} <span class="qs-unitseg" role="group" aria-label="무게 단위">${/* 5.4.9 대표님: 단위 안내 줄을 없애고 '단계'도 늘 고를 수 있게 */['kg','lb','level'].map(u=>`<button type="button" class="${s.unit===u?'on':''}" data-q-unit="${u}" aria-pressed="${s.unit===u}">${u==='level'?'단계':u}</button>`).join('')}</span></span><div class="qs-row"><button type="button" class="qs-btn" data-q-wstep="-${step}" aria-label="${step} 줄이기">−</button><input id="q-set-weight" type="number" inputmode="decimal" min="0" step="any" value="${esc(s.weight)}" aria-label="${wLabel}"><button type="button" class="qs-btn" data-q-wstep="${step}" aria-label="${step} 늘리기">+</button></div><small class="q-conv" id="q-set-conv">${esc(s.unit==='level'?levelConvText(machine,s.weight):otherUnit(s.weight,s.unit))}</small></div><div class="qs-field"><span class="qs-label">${selected?.repBasis==='per-side'?'횟수 · 한쪽 기준':'횟수'}</span><div class="qs-row"><button type="button" class="qs-btn" data-q-rstep="-1" aria-label="1회 줄이기">−</button><input id="q-set-reps" type="number" inputmode="numeric" min="1" step="1" value="${esc(s.reps)}" aria-label="횟수"><button type="button" class="qs-btn" data-q-rstep="1" aria-label="1회 늘리기">+</button></div></div></div>${s.memoOpen||s.memo?`<input id="q-set-memo" class="xs-input q-memo-in" maxlength="60" autocomplete="off" aria-label="이 세트 메모" placeholder="이 세트 메모" value="${esc(s.memo||'')}">`:''}${cmp}${/* 6.7.0 대표님: 무게·횟수 칩 줄은 −/+ 칸과 겹쳐서 뺌 */''}${s.editIndex>=0?`<div class="qs-edit-btns"><button type="button" class="button secondary danger-line" id="q-del-set">이 세트 지우기</button><button type="button" class="button quick-primary qs-save" id="q-save-set">저장</button></div>`:`<button type="button" class="button quick-primary qs-save${isLive(s)?' qs-done':''}" id="q-save-set">${isLive(s)?`<b>✓ ${(s.sets||[]).filter(x=>x.exerciseId===s.exerciseId&&(x.machineId||'')===(s.machineId||'')).length+1}세트 완료</b><span id="q-save-v" data-u="${esc(s.unit||'kg')}">${restGoText(s.weight,s.unit,s.reps)}</span>`:'＋ 추가'}</button>${isLive(s)?ssActsHTML(s):''}`}${s.editIndex>=0?`<details class="qs-more"><summary>세트 시간 바꾸기</summary><div class="qs-more-body"><label class="field">완료 시각<input id="q-set-time" type="datetime-local" value="${esc(s.completedAt)}"></label></div></details>`:''}</div>`/* 5.19.8 닫는 div가 하나 더 있어 마무리 버튼이 창 밖으로 빠져 창이 좁아졌음 */}
 // 6.3.1 마일로 한 줄(플러스): 이 종목 첫 세트 전에만, 지난번(같은 기구·같은 방식)으로 오늘 목표 — 무게 한 칸은 그 기구에서 써 본 무게로
 // 6.16.0 대표님(목업): 지난번 그 종목에 남긴 세트 메모를 목표 위에 — 메모는 본인이 적은 것이라 모두에게, 목표는 플러스만
-export function miloLine(db,s){const last=lastSessions(db,s,1)[0],memo=[...new Set((last?.sets||[]).map(x=>x.note).filter(Boolean))].join(' · '),t=[memo&&`지난번 메모 · ${memo}`,isPlus()&&goalLine(db,s,last)].filter(Boolean);return t.length?`<p class="q-goal"><b>마일로</b><span>${t.map(esc).join('<br>')}</span></p>`:''}
+export function miloLine(db,s){const last=lastSessions(db,s,1)[0],memo=[...new Set((last?.sets||[]).map(x=>x.note).filter(Boolean))].join(' · '),t=[memo&&`지난번 메모 · ${memo}`,/* 2026-12-30 다른 기구 무게로 목표를 권하지 않음(뉴텍 57.5kg → 사이벡스) */isPlus()&&last&&(last.mid||'')===(s.machineId||'')&&goalLine(db,s,last)].filter(Boolean);return t.length?`<p class="q-goal"><b>마일로</b><span>${t.map(esc).join('<br>')}</span></p>`:''}
 function qGoal(db,s,active){return active.length||s.editing||!s.exerciseId?'':miloLine(db,s)}
 // 4.5.0 운동 기록 편의: 같은 종목(같은 머신 우선)의 지난번 세트. 이번 운동(s.workoutId)·예정·휴식은 뺀다.
+// 2026-12-30 서로 다른 머신끼리는 무게를 이어받지 않는다(머신을 안 적은 기록만 대신 쓴다)
 // sameOnly: 그 머신 기록만(머신을 바꿨을 때 다른 머신 숫자를 끌어오지 않게)
 export function lastSession(db, s, sameOnly = false){
  if(!s?.exerciseId) return null;
  const list = (db.workouts||[]).filter(w => !w.planned && !w.rest && w.id!==s.workoutId && w.date<=s.date).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.loggedAt||'').localeCompare(String(a.loggedAt||'')));
  const v = variantNow(s, db);/* 5.17.0 방식(그립·각도)마다 따로 */
- const pick = sameMachine => { for(const w of list){ const ex = (w.exercises||[]).filter(e => e.kind!=='cardio' && (e.exerciseId===s.exerciseId) && (e.variant||'')===v && (!sameMachine || (e.machineId||'')===(s.machineId||''))); const sets = ex.flatMap(e => (e.sets||[]).filter(x => x.completed!==false&&!isBlankSet(x))); if(sets.length) return {date:w.date, sets:sets.map(x => ({weight:x.weight, reps:x.reps, unit:x.unit||'kg'}))}; } return null; };
+ const pick = sameMachine => { for(const w of list){ const ex = (w.exercises||[]).filter(e => e.kind!=='cardio' && (e.exerciseId===s.exerciseId) && (e.variant||'')===v && (e.machineId||'')===(sameMachine ? s.machineId||'' : e.machineId && s.machineId ? s.machineId : e.machineId||'')); const sets = ex.flatMap(e => (e.sets||[]).filter(x => x.completed!==false&&!isBlankSet(x))); if(sets.length) return {date:w.date, sets:sets.map(x => ({weight:x.weight, reps:x.reps, unit:x.unit||'kg'}))}; } return null; };
  return pick(true) || (sameOnly ? null : pick(false));
 }
 // 5.13.39 대표님: 지난번은 직전 한 번만 말고 최근 최대 3번(같은 머신 기록이 있으면 그 머신만)
@@ -226,15 +227,17 @@ export function lastSessions(db, s, n = 3){
  const same = pick(true); return same.length ? same : pick(false);
 }
 /* 6.10.15 대표님(목업): 이 종목·방식 기록이 아직 없으면 지난번 표에 가장 가까운 기록을 이름표(src)와 함께 — 같은 종목의 다른 방식 먼저, 없으면 최근에 한 비슷한 종목.
-   무게를 짐작해 채우지 않는다(칸을 누르면 들어감). 어시스트는 무게 뜻이 반대라 뺀다 */
+   무게를 짐작해 채우지 않는다(칸을 누르면 들어감). 어시스트는 무게 뜻이 반대라 뺀다.
+   2026-12-30 대표님: 덤벨 풀오버에 케이블 암 풀다운 57.5kg이 나옴 → 고립 동작은 기구 종류(케이블·머신·맨몸·나머지 프리웨이트)가 같을 때만. 벤치프레스 → 체스트 프레스 같은 큰 동작은 승인된 그대로 */
+const gearOf = e => ['케이블', '머신', '맨몸'].includes(e?.equipment) ? e.equipment : 'free';
 export function pastOrNear(db, s, n = 3){
  const own = lastSessions(db, s, n); if(own.length || !s?.exerciseId) return own;
  const me = EXERCISE_CATALOG.find(x => x.id === s.exerciseId), fam = me && me.kind !== 'cardio' && !isAssisted(me) ? familyOf(me) : '';
  const list = (db.workouts||[]).filter(w => !w.planned && !w.rest && w.id!==s.workoutId && w.date<=s.date).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.loggedAt||'').localeCompare(String(a.loggedAt||'')));
  const setsOf = e => (e.sets||[]).filter(x => x.completed!==false && !isBlankSet(x) && Number(x.weight)>0 && (e.exerciseId===s.exerciseId || x.unit!=='level'));
  const find = ok => { for(const w of list) for(const e of w.exercises||[]) if(e.kind!=='cardio' && ok(e) && setsOf(e).length) return e; return null; };
- const same = find(e => e.exerciseId===s.exerciseId), hit = same || (fam && find(e => e.exerciseId!==s.exerciseId && !isAssisted(e) && familyOf(EXERCISE_CATALOG.find(x => x.id===e.exerciseId) || e)===fam));
- if(!hit) return [];
+ const same = find(e => e.exerciseId===s.exerciseId), hit = same || (fam && find(e => e.exerciseId!==s.exerciseId && !isAssisted(e) && (x => familyOf(x)===fam && (patternOf(me)!=='고립' || gearOf(x)===gearOf(me)))(EXERCISE_CATALOG.find(x => x.id===e.exerciseId) || e)));
+ if(!hit || (!same && (s.sets||[]).some(x => x.exerciseId===s.exerciseId))) return []; // 첫 무게를 고르는 참고라, 오늘 한 세트가 생기면 다른 종목 기록은 뺀다
  const src = (same ? variantLabel(hit.variant, me || hit) || '기본 방식' : hit.name) + (hit.weightBasis==='per-hand' && me?.weightBasis!=='per-hand' ? ' · 한 손 무게' : ''), out = [];
  for(const w of list){ const sets = (w.exercises||[]).filter(e => e.exerciseId===hit.exerciseId && (e.variant||'')===(hit.variant||'') && e.kind!=='cardio').flatMap(setsOf); if(sets.length) out.push({date:w.date, src, sets:sets.map(x => ({weight:x.weight, reps:x.reps, unit:x.unit||'kg', type:x.type, ...(x.note?{note:x.note}:{})}))}); if(out.length>=n) break; }
  return out;

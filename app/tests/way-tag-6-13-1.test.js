@@ -58,3 +58,21 @@ test('6.13.3 페이스 풀은 어깨(등에서도 찾힘), 2026-12-29 기록부�
   assert.deepEqual(m.workouts[1].exercises.map(e => e.part), ['어깨', '등']);
   assert.equal(moveOwnMachines(m), m);
 });
+test('2026-12-30 덤벨 풀오버: 등(가슴에서도 찾힘), 한 개 무게 그대로, 케이블 기록을 빌려 오지 않음', async () => {
+  const {moveOwnMachines, workoutTotals} = await import('../domain.js'), {pastOrNear} = await import('../quick-entry.js');
+  const po = by('덤벨 풀오버'), arm = by('스트레이트 암 풀다운'), mac = by('풀오버 머신'), st = [{weight: 20, reps: 10, unit: 'kg', completed: true}];
+  assert.equal(po.part, '등'); assert.deepEqual(po.alsoParts, ['가슴']);
+  assert.equal(workoutTotals({exercises: [{...po, exerciseId: po.id, sets: st}]}).volume, 200);
+  const w = date => ({id: date, date, exercises: [{exerciseId: po.id, name: po.name, part: '가슴', sets: []}]});
+  assert.deepEqual(moveOwnMachines({workouts: [w('2026-12-29'), w('2026-12-30')]}).workouts.map(x => x.exercises[0].part), ['가슴', '등']);
+  const db = {settings: {}, workouts: [{id: 'a', date: '2026-12-15', exercises: [{...arm, exerciseId: arm.id, sets: st}]}]}, s = id => ({exerciseId: id, date: '2026-12-30', sets: []});
+  assert.deepEqual(pastOrNear(db, s(po.id)), []); assert.deepEqual(pastOrNear(db, s(mac.id)), []); assert.equal(pastOrNear(db, s(arm.id)).length, 1);
+});
+test('2026-12-30 마일로 목표는 같은 기구 기록으로만', async () => {
+  const {miloLine} = await import('../quick-entry.js'), {cloudState} = await import('../cloud-sync.js'), {lastSession} = await import('../quick-entry.js');
+  const arm = by('스트레이트 암 풀다운'), db = {settings: {}, workouts: [{id: 'a', date: '2026-12-15', exercises: [{...arm, exerciseId: arm.id, machineId: 'A', sets: [{weight: 57.5, reps: 10, unit: 'kg', completed: true}]}]}]};
+  const s = m => ({exerciseId: arm.id, machineId: m, date: '2026-12-30', sets: []});
+  const was = {...cloudState}; Object.assign(cloudState, {approval: 'approved', plan: 'plus'});
+  assert.equal(lastSession(db, s('B')), null); assert.equal(lastSession(db, s('A')).sets[0].weight, 57.5); assert.equal(lastSession(db, s('')).sets[0].weight, 57.5);
+  try { assert.match(miloLine(db, s('A')), /57\.5kg/); assert.equal(miloLine(db, s('B')), ''); } finally { Object.assign(cloudState, was); }
+});

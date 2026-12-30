@@ -1,7 +1,7 @@
 // 3.12.0 운동 도감 확장. 일반적인 운동 이름과 해부학적으로 널리 받아들여지는 주·보조 타깃만 담는다.
 // 근거: ExRx.net Exercise Directory, ACE Exercise Library, NASM Exercise Library의 근육 분류(주동근·협력근)를
 // 마이로그 근육 지도 15개 구역(MUSCLE_LABELS)에 맞춰 단순화했다. 대략의 타깃이며 개인·자세에 따라 다르다.
-// 행 형식: [이름, 부위, 장비, 주 타깃[], 보조 타깃[], 옵션{u:한쪽씩(반복 per-side), h1:한 손 덤벨, aliases:[]}]
+// 행 형식: [이름, 부위, 장비, 주 타깃[], 보조 타깃[], 옵션{u:한쪽씩(반복 per-side), h1:한 손 덤벨, one:한 개를 두 손으로(무게 그대로), aliases:[]}]
 export const SOURCES = ['https://exrx.net/Lists/Directory', 'https://www.acefitness.org/resources/everyone/exercise-library/', 'https://www.nasm.org/resource-center/exercise-library'];
 
 export const MORE_EXERCISES = [
@@ -25,7 +25,7 @@ export const MORE_EXERCISES = [
  ['인클라인 푸시업','가슴','맨몸',['chest','triceps'],['shoulders','abs']],
  ['디클라인 푸시업','가슴','맨몸',['chest','shoulders'],['triceps','abs']],
  ['니 푸시업','가슴','맨몸',['chest','triceps'],['shoulders']],
- ['덤벨 풀오버','가슴','덤벨',['chest','back'],['triceps']],
+ ['덤벨 풀오버','등','덤벨',['back','chest'],['triceps'],{one:1}],
  ['랜드마인 프레스','어깨','바벨',['shoulders','chest'],['triceps','abs'],{u:1}],
  ['케이블 체스트 프레스','가슴','케이블',['chest','triceps'],['shoulders']],
  // 등

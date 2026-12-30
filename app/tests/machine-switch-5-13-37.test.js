@@ -9,7 +9,8 @@ const s = {exerciseId: 'face-pull', machineId: 'newtech', date: '2026-12-01', se
 
 test('그 머신 기록만: 뉴텍 기록이 없으면 싸이벡스 핀 6을 가져오지 않음', () => {
   assert.equal(lastSession(db, s, true), null);
-  assert.equal(lastSession(db, s).sets[0].weight, 6, '종목 처음 고를 때는 예전처럼 다른 머신도 참고');
+  assert.equal(lastSession(db, s), null, '2026-12-30 다른 머신 무게는 이어받지 않음');
+  assert.equal(lastSession(db, {...s, machineId: ''}).sets[0].weight, 6, '머신을 안 골랐으면 가장 최근 기록');
   const f = prefillFor(s, db, {lastSession: (d, x) => lastSession(d, x, true), machineUnit: 'kg'});
   assert.equal(f.weight, null); assert.equal(f.unit, 'kg');
 });
