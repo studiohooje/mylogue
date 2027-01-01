@@ -4670,17 +4670,8 @@ html.lg .mate-sheet .mate-sh .mate-ib{border:0;background:none;margin-right:-10p
 .mate-uses .mate-kgq{padding:8px 0}.mate-uses .field{margin:4px 0 8px}
 .mate-capsheet .mate-capacts{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));padding:8px 0 calc(16px + env(safe-area-inset-bottom));margin-bottom:calc(-16px - env(safe-area-inset-bottom));background:inherit;z-index:1}
 
-/* 6.0.4 대표님(목업 3번): 헤일로 그림을 빼고 세 가지 빛이 화면 아래까지 이어지게 — 빛은 main 뒤에 한 장, 끝은 서서히 사라져 잘린 선이 없다 */
+/* 6.0.4 대표님(목업 3번): 헤일로 그림 배경은 뺌. 6.19.3 대표님: 뒤에 번지던 빛도 빼고 단색으로 */
 html:has(.log-tabs .on[data-page="home"]):has(.hero-bloom){--lt:#1d2746}
-main:has(>.hero-bloom){--gb:242,180,155;--gm:140,228,224;--gw:184,170,242}
-main:has(>.hero-bloom)::before{content:"";position:absolute;top:0;left:50%;width:100vw;height:1280px;margin-left:-50vw;pointer-events:none;
- background:
- radial-gradient(300px 330px at calc(50% - 200px) 215px,rgba(var(--gb),.27),rgba(var(--gb),.17) 32%,rgba(var(--gb),.06) 66%,transparent),
- radial-gradient(330px 260px at 50% 70px,rgba(var(--gm),.22),rgba(var(--gm),.13) 34%,rgba(var(--gm),.045) 67%,transparent),
- radial-gradient(330px 380px at calc(50% + 200px) 230px,rgba(var(--gw),.34),rgba(var(--gw),.21) 32%,rgba(var(--gw),.075) 66%,transparent),
- radial-gradient(520px 420px at calc(50% + 150px) 590px,rgba(var(--gm),.075),rgba(var(--gm),.04) 45%,transparent),
- radial-gradient(560px 460px at calc(50% - 170px) 820px,rgba(var(--gw),.085),rgba(var(--gw),.045) 45%,transparent);
- -webkit-mask:linear-gradient(transparent,#000 110px,#000 60%,transparent);mask:linear-gradient(transparent,#000 110px,#000 60%,transparent)}
 html:has(.log-tabs .on[data-page="home"]):has(.hero-bloom){--lt-fade:linear-gradient(var(--lt),transparent)}
 main:has(>.hero-bloom)>section{position:relative}
 .timeline-hero.hero-art.hero-bloom{background:none!important;box-shadow:none!important;padding:8px 16px 0!important}
