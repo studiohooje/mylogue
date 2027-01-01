@@ -66,17 +66,32 @@ export function motionBefore({pageChanged, modalChanged, from, to, hadModal, has
   else if (modalChanged && hadModal) { dir += ' rise'; const sh = document.querySelector('.shell'); riseFrom = sh ? getComputedStyle(sh).transform : ''; }
   return dir.trim();
 }
+// 새 화면 들어오기. at: 이미 지난 시간(ms) — 움직이는 도중에 다시 그려졌을 때 그 자리에서 이어 간다
+let entering = null;
+const drop = (el, cls) => { const f = () => { el.classList.remove(...cls); el.style.animationDelay = ''; }; el.addEventListener('animationend', e => { if (e.target === el) f(); }, {once: true}); setTimeout(f, 520); };
+function enterPage(m, d, drag, at = 0){
+  entering = {m, d, drag, g: document.querySelector('.mlg-ghost[data-g="page"]')};
+  /* 6.8.2 대표님: 손가락으로 끌다 넘기면 새 화면은 떠나는 화면 바로 오른쪽 끝에서 출발(사이에 빈 띠가 없게) */
+  if (drag < 0) { m.style.setProperty('--in-from', `calc(100% + ${drag}px)`); m.classList.add('mlg-from-drag'); }
+  /* 6.19.1 대표님: 넘어갈 때 잔상 — 새 화면이 좌우 여백과 아래 끝까지 덮는다(안 덮으면 그 틈으로 떠나는 화면이 비침) */
+  const r = m.getBoundingClientRect(); paintBg(m, 0, r.top); m.style.setProperty('--gut', `${-Math.ceil(r.left)}px`); m.style.setProperty('--fill', `${Math.max(0, Math.ceil((globalThis.innerHeight || 800) - r.top))}px`);
+  if (at) m.style.animationDelay = `${-at}ms`;
+  m.classList.add(`mlg-in-${d}`); drop(m, ['mlg-in-fwd', 'mlg-in-back', 'mlg-from-drag']);
+}
+/* 6.19.2 대표님: 메잇로그로 넘어갈 때 메인이 남음 — 넘어가는 중에 방 소식이 와서 다시 그리면 새 화면만 움직임을 잃고, 떠나는 화면이 그 위에 남았다 */
+function resumePage(m){
+  const e = entering; if (!e || e.m === m) return;
+  if (!e.g?.isConnected) { entering = null; return; }
+  enterPage(m, e.d, e.drag, Number(e.g.getAnimations?.()[0]?.currentTime) || 0);
+}
 // y: 지금 보고 있는 스크롤 위치(창이 떠 있으면 잠그기 전 자리)
 export function motionAfter(dir, y = globalThis.scrollY || 0){
-  if (!dir) return; const m = document.querySelector?.('main'), sh = document.querySelector?.('.shell') || m; if (!m) return;
-  const drop = (el, cls) => { const f = () => el.classList.remove(...cls); el.addEventListener('animationend', e => { if (e.target === el) f(); }, {once: true}); setTimeout(f, 520); };
+  const m = globalThis.document?.querySelector?.('main'); if (!m) return;
+  if (!/fwd|back/.test(dir)) resumePage(m);
+  if (!dir) return; const sh = document.querySelector('.shell') || m;
   for (const d of dir.split(' ')) {
     if (/^(sink|sunk|rise)$/.test(d)) continue;
-    /* 6.8.2 대표님: 손가락으로 끌다 넘기면 새 화면은 떠나는 화면 바로 오른쪽 끝에서 출발(사이에 빈 띠가 없게) */
-    if (d === 'fwd' && dragX < 0) { m.style.setProperty('--in-from', `calc(100% + ${dragX}px)`); m.classList.add('mlg-from-drag'); dragX = 0; }
-    /* 6.19.1 대표님: 넘어갈 때 잔상 — 새 화면이 좌우 여백과 아래 끝까지 덮는다(안 덮으면 그 틈으로 떠나는 화면이 비침) */
-    const r = m.getBoundingClientRect(); paintBg(m, 0, r.top); m.style.setProperty('--gut', `${-Math.ceil(r.left)}px`); m.style.setProperty('--fill', `${Math.max(0, Math.ceil((globalThis.innerHeight || 800) - r.top))}px`);
-    m.classList.add(`mlg-in-${d}`); drop(m, ['mlg-in-fwd', 'mlg-in-back', 'mlg-from-drag']);
+    enterPage(m, d, d === 'fwd' ? dragX : 0); if (d === 'fwd' && dragX < 0) dragX = 0;
     (globalThis.requestAnimationFrame || setTimeout)(clipUnderHeader);
   }
   if (/sink|sunk|rise/.test(dir)) {

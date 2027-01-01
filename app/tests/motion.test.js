@@ -25,3 +25,14 @@ test('6.19.1 떠나는 화면 복사본: 흐려지지 않고, 여백·바탕이 
   assert.match(li, /root\.matches\('\.mlg-ghost'\)\) return/);
   assert.match(li, /e\.closest\('\.mlg-ghost'\)\) continue/);
 });
+test('6.19.2 넘어가는 중에 다시 그려져도 새 화면이 지난 만큼 이어서 움직인다', async () => {
+  const mk = () => { const c = new Set(), v = {}; return {c, style: {setProperty: (k, x) => { v[k] = x; }}, classList: {add: (...a) => a.forEach(x => c.add(x)), remove: (...a) => a.forEach(x => c.delete(x))}, getBoundingClientRect: () => ({left: 16, top: 0, width: 380, height: 800}), addEventListener(){}}; };
+  const ghost = {isConnected: true, getAnimations: () => [{currentTime: 120}]}; let main = mk(); const old = {d: globalThis.document, g: globalThis.getComputedStyle};
+  globalThis.document = {body: mk(), querySelector: q => q === 'main' ? main : q.startsWith('.mlg-ghost') ? ghost : null}; globalThis.getComputedStyle = () => ({});
+  try{
+    const {motionAfter} = await import('../motion.js');
+    motionAfter('fwd', 0); assert.ok(main.c.has('mlg-in-fwd')); assert.equal(main.style.animationDelay, undefined);
+    main = mk(); motionAfter('', 0); assert.ok(main.c.has('mlg-in-fwd')); assert.equal(main.style.animationDelay, '-120ms');
+    ghost.isConnected = false; main = mk(); motionAfter('', 0); assert.equal(main.c.size, 0); // 다 넘어간 뒤에는 다시 움직이지 않음
+  }finally{ globalThis.document = old.d; globalThis.getComputedStyle = old.g; }
+});
